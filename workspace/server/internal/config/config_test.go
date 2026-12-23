@@ -368,7 +368,7 @@ func TestMoneyUnitRefusesAnUnusableWorkerConfig(t *testing.T) {
 func TestHourlyFactorsCoverTheDayForEveryTravelMode(t *testing.T) {
 	withModes := func(factors string) string {
 		return strings.Replace(strings.Replace(validTestConfig, "    travel_mode: walk\n", `    travel_mode: walk
-    travel_modes: {walk: {speed_kmh: 4.5, cost_kind: flat}}
+    travel_modes: {walk: {speed_kmh: 4.5}}
     travel_activity_codes: {walk: "17190"}
     hourly_factors: `+factors+"\n", 1), "block_pairs: 2500", "block_pairs: 2500, modes: {walk: pedestrian}", 1)
 	}
@@ -381,5 +381,33 @@ func TestHourlyFactorsCoverTheDayForEveryTravelMode(t *testing.T) {
 	} {
 		_, err := config.Load(writeYAML(t, withModes(factors)), "missing.env")
 		assert.ErrorContains(t, err, "hourly_factors", name)
+	}
+}
+
+func TestFaresNeedASourceADateAndSaneNumbers(t *testing.T) {
+	t.Setenv("HARMOTREK_DATABASE__URL", "postgres://x")
+	fares := `plans:
+  fares:
+    source: https://example.com/prices
+    published_on: "2026-07-08"
+    destinations: [{name: X, rides: {car: {base_vnd: 28000, per_km_vnd: 9000}}}]
+    platform_fee_vnd: {car: [3000, 9000]}
+    hourly_factors: {car: [[0, 1440, 1, 1.5]]}
+    fuel: {source: https://example.com/fuel, published_on: "2026-12-17", vnd_per_litre: 18044}
+    reports: {min_prices: 20, min_factor: 0.5, max_factor: 3}
+`
+	load := func(fares string) error {
+		_, err := config.Load(writeYAML(t, strings.Replace(validTestConfig, "plans:\n", fares, 1)), "missing.env")
+		return err
+	}
+	require.NoError(t, load(fares))
+	for name, change := range map[string][2]string{
+		"published_on":     {`"2026-07-08"`, `"last year"`},
+		"positive prices":  {"28000", "0"},
+		"hourly_factors":   {"1, 1.5]", "2, 1.5]"},
+		"platform_fee_vnd": {"[3000, 9000]", "[9000, 3000]"},
+		"reports":          {"max_factor: 3", "max_factor: 0.4"},
+	} {
+		assert.ErrorContains(t, load(strings.Replace(fares, change[0], change[1], 1)), name)
 	}
 }

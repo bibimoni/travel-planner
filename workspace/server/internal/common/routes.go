@@ -97,6 +97,8 @@ const (
 	PathSuggest        = "/suggest"
 	PathKeep           = "/keep"
 	PathFinalize       = "/finalize"
+	PathTravel         = "/travel"
+	PathRidePrices     = "/ride-prices"
 	PathPlanID         = "/:" + ParamPlanID
 	PathLive           = "/live"
 	PathItineraryICS   = "/itinerary.ics"

@@ -11,6 +11,7 @@
 package config
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
@@ -228,6 +229,7 @@ type Plans struct {
 	Queue          PlanQueue      `koanf:"queue"`
 	Defaults       PlanDefaults   `koanf:"defaults"`
 	Conditions     PlanConditions `koanf:"conditions"`
+	Fares          PlanFares      `koanf:"fares"`
 	// WorkerConfigPath is the Rust worker's config.yaml. Its solver.money_unit_vnd is the
 	// only money unit in the system; this service reads it instead of keeping a copy.
 	WorkerConfigPath string `koanf:"worker_config_path"`
@@ -252,6 +254,7 @@ type PlanQueue struct {
 type PlanDefaults struct {
 	CandidateSize          int                       `koanf:"candidate_size"`
 	TravelMode             string                    `koanf:"travel_mode"`
+	DefaultWays            []string                  `koanf:"default_ways"`
 	DayStartMinute         int                       `koanf:"day_start_minute"`
 	DayEndMinute           int                       `koanf:"day_end_minute"`
 	LambdaDay              float64                   `koanf:"lambda_day"`
@@ -276,9 +279,47 @@ type PlanDefaults struct {
 }
 
 type PlanTravelMode struct {
-	SpeedKMH  float64 `koanf:"speed_kmh"`
-	CostPerKM float64 `koanf:"cost_per_km"`
-	CostKind  string  `koanf:"cost_kind"`
+	SpeedKMH       float64 `koanf:"speed_kmh"`
+	MaxMinutes     float64 `koanf:"max_minutes"`
+	Seats          int     `koanf:"seats"`
+	Roads          string  `koanf:"roads"`
+	LitresPer100KM float64 `koanf:"litres_per_100km"`
+}
+
+// PlanFares are the published prices of rides and fuel, each with its source and date, and how far real ones may lie.
+type PlanFares struct {
+	Source         string                  `koanf:"source"`
+	PublishedOn    string                  `koanf:"published_on"`
+	BaseKM         float64                 `koanf:"base_km"`
+	Destinations   []PlanDestinationFares  `koanf:"destinations"`
+	PlatformFeeVND map[string][2]float64   `koanf:"platform_fee_vnd"`
+	HourlyFactors  map[string][][4]float64 `koanf:"hourly_factors"`
+	Fuel           PlanFuel                `koanf:"fuel"`
+	Reports        PlanFareReports         `koanf:"reports"`
+}
+
+type PlanDestinationFares struct {
+	Name  string                  `koanf:"name"`
+	Rides map[string]PlanRideFare `koanf:"rides"`
+}
+
+type PlanRideFare struct {
+	BaseVND      float64 `koanf:"base_vnd"`
+	PerKMVND     float64 `koanf:"per_km_vnd"`
+	PerMinuteVND float64 `koanf:"per_minute_vnd"`
+}
+
+type PlanFuel struct {
+	Source      string  `koanf:"source"`
+	PublishedOn string  `koanf:"published_on"`
+	VNDPerLitre float64 `koanf:"vnd_per_litre"`
+}
+
+// PlanFareReports decides which prices typed in by members are kept, and from how many on they are used.
+type PlanFareReports struct {
+	MinPrices int     `koanf:"min_prices"`
+	MinFactor float64 `koanf:"min_factor"`
+	MaxFactor float64 `koanf:"max_factor"`
 }
 
 // Roads is the job that computes road times ahead; the running API reads only Modes (docs/adr/0004).
@@ -663,7 +704,20 @@ func (c Config) validate() error {
 			errs = append(errs, fmt.Errorf("plans.defaults.travel_activity_codes.%s must be a five-digit Compendium code", mode))
 		}
 	}
-	for mode := range c.Plans.Defaults.TravelModes {
+	for _, way := range c.Plans.Defaults.DefaultWays {
+		if _, ok := c.Plans.Defaults.TravelModes[way]; !ok {
+			errs = append(errs, fmt.Errorf("plans.defaults.default_ways names %s, which is not in travel_modes", way))
+		}
+	}
+	errs = append(errs, c.Plans.Fares.validate()...)
+	for name, travel := range c.Plans.Defaults.TravelModes {
+		if travel.SpeedKMH <= 0 || travel.MaxMinutes < 0 || travel.Seats < 0 || travel.LitresPer100KM < 0 {
+			errs = append(errs, fmt.Errorf("plans.defaults.travel_modes.%s needs a positive speed_kmh and no negative value", name))
+		}
+		if travel.LitresPer100KM > 0 && c.Plans.Fares.Fuel.VNDPerLitre <= 0 {
+			errs = append(errs, fmt.Errorf("plans.defaults.travel_modes.%s burns fuel, so plans.fares.fuel.vnd_per_litre must be positive", name))
+		}
+		mode := cmp.Or(travel.Roads, name)
 		if _, ok := c.Plans.Defaults.TravelActivityCodes[mode]; !ok {
 			errs = append(errs, fmt.Errorf("plans.defaults.travel_modes.%s has no travel_activity_codes entry", mode))
 		}
@@ -737,6 +791,43 @@ func coversTheDay(factors [][3]float64) bool {
 		next = row[1]
 	}
 	return next == 24*60
+}
+
+// validate accepts no fares at all: then nobody is offered a ride.
+func (f PlanFares) validate() (errs []error) {
+	if len(f.Destinations) == 0 {
+		return nil
+	}
+	refuse := func(format string, args ...any) { errs = append(errs, fmt.Errorf("plans.fares."+format, args...)) }
+	for name, source := range map[string][2]string{"": {f.Source, f.PublishedOn}, "fuel.": {f.Fuel.Source, f.Fuel.PublishedOn}} {
+		if _, err := time.Parse(time.DateOnly, source[1]); err != nil || source[0] == "" {
+			refuse("%ssource and published_on must say where the price is from and since when (YYYY-MM-DD)", name)
+		}
+	}
+	if f.BaseKM < 0 {
+		refuse("base_km must not be negative")
+	}
+	for _, destination := range f.Destinations {
+		for mode, fare := range destination.Rides {
+			if fare.BaseVND <= 0 || fare.PerKMVND <= 0 || fare.PerMinuteVND < 0 {
+				refuse("destinations %s %s needs positive prices", destination.Name, mode)
+			}
+			low, high := make([][3]float64, 0, len(f.HourlyFactors[mode])), true
+			for _, row := range f.HourlyFactors[mode] {
+				low, high = append(low, [3]float64{row[0], row[1], row[2]}), high && row[3] >= row[2]
+			}
+			if !coversTheDay(low) || !high {
+				refuse("hourly_factors.%s must be [from, to, low, high] rows from 0 to 1440 with 0 < low <= high", mode)
+			}
+			if fee := f.PlatformFeeVND[mode]; fee[0] < 0 || fee[1] < fee[0] {
+				refuse("platform_fee_vnd.%s must be [lowest, highest]", mode)
+			}
+		}
+	}
+	if f.Reports.MinPrices <= 0 || f.Reports.MinFactor <= 0 || f.Reports.MaxFactor <= f.Reports.MinFactor {
+		refuse("reports needs a positive min_prices and 0 < min_factor < max_factor")
+	}
+	return errs
 }
 
 func secretMissing(value string) bool {

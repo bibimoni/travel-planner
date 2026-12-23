@@ -15,7 +15,7 @@ func TestUC_07_0001_Extra_PlansFollowTheRoads(t *testing.T) {
 	app, _, worker := newPlanApp(t)
 	member := seedRequestUser(t, app, "plan-roads", "Hà")
 	worker.answerFeasible()
-	body := map[string]any{"days": 1, "budget_vnd": 1500000, "start_date": "2026-12-20"}
+	body := map[string]any{"days": 1, "budget_vnd": 1500000, "start_date": "2026-12-20", "travel_modes": []string{"walk"}}
 
 	// Without any road data the plan is made on straight lines and says so.
 	suggested := suggestByButton(t, app, member, body)
@@ -49,7 +49,7 @@ func TestUC_07_0001_Extra_PlansFollowTheRoads(t *testing.T) {
 	setRoad(t, app, hotel, across, -1, 0)
 	for _, name := range []string{"Bảo tàng Hà Nội", "Đoan Môn"} {
 		refused := suggestByButton(t, app, member, map[string]any{"days": 1, "budget_vnd": 1500000,
-			"start_date": "2026-12-20", "must_visit": []string{placeIDNamed(t, app, name)}})
+			"start_date": "2026-12-20", "travel_modes": []string{"walk"}, "must_visit": []string{placeIDNamed(t, app, name)}})
 		assert.Equal(t, http.StatusConflict, refused.code(), refused.body())
 		assert.Contains(t, refused.body(), "Địa điểm bắt buộc '"+name+"' không có đường đi từ khách sạn")
 	}
@@ -61,6 +61,15 @@ func TestUC_07_0001_Extra_PlansFollowTheRoads(t *testing.T) {
 	assert.Equal(t, http.StatusConflict, refused.code(), refused.body())
 	assert.Contains(t, refused.body(), "chưa có đường đi từ khách sạn")
 	assert.Equal(t, taken, worker.tookJobs())
+
+	// With both ways allowed, one of them is enough to get to a place.
+	require.NoError(t, app.DB.Exec("UPDATE road_pairs SET minutes = 20, km = 7.5 WHERE minutes IS NULL").Error)
+	body["travel_modes"] = []string{"walk", "car"}
+	suggested = suggestByButton(t, app, member, body)
+	require.Equal(t, http.StatusOK, suggested.code(), suggested.body())
+	matrix := enqueuedInstance(t, worker)["travel"].(map[string]any)["matrix"].(map[string]any)
+	assert.Empty(t, matrix["walk"])
+	assert.Len(t, matrix["car"], 4)
 }
 
 func TestUC_08_0003_Extra_AdjustmentsFollowTheRoads(t *testing.T) {

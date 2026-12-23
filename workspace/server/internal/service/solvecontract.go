@@ -64,6 +64,15 @@ type SolvedDay struct {
 	StartBase string        `json:"start_base"`
 	EndBase   string        `json:"end_base"`
 	Visits    []SolvedVisit `json:"visits"`
+	// ReturnTravel is the chặng from the last visit back to EndBase.
+	ReturnTravel SolvedLeg `json:"return_travel"`
+}
+
+// SolvedLeg is one chặng of the plan, with the minutes at the hour it leaves.
+type SolvedLeg struct {
+	Mode    string  `json:"mode"`
+	Minutes float64 `json:"minutes"`
+	KM      float64 `json:"km"`
 }
 
 // SolvedVisit carries absolute minutes of the instance epoch (arrive/start/depart) and
@@ -75,6 +84,8 @@ type SolvedVisit struct {
 	Arrive  float64 `json:"arrive"`
 	Start   float64 `json:"start"`
 	Depart  float64 `json:"depart"`
+	// Travel is the chặng that ends at this visit.
+	Travel SolvedLeg `json:"travel"`
 }
 
 type SolvedObjective struct {

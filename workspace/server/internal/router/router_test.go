@@ -135,6 +135,12 @@ func (stubPlans) Finalize(context.Context, *usecase.GetPlanInput) (*usecase.Trip
 	return nil, nil
 }
 
+func (stubPlans) ChangeTravel(context.Context, *usecase.ChangeTravelInput) (*usecase.PlanOutput, error) {
+	return &usecase.PlanOutput{}, nil
+}
+
+func (stubPlans) ReportRidePrice(context.Context, *usecase.RidePriceInput) error { return nil }
+
 func (stubPlans) Delete(context.Context, *usecase.GetPlanInput) error { return nil }
 
 func (stubPlans) Suggest(context.Context, *usecase.SuggestPlanInput) (*usecase.PlanOutput, error) {

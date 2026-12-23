@@ -31,7 +31,7 @@ func iCalendar(out *usecase.ExportOutput) []byte {
 	events := func(plan model.Plan, cancelled bool) {
 		visits := map[string]int{}
 		for _, day := range plan.Days {
-			for _, stop := range day.Items {
+			for index, stop := range day.Items {
 				visits[stop.PlaceID]++
 				// Neither the plan nor the position: an applied đề xuất điều chỉnh changes both, and the event must stay the same.
 				uid := fmt.Sprintf("%s-%s-%d@harmotrek", out.Trip.ID, stop.PlaceID, visits[stop.PlaceID])
@@ -54,6 +54,16 @@ func iCalendar(out *usecase.ExportOutput) []byte {
 				}
 				line("SUMMARY", icsText(stop.PlaceName))
 				line("LOCATION", icsText(stop.PlaceName))
+				var travel []string
+				if stop.Travel != nil {
+					travel = append(travel, "Đến đây: "+stop.Travel.Text())
+				}
+				if day.Return != nil && index == len(day.Items)-1 {
+					travel = append(travel, "Về khách sạn: "+day.Return.Text())
+				}
+				if len(travel) > 0 {
+					line("DESCRIPTION", icsText(strings.Join(travel, "\n")))
+				}
 				line("GEO", fmt.Sprintf("%.6f;%.6f", stop.Lat, stop.Lon))
 				line("END", "VEVENT")
 			}

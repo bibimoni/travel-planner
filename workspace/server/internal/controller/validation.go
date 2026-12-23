@@ -29,15 +29,16 @@ func init() {
 }
 
 var tagRules = map[string]model.Rule{
-	"required": model.RuleRequired,
-	"max":      model.RuleTooLong,
-	"min":      model.RuleTooShort,
-	"email":    model.RuleFormat,
-	"uuid":     model.RuleFormat,
-	"url":      model.RuleFormat,
-	"datetime": model.RuleFormat,
-	"oneof":    model.RuleNotAllowed,
-	"gte":      model.RuleInvalid,
+	"required":    model.RuleRequired,
+	"max":         model.RuleTooLong,
+	"min":         model.RuleTooShort,
+	"email":       model.RuleFormat,
+	"uuid":        model.RuleFormat,
+	"url":         model.RuleFormat,
+	"datetime":    model.RuleFormat,
+	"oneof":       model.RuleNotAllowed,
+	"gte":         model.RuleInvalid,
+	"required_if": model.RuleRequired,
 }
 
 func queryInputError(c *gin.Context, err error) error {

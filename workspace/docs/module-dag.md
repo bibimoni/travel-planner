@@ -174,6 +174,8 @@ graph LR
   FareService --> PlanService
   RoadService --> AdjustmentService
   FareService --> AdjustmentService
+  FareService --> PlanUC
+  AdjustmentService --> PlanUC
 
   OutlineService --> OutlineUC
   TripService --> OutlineUC
@@ -182,7 +184,6 @@ graph LR
   OutlineService --> PlanUC
 
   OutlineService --> TripRunUC
-  FareService --> TripRunUC
   WarningService --> TripRunUC
 
   TripService --> TripWatcher
@@ -226,8 +227,11 @@ enqueues claims, `RequireServiceToken` admits only `POST /internal/harness/runs/
 `RequireRunToken` admits only that run's events/status routes. The Harness dials out; Gin never
 dials in.
 
-Planned on `feat/planner-realism`: `OutlineService`, `FareService`, `WarningService`, `TrafficSource`,
+Planned on `feat/planner-realism`: `OutlineService`, `WarningService`, `TrafficSource`,
 `WeatherSource`, `OutlineUC` and `TripWatcher`.
 
 `RoadJob` is `cmd/roads`, run by hand through `tools/road-matrix.sh`. It is the only part that talks to Valhalla
 (`RoadRouter`); `PlanService` and `AdjustmentService` read the stored road times (`docs/adr/0004`).
+
+`FareService` reads the published prices from `plans.fares` in the config and the real ones members typed in
+(`ride_prices`, without person or chuyến đi).

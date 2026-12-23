@@ -64,6 +64,8 @@ type (
 		PlanID string
 		Day    int
 		Seq    int
+		// Travel asks for the other ways to get to the stop, or back to the hotel for one past the last stop.
+		Travel bool
 	}
 
 	// AlternativesOutput holds one of three answers: the alternatives, the conflicts when none fits, or, for a member
@@ -129,14 +131,16 @@ func (u *tripRunUsecase) Live(ctx context.Context, in *TripRunInput) (*LiveOutpu
 		return nil, err
 	}
 	now := u.now()
-	stops := map[int][]model.ItineraryItem{}
+	planned := map[int]model.PlanDay{}
 	for _, day := range plan.Days {
-		stops[day.Day] = day.Items
+		planned[day.Day] = day
 	}
 	plan.Days = nil
 	for date := plan.StartDate; !date.After(plan.EndDate); date = date.AddDate(0, 0, 1) {
 		number := len(plan.Days) + 1
-		plan.Days = append(plan.Days, model.PlanDay{Day: number, Items: stops[number]})
+		day := planned[number]
+		day.Day = number
+		plan.Days = append(plan.Days, day)
 	}
 	return &LiveOutput{Trip: trip, Plan: plan, Today: service.DayOfPlan(plan, now), Now: now, Settings: settings, Adjustments: proposals}, nil
 }
@@ -169,7 +173,7 @@ func (u *tripRunUsecase) itinerary(ctx context.Context, in *TripRunInput) (model
 
 // running is the lịch trình in force of a chuyến đi that is đang diễn ra, still the one with this id. The places
 // are the ones it may use.
-func (u *tripRunUsecase) running(ctx context.Context, userID, tripID, planID string) (model.Trip, model.Plan, []service.Place, error) {
+func (u *tripRunUsecase) running(ctx context.Context, userID, tripID, planID string) (model.Trip, model.Plan, service.TravelParty, error) {
 	trip, _, err := memberTrip(ctx, u.trips, u.members, tripID, userID)
 	switch {
 	case err != nil:
@@ -183,19 +187,19 @@ func (u *tripRunUsecase) running(ctx context.Context, userID, tripID, planID str
 		err = model.ErrItineraryChanged
 	}
 	if err != nil {
-		return model.Trip{}, model.Plan{}, nil, err
+		return model.Trip{}, model.Plan{}, service.TravelParty{}, err
 	}
 	plan, err := u.plans.Get(ctx, trip.ScheduleID, trip.ID)
 	if err != nil {
-		return model.Trip{}, model.Plan{}, nil, err
+		return model.Trip{}, model.Plan{}, service.TravelParty{}, err
 	}
-	places, err := u.places.Operating(ctx)
-	return trip, plan, places, err
+	party, err := travelParty(ctx, u.members, u.places, trip)
+	return trip, plan, party, err
 }
 
 // Alternatives supports UC-08-0003 steps 4 and 5, and 3.1: nothing it answers is stored or told to anyone else.
 func (u *tripRunUsecase) Alternatives(ctx context.Context, in *AlternativesInput) (*AlternativesOutput, error) {
-	_, plan, places, err := u.running(ctx, in.UserID, in.TripID, in.PlanID)
+	_, plan, party, err := u.running(ctx, in.UserID, in.TripID, in.PlanID)
 	if err != nil {
 		return nil, err
 	}
@@ -204,7 +208,11 @@ func (u *tripRunUsecase) Alternatives(ctx context.Context, in *AlternativesInput
 		out.Unsure, out.Stops = true, service.AheadStops(plan, u.now())
 		return out, nil
 	}
-	out.Alternatives, out.Conflicts, err = u.changes.Alternatives(ctx, plan, places, in.Day, in.Seq, u.now())
+	list := u.changes.Alternatives
+	if in.Travel {
+		list = u.changes.Ways
+	}
+	out.Alternatives, out.Conflicts, err = list(ctx, plan, party, in.Day, in.Seq, u.now())
 	return out, err
 }
 
@@ -214,11 +222,11 @@ func (u *tripRunUsecase) Propose(ctx context.Context, in *ProposeInput) (*Adjust
 	if err != nil {
 		return nil, err
 	}
-	trip, plan, places, err := u.running(ctx, in.UserID, in.TripID, in.PlanID)
+	trip, plan, party, err := u.running(ctx, in.UserID, in.TripID, in.PlanID)
 	if err != nil {
 		return nil, err
 	}
-	chosen, err := u.changes.Alternative(ctx, plan, places, in.Choice, u.now())
+	chosen, err := u.changes.Alternative(ctx, plan, party, in.Choice, u.now())
 	if err != nil {
 		return nil, err
 	}

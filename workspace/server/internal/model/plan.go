@@ -47,6 +47,11 @@ type PlanRequest struct {
 	// the instance. Personal avoid keyword lists never remove a place from the nhóm.
 	MustVisit []string
 	Avoid     []string
+	// TravelModes are the ways the solver may choose from on every chặng; empty means the configured ones.
+	TravelModes []string
+	// OwnVehicle is what the nhóm drives itself on OwnVehicleDays, or on every day when none is named.
+	OwnVehicle     string
+	OwnVehicleDays []int
 }
 
 // PlanPreference is one member's YÊU CẦU CÁ NHÂN for the trip, flattened from the
@@ -93,6 +98,8 @@ type ItineraryItem struct {
 	Phone        string
 	HoursUnknown bool
 	FeeUnknown   bool
+	// Travel is the chặng that ends here; nil for a lịch trình from before the ways were stored.
+	Travel *TravelLeg
 }
 
 // PlanDay is one day of a phương án in display order.
@@ -101,6 +108,8 @@ type PlanDay struct {
 	StartBase string
 	EndBase   string
 	Items     []ItineraryItem
+	// Return is the chặng back to the hotel after the last stop; nil as ItineraryItem.Travel is.
+	Return *TravelLeg
 }
 
 // Plan is a PHƯƠNG ÁN LỊCH TRÌNH: the solver's checked plan, stored per suggestion and
@@ -120,6 +129,33 @@ type Plan struct {
 	Notes        []string
 	Days         []PlanDay
 	CreatedAt    time.Time
+}
+
+// Fares is what all chặng of the plan cost the nhóm, from low to high.
+func (p Plan) Fares() (low, high int64) {
+	add := func(leg *TravelLeg) {
+		if leg != nil {
+			low, high = low+leg.FareLowVND, high+leg.FareHighVND
+		}
+	}
+	for _, day := range p.Days {
+		for _, stop := range day.Items {
+			add(stop.Travel)
+		}
+		add(day.Return)
+	}
+	return low, high
+}
+
+// Cost is the total a member reads: the fees of the stops and the high end of the fares, as the budget counts them.
+func (p Plan) Cost() int64 {
+	_, total := p.Fares()
+	for _, day := range p.Days {
+		for _, stop := range day.Items {
+			total += stop.EstCostVND
+		}
+	}
+	return total
 }
 
 // PlanReasonMustVisitUnschedulable is the reason a required place cannot be put in any plan.
@@ -158,10 +194,24 @@ func NewPlanRequest(raw PlanRequest, maxDays, maxPlanCount int) (PlanRequest, er
 	if raw.BudgetVND <= 0 {
 		fields["budget_vnd"] = RuleRequired
 	}
+	for _, mode := range raw.TravelModes {
+		if TravelName(mode) == "" || OwnVehicle(mode) {
+			fields["travel_modes"] = RuleNotAllowed
+		}
+	}
+	if raw.OwnVehicle != "" && !OwnVehicle(raw.OwnVehicle) {
+		fields["own_vehicle"] = RuleNotAllowed
+	}
+	for _, day := range raw.OwnVehicleDays {
+		if day < 1 || day > raw.Days || raw.OwnVehicle == "" {
+			fields["own_vehicle_days"] = RuleInvalid
+		}
+	}
 	if len(fields) > 0 {
 		return PlanRequest{}, fields
 	}
 	return PlanRequest{
+		TravelModes: raw.TravelModes, OwnVehicle: raw.OwnVehicle, OwnVehicleDays: raw.OwnVehicleDays,
 		Days: raw.Days, PlanCount: raw.PlanCount, BudgetVND: raw.BudgetVND, MaxLegMinutes: raw.MaxLegMinutes,
 		HotelPlaceID: raw.HotelPlaceID, MustVisit: raw.MustVisit, Avoid: raw.Avoid,
 	}, nil

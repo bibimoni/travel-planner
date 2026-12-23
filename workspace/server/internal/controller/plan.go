@@ -2,6 +2,7 @@ package controller
 
 import (
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -147,6 +148,51 @@ func (pc *PlanController) FinalizePlan() gin.HandlerFunc {
 	return Invoke(toGetPlanInput, pc.uc.Finalize, writeTrip(response.OK))
 }
 
+// ChangeTravel supports UC-07-0004: another way to travel one chặng, before the plan is chosen.
+//
+//	@Summary		Copy an itinerary option with another way to travel one leg
+//	@Description	The option itself stays. Later times and the cost are worked out again; notes say what no longer fits, and where an own vehicle stands. seq is the stop the leg ends at; one past the last stop is the way back to the hotel. After the trip has an itinerary, send an adjustment instead.
+//	@Tags			plans
+//	@Accept			json
+//	@Produce		json
+//	@Param			trip_id	path		string				true	"Trip id (UUID)"
+//	@Param			plan_id	path		string				true	"Plan id (UUID)"
+//	@Param			body	body		changeTravelRequest	true	"The leg and its new way"
+//	@Success		201		{object}	response.OKBody{data=planResponse}
+//	@Failure		400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure		401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure		403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure		404		{object}	response.ErrorBody	"TRIP_NOT_FOUND; PLAN_NOT_FOUND"
+//	@Failure		409		{object}	response.ErrorBody	"TRIP_ENDED; TRIP_ALREADY_FINALIZED; ADJUSTMENT_INVALID, whose message says why the leg cannot be travelled so"
+//	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.plan_id: INVALID_FORMAT; errors.day, errors.seq, errors.travel_mode: REQUIRED, INVALID_TYPE; errors.travel_mode: NOT_ALLOWED; errors.seq: INVALID"
+//	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security		BearerAuth
+//	@Router			/api/v1/trips/{trip_id}/plans/{plan_id}/travel [post]
+func (pc *PlanController) ChangeTravel() gin.HandlerFunc {
+	return Invoke(toChangeTravelInput, pc.uc.ChangeTravel, writeChangedPlan)
+}
+
+// ReportRidePrice supports UC-07-0004: real prices make the fares of later plans better.
+//
+//	@Summary		Tell what one ride really cost
+//	@Description	Stored with the destination, distance, hour, way and price only: neither the person nor the trip. price_vnd is for one vehicle. A price far from the published one is refused with errors.price_vnd: INVALID.
+//	@Tags			plans
+//	@Accept			json
+//	@Param			trip_id	path	string				true	"Trip id (UUID)"
+//	@Param			body	body	ridePriceRequest	true	"The ride"
+//	@Success		204
+//	@Failure		400	{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure		401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure		403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure		404	{object}	response.ErrorBody	"TRIP_NOT_FOUND"
+//	@Failure		422	{object}	response.ErrorBody	"INVALID_INPUT; errors.travel_mode, errors.km, errors.hour, errors.price_vnd: REQUIRED, INVALID_TYPE, INVALID; errors.travel_mode: NOT_ALLOWED; errors.destination_id: REQUIRED"
+//	@Failure		500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security		BearerAuth
+//	@Router			/api/v1/trips/{trip_id}/ride-prices [post]
+func (pc *PlanController) ReportRidePrice() gin.HandlerFunc {
+	return InvokeNoContent(toRidePriceInput, pc.uc.ReportRidePrice, response.NoContent)
+}
+
 // DeletePlan implements UC-07-0003: soft-delete one kept phương án without touching alternatives.
 //
 //	@Summary	Delete a kept itinerary option
@@ -178,10 +224,66 @@ type suggestPlanRequest struct {
 	StartDate     string   `json:"start_date"`
 	MustVisit     []string `json:"must_visit"`
 	Avoid         []string `json:"avoid"`
+	// TravelModes are the ways the solver may mix; without them it mixes the configured ones.
+	TravelModes []string `json:"travel_modes" enums:"walk,motorbike,car"`
+	// OwnVehicle is driven by the nhóm on OwnVehicleDays, or on every day when none is named.
+	OwnVehicle     string `json:"own_vehicle" enums:"own_motorbike,own_car"`
+	OwnVehicleDays []int  `json:"own_vehicle_days"`
 }
 
 type keepPlanRequest struct {
 	Name string `json:"name"`
+}
+
+type changeTravelRequest struct {
+	Day        int    `json:"day" binding:"required"`
+	Seq        int    `json:"seq" binding:"required"`
+	TravelMode string `json:"travel_mode" binding:"required,oneof=walk motorbike car own_motorbike own_car" enums:"walk,motorbike,car,own_motorbike,own_car"`
+}
+
+func toChangeTravelInput(c *gin.Context) (*usecase.ChangeTravelInput, error) {
+	principal, err := authPrincipal(c)
+	if err != nil {
+		return nil, err
+	}
+	var request changeTravelRequest
+	if err := c.ShouldBindJSON(&request); err != nil {
+		return nil, err
+	}
+	return &usecase.ChangeTravelInput{UserID: principal.UserID, TripID: c.Param(common.ParamTripID),
+		PlanID: c.Param(common.ParamPlanID), Day: request.Day, Seq: request.Seq, Mode: request.TravelMode}, nil
+}
+
+type ridePriceRequest struct {
+	TravelMode string  `json:"travel_mode" binding:"required,oneof=motorbike car" enums:"motorbike,car"`
+	KM         float64 `json:"km" binding:"required"`
+	// Hour is the hour of the day the ride began, 0 to 23.
+	Hour     *int  `json:"hour" binding:"required"`
+	PriceVND int64 `json:"price_vnd" binding:"required"`
+}
+
+func toRidePriceInput(c *gin.Context) (*usecase.RidePriceInput, error) {
+	principal, err := authPrincipal(c)
+	if err != nil {
+		return nil, err
+	}
+	var request ridePriceRequest
+	if err := c.ShouldBindJSON(&request); err != nil {
+		return nil, err
+	}
+	invalid := model.InvalidFields{}
+	for field, wrong := range map[string]bool{
+		"km": request.KM <= 0, "hour": *request.Hour < 0 || *request.Hour > 23, "price_vnd": request.PriceVND <= 0,
+	} {
+		if wrong {
+			invalid[field] = model.RuleInvalid
+		}
+	}
+	if len(invalid) > 0 {
+		return nil, invalid
+	}
+	return &usecase.RidePriceInput{UserID: principal.UserID, TripID: c.Param(common.ParamTripID),
+		Mode: request.TravelMode, KM: request.KM, Hour: *request.Hour, PriceVND: request.PriceVND}, nil
 }
 
 func toPlanParametersInput(c *gin.Context) (*usecase.PlanParametersInput, error) {
@@ -209,6 +311,7 @@ func toSuggestPlanInput(c *gin.Context) (*usecase.SuggestPlanInput, error) {
 		Days: req.Days, PlanCount: req.PlanCount, BudgetVND: req.BudgetVND, MaxLegMinutes: req.MaxLegMinutes,
 		HotelPlaceID: req.HotelPlaceID,
 		StartDate:    req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid,
+		TravelModes: req.TravelModes, OwnVehicle: req.OwnVehicle, OwnVehicleDays: req.OwnVehicleDays,
 	}, nil
 }
 
@@ -377,6 +480,24 @@ func writePlanParameters(c *gin.Context, out *usecase.PlanParametersOutput) {
 	response.OK(c, presentPlanParameters(out))
 }
 
+// travelLegResponse is one chặng. The fare is for the whole nhóm; the budget counts its high end.
+type travelLegResponse struct {
+	Mode        string  `json:"mode" enums:"walk,motorbike,car,own_motorbike,own_car"`
+	ModeName    string  `json:"mode_name"`
+	Minutes     int     `json:"minutes"`
+	KM          float64 `json:"km"`
+	FareLowVND  int64   `json:"fare_low_vnd"`
+	FareHighVND int64   `json:"fare_high_vnd"`
+}
+
+func presentLeg(leg *model.TravelLeg) *travelLegResponse {
+	if leg == nil {
+		return nil
+	}
+	return &travelLegResponse{Mode: leg.Mode, ModeName: model.TravelName(leg.Mode), Minutes: int(math.Ceil(leg.Minutes)),
+		KM: math.Round(leg.KM*10) / 10, FareLowVND: leg.FareLowVND, FareHighVND: leg.FareHighVND}
+}
+
 type planItemResponse struct {
 	Day          int       `json:"day"`
 	Seq          int       `json:"seq"`
@@ -390,6 +511,8 @@ type planItemResponse struct {
 	HoursNote    string    `json:"hours_note,omitempty"`
 	FeeUnknown   bool      `json:"fee_unknown,omitempty"`
 	FeeNote      string    `json:"fee_note,omitempty"`
+	// Travel is the chặng that ends at this stop; absent in a lịch trình older than the ways of travelling.
+	Travel *travelLegResponse `json:"travel,omitempty"`
 }
 
 type planDayResponse struct {
@@ -397,20 +520,25 @@ type planDayResponse struct {
 	StartBase string             `json:"start_base,omitempty"`
 	EndBase   string             `json:"end_base,omitempty"`
 	Items     []planItemResponse `json:"items"`
+	// ReturnTravel is the chặng from the last stop back to the hotel.
+	ReturnTravel *travelLegResponse `json:"return_travel,omitempty"`
 }
 
 type planResponse struct {
-	ID            string            `json:"id"`
-	TripID        string            `json:"trip_id"`
-	RequestID     string            `json:"request_id,omitempty"`
-	Title         string            `json:"title"`
-	Status        string            `json:"status"`
-	KeptBy        string            `json:"kept_by,omitempty"`
-	KeptByName    string            `json:"kept_by_name,omitempty"`
-	KeptAt        *time.Time        `json:"kept_at,omitempty"`
-	StartDate     string            `json:"start_date"`
-	EndDate       string            `json:"end_date"`
+	ID         string     `json:"id"`
+	TripID     string     `json:"trip_id"`
+	RequestID  string     `json:"request_id,omitempty"`
+	Title      string     `json:"title"`
+	Status     string     `json:"status"`
+	KeptBy     string     `json:"kept_by,omitempty"`
+	KeptByName string     `json:"kept_by_name,omitempty"`
+	KeptAt     *time.Time `json:"kept_at,omitempty"`
+	StartDate  string     `json:"start_date"`
+	EndDate    string     `json:"end_date"`
+	// TotalCostVND counts the fares at FareHighVND.
 	TotalCostVND  int64             `json:"total_cost_vnd"`
+	FareLowVND    int64             `json:"fare_low_vnd"`
+	FareHighVND   int64             `json:"fare_high_vnd"`
 	TotalCostNote string            `json:"total_cost_note,omitempty"`
 	Notes         []string          `json:"notes,omitempty"`
 	Days          []planDayResponse `json:"days"`
@@ -452,6 +580,7 @@ func presentPlan(plan model.Plan) planResponse {
 		TotalCostVND: plan.TotalCostVND, TotalCostNote: planTotalCostNote(plan), Notes: plan.Notes,
 		Days: make([]planDayResponse, 0, len(plan.Days)),
 	}
+	presented.FareLowVND, presented.FareHighVND = plan.Fares()
 	if !plan.StartDate.IsZero() {
 		presented.StartDate = plan.StartDate.Format(time.DateOnly)
 	}
@@ -461,6 +590,7 @@ func presentPlan(plan model.Plan) planResponse {
 	for _, day := range plan.Days {
 		presented.Days = append(presented.Days, planDayResponse{
 			Day: day.Day, StartBase: day.StartBase, EndBase: day.EndBase, Items: presentStops(day.Items),
+			ReturnTravel: presentLeg(day.Return),
 		})
 	}
 	return presented
@@ -492,6 +622,7 @@ func presentStops(stops []model.ItineraryItem) []planItemResponse {
 			Day: item.DayNo, Seq: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName,
 			Category: item.Category, ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock),
 			EstCostVND: item.EstCostVND, HoursUnknown: item.HoursUnknown, FeeUnknown: item.FeeUnknown,
+			Travel: presentLeg(item.Travel),
 		}
 		if item.HoursUnknown {
 			entry.HoursNote = model.HoursUnknownNote
@@ -518,6 +649,10 @@ func writePlan(c *gin.Context, out *usecase.PlanOutput) {
 		}
 	}
 	response.OK(c, presented)
+}
+
+func writeChangedPlan(c *gin.Context, out *usecase.PlanOutput) {
+	response.Created(c, presentPlan(out.Plan))
 }
 
 func writePlanList(c *gin.Context, out *usecase.ListPlansOutput) {

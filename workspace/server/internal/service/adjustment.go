@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -24,9 +25,14 @@ import (
 // place elsewhere in the lịch trình that closed must not stop the nhóm from repairing its day step by step.
 type AdjustmentService interface {
 	// Alternatives lists what can be done with one stop, or why nothing can.
-	Alternatives(ctx context.Context, plan model.Plan, places []Place, day, seq int, now time.Time) (found []model.Alternative, conflicts []string, err error)
+	Alternatives(ctx context.Context, plan model.Plan, party TravelParty, day, seq int, now time.Time) (found []model.Alternative, conflicts []string, err error)
+	// Ways lists the other ways to travel to one stop, or back to the hotel for one past the last stop.
+	Ways(ctx context.Context, plan model.Plan, party TravelParty, day, seq int, now time.Time) (found []model.Alternative, conflicts []string, err error)
 	// Alternative builds and checks one choice; model.ErrAdjustmentInvalid names what conflicts.
-	Alternative(ctx context.Context, plan model.Plan, places []Place, choice model.AdjustmentChoice, now time.Time) (model.Alternative, error)
+	Alternative(ctx context.Context, plan model.Plan, party TravelParty, choice model.AdjustmentChoice, now time.Time) (model.Alternative, error)
+	// Retravel changes one chặng of a phương án nobody follows yet: what no longer fits becomes a warning, and only a
+	// way that does not exist is refused.
+	Retravel(ctx context.Context, plan model.Plan, party TravelParty, choice model.AdjustmentChoice) (model.Alternative, error)
 	// Check judges changed against the lịch trình in force.
 	Check(ctx context.Context, current, changed model.Plan, places []Place, now time.Time) error
 	// Create stores an alternative as pending while plan is still the lịch trình in force.
@@ -51,20 +57,37 @@ type AdjustmentConfig struct {
 	Recent     int
 }
 
+// TravelParty is who travels, and the places of the catalog they may use.
+type TravelParty struct {
+	People int
+	Places []Place
+}
+
+// tripWays is what one change is worked out from.
+type tripWays struct {
+	places []Place
+	roads  RoadTable
+	fares  map[string]Fare
+}
+
 type adjustmentService struct {
 	adjustments repository.AdjustmentRepository
 	roads       RoadService
+	fares       FareService
 	config      AdjustmentConfig
 }
 
-func NewAdjustmentService(adjustments repository.AdjustmentRepository, roads RoadService, config AdjustmentConfig) AdjustmentService {
-	return &adjustmentService{adjustments: adjustments, roads: roads, config: config}
+func NewAdjustmentService(adjustments repository.AdjustmentRepository, roads RoadService, fares FareService, config AdjustmentConfig) AdjustmentService {
+	return &adjustmentService{adjustments: adjustments, roads: roads, fares: fares, config: config}
 }
 
 func revision(chosen model.Alternative) string {
 	text := chosen.Plan.ID + "\x00" + chosen.Summary
 	for _, stop := range allStops(chosen.Plan) {
 		text += fmt.Sprintf("\x00%s %d %d", stop.PlaceID, stop.ArriveAt.Unix(), stop.DepartAt.Unix())
+	}
+	for _, leg := range allLegs(chosen.Plan) {
+		text += fmt.Sprintf("\x00%s %d", leg.Mode, leg.FareHighVND)
 	}
 	sum := sha256.Sum256([]byte(text))
 	return hex.EncodeToString(sum[:8])
@@ -79,8 +102,8 @@ func NewAdjustmentNote(raw string) (string, error) {
 	return note, nil
 }
 
-func (s *adjustmentService) Alternatives(ctx context.Context, plan model.Plan, places []Place, day, seq int, now time.Time) ([]model.Alternative, []string, error) {
-	position, err := findStop(plan, day, seq)
+func (s *adjustmentService) Alternatives(ctx context.Context, plan model.Plan, party TravelParty, day, seq int, now time.Time) ([]model.Alternative, []string, error) {
+	position, err := findStop(plan, model.AdjustmentChoice{Day: day, Seq: seq})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -88,12 +111,12 @@ func (s *adjustmentService) Alternatives(ctx context.Context, plan model.Plan, p
 	if !stop.DepartAt.After(now) {
 		return nil, []string{stopLabel(stop) + " đã qua"}, nil
 	}
-	roads, err := s.roadsOf(ctx, plan)
+	ways, err := s.waysOf(ctx, plan, party)
 	if err != nil {
 		return nil, nil, err
 	}
 	choices := []model.AdjustmentChoice{{Kind: model.AdjustLater, Day: day, Seq: seq}, {Kind: model.AdjustDrop, Day: day, Seq: seq}}
-	near := slices.DeleteFunc(slices.Clone(places), func(place Place) bool { return !s.mayReplace(stop, plan, place) })
+	near := slices.DeleteFunc(slices.Clone(party.Places), func(place Place) bool { return !s.mayReplace(stop, plan, place) })
 	slices.SortStableFunc(near, func(a, b Place) int {
 		return cmp.Compare(distanceKM(stop.Lat, stop.Lon, a.Lat, a.Lon), distanceKM(stop.Lat, stop.Lon, b.Lat, b.Lon))
 	})
@@ -106,7 +129,7 @@ func (s *adjustmentService) Alternatives(ctx context.Context, plan model.Plan, p
 		if len(found) == s.config.MaxAlternatives {
 			break
 		}
-		changed, conflict, err := s.build(plan, places, roads, choice, now)
+		changed, conflict, err := s.judged(plan, ways, choice, now)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -122,12 +145,63 @@ func (s *adjustmentService) Alternatives(ctx context.Context, plan model.Plan, p
 	return nil, append(conflicts, fmt.Sprintf("Không có địa điểm nào trong vòng %d m thay được %s", s.config.ReplaceRadiusM, stop.PlaceName)), nil
 }
 
-func (s *adjustmentService) Alternative(ctx context.Context, plan model.Plan, places []Place, choice model.AdjustmentChoice, now time.Time) (model.Alternative, error) {
-	roads, err := s.roadsOf(ctx, plan)
+func (s *adjustmentService) Ways(ctx context.Context, plan model.Plan, party TravelParty, day, seq int, now time.Time) (found []model.Alternative, conflicts []string, err error) {
+	ways, err := s.waysOf(ctx, plan, party)
+	if err != nil {
+		return nil, nil, err
+	}
+	used := map[string]bool{}
+	for _, leg := range allLegs(plan) {
+		used[leg.Mode] = true
+	}
+	for _, mode := range slices.Sorted(maps.Keys(ways.fares)) {
+		// An own vehicle the nhóm did not bring is no way to travel.
+		if model.OwnVehicle(mode) && !used[mode] {
+			continue
+		}
+		changed, conflict, err := s.judged(plan, ways, model.AdjustmentChoice{Kind: model.AdjustTravel, Day: day, Seq: seq, Mode: mode}, now)
+		switch {
+		case err != nil:
+			return nil, nil, err
+		case conflict == "":
+			found = append(found, changed)
+		case !slices.Contains(conflicts, conflict):
+			conflicts = append(conflicts, conflict)
+		}
+	}
+	if len(found) > 0 {
+		conflicts = nil
+	}
+	return found, conflicts, nil
+}
+
+func (s *adjustmentService) Retravel(ctx context.Context, plan model.Plan, party TravelParty, choice model.AdjustmentChoice) (model.Alternative, error) {
+	ways, err := s.waysOf(ctx, plan, party)
 	if err != nil {
 		return model.Alternative{}, err
 	}
-	changed, conflict, err := s.build(plan, places, roads, choice, now)
+	// Nobody follows this phương án yet, so nothing in it is past.
+	var never time.Time
+	choice.Kind = model.AdjustTravel
+	chosen, refused, err := s.build(plan, ways, choice, never)
+	if err != nil {
+		return model.Alternative{}, err
+	}
+	if refused != "" {
+		return model.Alternative{}, model.AdjustmentInvalid(refused)
+	}
+	for _, conflict := range s.conflicts(plan, chosen.Plan, ways, never) {
+		chosen.Plan.Notes = append(chosen.Plan.Notes, changeWarning(conflict))
+	}
+	return chosen, nil
+}
+
+func (s *adjustmentService) Alternative(ctx context.Context, plan model.Plan, party TravelParty, choice model.AdjustmentChoice, now time.Time) (model.Alternative, error) {
+	ways, err := s.waysOf(ctx, plan, party)
+	if err != nil {
+		return model.Alternative{}, err
+	}
+	changed, conflict, err := s.judged(plan, ways, choice, now)
 	if err == nil && conflict != "" {
 		err = model.AdjustmentInvalid(conflict)
 	}
@@ -139,8 +213,8 @@ func (s *adjustmentService) Check(ctx context.Context, current, changed model.Pl
 	if err != nil {
 		return err
 	}
-	if conflict := s.conflict(current, changed, places, roads, now); conflict != "" {
-		return model.AdjustmentInvalid(conflict)
+	if conflicts := s.conflicts(current, changed, tripWays{places: places, roads: roads}, now); len(conflicts) > 0 {
+		return model.AdjustmentInvalid(conflicts[0])
 	}
 	return nil
 }
@@ -153,6 +227,29 @@ func (s *adjustmentService) roadsOf(ctx context.Context, plan model.Plan) (RoadT
 	return s.roads.Around(ctx, visited)
 }
 
+func (s *adjustmentService) waysOf(ctx context.Context, plan model.Plan, party TravelParty) (tripWays, error) {
+	roads, err := s.roadsOf(ctx, plan)
+	if err != nil {
+		return tripWays{}, err
+	}
+	ways := tripWays{places: party.Places, roads: roads}
+	for _, stop := range allStops(plan) {
+		if place, ok := ways.place(stop.PlaceID); ok {
+			ways.fares, err = s.fares.For(ctx, place.DestinationID, party.People)
+			return ways, err
+		}
+	}
+	return ways, nil
+}
+
+func (w tripWays) place(id string) (Place, bool) {
+	index := slices.IndexFunc(w.places, func(place Place) bool { return place.PlaceID == id })
+	if index < 0 {
+		return Place{}, false
+	}
+	return w.places[index], true
+}
+
 // mayReplace tells whether a place is near enough to a stop and not yet in the lịch trình.
 func (s *adjustmentService) mayReplace(stop model.ItineraryItem, plan model.Plan, place Place) bool {
 	return place.Kind != "base" && place.VisitMinutes > 0 &&
@@ -160,16 +257,35 @@ func (s *adjustmentService) mayReplace(stop model.ItineraryItem, plan model.Plan
 		!slices.ContainsFunc(allStops(plan), func(visited model.ItineraryItem) bool { return visited.PlaceID == place.PlaceID })
 }
 
-// build makes the changed lịch trình of one choice; conflict says why it cannot work.
-func (s *adjustmentService) build(plan model.Plan, places []Place, roads RoadTable, choice model.AdjustmentChoice, now time.Time) (chosen model.Alternative, conflict string, err error) {
-	position, err := findStop(plan, choice.Day, choice.Seq)
+// judged builds one choice and checks it; conflict says why it cannot work.
+func (s *adjustmentService) judged(plan model.Plan, ways tripWays, choice model.AdjustmentChoice, now time.Time) (chosen model.Alternative, conflict string, err error) {
+	chosen, conflict, err = s.build(plan, ways, choice, now)
+	if err == nil && conflict == "" {
+		if found := s.conflicts(plan, chosen.Plan, ways, now); len(found) > 0 {
+			conflict = found[0]
+		}
+	}
+	return chosen, conflict, err
+}
+
+// build makes the changed lịch trình of one choice; refused says why there is none.
+func (s *adjustmentService) build(plan model.Plan, ways tripWays, choice model.AdjustmentChoice, now time.Time) (chosen model.Alternative, refused string, err error) {
+	places, roads := ways.places, ways.roads
+	position, err := findStop(plan, choice)
 	if err != nil {
 		return chosen, "", err
 	}
 	chosen = model.Alternative{AdjustmentChoice: choice, Plan: plan}
 	chosen.Plan.Days = slices.Clone(plan.Days)
 	before := plan.Days[position.day].Items
-	stops, stop := slices.Clone(before), before[position.item]
+	stops := slices.Clone(before)
+	var stop model.ItineraryItem
+	if position.item < len(before) {
+		stop = before[position.item]
+	}
+	back := plan.Days[position.day].Return
+	// settled is the last stop whose time the change itself decides; those after it wait for the one before.
+	settled := position.item
 	// ahead is the first multiple of the configured delay that is not yet past.
 	ahead := func(from time.Time) time.Time {
 		for from.Before(now) {
@@ -184,7 +300,7 @@ func (s *adjustmentService) build(plan model.Plan, places []Place, roads RoadTab
 	move := func(from int, shift time.Duration) {
 		for i := from; i < len(stops); i++ {
 			arrive := before[i].ArriveAt.Add(shift)
-			if i > position.item && s.tooLate(roads, stops[i-1], stops[i], arrive) {
+			if i > settled && i > 0 && s.tooLate(roads, stops[i-1], stops[i], arrive) {
 				arrive = s.reach(roads, stops[i-1], stops[i])
 			}
 			if arrive.Equal(before[i].ArriveAt) {
@@ -214,6 +330,7 @@ func (s *adjustmentService) build(plan model.Plan, places []Place, roads RoadTab
 			Lat: place.Lat, Lon: place.Lon, EstCostVND: place.CostVND, ArriveAt: ahead(stop.ArriveAt),
 			HoursUnknown: place.HoursState == model.PlaceFactUnknown,
 			FeeUnknown:   place.FeeState == model.PlaceFactUnknown,
+			Travel:       stop.Travel,
 		}
 		if position.item > 0 {
 			replaced.ArriveAt = latest(replaced.ArriveAt, s.reach(roads, stops[position.item-1], replaced))
@@ -228,23 +345,51 @@ func (s *adjustmentService) build(plan model.Plan, places []Place, roads RoadTab
 		if moved := len(chosen.Changes) - 1; moved > 0 {
 			chosen.Summary += fmt.Sprintf(", lùi %d điểm sau đó", moved)
 		}
+	case model.AdjustTravel:
+		chosen.Summary, refused = s.legChange(plan.Days[position.day], position.item, choice.Mode, ways, now)
+		if refused != "" {
+			return chosen, refused, nil
+		}
+		if position.item == len(stops) {
+			back = &model.TravelLeg{Mode: choice.Mode}
+		} else {
+			stops[position.item].Travel = &model.TravelLeg{Mode: choice.Mode}
+			settled--
+			move(position.item, 0)
+		}
 	default:
 		return chosen, "", model.InvalidFields{"kind": model.RuleNotAllowed}
 	}
 	for i := range stops {
 		stops[i].SeqNo = i + 1
 	}
-	chosen.Plan.Days[position.day].Items = stops
-	chosen.Plan.TotalCostVND = 0
-	for _, stop := range allStops(chosen.Plan) {
-		chosen.Plan.TotalCostVND += stop.EstCostVND
+	changed := &chosen.Plan.Days[position.day]
+	changed.Items, changed.Return = stops, back
+	s.travelAgain(plan.Days[position.day], changed, ways)
+	if choice.Kind == model.AdjustTravel {
+		leg := changed.Return
+		if position.item < len(stops) {
+			leg = stops[position.item].Travel
+		}
+		chosen.Changes = slices.Insert(chosen.Changes, 0, model.AdjustmentChange{Kind: choice.Kind, Text: chosen.Summary + ": " + leg.Text()})
 	}
+	chosen.Plan.Notes = slices.DeleteFunc(slices.Clone(chosen.Plan.Notes), func(note string) bool { return strings.HasPrefix(note, changeWarningPrefix) })
+	for _, warning := range append(s.dayWarnings(*changed), vehicleWarnings(chosen.Plan.Days)...) {
+		change(model.AdjustWarning, warning)
+		chosen.Plan.Notes = append(chosen.Plan.Notes, changeWarning(warning))
+	}
+	for _, note := range s.fares.Notes(chosen.Plan) {
+		if !slices.Contains(chosen.Plan.Notes, note) {
+			chosen.Plan.Notes = append(chosen.Plan.Notes, note)
+		}
+	}
+	chosen.Plan.TotalCostVND = chosen.Plan.Cost()
 	chosen.Revision = revision(chosen)
-	return chosen, s.conflict(plan, chosen.Plan, places, roads, now), nil
+	return chosen, "", nil
 }
 
-// conflict is the one check of UC-08-0003 and UC-08-0004: what makes changed impossible at this moment, or "".
-func (s *adjustmentService) conflict(current, changed model.Plan, places []Place, roads RoadTable, now time.Time) string {
+// conflicts is the one check of UC-08-0003 and UC-08-0004: what makes changed impossible at this moment.
+func (s *adjustmentService) conflicts(current, changed model.Plan, ways tripWays, now time.Time) (found []string) {
 	before, after := allStops(current), allStops(changed)
 	indexIn := func(stops []model.ItineraryItem, stop model.ItineraryItem) int {
 		return slices.IndexFunc(stops, func(other model.ItineraryItem) bool {
@@ -253,31 +398,32 @@ func (s *adjustmentService) conflict(current, changed model.Plan, places []Place
 	}
 	for _, stop := range before {
 		if !stop.DepartAt.After(now) && indexIn(after, stop) < 0 {
-			return stopLabel(stop) + " đã qua"
+			found = append(found, stopLabel(stop)+" đã qua")
 		}
 	}
 	for i, stop := range after {
 		kept := indexIn(before, stop)
 		if kept < 0 {
-			if conflict := s.visitConflict(changed, stop, places, now); conflict != "" {
-				return conflict
+			if conflict := s.visitConflict(changed, stop, ways.places, now); conflict != "" {
+				found = append(found, conflict)
 			}
 		}
 		if i == 0 || (kept > 0 && indexIn(before, after[i-1]) == kept-1) {
 			continue
 		}
 		previous := after[i-1]
-		if stop.ArriveAt.Before(previous.DepartAt) {
-			return fmt.Sprintf("%s trùng giờ với %s", stopLabel(stop), stopLabel(previous))
-		}
-		if _, ok := s.roadMinutes(roads, previous, stop); previous.DayNo == stop.DayNo && !ok {
-			return fmt.Sprintf("Không có đường đi từ %s đến %s", stopLabel(previous), stopLabel(stop))
-		}
-		if previous.DayNo == stop.DayNo && s.tooLate(roads, previous, stop, stop.ArriveAt) {
-			return fmt.Sprintf("Không kịp đi từ %s đến %s", stopLabel(previous), stopLabel(stop))
+		_, road := s.config.Travel.road(ways.roads, s.modeTo(stop), stopPlace(previous), stopPlace(stop))
+		switch {
+		case stop.ArriveAt.Before(previous.DepartAt):
+			found = append(found, fmt.Sprintf("%s trùng giờ với %s", stopLabel(stop), stopLabel(previous)))
+		case previous.DayNo != stop.DayNo:
+		case !road:
+			found = append(found, fmt.Sprintf("Không có đường đi từ %s đến %s", stopLabel(previous), stopLabel(stop)))
+		case s.tooLate(ways.roads, previous, stop, stop.ArriveAt):
+			found = append(found, fmt.Sprintf("Không kịp đi từ %s đến %s", stopLabel(previous), stopLabel(stop)))
 		}
 	}
-	return ""
+	return found
 }
 
 // visitConflict judges one new or moved stop by itself.
@@ -331,19 +477,23 @@ func whenOpen(place Place, arrive time.Time, defaults InstanceDefaults) time.Tim
 	return arrive.Add(time.Duration((best - from) * float64(time.Minute)))
 }
 
-// roadMinutes is the road between two stops before the hourly factor; false when nobody can go there.
-func (s *adjustmentService) roadMinutes(roads RoadTable, from, to model.ItineraryItem) (float64, bool) {
-	if roads.Estimated() {
-		return s.config.Travel.straightMinutes(distanceKM(from.Lat, from.Lon, to.Lat, to.Lon)), true
+// modeTo is how the nhóm gets to a stop; a lịch trình from before the ways were stored is walked.
+func (s *adjustmentService) modeTo(stop model.ItineraryItem) string {
+	if stop.Travel == nil {
+		return s.config.Travel.TravelMode
 	}
-	leg, ok := roads.Legs[RoadKey{From: from.PlaceID, To: to.PlaceID, Mode: s.config.Travel.TravelMode}]
-	return leg.Minutes, ok
+	return stop.Travel.Mode
+}
+
+func stopPlace(stop model.ItineraryItem) Place {
+	return Place{PlaceID: stop.PlaceID, Name: stop.PlaceName, Lat: stop.Lat, Lon: stop.Lon}
 }
 
 // reachExactly is when someone leaving one stop on time gets to the next; conflict refuses a chặng without a road.
 func (s *adjustmentService) reachExactly(roads RoadTable, from, to model.ItineraryItem) time.Time {
-	road, _ := s.roadMinutes(roads, from, to)
-	minutes := s.config.Travel.travelMinutes(road, minuteOfDay(from.DepartAt.In(tripLocation)))
+	mode := s.modeTo(to)
+	road, _ := s.config.Travel.road(roads, mode, stopPlace(from), stopPlace(to))
+	minutes := s.config.Travel.travelMinutes(mode, road.Minutes, clockMinute(from.DepartAt))
 	return from.DepartAt.Add(time.Duration(minutes * float64(time.Minute)))
 }
 
@@ -370,12 +520,16 @@ func minuteOfDay(at time.Time) float64 {
 
 type stopPosition struct{ day, item int }
 
-func findStop(plan model.Plan, day, seq int) (stopPosition, error) {
-	for d := range plan.Days {
-		for i, stop := range plan.Days[d].Items {
-			if stop.DayNo == day && stop.SeqNo == seq {
+// findStop finds the stop of a choice; the chặng back to the hotel is one past the last stop.
+func findStop(plan model.Plan, choice model.AdjustmentChoice) (stopPosition, error) {
+	for d, day := range plan.Days {
+		for i, stop := range day.Items {
+			if stop.DayNo == choice.Day && stop.SeqNo == choice.Seq {
 				return stopPosition{day: d, item: i}, nil
 			}
+		}
+		if last := len(day.Items); choice.Kind == model.AdjustTravel && last > 0 && day.Day == choice.Day && choice.Seq == last+1 {
+			return stopPosition{day: d, item: last}, nil
 		}
 	}
 	return stopPosition{}, model.InvalidFields{"seq": model.RuleInvalid}

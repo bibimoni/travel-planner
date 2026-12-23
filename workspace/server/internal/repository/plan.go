@@ -65,12 +65,30 @@ type itineraryItemRow struct {
 	DepartAt     *time.Time `gorm:"column:depart_at"`
 	ArriveAt     *time.Time `gorm:"column:arrive_at"`
 	TravelMode   *string    `gorm:"column:travel_mode"`
+	Minutes      *float64   `gorm:"column:travel_minutes"`
+	KM           *float64   `gorm:"column:travel_km"`
+	FareLow      *int64     `gorm:"column:fare_low"`
+	FareHigh     *int64     `gorm:"column:fare_high"`
 	EstCost      *int64     `gorm:"column:est_cost"`
 	HoursUnknown bool       `gorm:"column:hours_unknown"`
 	FeeUnknown   bool       `gorm:"column:fee_unknown"`
 }
 
 func (itineraryItemRow) TableName() string { return "itinerary_items" }
+
+// itineraryReturnRow is the chặng from a day's last stop back to the hotel.
+type itineraryReturnRow struct {
+	ItineraryID string  `gorm:"column:itinerary_id;type:uuid;primaryKey"`
+	DayNo       int     `gorm:"column:day_no;primaryKey"`
+	BasePlaceID string  `gorm:"column:base_place_id;type:uuid"`
+	TravelMode  string  `gorm:"column:travel_mode"`
+	Minutes     float64 `gorm:"column:travel_minutes"`
+	KM          float64 `gorm:"column:travel_km"`
+	FareLow     int64   `gorm:"column:fare_low"`
+	FareHigh    int64   `gorm:"column:fare_high"`
+}
+
+func (itineraryReturnRow) TableName() string { return "itinerary_returns" }
 
 // PendingSolve is one suggestion waiting for its solver run.
 type PendingSolve struct {
@@ -166,6 +184,8 @@ type PlanRepository interface {
 	Solve(ctx context.Context, planID string) (Solve, error)
 	// SavePlan writes the plan's days and items over its stored output, in one transaction.
 	SavePlan(ctx context.Context, p SavePlanParams) error
+	// SaveCopy writes a changed copy of a plan as a new suggested one.
+	SaveCopy(ctx context.Context, p SavePlanParams) error
 	// MarkNoPlan ends a solve as "no feasible plan" with the solver's reason and output.
 	MarkNoPlan(ctx context.Context, planID, reason string, output json.RawMessage) error
 	// MarkFailed ends a solve as failed.
@@ -309,6 +329,9 @@ func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
 		if err := tx.Where("itinerary_id = ?", p.PlanID).Delete(&itineraryItemRow{}).Error; err != nil {
 			return fmt.Errorf("clear itinerary items: %w", err)
 		}
+		if err := tx.Where("itinerary_id = ?", p.PlanID).Delete(&itineraryReturnRow{}).Error; err != nil {
+			return fmt.Errorf("clear itinerary returns: %w", err)
+		}
 		if err := insertPlanItems(tx, p); err != nil {
 			return err
 		}
@@ -340,6 +363,10 @@ func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
 		}
 		return nil
 	})
+}
+
+func (r *planRepository) SaveCopy(ctx context.Context, p SavePlanParams) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error { return insertAlternative(tx, p) })
 }
 
 // insertAlternative writes a solved plan nobody kept: another answer of a solve, or the copy behind a đề xuất.
@@ -374,18 +401,30 @@ func insertAlternative(tx *gorm.DB, p SavePlanParams) error {
 }
 
 func insertPlanItems(tx *gorm.DB, p SavePlanParams) error {
-	mode := "walk"
 	for _, day := range p.Itinerary {
 		for _, item := range day.Items {
 			arrive, depart := item.ArriveAt, item.DepartAt
 			cost := item.EstCostVND
 			row := itineraryItemRow{
 				ItineraryID: p.PlanID, DayNo: item.DayNo, SeqNo: item.SeqNo, PlaceID: item.PlaceID,
-				ArriveAt: &arrive, DepartAt: &depart, TravelMode: &mode, EstCost: &cost,
+				ArriveAt: &arrive, DepartAt: &depart, EstCost: &cost,
 				HoursUnknown: item.HoursUnknown, FeeUnknown: item.FeeUnknown,
+			}
+			if leg := item.Travel; leg != nil {
+				row.TravelMode, row.Minutes, row.KM = &leg.Mode, &leg.Minutes, &leg.KM
+				row.FareLow, row.FareHigh = &leg.FareLowVND, &leg.FareHighVND
 			}
 			if err := tx.Create(&row).Error; err != nil {
 				return fmt.Errorf("insert itinerary item: %w", err)
+			}
+		}
+		if leg := day.Return; leg != nil {
+			row := itineraryReturnRow{
+				ItineraryID: p.PlanID, DayNo: day.Day, BasePlaceID: day.EndBase, TravelMode: leg.Mode,
+				Minutes: leg.Minutes, KM: leg.KM, FareLow: leg.FareLowVND, FareHigh: leg.FareHighVND,
+			}
+			if err := tx.Create(&row).Error; err != nil {
+				return fmt.Errorf("insert itinerary return: %w", err)
 			}
 		}
 	}
@@ -534,15 +573,29 @@ func (r *planRepository) fillDays(ctx context.Context, plans []model.Plan, stops
 		Contact      *string    `gorm:"column:contact"`
 		HoursUnknown bool       `gorm:"column:hours_unknown"`
 		FeeUnknown   bool       `gorm:"column:fee_unknown"`
+		TravelMode   *string    `gorm:"column:travel_mode"`
+		Minutes      *float64   `gorm:"column:travel_minutes"`
+		KM           *float64   `gorm:"column:travel_km"`
+		FareLow      *int64     `gorm:"column:fare_low"`
+		FareHigh     *int64     `gorm:"column:fare_high"`
 	}
 	err := r.db.WithContext(ctx).Table("itinerary_items").
-		Select("itinerary_items.itinerary_id, itinerary_items.day_no, itinerary_items.seq_no, itinerary_items.place_id, places.name, places.category, itinerary_items.arrive_at, itinerary_items.depart_at, itinerary_items.est_cost, ST_Y(places.location::geometry) AS lat, ST_X(places.location::geometry) AS lon, places.contact, itinerary_items.hours_unknown, itinerary_items.fee_unknown").
+		Select("itinerary_items.itinerary_id, itinerary_items.day_no, itinerary_items.seq_no, itinerary_items.place_id, places.name, places.category, itinerary_items.arrive_at, itinerary_items.depart_at, itinerary_items.est_cost, ST_Y(places.location::geometry) AS lat, ST_X(places.location::geometry) AS lon, places.contact, itinerary_items.hours_unknown, itinerary_items.fee_unknown, itinerary_items.travel_mode, itinerary_items.travel_minutes, itinerary_items.travel_km, itinerary_items.fare_low, itinerary_items.fare_high").
 		Joins("JOIN places ON places.place_id = itinerary_items.place_id").
 		Where("itinerary_items.itinerary_id IN ? AND "+stops, ids).
 		Order("itinerary_items.itinerary_id").Order("itinerary_items.day_no").Order("itinerary_items.seq_no").
 		Find(&items).Error
 	if err != nil {
 		return fmt.Errorf("read itinerary items: %w", err)
+	}
+	// A chặng back to the hotel is read with every day; groupDays keeps only those of the days asked for.
+	var returns []itineraryReturnRow
+	if err := r.db.WithContext(ctx).Where("itinerary_id IN ?", ids).Find(&returns).Error; err != nil {
+		return fmt.Errorf("read itinerary returns: %w", err)
+	}
+	returnsOf := map[string][]itineraryReturnRow{}
+	for _, back := range returns {
+		returnsOf[back.ItineraryID] = append(returnsOf[back.ItineraryID], back)
 	}
 	byPlan := map[string][]model.ItineraryItem{}
 	for _, item := range items {
@@ -565,13 +618,16 @@ func (r *planRepository) fillDays(ctx context.Context, plans []model.Plan, stops
 		if item.EstCost != nil {
 			entry.EstCostVND = *item.EstCost
 		}
+		// Rows from before migration 000017 have a mode but no times.
+		if item.TravelMode != nil && item.Minutes != nil && item.KM != nil && item.FareLow != nil && item.FareHigh != nil {
+			entry.Travel = &model.TravelLeg{Mode: *item.TravelMode, Minutes: *item.Minutes, KM: *item.KM,
+				FareLowVND: *item.FareLow, FareHighVND: *item.FareHigh}
+		}
 		byPlan[item.ItineraryID] = append(byPlan[item.ItineraryID], entry)
 	}
 	for index := range plans {
-		plans[index].Days = groupDays(byPlan[plans[index].ID])
-		for _, item := range byPlan[plans[index].ID] {
-			plans[index].TotalCostVND += item.EstCostVND
-		}
+		plans[index].Days = groupDays(byPlan[plans[index].ID], returnsOf[plans[index].ID])
+		plans[index].TotalCostVND = plans[index].Cost()
 	}
 	return nil
 }
@@ -703,8 +759,8 @@ func (r *planRepository) Delete(ctx context.Context, p DeletePlanParams) (Delete
 	return result, err
 }
 
-// groupDays turns the flat item list into display days, adding a day that has no stop.
-func groupDays(items []model.ItineraryItem) []model.PlanDay {
+// groupDays turns the flat item list into display days, each with its chặng back to the hotel.
+func groupDays(items []model.ItineraryItem, returns []itineraryReturnRow) []model.PlanDay {
 	days := make([]model.PlanDay, 0, len(items))
 	index := map[int]int{}
 	for _, item := range items {
@@ -715,6 +771,13 @@ func groupDays(items []model.ItineraryItem) []model.PlanDay {
 			days = append(days, model.PlanDay{Day: item.DayNo})
 		}
 		days[position].Items = append(days[position].Items, item)
+	}
+	for _, back := range returns {
+		if position, ok := index[back.DayNo]; ok {
+			days[position].StartBase, days[position].EndBase = back.BasePlaceID, back.BasePlaceID
+			days[position].Return = &model.TravelLeg{Mode: back.TravelMode, Minutes: back.Minutes, KM: back.KM,
+				FareLowVND: back.FareLow, FareHighVND: back.FareHigh}
+		}
 	}
 	return days
 }

@@ -5,6 +5,7 @@
 package service
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -57,6 +58,10 @@ type solverConfig struct {
 	CostWeightMoney float64   `json:"cost_weight_money"`
 	CostWeightTime  float64   `json:"cost_weight_time"`
 	TravelMode      string    `json:"travel_mode"`
+	// LegModes are the ways the solver chooses from on every chặng, when there are several.
+	LegModes []string `json:"leg_modes,omitempty"`
+	// DayVehicles maps a day, from 1, to the own vehicle all its chặng use.
+	DayVehicles map[string]string `json:"day_vehicles,omitempty"`
 }
 
 type solverParty struct {
@@ -81,9 +86,18 @@ type solverTravel struct {
 type solverMode struct {
 	SpeedKMH      float64      `json:"speed_kmh"`
 	CostPerKM     float64      `json:"cost_per_km"`
-	CostKind      string       `json:"cost_kind"`
 	FatiguePerMin float64      `json:"fatigue_per_min"`
 	Buckets       [][3]float64 `json:"buckets"`
+	// The fare of one vehicle at the high end of its range, which is what the budget has to cover.
+	BaseFare    float64      `json:"base_fare,omitempty"`
+	BaseKM      float64      `json:"base_km,omitempty"`
+	CostPerMin  float64      `json:"cost_per_min,omitempty"`
+	RideFee     float64      `json:"ride_fee,omitempty"`
+	FareBuckets [][3]float64 `json:"fare_buckets,omitempty"`
+	Seats       int          `json:"seats,omitempty"`
+	MaxMinutes  float64      `json:"max_minutes,omitempty"`
+	// Roads names the mode whose roads this one uses, when it is another one.
+	Roads string `json:"roads,omitempty"`
 }
 
 type solverPlace struct {
@@ -110,6 +124,7 @@ type solverPlace struct {
 // windows and the energy worked out when the plan is made.
 type Place struct {
 	PlaceID        string
+	DestinationID  string
 	RefID          string
 	Name           string
 	Category       string
@@ -136,9 +151,13 @@ type Window struct {
 
 // TravelMode is one way of getting around; its fatigue comes from its Compendium activity code.
 type TravelMode struct {
-	SpeedKMH  float64
-	CostPerKM float64
-	CostKind  string
+	SpeedKMH float64
+	// MaxMinutes ends a chặng of this mode when the nhóm may go another way too; 0 means no limit.
+	MaxMinutes float64
+	// Seats is how many people one vehicle takes; 0 means everybody.
+	Seats int
+	// Roads names the mode whose roads, hours and energy this one uses; empty means its own.
+	Roads string
 	// HourlyFactors are [from minute, to minute, factor] over a day, on top of the road time.
 	HourlyFactors [][3]float64
 }
@@ -162,16 +181,18 @@ type InstanceDefaults struct {
 	// CandidateSize caps ordinary POIs; the base and required places are always retained.
 	CandidateSize int
 	// Days caps a suggestion; 0 falls back to model.MaxPlanDays.
-	Days                    int
-	DayStartMinute          int
-	DayEndMinute            int
-	MoneyUnitVND            int64
-	MinDiversity            float64
-	LambdaDay               float64
-	LambdaMember            float64
-	CostWeightMoney         float64
-	CostWeightTime          float64
-	TravelMode              string
+	Days            int
+	DayStartMinute  int
+	DayEndMinute    int
+	MoneyUnitVND    int64
+	MinDiversity    float64
+	LambdaDay       float64
+	LambdaMember    float64
+	CostWeightMoney float64
+	CostWeightTime  float64
+	TravelMode      string
+	// Ways are the modes the solver mixes when the nhóm names none; empty means TravelMode only.
+	Ways                    []string
 	Modes                   map[string]TravelMode
 	ModeActivityCodes       map[string]string
 	PaceFatigueLimit        map[string]float64
@@ -198,6 +219,8 @@ type InstanceInput struct {
 	Request   model.PlanRequest
 	Places    []Place
 	Roads     RoadTable
+	// Fares hold the price of every way that has one, for this nhóm; a way without a fare cannot be used.
+	Fares map[string]Fare
 	// Scores is keyed by member id, then place id; absent pairs stay neutral.
 	Scores map[string]map[string]float64
 	// ActivityMETs is the stored Compendium table, keyed by its five-digit code.
@@ -356,6 +379,8 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			"builder":        "harmotrek/internal/service instance builder",
 			"money_unit_vnd": in.Defaults.MoneyUnitVND,
 			"timezone":       TripTimeZone,
+			// The collector shows the range of every fare from the prices the solver had.
+			"fares": in.Fares,
 			// The plan's times are placed on this date by the collector.
 			"start_date": in.StartDate.Format(time.DateOnly),
 		},
@@ -370,7 +395,6 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			LambdaMember:    in.Defaults.LambdaMember,
 			CostWeightMoney: in.Defaults.CostWeightMoney,
 			CostWeightTime:  in.Defaults.CostWeightTime,
-			TravelMode:      in.Defaults.TravelMode,
 		},
 		Travel:       solverTravel{Modes: map[string]solverMode{}},
 		StartBase:    in.StartBase,
@@ -384,17 +408,48 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		instance.Config.DayStartAbs = append(instance.Config.DayStartAbs, float64((day-1)*1440+open))
 		instance.Config.DayBudget = append(instance.Config.DayBudget, float64(length))
 	}
-	for name, travel := range in.Defaults.Modes {
-		code := in.Defaults.ModeActivityCodes[name]
+	ways, _ := in.Defaults.waysFor(in.Request, in.Fares)
+	instance.Config.TravelMode = ways[0]
+	if len(ways) > 1 {
+		instance.Config.LegModes = ways
+	}
+	used := slices.Clone(ways)
+	if vehicle := in.Request.OwnVehicle; vehicle != "" {
+		if _, ok := in.Fares[vehicle]; !ok {
+			return nil, noFeasible("chưa có chi phí nhiên liệu cho %s", model.TravelName(vehicle))
+		}
+		used = append(used, vehicle)
+		instance.Config.DayVehicles = map[string]string{}
+		for day := 1; day <= days; day++ {
+			if len(in.Request.OwnVehicleDays) == 0 || slices.Contains(in.Request.OwnVehicleDays, day) {
+				instance.Config.DayVehicles[strconv.Itoa(day)] = vehicle
+			}
+		}
+	}
+	for _, name := range used {
+		travel, ok := in.Defaults.Modes[name]
+		if !ok {
+			return nil, fmt.Errorf("travel mode %s is not configured", name)
+		}
+		code := in.Defaults.ModeActivityCodes[in.Defaults.roadMode(name)]
 		met, ok := in.ActivityMETs[code]
 		if !ok || met <= 0 {
 			return nil, fmt.Errorf("travel mode %s uses activity code %q which is not in the Compendium table", name, code)
 		}
-		instance.Travel.Modes[name] = solverMode{
-			SpeedKMH: travel.SpeedKMH, CostPerKM: travel.CostPerKM,
-			CostKind: travel.CostKind, FatiguePerMin: (met - 1) * model.BodyMassKG / minutesPerHour,
-			Buckets: travel.HourlyFactors,
+		fare := in.Fares[name]
+		mode := solverMode{
+			SpeedKMH: travel.SpeedKMH, FatiguePerMin: (met - 1) * model.BodyMassKG / minutesPerHour,
+			Buckets: in.Defaults.hourlyFactors(name), Roads: travel.Roads, Seats: travel.Seats,
+			BaseFare: fare.BaseVND / unit, BaseKM: fare.BaseKM, CostPerKM: fare.PerKMVND / unit,
+			CostPerMin: fare.PerMinuteVND / unit, RideFee: fare.FeeVND[1] / unit,
 		}
+		for _, row := range fare.Hourly {
+			mode.FareBuckets = append(mode.FareBuckets, [3]float64{row[0], row[1], row[3]})
+		}
+		if len(ways) > 1 {
+			mode.MaxMinutes = travel.MaxMinutes
+		}
+		instance.Travel.Modes[name] = mode
 	}
 	if !in.Roads.Estimated() {
 		instance.Travel.Matrix, instance.Travel.MatrixKM = roadMatrices(in.Roads, places, instance.Travel.Modes)
@@ -476,7 +531,11 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 // roadMatrices keeps the roads between the chosen places, for the ways of travelling the instance has.
 func roadMatrices(roads RoadTable, places []selectedPlace, modes map[string]solverMode) (minutes, km map[string]map[string]float64) {
 	minutes, km = map[string]map[string]float64{}, map[string]map[string]float64{}
-	for mode := range modes {
+	for name, travel := range modes {
+		mode := cmp.Or(travel.Roads, name)
+		if _, done := minutes[mode]; done {
+			continue
+		}
 		minutes[mode], km[mode] = map[string]float64{}, map[string]float64{}
 		for _, from := range places {
 			for _, to := range places {

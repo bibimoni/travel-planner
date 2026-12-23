@@ -3363,7 +3363,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Repeat what the preview gave: plan_id, kind, day, seq, place_id and revision. posted is false when the chat did not get the message: post it again with /post. Only the author and the Trưởng nhóm read the note.",
+                "description": "Repeat what the preview gave: plan_id, kind, day, seq, place_id or travel_mode, and revision. posted is false when the chat did not get the message: post it again with /post. Only the author and the Trưởng nhóm read the note.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3463,7 +3463,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. Saves nothing and tells nobody. With a stop: the alternatives, or conflicts saying why none fits. Without one, for a member who is unsure: a question and the stops that can still change.",
+                "description": "The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. Saves nothing and tells nobody. With a stop: the alternatives (kind travel: the other ways to get there), or conflicts saying why none fits. Without one, for a member who is unsure: a question and the stops that can still change.",
                 "consumes": [
                     "application/json"
                 ],
@@ -5549,6 +5549,113 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/trips/{trip_id}/plans/{plan_id}/travel": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "The option itself stays. Later times and the cost are worked out again; notes say what no longer fits, and where an own vehicle stands. seq is the stop the leg ends at; one past the last stop is the way back to the hotel. After the trip has an itinerary, send an adjustment instead.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "plans"
+                ],
+                "summary": "Copy an itinerary option with another way to travel one leg",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Plan id (UUID)",
+                        "name": "plan_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The leg and its new way",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.changeTravelRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.planResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; PLAN_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_ENDED; TRIP_ALREADY_FINALIZED; ADJUSTMENT_INVALID, whose message says why the leg cannot be travelled so",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.plan_id: INVALID_FORMAT; errors.day, errors.seq, errors.travel_mode: REQUIRED, INVALID_TYPE; errors.travel_mode: NOT_ALLOWED; errors.seq: INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/trips/{trip_id}/requirements/me": {
             "put": {
                 "security": [
@@ -5635,6 +5742,82 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/ride-prices": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Stored with the destination, distance, hour, way and price only: neither the person nor the trip. price_vnd is for one vehicle. A price far from the published one is refused with errors.price_vnd: INVALID.",
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "plans"
+                ],
+                "summary": "Tell what one ride really cost",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The ride",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.ridePriceRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.travel_mode, errors.km, errors.hour, errors.price_vnd: REQUIRED, INVALID_TYPE, INVALID; errors.travel_mode: NOT_ALLOWED; errors.destination_id: REQUIRED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -6442,6 +6625,14 @@ const docTemplate = `{
                         "other"
                     ]
                 },
+                "return_travel": {
+                    "description": "ReturnTravel is that day's chặng from the last stop back to the hotel.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.travelLegResponse"
+                        }
+                    ]
+                },
                 "status": {
                     "type": "string",
                     "enum": [
@@ -6516,6 +6707,12 @@ const docTemplate = `{
                 "end_date": {
                     "type": "string"
                 },
+                "fare_high_vnd": {
+                    "type": "integer"
+                },
+                "fare_low_vnd": {
+                    "type": "integer"
+                },
                 "notes": {
                     "type": "array",
                     "items": {
@@ -6570,11 +6767,26 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "own_vehicle": {
+                    "type": "string"
+                },
+                "own_vehicle_days": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
                 "plan_count": {
                     "type": "integer"
                 },
                 "start_date": {
                     "type": "string"
+                },
+                "travel_modes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -6615,11 +6827,26 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "own_vehicle": {
+                    "type": "string"
+                },
+                "own_vehicle_days": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
                 "plan_count": {
                     "type": "integer"
                 },
                 "start_date": {
                     "type": "string"
+                },
+                "travel_modes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -6659,6 +6886,12 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/controller.agentFieldErrorResponse"
                     }
+                },
+                "fare_high_vnd": {
+                    "type": "integer"
+                },
+                "fare_low_vnd": {
+                    "type": "integer"
                 },
                 "fields": {
                     "type": "object",
@@ -6789,11 +7022,15 @@ const docTemplate = `{
                     "enum": [
                         "later",
                         "drop",
-                        "replace"
+                        "replace",
+                        "travel"
                     ]
                 },
                 "place_id": {
                     "type": "string"
+                },
+                "return_travel": {
+                    "$ref": "#/definitions/controller.travelLegResponse"
                 },
                 "revision": {
                     "type": "string"
@@ -6809,6 +7046,9 @@ const docTemplate = `{
                 },
                 "summary": {
                     "type": "string"
+                },
+                "travel_mode": {
+                    "type": "string"
                 }
             }
         },
@@ -6817,6 +7057,13 @@ const docTemplate = `{
             "properties": {
                 "day": {
                     "type": "integer"
+                },
+                "kind": {
+                    "description": "Kind \"travel\" asks for the other ways to get to the stop; seq one past the last stop is the way back to the hotel.",
+                    "type": "string",
+                    "enum": [
+                        "travel"
+                    ]
                 },
                 "plan_id": {
                     "type": "string"
@@ -6947,6 +7194,32 @@ const docTemplate = `{
             "properties": {
                 "role": {
                     "type": "string"
+                }
+            }
+        },
+        "controller.changeTravelRequest": {
+            "type": "object",
+            "required": [
+                "day",
+                "seq",
+                "travel_mode"
+            ],
+            "properties": {
+                "day": {
+                    "type": "integer"
+                },
+                "seq": {
+                    "type": "integer"
+                },
+                "travel_mode": {
+                    "type": "string",
+                    "enum": [
+                        "walk",
+                        "motorbike",
+                        "car",
+                        "own_motorbike",
+                        "own_car"
+                    ]
                 }
             }
         },
@@ -7463,6 +7736,14 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/controller.liveStopResponse"
                     }
+                },
+                "return_travel": {
+                    "description": "ReturnTravel is the chặng from the last stop back to the hotel.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.travelLegResponse"
+                        }
+                    ]
                 }
             }
         },
@@ -7540,6 +7821,14 @@ const docTemplate = `{
                 },
                 "seq": {
                     "type": "integer"
+                },
+                "travel": {
+                    "description": "Travel is the chặng that ends at this stop.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.travelLegResponse"
+                        }
+                    ]
                 }
             }
         },
@@ -7772,6 +8061,14 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.planItemResponse"
                     }
                 },
+                "return_travel": {
+                    "description": "ReturnTravel is the chặng from the last stop back to the hotel.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.travelLegResponse"
+                        }
+                    ]
+                },
                 "start_base": {
                     "type": "string"
                 }
@@ -7815,6 +8112,14 @@ const docTemplate = `{
                 },
                 "seq": {
                     "type": "integer"
+                },
+                "travel": {
+                    "description": "Travel is the chặng that ends at this stop; absent in a lịch trình older than the ways of travelling.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.travelLegResponse"
+                        }
+                    ]
                 }
             }
         },
@@ -8004,6 +8309,12 @@ const docTemplate = `{
                 "end_date": {
                     "type": "string"
                 },
+                "fare_high_vnd": {
+                    "type": "integer"
+                },
+                "fare_low_vnd": {
+                    "type": "integer"
+                },
                 "found": {
                     "type": "integer"
                 },
@@ -8061,6 +8372,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "total_cost_vnd": {
+                    "description": "TotalCostVND counts the fares at FareHighVND.",
                     "type": "integer"
                 },
                 "trip_id": {
@@ -8223,7 +8535,8 @@ const docTemplate = `{
                     "enum": [
                         "later",
                         "drop",
-                        "replace"
+                        "replace",
+                        "travel"
                     ]
                 },
                 "note": {
@@ -8251,6 +8564,17 @@ const docTemplate = `{
                 },
                 "seq": {
                     "type": "integer"
+                },
+                "travel_mode": {
+                    "description": "TravelMode is the new way of travelling, for kind travel only.",
+                    "type": "string",
+                    "enum": [
+                        "walk",
+                        "motorbike",
+                        "car",
+                        "own_motorbike",
+                        "own_car"
+                    ]
                 }
             }
         },
@@ -8400,6 +8724,34 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.ridePriceRequest": {
+            "type": "object",
+            "required": [
+                "hour",
+                "km",
+                "price_vnd",
+                "travel_mode"
+            ],
+            "properties": {
+                "hour": {
+                    "description": "Hour is the hour of the day the ride began, 0 to 23.",
+                    "type": "integer"
+                },
+                "km": {
+                    "type": "number"
+                },
+                "price_vnd": {
+                    "type": "integer"
+                },
+                "travel_mode": {
+                    "type": "string",
+                    "enum": [
+                        "motorbike",
+                        "car"
+                    ]
+                }
+            }
+        },
         "controller.sessionResponse": {
             "type": "object",
             "properties": {
@@ -8483,11 +8835,37 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "own_vehicle": {
+                    "description": "OwnVehicle is driven by the nhóm on OwnVehicleDays, or on every day when none is named.",
+                    "type": "string",
+                    "enum": [
+                        "own_motorbike",
+                        "own_car"
+                    ]
+                },
+                "own_vehicle_days": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
                 "plan_count": {
                     "type": "integer"
                 },
                 "start_date": {
                     "type": "string"
+                },
+                "travel_modes": {
+                    "description": "TravelModes are the ways the solver may mix; without them it mixes the configured ones.",
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "walk",
+                            "motorbike",
+                            "car"
+                        ]
+                    }
                 }
             }
         },
@@ -8633,6 +9011,36 @@ const docTemplate = `{
                         15,
                         30
                     ]
+                }
+            }
+        },
+        "controller.travelLegResponse": {
+            "type": "object",
+            "properties": {
+                "fare_high_vnd": {
+                    "type": "integer"
+                },
+                "fare_low_vnd": {
+                    "type": "integer"
+                },
+                "km": {
+                    "type": "number"
+                },
+                "minutes": {
+                    "type": "integer"
+                },
+                "mode": {
+                    "type": "string",
+                    "enum": [
+                        "walk",
+                        "motorbike",
+                        "car",
+                        "own_motorbike",
+                        "own_car"
+                    ]
+                },
+                "mode_name": {
+                    "type": "string"
                 }
             }
         },
@@ -8836,12 +9244,16 @@ const docTemplate = `{
             "enum": [
                 "later",
                 "drop",
-                "replace"
+                "replace",
+                "travel",
+                "warning"
             ],
             "x-enum-varnames": [
                 "AdjustLater",
                 "AdjustDrop",
-                "AdjustReplace"
+                "AdjustReplace",
+                "AdjustTravel",
+                "AdjustWarning"
             ]
         },
         "model.AskUserCall": {

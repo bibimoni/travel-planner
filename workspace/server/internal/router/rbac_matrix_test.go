@@ -53,6 +53,8 @@ func TestTripRoleMatrix(t *testing.T) {
 		{http.MethodGet, "/live", 1},
 		{http.MethodGet, "/itinerary.ics", 1},
 		{http.MethodPost, "/adjustments/a/post", 1},
+		{http.MethodPost, "/plans/p/travel", 1},
+		{http.MethodPost, "/ride-prices", 1},
 		{http.MethodPatch, "", 2},
 		{http.MethodDelete, "/members/u", 2},
 		{"QUERY", "/invite-candidates", 2},

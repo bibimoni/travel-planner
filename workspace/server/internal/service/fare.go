@@ -1,0 +1,213 @@
+package service
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"math"
+	"slices"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
+)
+
+// Fare is what one vehicle costs on one chặng, and how many of them the nhóm needs. Walking has the zero fare.
+// The worker works out the same high end from solverMode (leg_cost in its model.rs): keep the two the same.
+type Fare struct {
+	BaseVND      float64 `json:"base_vnd"`
+	BaseKM       float64 `json:"base_km"`
+	PerKMVND     float64 `json:"per_km_vnd"`
+	PerMinuteVND float64 `json:"per_minute_vnd"`
+	// FeeVND is added to every ride, from low to high.
+	FeeVND [2]float64 `json:"fee_vnd"`
+	// Hourly are [from minute, to minute, low, high] over a day, multiples of the price; empty means always 1.
+	Hourly   [][4]float64 `json:"hourly"`
+	Vehicles int          `json:"vehicles"`
+}
+
+// published is the price of one vehicle before the hour and the fee.
+func (f Fare) published(km, minutes float64) float64 {
+	if km <= 0 {
+		return 0
+	}
+	beyond := max(km-f.BaseKM, 0)
+	return f.BaseVND + f.PerKMVND*beyond + f.PerMinuteVND*minutes*beyond/km
+}
+
+// cost is what the nhóm pays for a chặng that leaves at a minute of the day, from low to high.
+func (f Fare) cost(km, minutes, leaveMinute float64) (low, high int64) {
+	price := f.published(km, minutes)
+	if price == 0 {
+		return 0, 0
+	}
+	factors := [2]float64{1, 1}
+	clock := math.Mod(leaveMinute, minutesPerDay)
+	for _, row := range f.Hourly {
+		if clock >= row[0] && clock < row[1] {
+			factors = [2]float64{row[2], row[3]}
+		}
+	}
+	total := func(end int) int64 {
+		return int64(math.Round((price*factors[end] + f.FeeVND[end]) * float64(f.Vehicles)))
+	}
+	return total(0), total(1)
+}
+
+// FareConfig holds the published prices; every điểm đến is named as in the catalog.
+type FareConfig struct {
+	Rides map[string]map[string]Fare
+	// Everywhere are the ways that cost the same in every điểm đến: walking and the fuel of an own vehicle.
+	Everywhere map[string]Fare
+	// Travel holds the seats, speeds and hours of every mode.
+	Travel InstanceDefaults
+	// A real price replaces the assumed hourly factor from MinPrices on; one outside MinFactor to MaxFactor times the
+	// published price is not kept.
+	MinPrices int
+	MinFactor float64
+	MaxFactor float64
+	// RideSource and FuelSource are where the prices were published.
+	RideSource PriceSource
+	FuelSource PriceSource
+}
+
+// PriceSource is a page with prices and the day they were published, as YYYY-MM-DD.
+type PriceSource struct{ URL, PublishedOn string }
+
+// FareService knows what every way of travelling costs.
+type FareService interface {
+	// For returns the fares of a nhóm of so many people in one điểm đến. A way without a known price is missing.
+	For(ctx context.Context, destinationID string, people int) (map[string]Fare, error)
+	// Notes tell the member where the prices of a plan are from.
+	Notes(plan model.Plan) []string
+	// Report stores what a member paid for one vehicle, unless it is too far from the published price to be true.
+	Report(ctx context.Context, price RidePrice) error
+}
+
+// RidePrice is a real price of one vehicle in a điểm đến. It never carries the person or the chuyến đi.
+type RidePrice = repository.RidePrice
+
+type fareService struct {
+	prices repository.FareRepository
+	places repository.PlaceRepository
+	config FareConfig
+}
+
+func NewFareService(prices repository.FareRepository, places repository.PlaceRepository, config FareConfig) FareService {
+	return &fareService{prices: prices, places: places, config: config}
+}
+
+func (s *fareService) For(ctx context.Context, destinationID string, people int) (map[string]Fare, error) {
+	destination, err := s.places.DestinationByID(ctx, destinationID)
+	if err != nil {
+		return nil, fmt.Errorf("read the điểm đến of the fares: %w", err)
+	}
+	prices, err := s.prices.Prices(ctx, destinationID)
+	if err != nil {
+		return nil, err
+	}
+	fares := map[string]Fare{}
+	for _, known := range []map[string]Fare{s.config.Everywhere, s.config.Rides[destination.Name]} {
+		for mode, fare := range known {
+			fare.Vehicles = 1
+			if seats := s.config.Travel.Modes[mode].Seats; seats > 0 {
+				fare.Vehicles = (people + seats - 1) / seats
+			}
+			fare.Hourly = s.realFactors(mode, fare, prices)
+			fares[mode] = fare
+		}
+	}
+	return fares, nil
+}
+
+// realFactors puts the middle real price in the place of the assumed range, for every hour with enough of them.
+func (s *fareService) realFactors(mode string, fare Fare, prices []RidePrice) [][4]float64 {
+	byHour := map[int][]float64{}
+	for _, price := range prices {
+		if price.Mode == mode {
+			byHour[price.Hour] = append(byHour[price.Hour], s.factorOf(price, fare))
+		}
+	}
+	rows := fare.Hourly
+	for hour, factors := range byHour {
+		if len(factors) >= s.config.MinPrices {
+			slices.Sort(factors)
+			middle := (factors[(len(factors)-1)/2] + factors[len(factors)/2]) / 2
+			rows = withFactor(rows, float64(hour)*minutesPerHour, float64(hour+1)*minutesPerHour, middle)
+		}
+	}
+	return rows
+}
+
+// factorOf is a real price as a multiple of the published one, after the middle of the platform fee.
+func (s *fareService) factorOf(price RidePrice, fare Fare) float64 {
+	travel := s.config.Travel
+	minutes := travel.travelMinutes(price.Mode, minutesPerHour*price.KM/travel.Modes[price.Mode].SpeedKMH, float64(price.Hour)*minutesPerHour)
+	return (float64(price.PriceVND) - (fare.FeeVND[0]+fare.FeeVND[1])/2) / fare.published(price.KM, minutes)
+}
+
+// withFactor cuts a span of the day out of the rows and gives it one factor.
+func withFactor(rows [][4]float64, from, to, factor float64) [][4]float64 {
+	cut := [][4]float64{{from, to, factor, factor}}
+	for _, row := range rows {
+		if row[0] < from {
+			cut = append(cut, [4]float64{row[0], min(row[1], from), row[2], row[3]})
+		}
+		if row[1] > to {
+			cut = append(cut, [4]float64{max(row[0], to), row[1], row[2], row[3]})
+		}
+	}
+	slices.SortFunc(cut, func(a, b [4]float64) int { return cmp.Compare(a[0], b[0]) })
+	return cut
+}
+
+func (s *fareService) Report(ctx context.Context, price RidePrice) error {
+	destination, err := s.places.DestinationByID(ctx, price.DestinationID)
+	if err != nil {
+		return fmt.Errorf("read the điểm đến of a ride price: %w", err)
+	}
+	fare, ok := s.config.Rides[destination.Name][price.Mode]
+	if !ok {
+		return model.InvalidFields{"travel_mode": model.RuleNotAllowed}
+	}
+	if factor := s.factorOf(price, fare); factor < s.config.MinFactor || factor > s.config.MaxFactor {
+		return model.InvalidFields{"price_vnd": model.RuleInvalid}
+	}
+	return s.prices.SavePrice(ctx, price)
+}
+
+func (s *fareService) Notes(plan model.Plan) []string {
+	var ride, fuel bool
+	for _, leg := range allLegs(plan) {
+		ride = ride || (leg.FareHighVND > 0 && !model.OwnVehicle(leg.Mode))
+		fuel = fuel || (leg.FareHighVND > 0 && model.OwnVehicle(leg.Mode))
+	}
+	var notes []string
+	if ride {
+		notes = append(notes, fmt.Sprintf("Giá xe công nghệ là khoảng ước tính từ bảng giá công bố ngày %s (%s) và mức tăng theo giờ do hệ thống giả định; "+
+			"chưa gồm phí cầu đường, bến bãi. Tổng chi phí tính theo mức cao.", s.config.RideSource.PublishedOn, s.config.RideSource.URL))
+	}
+	if fuel {
+		notes = append(notes, fmt.Sprintf("Chi phí xe của nhóm chỉ gồm xăng, theo giá ngày %s (%s) và mức tiêu thụ giả định; chưa gồm phí gửi xe.",
+			s.config.FuelSource.PublishedOn, s.config.FuelSource.URL))
+	}
+	return notes
+}
+
+func allLegs(plan model.Plan) (legs []model.TravelLeg) {
+	for _, day := range plan.Days {
+		for _, stop := range day.Items {
+			if stop.Travel != nil {
+				legs = append(legs, *stop.Travel)
+			}
+		}
+		if day.Return != nil {
+			legs = append(legs, *day.Return)
+		}
+	}
+	return legs
+}
+
+// noFareNote tells the member why a way of travelling is not used.
+func noFareNote(mode, destination string) string {
+	return "Chưa có bảng giá " + model.TravelName(mode) + " ở " + destination + " nên phương án không dùng cách đi này."
+}

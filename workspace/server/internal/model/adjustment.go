@@ -18,6 +18,10 @@ const (
 	AdjustLater   AdjustmentKind = "later"
 	AdjustDrop    AdjustmentKind = "drop"
 	AdjustReplace AdjustmentKind = "replace"
+	// AdjustTravel changes how the nhóm gets to a stop, or back to the hotel.
+	AdjustTravel AdjustmentKind = "travel"
+	// AdjustWarning is never a choice: it marks a change that says what no longer fits.
+	AdjustWarning AdjustmentKind = "warning"
 )
 
 // MaxAdjustmentNoteLen bounds the private note of a đề xuất điều chỉnh.
@@ -25,10 +29,13 @@ const MaxAdjustmentNoteLen = 500
 
 // AdjustmentChoice names one alternative: what to do with which stop, and by which place to replace it.
 type AdjustmentChoice struct {
-	Kind    AdjustmentKind
-	Day     int
+	Kind AdjustmentKind
+	Day  int
+	// Seq is the stop; for AdjustTravel, one past the last stop means the chặng back to the hotel.
 	Seq     int
 	PlaceID string
+	// Mode is the new way of travelling, for AdjustTravel only.
+	Mode string
 }
 
 // AdjustmentChange is one difference from the lịch trình in force, in words.

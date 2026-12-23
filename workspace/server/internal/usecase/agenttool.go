@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -49,6 +50,9 @@ type (
 		StartDate       string
 		MustVisit       []string
 		Avoid           []string
+		TravelModes     []string
+		OwnVehicle      string
+		OwnVehicleDays  []int
 		Inferred        *service.ConditionSet
 		ExternalFactors map[string]any
 		Check           bool
@@ -64,6 +68,9 @@ type (
 		StartDate       string                `json:"start_date"`
 		MustVisit       []string              `json:"must_visit"`
 		Avoid           []string              `json:"avoid"`
+		TravelModes     []string              `json:"travel_modes,omitempty"`
+		OwnVehicle      string                `json:"own_vehicle,omitempty"`
+		OwnVehicleDays  []int                 `json:"own_vehicle_days,omitempty"`
 		Inferred        *service.ConditionSet `json:"inferred,omitempty"`
 		ExternalFactors map[string]any        `json:"external_factors,omitempty"`
 	}
@@ -142,6 +149,12 @@ func suggestFieldTable(maxDays, maxPlanCount int) []agentFieldDefinition {
 				"AMBIGUOUS_PLACE": "Có nhiều địa điểm cùng tên '%s': %s. Hãy nói rõ địa điểm bạn muốn hoặc chọn một địa điểm khác."}},
 		{field: "plan_count", question: "Bạn muốn mấy phương án?", valueType: "integer", min: 1, max: maxPlanCount,
 			messages: map[string]string{"OUT_OF_RANGE": fmt.Sprintf("Số phương án phải từ 1 đến %d.", maxPlanCount)}},
+		{field: "travel_modes", valueType: "multi_choice", options: []string{model.TravelWalk, model.TravelMotorbike, model.TravelCar},
+			messages: map[string]string{"NOT_ALLOWED": "Không có cách đi '%s'. Hãy chọn trong: walk (đi bộ), motorbike (xe máy công nghệ), car (ô tô công nghệ)."}},
+		{field: "own_vehicle", valueType: "choice", options: []string{model.TravelOwnMotorbike, model.TravelOwnCar},
+			messages: map[string]string{"NOT_ALLOWED": "Không có xe riêng '%s'. Hãy chọn own_motorbike (xe máy của nhóm) hoặc own_car (ô tô của nhóm)."}},
+		{field: "own_vehicle_days", valueType: "integer",
+			messages: map[string]string{"OUT_OF_RANGE": "Ngày đi xe riêng phải nằm trong chuyến đi (từ 1), và cần có own_vehicle."}},
 	}
 }
 
@@ -230,6 +243,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	sender := service.PlanParameterInput{
 		Days: in.Days, PlanCount: in.PlanCount, BudgetVND: in.BudgetVND,
 		MaxLegMinutes: in.MaxLegMinutes, StartDate: strings.TrimSpace(in.StartDate),
+		TravelModes: in.TravelModes, OwnVehicle: in.OwnVehicle, OwnVehicleDays: in.OwnVehicleDays,
 		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
 	}
 	parameters, err := u.parameters.Build(ctx, trip, sender)
@@ -292,6 +306,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 				calendarDate(trip.EndDate).Format(time.DateOnly)))
 		}
 	}
+	invalid = append(invalid, u.travelErrors(sender, days)...)
 	if len(invalid) > 0 {
 		return &AgentSuggestOutput{Status: "invalid", Errors: invalid, Known: known}, nil
 	}
@@ -404,6 +419,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		UserID: in.Run.UserID, TripID: in.Run.TripID, RequestID: in.Run.RequestID,
 		Days: prepared.Days, PlanCount: &prepared.PlanCount, BudgetVND: prepared.BudgetVND, MaxLegMinutes: prepared.MaxLegMinutes,
 		StartDate: prepared.StartDate, MustVisit: prepared.MustVisit, Avoid: prepared.Avoid,
+		TravelModes: prepared.TravelModes, OwnVehicle: prepared.OwnVehicle, OwnVehicleDays: prepared.OwnVehicleDays,
 		Inferred: prepared.Inferred, ExternalFactors: prepared.ExternalFactors,
 	})
 	if err != nil {
@@ -414,6 +430,33 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	}
 	return &AgentSuggestOutput{Status: "ok", Plan: out.Plan, Plans: out.Plans,
 		Requested: out.Requested, Found: out.Found, DiversitySatisfied: out.DiversitySatisfied}, nil
+}
+
+// travelErrors checks the ways of travelling a request names; days is 0 while the length of the trip is unknown.
+func (u *agentToolUsecase) travelErrors(sender service.PlanParameterInput, days int) []AgentFieldError {
+	invalid := []AgentFieldError{}
+	refuse := func(name, rule string, got any) {
+		definition := u.field(name)
+		issue := AgentFieldError{Field: name, Rule: rule, Message: definition.messages[rule], Got: got, Suggestions: definition.options}
+		if text, ok := got.(string); ok {
+			issue.Message = fmt.Sprintf(issue.Message, text)
+		}
+		invalid = append(invalid, issue)
+	}
+	for _, mode := range sender.TravelModes {
+		if !slices.Contains(u.field("travel_modes").options, mode) {
+			refuse("travel_modes", "NOT_ALLOWED", mode)
+		}
+	}
+	if sender.OwnVehicle != "" && !slices.Contains(u.field("own_vehicle").options, sender.OwnVehicle) {
+		refuse("own_vehicle", "NOT_ALLOWED", sender.OwnVehicle)
+	}
+	for _, day := range sender.OwnVehicleDays {
+		if day < 1 || (days > 0 && day > days) || sender.OwnVehicle == "" {
+			refuse("own_vehicle_days", "OUT_OF_RANGE", day)
+		}
+	}
+	return invalid
 }
 
 // unconfirmedSolveDetail tells the model the sender has the form, so it waits instead of retrying.
@@ -442,6 +485,12 @@ func reuseConfirmedInput(sender service.PlanParameterInput, confirmed AgentReady
 	}
 	if sender.Avoid == nil && confirmed.Avoid != nil {
 		sender.Avoid = append([]string{}, confirmed.Avoid...)
+	}
+	if sender.TravelModes == nil {
+		sender.TravelModes = confirmed.TravelModes
+	}
+	if sender.OwnVehicle == "" {
+		sender.OwnVehicle, sender.OwnVehicleDays = confirmed.OwnVehicle, confirmed.OwnVehicleDays
 	}
 	if sender.Inferred == nil && confirmed.Inferred != nil {
 		sender.ConfirmedInferred = confirmed.Inferred
@@ -486,6 +535,8 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 		{id: "max_leg_minutes", prompt: "Thời gian di chuyển dài nhất mỗi chặng (phút)", valueType: "number"},
 		{id: "must_visit", prompt: "Địa điểm bắt buộc", valueType: "multi_choice"},
 		{id: "avoid", prompt: "Địa điểm cần tránh", valueType: "multi_choice"},
+		{id: "travel_modes", prompt: "Cách di chuyển được dùng", valueType: "multi_choice"},
+		{id: "own_vehicle", prompt: "Xe riêng của nhóm (đi cả ngày)", valueType: "choice"},
 	} {
 		field := parameters.Fields[definition.id]
 		question := model.AskUserQuestion{ID: definition.id, Prompt: definition.prompt, Type: definition.valueType,
@@ -493,6 +544,12 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 			Source: field.Source, SourceLabel: planParameterSourceLabel(field.Source)}
 		if definition.valueType == "multi_choice" {
 			question.Options = placeOptions
+		}
+		if modes := u.field(definition.id).options; len(modes) > 0 {
+			question.Options = make([]model.AskUserOption, 0, len(modes))
+			for _, mode := range modes {
+				question.Options = append(question.Options, model.AskUserOption{Value: mode, Label: model.TravelName(mode)})
+			}
 		}
 		if definition.id == "days" || definition.id == "plan_count" || definition.id == "budget_vnd" {
 			fieldDefinition := u.field(definition.id)
@@ -660,7 +717,7 @@ func (u *agentToolUsecase) field(name string) agentFieldDefinition {
 
 func knownParameters(parameters service.PlanParameters) map[string]any {
 	known := map[string]any{"plan_count": parameters.Fields["plan_count"].Value}
-	for _, field := range []string{"days", "budget_vnd", "start_date", "max_leg_minutes"} {
+	for _, field := range []string{"days", "budget_vnd", "start_date", "max_leg_minutes", "own_vehicle", "own_vehicle_days"} {
 		if value := parameters.Fields[field].Value; value != nil {
 			known[field] = value
 		}
@@ -687,6 +744,16 @@ func readyParameters(parameters service.PlanParameters) *AgentReadyInput {
 	if value := parameters.Fields["max_leg_minutes"].Value; value != nil {
 		minutes := value.(float64)
 		prepared.MaxLegMinutes = &minutes
+	}
+	// The configured ways are not repeated: a later request without any gets those of its own time.
+	if field := parameters.Fields["travel_modes"]; field.Source == service.PlanParameterSourceUser {
+		prepared.TravelModes = field.Value.([]string)
+	}
+	if value, ok := parameters.Fields["own_vehicle"].Value.(string); ok {
+		prepared.OwnVehicle = value
+	}
+	if value, ok := parameters.Fields["own_vehicle_days"].Value.([]int); ok {
+		prepared.OwnVehicleDays = value
 	}
 	return prepared
 }

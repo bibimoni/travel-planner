@@ -39,21 +39,26 @@ func DayOfPlan(plan model.Plan, now time.Time) int {
 // errNoPlanDates is a stored instance that cannot place a plan's times on any date.
 var errNoPlanDates = model.ErrPlanNotFound
 
-// storedInstance is the part of the instance snapshot a plan's timestamps need: the trip's
-// first day and the minute each solver day starts at.
+// storedInstance is the part of the instance snapshot a plan's days need: the trip's
+// first day, the minute each solver day starts at, and the fares the solver had.
 type storedInstance struct {
 	StartDate      time.Time
 	DayStartMinute int64
+	Fares          map[string]Fare
+	BudgetVND      int64
 }
 
-// decodeInstance reads those two facts back out of a stored spip-instance/1.
+// decodeInstance reads those facts back out of a stored spip-instance/1.
 func decodeInstance(raw []byte) (storedInstance, error) {
 	var decoded struct {
 		Config struct {
 			DayStartAbs []float64 `json:"day_start_abs"`
+			MoneyBudget float64   `json:"money_budget"`
 		} `json:"config"`
 		Provenance struct {
-			StartDate string `json:"start_date"`
+			StartDate string          `json:"start_date"`
+			Fares     map[string]Fare `json:"fares"`
+			UnitVND   float64         `json:"money_unit_vnd"`
 		} `json:"provenance"`
 	}
 	if err := json.Unmarshal(raw, &decoded); err != nil {
@@ -67,13 +72,14 @@ func decodeInstance(raw []byte) (storedInstance, error) {
 		return storedInstance{}, fmt.Errorf("read plan start date: %w", err)
 	}
 	// Day 1 starts at day_start_abs[0]; the rest of the epoch is whole days after it.
-	return storedInstance{StartDate: start, DayStartMinute: int64(decoded.Config.DayStartAbs[0])}, nil
+	return storedInstance{StartDate: start, DayStartMinute: int64(decoded.Config.DayStartAbs[0]), Fares: decoded.Provenance.Fares,
+		BudgetVND: int64(math.Round(decoded.Config.MoneyBudget * decoded.Provenance.UnitVND))}, nil
 }
 
 // timestamps turns the solver's absolute instance minutes into real times on the trip's
 // dates: minute 480 on day 1 is 08:00 on the trip's first date, minute 1920 is 08:00 the
 // next day.
-func timestamps(startDate time.Time, plans []SolvedPlan) ([]model.PlanDay, error) {
+func timestamps(startDate time.Time, plans []SolvedPlan, fares map[string]Fare) ([]model.PlanDay, error) {
 	if len(plans) == 0 {
 		return nil, model.ErrNoFeasiblePlan
 	}
@@ -83,16 +89,34 @@ func timestamps(startDate time.Time, plans []SolvedPlan) ([]model.PlanDay, error
 	days := make([]model.PlanDay, 0, len(plans[0].Days))
 	for _, day := range plans[0].Days {
 		presented := model.PlanDay{Day: int(day.Day), StartBase: day.StartBase, EndBase: day.EndBase}
+		leave := 0.0
 		for index, visit := range day.Visits {
+			if index == 0 {
+				leave = visit.Arrive - visit.Travel.Minutes
+			}
 			presented.Items = append(presented.Items, model.ItineraryItem{
 				DayNo: int(day.Day), SeqNo: index + 1, PlaceID: visit.PlaceID,
 				ArriveAt: minutesToTime(epoch, visit.Arrive),
 				DepartAt: minutesToTime(epoch, visit.Depart),
+				Travel:   pricedLeg(visit.Travel, leave, fares),
 			})
+			leave = visit.Depart
+		}
+		if len(day.Visits) > 0 {
+			presented.Return = pricedLeg(day.ReturnTravel, leave, fares)
 		}
 		days = append(days, presented)
 	}
 	return days, nil
+}
+
+// pricedLeg is nil when the solver named no mode, as a worker from before the ways did.
+func pricedLeg(leg SolvedLeg, leaveMinute float64, fares map[string]Fare) *model.TravelLeg {
+	if leg.Mode == "" {
+		return nil
+	}
+	low, high := fares[leg.Mode].cost(leg.KM, leg.Minutes, leaveMinute)
+	return &model.TravelLeg{Mode: leg.Mode, Minutes: leg.Minutes, KM: leg.KM, FareLowVND: low, FareHighVND: high}
 }
 
 func minutesToTime(epoch time.Time, minutes float64) time.Time {

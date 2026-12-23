@@ -36,6 +36,11 @@ definitions:
         - closed
         - other
         type: string
+      return_travel:
+        allOf:
+        - $ref: '#/definitions/controller.travelLegResponse'
+        description: ReturnTravel is that day's chặng from the last stop back to the
+          hotel.
       status:
         enum:
         - pending
@@ -86,6 +91,10 @@ definitions:
         type: array
       end_date:
         type: string
+      fare_high_vnd:
+        type: integer
+      fare_low_vnd:
+        type: integer
       notes:
         items:
           type: string
@@ -122,10 +131,20 @@ definitions:
         items:
           type: string
         type: array
+      own_vehicle:
+        type: string
+      own_vehicle_days:
+        items:
+          type: integer
+        type: array
       plan_count:
         type: integer
       start_date:
         type: string
+      travel_modes:
+        items:
+          type: string
+        type: array
     type: object
   controller.agentSuggestRequest:
     properties:
@@ -152,10 +171,20 @@ definitions:
         items:
           type: string
         type: array
+      own_vehicle:
+        type: string
+      own_vehicle_days:
+        items:
+          type: integer
+        type: array
       plan_count:
         type: integer
       start_date:
         type: string
+      travel_modes:
+        items:
+          type: string
+        type: array
     type: object
   controller.agentSuggestResponse:
     properties:
@@ -183,6 +212,10 @@ definitions:
         items:
           $ref: '#/definitions/controller.agentFieldErrorResponse'
         type: array
+      fare_high_vnd:
+        type: integer
+      fare_low_vnd:
+        type: integer
       fields:
         additionalProperties:
           $ref: '#/definitions/controller.planParameterValueResponse'
@@ -272,9 +305,12 @@ definitions:
         - later
         - drop
         - replace
+        - travel
         type: string
       place_id:
         type: string
+      return_travel:
+        $ref: '#/definitions/controller.travelLegResponse'
       revision:
         type: string
       seq:
@@ -285,11 +321,19 @@ definitions:
         type: array
       summary:
         type: string
+      travel_mode:
+        type: string
     type: object
   controller.alternativesRequest:
     properties:
       day:
         type: integer
+      kind:
+        description: Kind "travel" asks for the other ways to get to the stop; seq
+          one past the last stop is the way back to the hotel.
+        enum:
+        - travel
+        type: string
       plan_id:
         type: string
       seq:
@@ -375,6 +419,25 @@ definitions:
         type: string
     required:
     - role
+    type: object
+  controller.changeTravelRequest:
+    properties:
+      day:
+        type: integer
+      seq:
+        type: integer
+      travel_mode:
+        enum:
+        - walk
+        - motorbike
+        - car
+        - own_motorbike
+        - own_car
+        type: string
+    required:
+    - day
+    - seq
+    - travel_mode
     type: object
   controller.codeCheckRequest:
     properties:
@@ -714,6 +777,10 @@ definitions:
         items:
           $ref: '#/definitions/controller.liveStopResponse'
         type: array
+      return_travel:
+        allOf:
+        - $ref: '#/definitions/controller.travelLegResponse'
+        description: ReturnTravel is the chặng from the last stop back to the hotel.
     type: object
   controller.liveResponse:
     properties:
@@ -767,6 +834,10 @@ definitions:
         type: string
       seq:
         type: integer
+      travel:
+        allOf:
+        - $ref: '#/definitions/controller.travelLegResponse'
+        description: Travel is the chặng that ends at this stop.
     type: object
   controller.loginRequest:
     properties:
@@ -917,6 +988,10 @@ definitions:
         items:
           $ref: '#/definitions/controller.planItemResponse'
         type: array
+      return_travel:
+        allOf:
+        - $ref: '#/definitions/controller.travelLegResponse'
+        description: ReturnTravel is the chặng from the last stop back to the hotel.
       start_base:
         type: string
     type: object
@@ -946,6 +1021,11 @@ definitions:
         type: string
       seq:
         type: integer
+      travel:
+        allOf:
+        - $ref: '#/definitions/controller.travelLegResponse'
+        description: Travel is the chặng that ends at this stop; absent in a lịch
+          trình older than the ways of travelling.
     type: object
   controller.planListResponse:
     properties:
@@ -1070,6 +1150,10 @@ definitions:
         type: boolean
       end_date:
         type: string
+      fare_high_vnd:
+        type: integer
+      fare_low_vnd:
+        type: integer
       found:
         type: integer
       found_note:
@@ -1111,6 +1195,7 @@ definitions:
       total_cost_note:
         type: string
       total_cost_vnd:
+        description: TotalCostVND counts the fares at FareHighVND.
         type: integer
       trip_id:
         type: string
@@ -1215,6 +1300,7 @@ definitions:
         - later
         - drop
         - replace
+        - travel
         type: string
       note:
         type: string
@@ -1235,6 +1321,15 @@ definitions:
         type: string
       seq:
         type: integer
+      travel_mode:
+        description: TravelMode is the new way of travelling, for kind travel only.
+        enum:
+        - walk
+        - motorbike
+        - car
+        - own_motorbike
+        - own_car
+        type: string
     required:
     - day
     - kind
@@ -1342,6 +1437,26 @@ definitions:
     - email
     - password
     type: object
+  controller.ridePriceRequest:
+    properties:
+      hour:
+        description: Hour is the hour of the day the ride began, 0 to 23.
+        type: integer
+      km:
+        type: number
+      price_vnd:
+        type: integer
+      travel_mode:
+        enum:
+        - motorbike
+        - car
+        type: string
+    required:
+    - hour
+    - km
+    - price_vnd
+    - travel_mode
+    type: object
   controller.sessionResponse:
     properties:
       created_at:
@@ -1396,10 +1511,31 @@ definitions:
         items:
           type: string
         type: array
+      own_vehicle:
+        description: OwnVehicle is driven by the nhóm on OwnVehicleDays, or on every
+          day when none is named.
+        enum:
+        - own_motorbike
+        - own_car
+        type: string
+      own_vehicle_days:
+        items:
+          type: integer
+        type: array
       plan_count:
         type: integer
       start_date:
         type: string
+      travel_modes:
+        description: TravelModes are the ways the solver may mix; without them it
+          mixes the configured ones.
+        items:
+          enum:
+          - walk
+          - motorbike
+          - car
+          type: string
+        type: array
     type: object
   controller.systemRequestListResponse:
     properties:
@@ -1499,6 +1635,27 @@ definitions:
         - 15
         - 30
         type: integer
+    type: object
+  controller.travelLegResponse:
+    properties:
+      fare_high_vnd:
+        type: integer
+      fare_low_vnd:
+        type: integer
+      km:
+        type: number
+      minutes:
+        type: integer
+      mode:
+        enum:
+        - walk
+        - motorbike
+        - car
+        - own_motorbike
+        - own_car
+        type: string
+      mode_name:
+        type: string
     type: object
   controller.tripDetailResponse:
     properties:
@@ -1638,11 +1795,15 @@ definitions:
     - later
     - drop
     - replace
+    - travel
+    - warning
     type: string
     x-enum-varnames:
     - AdjustLater
     - AdjustDrop
     - AdjustReplace
+    - AdjustTravel
+    - AdjustWarning
   model.AskUserCall:
     properties:
       conflicts:
@@ -3840,8 +4001,9 @@ paths:
       consumes:
       - application/json
       description: 'Repeat what the preview gave: plan_id, kind, day, seq, place_id
-        and revision. posted is false when the chat did not get the message: post
-        it again with /post. Only the author and the Trưởng nhóm read the note.'
+        or travel_mode, and revision. posted is false when the chat did not get the
+        message: post it again with /post. Only the author and the Trưởng nhóm read
+        the note.'
       parameters:
       - description: Trip id (UUID)
         in: path
@@ -4026,9 +4188,9 @@ paths:
       - application/json
       description: 'The wire method is QUERY (RFC 10008); GET is only a documentation
         stand-in because Swagger 2.0 has no QUERY method. Saves nothing and tells
-        nobody. With a stop: the alternatives, or conflicts saying why none fits.
-        Without one, for a member who is unsure: a question and the stops that can
-        still change.'
+        nobody. With a stop: the alternatives (kind travel: the other ways to get
+        there), or conflicts saying why none fits. Without one, for a member who is
+        unsure: a question and the stops that can still change.'
       parameters:
       - description: Trip id (UUID)
         in: path
@@ -5139,6 +5301,79 @@ paths:
       summary: Keep a suggested itinerary option
       tags:
       - plans
+  /api/v1/trips/{trip_id}/plans/{plan_id}/travel:
+    post:
+      consumes:
+      - application/json
+      description: The option itself stays. Later times and the cost are worked out
+        again; notes say what no longer fits, and where an own vehicle stands. seq
+        is the stop the leg ends at; one past the last stop is the way back to the
+        hotel. After the trip has an itinerary, send an adjustment instead.
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Plan id (UUID)
+        in: path
+        name: plan_id
+        required: true
+        type: string
+      - description: The leg and its new way
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.changeTravelRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.planResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND; PLAN_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_ENDED; TRIP_ALREADY_FINALIZED; ADJUSTMENT_INVALID, whose
+            message says why the leg cannot be travelled so
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.plan_id: INVALID_FORMAT; errors.day,
+            errors.seq, errors.travel_mode: REQUIRED, INVALID_TYPE; errors.travel_mode:
+            NOT_ALLOWED; errors.seq: INVALID'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Copy an itinerary option with another way to travel one leg
+      tags:
+      - plans
   /api/v1/trips/{trip_id}/plans/suggest:
     post:
       consumes:
@@ -5266,6 +5501,59 @@ paths:
       summary: Declare or update the caller's requirements for one chuyến đi
       tags:
       - trips
+  /api/v1/trips/{trip_id}/ride-prices:
+    post:
+      consumes:
+      - application/json
+      description: 'Stored with the destination, distance, hour, way and price only:
+        neither the person nor the trip. price_vnd is for one vehicle. A price far
+        from the published one is refused with errors.price_vnd: INVALID.'
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: The ride
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.ridePriceRequest'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.travel_mode, errors.km, errors.hour,
+            errors.price_vnd: REQUIRED, INVALID_TYPE, INVALID; errors.travel_mode:
+            NOT_ALLOWED; errors.destination_id: REQUIRED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Tell what one ride really cost
+      tags:
+      - plans
   /api/v1/trips/{trip_id}/system-requests:
     get:
       parameters:

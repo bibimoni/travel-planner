@@ -176,20 +176,28 @@ plans:
     # The solver's own travel model and day window, taken from the research instance so a
     # suggestion is the instance the solver was validated on.
     travel_mode: walk
+    # Ways the solver mixes when the nhóm names none. A motorbike taxi carries one person each, so it must be asked for.
+    default_ways: [walk, car]
     day_start_minute: 480     # 08:00
     day_end_minute: 1200      # 20:00
     lambda_day: 0.5
     lambda_member: 1.0
     cost_weight_money: 0.002
     cost_weight_time: 0.001
+    # speed_kmh is only used where road data is missing; for vehicles it is OUR ASSUMPTION. seats is how many people of
+    # the nhóm fit in one. max_minutes ends a walk that long when a ride is allowed as well (our choice). A mode with
+    # litres_per_100km (our assumption) is the nhóm's own vehicle: it uses the roads and hours of the mode it names.
     travel_modes:
-      walk: {speed_kmh: 4.5, cost_per_km: 0.0, cost_kind: flat}
+      walk: {speed_kmh: 4.5, max_minutes: 30}
+      motorbike: {speed_kmh: 20, seats: 1}
+      car: {speed_kmh: 20, seats: 4}
+      own_motorbike: {speed_kmh: 20, seats: 2, roads: motorbike, litres_per_100km: 2.0}
+      own_car: {speed_kmh: 20, seats: 5, roads: car, litres_per_100km: 8.0}
     # Compendium activity code per way of travelling; fatigue_per_min is MET-1 at 60 kg, never written here.
     travel_activity_codes:
       walk: "17190"
       motorbike: "16030"
-      car_passenger: "16015"
-      bus_train: "16016"
+      car: "16015"
     # How much longer the road takes by hour: [from minute, to minute, factor] over the whole day. Walking is flat.
     # Motorbike and car are OUR ASSUMPTION, not measured: no free hourly traffic data for Vietnam may be stored
     # (searched 2026-12-23). How much plans depend on them: benchmarks/solver/README.md, "Hourly factors".
@@ -251,6 +259,51 @@ plans:
     category_variety_share: 0.25
     # A destination pool smaller than days * this many places gets a short sparse-day note (0 disables).
     min_places_per_day: 4
+  # What a ride costs. The published fares are GrabBike and GrabCar 4 chỗ, VAT included; a điểm đến without a row here
+  # has no rides. Tolls, airport, night and bad-weather surcharges are not in them.
+  fares:
+    source: https://www.grab.com/vn/en/blog/bang-thong-tin-cac-dich-vu-tren-ung-dung-grab/
+    published_on: "2026-07-08"  # "Cập nhật lần cuối" on that page, read 2026-12-24
+    base_km: 2                  # base_vnd covers these; per km and per minute count after them
+    destinations:
+      - name: "Hà Nội"
+        rides:
+          motorbike: {base_vnd: 13255, per_km_vnd: 4222, per_minute_vnd: 344}
+          car: {base_vnd: 28473, per_km_vnd: 9818, per_minute_vnd: 442}
+      - name: "TP. Hồ Chí Minh"
+        rides:
+          motorbike: {base_vnd: 12273, per_km_vnd: 4222, per_minute_vnd: 344}
+          car: {base_vnd: 28473, per_km_vnd: 9818, per_minute_vnd: 442}
+      - name: "Đà Nẵng"
+        rides:
+          motorbike: {base_vnd: 12273, per_km_vnd: 4222, per_minute_vnd: 344}
+          car: {base_vnd: 27000, per_km_vnd: 12175, per_minute_vnd: 442}
+    # Phí nền tảng per ride, lowest and highest, same page: 2026-11-10 to 2027-02-25. From 2027-02-26 it is 7% of the fare.
+    platform_fee_vnd:
+      motorbike: [1000, 3000]
+      car: [3000, 9000]
+    # Lowest and highest price as a multiple of the published one: [from minute, to minute, low, high] over the day.
+    # OUR ASSUMPTION: Grab says that prices follow demand and publishes no numbers. Real prices replace it (reports).
+    hourly_factors:
+      motorbike:
+        - [0, 420, 1.0, 1.2]
+        - [420, 540, 1.0, 1.5]
+        - [540, 990, 1.0, 1.2]
+        - [990, 1140, 1.0, 1.6]
+        - [1140, 1440, 1.0, 1.2]
+      car:
+        - [0, 420, 1.0, 1.2]
+        - [420, 540, 1.0, 1.5]
+        - [540, 990, 1.0, 1.2]
+        - [990, 1140, 1.0, 1.6]
+        - [1140, 1440, 1.0, 1.2]
+    fuel:                       # for the own vehicle; parking is not known and not counted
+      source: https://moit.gov.vn/van-ban-phap-luat/van-ban-phap-quy/cong-van-ve-viec-thong-bao-dieu-hanh-gia-ban-xang-dau-ngay-17-12-2026.html
+      published_on: "2026-12-17"
+      vnd_per_litre: 18044      # E10 RON 95-III, the highest price allowed
+    # Prices members typed in. From min_prices on for one điểm đến, mode and hour, their middle value replaces the
+    # assumed range of that hour. A price outside these multiples of the published fare is not kept.
+    reports: {min_prices: 20, min_factor: 0.5, max_factor: 3.0}
   # The Rust worker's config file: solver.money_unit_vnd and solver.min_diversity are read
   # from there and never copied into this file. k_alternatives comes from each request.
   worker_config_path: /config/worker/config.yaml

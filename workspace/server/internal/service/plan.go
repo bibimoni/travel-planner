@@ -33,6 +33,8 @@ type PlanService interface {
 	// Keep is UC-07-0002: the plan joins the trip's kept list, owned by this member.
 	Keep(ctx context.Context, in KeepParams) (model.Plan, error)
 	Delete(ctx context.Context, in DeletePlanParams) (DeletePlanResult, error)
+	// SaveChanged stores a phương án changed by hand as a new one, with a warning when it no longer fits the budget.
+	SaveChanged(ctx context.Context, base, changed model.Plan) (model.Plan, error)
 }
 
 // SuggestParams is one suggestion: which trip, which request asked for it, and on what
@@ -108,6 +110,7 @@ type planService struct {
 	scores      repository.PreferenceScoreRepository
 	trips       repository.TripRepository
 	roads       RoadService
+	fares       FareService
 	queue       SolveQueue
 	config      PlanConfig
 }
@@ -120,12 +123,13 @@ func NewPlanService(
 	scores repository.PreferenceScoreRepository,
 	trips repository.TripRepository,
 	roads RoadService,
+	fares FareService,
 	queue SolveQueue,
 	config PlanConfig,
 ) PlanService {
 	return &planService{
 		plans: plans, requests: requests, places: places, preferences: preferences, scores: scores,
-		trips: trips, roads: roads, queue: queue, config: config,
+		trips: trips, roads: roads, fares: fares, queue: queue, config: config,
 	}
 }
 
@@ -212,7 +216,16 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 	if err != nil {
 		return nil, err
 	}
-	inDestination, noRoad, err := reachablePlaces(inDestination, roads, baseID, s.config.Defaults.TravelMode, requiredIDs)
+	fares, err := s.fares.For(ctx, destination.ID, len(members))
+	if err != nil {
+		return nil, err
+	}
+	ways, withoutFare := s.config.Defaults.waysFor(in.Request, fares)
+	roadModes := []string{s.config.Defaults.roadMode(in.Request.OwnVehicle)}
+	for _, mode := range ways {
+		roadModes = append(roadModes, s.config.Defaults.roadMode(mode))
+	}
+	inDestination, noRoad, err := reachablePlaces(inDestination, roads, baseID, roadModes, requiredIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -255,7 +268,7 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 	planID := uuid.NewString()
 	instance, err := BuildInstance(InstanceInput{
 		InstanceID: planID, StartDate: in.StartDate, Members: asPlanMembers(members),
-		Request: in.Request, Places: selected, Roads: roads, Scores: scores, ActivityMETs: mets,
+		Request: in.Request, Places: selected, Roads: roads, Fares: fares, Scores: scores, ActivityMETs: mets,
 		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
 		StartBase: baseID, EndBaseFixed: baseID, Defaults: s.config.Defaults,
 	})
@@ -268,6 +281,9 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 	}
 	if roads.Estimated() {
 		notes = append(notes, estimatedNote(destination.Name))
+	}
+	for _, mode := range withoutFare {
+		notes = append(notes, noFareNote(mode, destination.Name))
 	}
 	// The plan and its solve land together, so a queued job always has a row.
 	if err := s.plans.StoreSolve(ctx, repository.StoreSolveParams{
@@ -419,13 +435,14 @@ func (s *planService) apply(ctx context.Context, output SolveOutput) error {
 	}
 	var primary repository.SavePlanParams
 	for index, solved := range output.Plans {
-		days, err := timestamps(instance.StartDate, []SolvedPlan{solved})
+		days, err := timestamps(instance.StartDate, []SolvedPlan{solved}, instance.Fares)
 		if err != nil {
 			return err
 		}
 		fillPlaceInfo(days, byID)
 		notes := append([]string{}, solve.Notes...)
 		notes = append(notes, leftOutPreferredNotes(preferredIDs, built, days)...)
+		notes = append(notes, s.fares.Notes(model.Plan{Days: days})...)
 		params := repository.SavePlanParams{
 			PlanID: output.PlanID, TripID: solve.TripID, RequestID: solve.RequestID,
 			StartDate: instance.StartDate, EndDate: instance.StartDate.AddDate(0, 0, len(days)-1),
@@ -534,6 +551,78 @@ func (s *planService) Keep(ctx context.Context, in KeepParams) (model.Plan, erro
 	return s.plans.Get(ctx, in.PlanID, in.TripID)
 }
 
+func (s *planService) SaveChanged(ctx context.Context, base, changed model.Plan) (model.Plan, error) {
+	solve, err := s.plans.Solve(ctx, base.ID)
+	if err != nil {
+		return model.Plan{}, err
+	}
+	copied := repository.SavePlanParams{
+		PlanID: uuid.NewString(), TripID: base.TripID, Title: base.Title, StartDate: base.StartDate, EndDate: base.EndDate,
+		Itinerary: changed.Days, Notes: changed.Notes, Output: solve.Output,
+	}
+	// A copy of a lịch trình adjusted during the trip has no instance, so nobody knows its budget.
+	if snapshot := instanceSnapshot(solve); snapshot != nil {
+		over, err := overBudget(snapshot, solve.Output, changed)
+		if err != nil {
+			return model.Plan{}, err
+		}
+		if over > 0 {
+			copied.Notes = append(copied.Notes, changeWarning("Chi phí có thể vượt ngân sách "+model.FormatVND(over)+" đ"))
+		}
+		if copied.Instance, err = datesAndBudget(snapshot, copied.PlanID); err != nil {
+			return model.Plan{}, err
+		}
+	}
+	if err := s.plans.SaveCopy(ctx, copied); err != nil {
+		return model.Plan{}, err
+	}
+	return s.plans.Get(ctx, copied.PlanID, base.TripID)
+}
+
+// overBudget is by how much a plan with other ways of travelling costs more than the nhóm wanted to spend: the money
+// the solver counted, with the fares of today instead of its own.
+func overBudget(snapshot, solved json.RawMessage, changed model.Plan) (int64, error) {
+	instance, err := decodeInstance(snapshot)
+	if err != nil {
+		return 0, err
+	}
+	var output SolveOutput
+	if err := json.Unmarshal(solved, &output); err != nil {
+		return 0, fmt.Errorf("decode the solver output of a changed plan: %w", err)
+	}
+	places := func(days []model.PlanDay) (ids []string) {
+		for _, stop := range allStops(model.Plan{Days: days}) {
+			ids = append(ids, stop.PlaceID)
+		}
+		return ids
+	}
+	_, now := changed.Fares()
+	for _, candidate := range output.Plans {
+		days, err := timestamps(instance.StartDate, []SolvedPlan{candidate}, instance.Fares)
+		if err != nil {
+			return 0, err
+		}
+		if slices.Equal(places(days), places(changed.Days)) {
+			_, before := model.Plan{Days: days}.Fares()
+			return vndOf(candidate.Objective) - before + now - instance.BudgetVND, nil
+		}
+	}
+	return 0, nil
+}
+
+// datesAndBudget is what a copy keeps of the instance: enough to check the next change, without places and roads.
+func datesAndBudget(snapshot json.RawMessage, planID string) (json.RawMessage, error) {
+	var instance map[string]json.RawMessage
+	if err := json.Unmarshal(snapshot, &instance); err != nil {
+		return nil, fmt.Errorf("read the instance of a changed plan: %w", err)
+	}
+	id, err := json.Marshal(planID)
+	if err != nil {
+		return nil, fmt.Errorf("name the instance of a changed plan: %w", err)
+	}
+	return json.Marshal(map[string]json.RawMessage{"id": id, "schema": instance["schema"], "config": instance["config"], "provenance": instance["provenance"]})
+}
+
 func (s *planService) Delete(ctx context.Context, in DeletePlanParams) (DeletePlanResult, error) {
 	deleted, err := s.plans.Delete(ctx, repository.DeletePlanParams{
 		PlanID: in.PlanID, TripID: in.TripID, UserID: in.UserID, CanModerate: in.CanModerate,
@@ -566,7 +655,7 @@ func relaxOptions(relax []model.PlanRelaxation) []string {
 		switch item.Field {
 		case "budget_vnd":
 			if item.To != nil {
-				options = append(options, "với ngân sách "+formatVND(*item.To)+" VND")
+				options = append(options, "với ngân sách "+model.FormatVND(*item.To)+" VND")
 			}
 		case "days":
 			if item.To != nil {
@@ -605,7 +694,7 @@ func infeasibleOutcome(output SolveOutput, fallback string) *model.InfeasiblePla
 		outcome.Detail = "Ngân sách không đủ cho các địa điểm bắt buộc."
 		for _, relax := range output.Relax {
 			if relax.Field == "budget_vnd" && relax.To != nil {
-				outcome.Detail = "Có thể thử với ngân sách " + formatVND(*relax.To) + " VND cho các địa điểm bắt buộc."
+				outcome.Detail = "Có thể thử với ngân sách " + model.FormatVND(*relax.To) + " VND cho các địa điểm bắt buộc."
 			}
 		}
 	case "time":
@@ -629,17 +718,6 @@ func infeasibleOutcome(output SolveOutput, fallback string) *model.InfeasiblePla
 		outcome.Detail = *output.Detail
 	}
 	return outcome
-}
-
-func formatVND(amount int64) string {
-	digits := strconv.FormatInt(amount, 10)
-	groups := make([]string, 0, (len(digits)+2)/3)
-	for len(digits) > 3 {
-		groups = append([]string{digits[len(digits)-3:]}, groups...)
-		digits = digits[:len(digits)-3]
-	}
-	groups = append([]string{digits}, groups...)
-	return strings.Join(groups, ".")
 }
 
 // vndOf turns the solver's money, in its money unit, into đồng.
@@ -693,17 +771,21 @@ func requiredPlaceInfeasible(name, reason string) *model.InfeasiblePlan {
 const noRoadReason = "không có đường đi từ khách sạn bằng cách di chuyển của chuyến đi"
 
 // reachablePlaces leaves out every place without a road from the hotel and back; a required one ends the suggestion.
-func reachablePlaces(places []repository.PlaceRow, roads RoadTable, baseID, mode string, required []string) ([]repository.PlaceRow, map[string]bool, error) {
+func reachablePlaces(places []repository.PlaceRow, roads RoadTable, baseID string, modes []string, required []string) ([]repository.PlaceRow, map[string]bool, error) {
 	noRoad := map[string]bool{}
 	if roads.Estimated() {
 		return places, noRoad, nil
 	}
 	reachable := make([]repository.PlaceRow, 0, len(places))
 	for _, place := range places {
-		_, there := roads.Legs[RoadKey{From: baseID, To: place.PlaceID, Mode: mode}]
-		_, back := roads.Legs[RoadKey{From: place.PlaceID, To: baseID, Mode: mode}]
+		connected := func(from, to string) bool {
+			return slices.ContainsFunc(modes, func(mode string) bool {
+				_, ok := roads.Legs[RoadKey{From: from, To: to, Mode: mode}]
+				return ok
+			})
+		}
 		switch {
-		case place.IsBase || (there && back):
+		case place.IsBase || (connected(baseID, place.PlaceID) && connected(place.PlaceID, baseID)):
 			reachable = append(reachable, place)
 		case slices.Contains(required, place.PlaceID):
 			return nil, nil, requiredPlaceInfeasible(place.Name, noRoadReason)
@@ -951,7 +1033,7 @@ func placesFromRows(rows []repository.PlaceRow, mets map[string]float64) ([]Plac
 	places := make([]Place, 0, len(rows))
 	for _, row := range rows {
 		place := Place{
-			PlaceID: row.PlaceID, RefID: row.RefID, Name: row.Name, Category: row.Category,
+			PlaceID: row.PlaceID, DestinationID: row.DestinationID, RefID: row.RefID, Name: row.Name, Category: row.Category,
 			Kind: "poi", PlaceKind: row.Kind,
 			Lat: row.Lat, Lon: row.Lon, CostVND: row.CostVND,
 			VisitMinutes: row.VisitMinutes, FeeKind: row.FeeKind, FeeState: row.FeeState,

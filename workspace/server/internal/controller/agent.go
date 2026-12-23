@@ -107,6 +107,9 @@ type agentSuggestRequest struct {
 	StartDate       string                 `json:"start_date"`
 	MustVisit       []string               `json:"must_visit"`
 	Avoid           []string               `json:"avoid"`
+	TravelModes     []string               `json:"travel_modes"`
+	OwnVehicle      string                 `json:"own_vehicle"`
+	OwnVehicleDays  []int                  `json:"own_vehicle_days"`
 	Inferred        *usecase.AgentInferred `json:"inferred"`
 	ExternalFactors map[string]any         `json:"external_factors"`
 	Check           bool                   `json:"check"`
@@ -125,6 +128,7 @@ func toAgentSuggestInput(c *gin.Context) (*usecase.AgentSuggestInput, error) {
 	return &usecase.AgentSuggestInput{
 		Run: run, Days: req.Days, PlanCount: req.PlanCount, BudgetVND: req.BudgetVND, MaxLegMinutes: req.MaxLegMinutes,
 		StartDate: req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid,
+		TravelModes: req.TravelModes, OwnVehicle: req.OwnVehicle, OwnVehicleDays: req.OwnVehicleDays,
 		Inferred: req.Inferred, ExternalFactors: req.ExternalFactors, Check: req.Check, Confirmed: req.Confirmed,
 	}, nil
 }
@@ -145,6 +149,9 @@ type agentReadyInputResponse struct {
 	StartDate       string                 `json:"start_date"`
 	MustVisit       []string               `json:"must_visit"`
 	Avoid           []string               `json:"avoid"`
+	TravelModes     []string               `json:"travel_modes,omitempty"`
+	OwnVehicle      string                 `json:"own_vehicle,omitempty"`
+	OwnVehicleDays  []int                  `json:"own_vehicle_days,omitempty"`
 	Inferred        *usecase.AgentInferred `json:"inferred,omitempty"`
 	ExternalFactors map[string]any         `json:"external_factors,omitempty"`
 }
@@ -165,6 +172,8 @@ type agentSuggestResponse struct {
 	StartDate     string                      `json:"start_date,omitempty"`
 	EndDate       string                      `json:"end_date,omitempty"`
 	TotalCostVND  int64                       `json:"total_cost_vnd,omitempty"`
+	FareLowVND    int64                       `json:"fare_low_vnd,omitempty"`
+	FareHighVND   int64                       `json:"fare_high_vnd,omitempty"`
 	TotalCostNote string                      `json:"total_cost_note,omitempty"`
 	Notes         []string                    `json:"notes,omitempty"`
 	Days          []planDayResponse           `json:"days,omitempty"`
@@ -183,6 +192,8 @@ type agentPlanResponse struct {
 	StartDate     string            `json:"start_date"`
 	EndDate       string            `json:"end_date"`
 	TotalCostVND  int64             `json:"total_cost_vnd"`
+	FareLowVND    int64             `json:"fare_low_vnd"`
+	FareHighVND   int64             `json:"fare_high_vnd"`
 	TotalCostNote string            `json:"total_cost_note,omitempty"`
 	Notes         []string          `json:"notes,omitempty"`
 	Days          []planDayResponse `json:"days"`
@@ -207,6 +218,7 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 		presented.Input = &agentReadyInputResponse{
 			Days: out.Input.Days, PlanCount: out.Input.PlanCount, BudgetVND: out.Input.BudgetVND, MaxLegMinutes: out.Input.MaxLegMinutes,
 			StartDate: out.Input.StartDate, MustVisit: out.Input.MustVisit, Avoid: out.Input.Avoid,
+			TravelModes: out.Input.TravelModes, OwnVehicle: out.Input.OwnVehicle, OwnVehicleDays: out.Input.OwnVehicleDays,
 			Inferred: out.Input.Inferred, ExternalFactors: out.Input.ExternalFactors,
 		}
 	}
@@ -217,6 +229,7 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 		presented.StartDate = plan.StartDate
 		presented.EndDate = plan.EndDate
 		presented.TotalCostVND = plan.TotalCostVND
+		presented.FareLowVND, presented.FareHighVND = plan.FareLowVND, plan.FareHighVND
 		presented.TotalCostNote = plan.TotalCostNote
 		presented.Notes = plan.Notes
 		presented.Days = plan.Days
@@ -227,6 +240,7 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 			plan := presentPlan(alternative)
 			presented.Plans = append(presented.Plans, agentPlanResponse{
 				PlanID: plan.ID, Title: plan.Title, StartDate: plan.StartDate, EndDate: plan.EndDate,
+				FareLowVND: plan.FareLowVND, FareHighVND: plan.FareHighVND,
 				TotalCostVND: plan.TotalCostVND, TotalCostNote: plan.TotalCostNote, Notes: plan.Notes, Days: plan.Days,
 			})
 		}

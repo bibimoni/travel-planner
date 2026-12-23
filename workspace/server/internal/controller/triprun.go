@@ -115,12 +115,16 @@ type liveStopResponse struct {
 	ArriveAt   time.Time `json:"arrive_at"`
 	DepartAt   time.Time `json:"depart_at"`
 	EstCostVND int64     `json:"est_cost_vnd"`
+	// Travel is the chặng that ends at this stop.
+	Travel *travelLegResponse `json:"travel,omitempty"`
 }
 
 type liveDayResponse struct {
 	Day   int                `json:"day"`
 	Date  string             `json:"date"`
 	Items []liveStopResponse `json:"items"`
+	// ReturnTravel is the chặng from the last stop back to the hotel.
+	ReturnTravel *travelLegResponse `json:"return_travel,omitempty"`
 }
 
 type liveResponse struct {
@@ -149,12 +153,13 @@ func writeLive(c *gin.Context, out *usecase.LiveOutput) {
 	}
 	for _, day := range out.Plan.Days {
 		presented := liveDayResponse{Day: day.Day, Date: out.Plan.StartDate.AddDate(0, 0, day.Day-1).Format(time.DateOnly),
-			Items: make([]liveStopResponse, 0, len(day.Items))}
+			Items: make([]liveStopResponse, 0, len(day.Items)), ReturnTravel: presentLeg(day.Return)}
 		for _, item := range day.Items {
 			presented.Items = append(presented.Items, liveStopResponse{
 				Seq: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName, Category: item.Category,
 				Lat: item.Lat, Lon: item.Lon, Phone: item.Phone,
 				ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock), EstCostVND: item.EstCostVND,
+				Travel: presentLeg(item.Travel),
 			})
 		}
 		live.Days = append(live.Days, presented)

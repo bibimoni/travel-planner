@@ -49,7 +49,7 @@ func testInstanceDefaults() service.InstanceDefaults {
 		TravelMode:        "walk",
 		ModeActivityCodes: map[string]string{"walk": "17190"},
 		Modes: map[string]service.TravelMode{
-			"walk": {SpeedKMH: 4.5, CostPerKM: 0, CostKind: "flat", HourlyFactors: [][3]float64{{0, 1440, 1}}},
+			"walk": {SpeedKMH: 4.5, HourlyFactors: [][3]float64{{0, 1440, 1}}},
 		},
 		// The seed archetypes: a comfortable walker carries the p2 burden, a fast one less.
 		PaceFatigueLimit: map[string]float64{
@@ -581,4 +581,79 @@ func TestBuildInstanceLeavesOutZeroDurationPlace(t *testing.T) {
 	for _, raw := range instance["places"].([]any) {
 		assert.NotEqual(t, "poi_art", raw.(map[string]any)["id"], "a place with no duration is not scheduled")
 	}
+}
+
+// modesInstance builds with walking, rides and an own motorbike configured, and reads back what the solver chooses from.
+func modesInstance(t *testing.T, request model.PlanRequest, fares map[string]service.Fare) (config, modes, matrix map[string]any) {
+	t.Helper()
+	defaults := testInstanceDefaults()
+	defaults.Ways = []string{"walk", "car"}
+	defaults.Modes = map[string]service.TravelMode{
+		"walk":          {SpeedKMH: 4.5, MaxMinutes: 30, HourlyFactors: [][3]float64{{0, 1440, 1}}},
+		"car":           {SpeedKMH: 20, Seats: 4, HourlyFactors: [][3]float64{{0, 1440, 1.2}}},
+		"motorbike":     {SpeedKMH: 20, Seats: 1, HourlyFactors: [][3]float64{{0, 1440, 1.1}}},
+		"own_motorbike": {SpeedKMH: 20, Seats: 2, Roads: "motorbike"},
+	}
+	defaults.ModeActivityCodes = map[string]string{"walk": "17190", "car": "16015", "motorbike": "16030"}
+	roads := service.RoadTable{Known: true, Legs: map[service.RoadKey]service.RoadLeg{}}
+	for _, mode := range []string{"walk", "car", "motorbike"} {
+		roads.Legs[service.RoadKey{From: "base_1", To: "poi_art", Mode: mode}] = service.RoadLeg{Minutes: 5, KM: 1}
+	}
+	request.Days, request.BudgetVND = 2, 1000000
+	raw, err := service.BuildInstance(service.InstanceInput{
+		InstanceID: "trip-test", Members: []service.PlanMember{{UserID: "u1"}}, Request: request, Places: seedTestPlaces(),
+		ActivityMETs: map[string]float64{"17190": testWalkMET, "16015": 1.3, "16030": 2.8}, Roads: roads, Fares: fares,
+		StartBase: "base_1", EndBaseFixed: "base_1", Defaults: defaults,
+	})
+	require.NoError(t, err)
+	var instance map[string]any
+	require.NoError(t, json.Unmarshal(raw, &instance))
+	travel := instance["travel"].(map[string]any)
+	return instance["config"].(map[string]any), travel["modes"].(map[string]any), travel["matrix"].(map[string]any)
+}
+
+func testFares() map[string]service.Fare {
+	return map[string]service.Fare{
+		"walk": {Vehicles: 1}, "own_motorbike": {PerKMVND: 360, Vehicles: 1},
+		"car": {BaseVND: 28000, BaseKM: 2, PerKMVND: 10000, PerMinuteVND: 400, FeeVND: [2]float64{3000, 9000},
+			Hourly: [][4]float64{{0, 1440, 1, 1.5}}, Vehicles: 1},
+		"motorbike": {BaseVND: 13000, Vehicles: 1},
+	}
+}
+
+func TestBuildInstanceLetsTheSolverMixTheConfiguredWays(t *testing.T) {
+	config, modes, matrix := modesInstance(t, model.PlanRequest{}, testFares())
+	assert.Equal(t, []any{"walk", "car"}, config["leg_modes"])
+	assert.Len(t, modes, 2, "a way nobody allowed is not sent")
+	assert.Len(t, matrix, 2)
+	assert.InDelta(t, 30, modes["walk"].(map[string]any)["max_minutes"], 1e-9)
+	car := modes["car"].(map[string]any)
+	for field, value := range map[string]float64{"base_fare": 28, "base_km": 2, "cost_per_km": 10, "cost_per_min": 0.4, "ride_fee": 9, "seats": 4} {
+		assert.InDelta(t, value, car[field], 1e-9, "%s, in the solver's money and at the high end", field)
+	}
+	assert.Equal(t, []any{[]any{0.0, 1440.0, 1.5}}, car["fare_buckets"])
+}
+
+func TestBuildInstanceKeepsOneWayAsItWas(t *testing.T) {
+	config, modes, _ := modesInstance(t, model.PlanRequest{TravelModes: []string{"walk"}}, testFares())
+	assert.NotContains(t, config, "leg_modes")
+	assert.Len(t, modes, 1)
+	assert.NotContains(t, modes["walk"], "max_minutes", "nobody can ride instead")
+}
+
+func TestBuildInstanceLeavesOutAWayWithoutAFare(t *testing.T) {
+	config, modes, _ := modesInstance(t, model.PlanRequest{TravelModes: []string{"car"}}, map[string]service.Fare{"walk": {Vehicles: 1}})
+	assert.Equal(t, "walk", config["travel_mode"])
+	assert.Len(t, modes, 1)
+}
+
+func TestBuildInstanceGivesTheOwnVehicleItsDaysAndRoads(t *testing.T) {
+	config, modes, matrix := modesInstance(t, model.PlanRequest{TravelModes: []string{"walk"}, OwnVehicle: "own_motorbike", OwnVehicleDays: []int{2}}, testFares())
+	assert.Equal(t, map[string]any{"2": "own_motorbike"}, config["day_vehicles"])
+	own := modes["own_motorbike"].(map[string]any)
+	assert.Equal(t, "motorbike", own["roads"])
+	assert.Equal(t, []any{[]any{0.0, 1440.0, 1.1}}, own["buckets"])
+	assert.InDelta(t, 0.36, own["cost_per_km"], 1e-9)
+	assert.Contains(t, matrix, "motorbike")
+	assert.NotContains(t, matrix, "own_motorbike", "its roads are not sent twice")
 }

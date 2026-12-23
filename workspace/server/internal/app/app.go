@@ -168,9 +168,10 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	requirementRepo := repository.NewRequirementRepository(db)
 	builderDefaults := instanceDefaults(cfg)
 	planParameterSvc := service.NewPlanParameterService(memberRepo, requirementRepo, profileRepo, placeRepo,
-		preferenceScoreRepo, cfg.Embedding.Model, builderDefaults.Conditions, builderDefaults.PlaceTagRules)
+		preferenceScoreRepo, cfg.Embedding.Model, builderDefaults.Conditions, builderDefaults.PlaceTagRules, builderDefaults.Ways)
+	fareSvc := service.NewFareService(repository.NewFareRepository(db), placeRepo, fareConfig(cfg, builderDefaults))
 	solveQueue := platform.NewRedisSolveQueue(redisClient, solveQueueConfig(cfg))
-	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, preferenceScoreRepo, tripRepo, roadSvc, solveQueue,
+	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, preferenceScoreRepo, tripRepo, roadSvc, fareSvc, solveQueue,
 		service.PlanConfig{
 			Defaults: builderDefaults, EmbeddingModel: cfg.Embedding.Model, SuggestTimeout: cfg.Plans.SuggestTimeout,
 			PollInterval: cfg.Plans.Queue.PollInterval,
@@ -204,16 +205,16 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
 		})
-	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
-	clock := options.Clock
-	if clock == nil {
-		clock = time.Now
-	}
-	adjustmentSvc := service.NewAdjustmentService(repository.NewAdjustmentRepository(db), roadSvc, service.AdjustmentConfig{
+	adjustmentSvc := service.NewAdjustmentService(repository.NewAdjustmentRepository(db), roadSvc, fareSvc, service.AdjustmentConfig{
 		Travel: builderDefaults, LaterBy: cfg.Trips.Adjustments.LaterBy,
 		ReplaceRadiusM: cfg.Trips.Adjustments.ReplaceRadiusM, MaxAlternatives: cfg.Trips.Adjustments.MaxAlternatives,
 		MaxPending: cfg.Trips.Adjustments.MaxPending, Recent: cfg.Trips.Adjustments.Recent,
 	})
+	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, adjustmentSvc, fareSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	clock := options.Clock
+	if clock == nil {
+		clock = time.Now
+	}
 	tripRunUC := usecase.NewTripRunUsecase(tripSvc, memberSvc, planSvc, userSvc, placeSvc, adjustmentSvc, chatSvc, clock)
 	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, requestSvc, userSvc,
 		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount, cfg.Plans.Defaults.DefaultDestination)
@@ -354,7 +355,7 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 	modes := make(map[string]service.TravelMode, len(defaults.TravelModes))
 	for name, mode := range defaults.TravelModes {
 		modes[name] = service.TravelMode{
-			SpeedKMH: mode.SpeedKMH, CostPerKM: mode.CostPerKM, CostKind: mode.CostKind,
+			SpeedKMH: mode.SpeedKMH, MaxMinutes: mode.MaxMinutes, Seats: mode.Seats, Roads: mode.Roads,
 			HourlyFactors: defaults.HourlyFactors[name],
 		}
 	}
@@ -374,7 +375,7 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 		MoneyUnitVND: cfg.Plans.WorkerMoneyUnitVND, MinDiversity: cfg.Plans.WorkerMinDiversity,
 		LambdaDay: defaults.LambdaDay, LambdaMember: defaults.LambdaMember,
 		CostWeightMoney: defaults.CostWeightMoney, CostWeightTime: defaults.CostWeightTime,
-		TravelMode: defaults.TravelMode, Modes: modes, ModeActivityCodes: defaults.TravelActivityCodes,
+		TravelMode: defaults.TravelMode, Ways: defaults.DefaultWays, Modes: modes, ModeActivityCodes: defaults.TravelActivityCodes,
 		PaceFatigueLimit:    defaults.PaceFatigueLimit,
 		NeutralFatigueLimit: defaults.NeutralFatigueLimit,
 		ValueWeights: service.ValueWeights{
@@ -390,6 +391,30 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 		CategoryVarietyShare: defaults.CategoryVarietyShare,
 		MinPlacesPerDay:      defaults.MinPlacesPerDay,
 	}
+}
+
+// fareConfig gives every way of travelling its price: rides per điểm đến, walking and own vehicles everywhere.
+func fareConfig(cfg config.Config, travel service.InstanceDefaults) service.FareConfig {
+	const litresPerKM = 0.01 // from litres per 100 km
+	fares := cfg.Plans.Fares
+	built := service.FareConfig{Rides: map[string]map[string]service.Fare{}, Everywhere: map[string]service.Fare{},
+		Travel: travel, MinPrices: fares.Reports.MinPrices, MinFactor: fares.Reports.MinFactor, MaxFactor: fares.Reports.MaxFactor,
+		RideSource: service.PriceSource{URL: fares.Source, PublishedOn: fares.PublishedOn},
+		FuelSource: service.PriceSource{URL: fares.Fuel.Source, PublishedOn: fares.Fuel.PublishedOn}}
+	for name, mode := range cfg.Plans.Defaults.TravelModes {
+		if name == model.TravelWalk || mode.LitresPer100KM > 0 {
+			built.Everywhere[name] = service.Fare{PerKMVND: mode.LitresPer100KM * litresPerKM * fares.Fuel.VNDPerLitre}
+		}
+	}
+	for _, destination := range fares.Destinations {
+		rides := map[string]service.Fare{}
+		for mode, fare := range destination.Rides {
+			rides[mode] = service.Fare{BaseVND: fare.BaseVND, BaseKM: fares.BaseKM, PerKMVND: fare.PerKMVND,
+				PerMinuteVND: fare.PerMinuteVND, FeeVND: fares.PlatformFeeVND[mode], Hourly: fares.HourlyFactors[mode]}
+		}
+		built.Rides[destination.Name] = rides
+	}
+	return built
 }
 
 // solveResults adapts the platform's Redis collector to the use case's own view of it, so

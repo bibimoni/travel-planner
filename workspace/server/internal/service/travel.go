@@ -1,6 +1,13 @@
 package service
 
-import "math"
+import (
+	"cmp"
+	"math"
+	"slices"
+	"time"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+)
 
 const (
 	earthRadiusKM = 6371.0088
@@ -36,15 +43,51 @@ func distanceKM(latA, lonA, latB, lonB float64) float64 {
 	return 2 * earthRadiusKM * math.Asin(math.Sqrt(h))
 }
 
-// straightMinutes is the time for a distance at the mode's own speed.
-func (d InstanceDefaults) straightMinutes(km float64) float64 {
-	return minutesPerHour * km / d.Modes[d.TravelMode].SpeedKMH
+// waysFor are the modes the solver may choose from on every chặng, and those left out because nobody knows their price.
+func (d InstanceDefaults) waysFor(request model.PlanRequest, fares map[string]Fare) (ways, withoutFare []string) {
+	asked := request.TravelModes
+	if len(asked) == 0 {
+		asked = d.Ways
+	}
+	for _, mode := range asked {
+		_, priced := fares[mode]
+		switch {
+		case mode != model.TravelWalk && !priced:
+			withoutFare = append(withoutFare, mode)
+		case !slices.Contains(ways, mode):
+			ways = append(ways, mode)
+		}
+	}
+	if len(ways) == 0 {
+		ways = []string{d.TravelMode}
+	}
+	return ways, withoutFare
 }
+
+// roadMode is the mode whose roads, hours and energy a way of travelling uses.
+func (d InstanceDefaults) roadMode(mode string) string { return cmp.Or(d.Modes[mode].Roads, mode) }
+
+func (d InstanceDefaults) hourlyFactors(mode string) [][3]float64 {
+	return d.Modes[d.roadMode(mode)].HourlyFactors
+}
+
+// road is the way between two places before the hourly factor; false when nobody can go there by this mode.
+func (d InstanceDefaults) road(roads RoadTable, mode string, from, to Place) (RoadLeg, bool) {
+	if roads.Estimated() {
+		km := distanceKM(from.Lat, from.Lon, to.Lat, to.Lon)
+		return RoadLeg{KM: km, Minutes: minutesPerHour * km / d.Modes[mode].SpeedKMH}, true
+	}
+	leg, ok := roads.Legs[RoadKey{From: from.PlaceID, To: to.PlaceID, Mode: d.roadMode(mode)}]
+	return leg, ok
+}
+
+// clockMinute is the minute of the day on the trip's clock.
+func clockMinute(at time.Time) float64 { return minuteOfDay(at.In(tripLocation)) }
 
 // travelMinutes is how long a road of so many minutes takes when leaving at a minute of the day: travel_min in
 // the worker's model.rs, so an adjusted lịch trình is judged like a suggested one. Keep the two the same.
-func (d InstanceDefaults) travelMinutes(roadMinutes, leaveMinute float64) float64 {
-	factors := d.Modes[d.TravelMode].HourlyFactors
+func (d InstanceDefaults) travelMinutes(mode string, roadMinutes, leaveMinute float64) float64 {
+	factors := d.hourlyFactors(mode)
 	remaining := roadMinutes
 	spent := 0.0
 	// Speeds change with the time of day; one leg never needs more than a day of them.

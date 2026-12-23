@@ -22,6 +22,8 @@ type PlanUsecase interface {
 	Get(ctx context.Context, in *GetPlanInput) (*PlanOutput, error)
 	Delete(ctx context.Context, in *GetPlanInput) error
 	Finalize(ctx context.Context, in *GetPlanInput) (*TripOutput, error)
+	ChangeTravel(ctx context.Context, in *ChangeTravelInput) (*PlanOutput, error)
+	ReportRidePrice(ctx context.Context, in *RidePriceInput) error
 }
 
 type PlanParameterMessage = service.PlanParameterMessage
@@ -40,6 +42,9 @@ type (
 		StartDate       string
 		MustVisit       []string
 		Avoid           []string
+		TravelModes     []string
+		OwnVehicle      string
+		OwnVehicleDays  []int
 		Inferred        *service.ConditionSet
 		ExternalFactors map[string]any
 	}
@@ -61,6 +66,26 @@ type (
 		UserID string
 		TripID string
 		PlanID string
+	}
+
+	// ChangeTravelInput names one chặng by the stop it ends at, or by one past the last stop for the way to the hotel.
+	ChangeTravelInput struct {
+		UserID string
+		TripID string
+		PlanID string
+		Day    int
+		Seq    int
+		Mode   string
+	}
+
+	// RidePriceInput is what a member paid for one vehicle; only the điểm đến is taken from the chuyến đi.
+	RidePriceInput struct {
+		UserID   string
+		TripID   string
+		Mode     string
+		KM       float64
+		Hour     int
+		PriceVND int64
 	}
 
 	PlanParametersInput struct {
@@ -94,13 +119,16 @@ type planUsecase struct {
 	places        service.PlaceService
 	notifications service.NotificationService
 	matrix        service.MatrixService
+	changes       service.AdjustmentService
+	fares         service.FareService
 	maxDays       int
 	maxPlanCount  int
 }
 
-func NewPlanUsecase(plans service.PlanService, parameters service.PlanParameterService, trips service.TripService, members service.MemberService, places service.PlaceService, notifications service.NotificationService, matrix service.MatrixService, maxDays, maxPlanCount int) PlanUsecase {
+func NewPlanUsecase(plans service.PlanService, parameters service.PlanParameterService, trips service.TripService, members service.MemberService, places service.PlaceService, notifications service.NotificationService, matrix service.MatrixService,
+	changes service.AdjustmentService, fares service.FareService, maxDays, maxPlanCount int) PlanUsecase {
 	return &planUsecase{plans: plans, parameters: parameters, trips: trips, members: members, places: places, notifications: notifications,
-		matrix: matrix, maxDays: maxDays, maxPlanCount: maxPlanCount}
+		matrix: matrix, changes: changes, fares: fares, maxDays: maxDays, maxPlanCount: maxPlanCount}
 }
 
 // Parameters is UC-05-0010's declaration-status view and UC-07-0001's parameter review.
@@ -141,6 +169,7 @@ func (u *planUsecase) Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanO
 	request, err := model.NewPlanRequest(model.PlanRequest{
 		Days: days, PlanCount: planCount, BudgetVND: in.BudgetVND, MaxLegMinutes: in.MaxLegMinutes,
 		HotelPlaceID: in.HotelPlaceID, MustVisit: in.MustVisit, Avoid: in.Avoid,
+		TravelModes: in.TravelModes, OwnVehicle: in.OwnVehicle, OwnVehicleDays: in.OwnVehicleDays,
 	}, u.maxDays, u.maxPlanCount)
 	if err != nil {
 		return nil, err
@@ -190,6 +219,62 @@ func (u *planUsecase) Keep(ctx context.Context, in *KeepPlanInput) (*PlanOutput,
 	logSideEffect(ctx, u.matrix.SendNotice(ctx, chatRoom(trip), plan.ID+":kept", "Một phương án đã được giữ: "+plan.Title+"."),
 		"tell chat room about kept plan "+plan.ID)
 	return &PlanOutput{Plan: plan}, nil
+}
+
+// ChangeTravel supports UC-07-0004: before chốt, another way to travel one chặng gives this member a new copy of the
+// phương án. The one they opened stays as it is.
+func (u *planUsecase) ChangeTravel(ctx context.Context, in *ChangeTravelInput) (*PlanOutput, error) {
+	trip, err := u.writableMember(ctx, in.TripID, in.UserID)
+	if err != nil {
+		return nil, err
+	}
+	if trip.Status != model.TripPlanning {
+		return nil, model.ErrTripFinalized
+	}
+	planID, err := planIDOf(in.PlanID)
+	if err != nil {
+		return nil, err
+	}
+	plan, err := u.plans.Get(ctx, planID, trip.ID)
+	if err != nil {
+		return nil, err
+	}
+	party, err := travelParty(ctx, u.members, u.places, trip)
+	if err != nil {
+		return nil, err
+	}
+	changed, err := u.changes.Retravel(ctx, plan, party, model.AdjustmentChoice{Day: in.Day, Seq: in.Seq, Mode: in.Mode})
+	if err != nil {
+		return nil, err
+	}
+	copied, err := u.plans.SaveChanged(ctx, plan, changed.Plan)
+	if err != nil {
+		return nil, err
+	}
+	return &PlanOutput{Plan: copied}, nil
+}
+
+// ReportRidePrice keeps a real price for the fares of later plans, without the person or the chuyến đi.
+func (u *planUsecase) ReportRidePrice(ctx context.Context, in *RidePriceInput) error {
+	trip, err := u.member(ctx, in.TripID, in.UserID)
+	if err != nil {
+		return err
+	}
+	if trip.DestinationID == "" {
+		return model.InvalidFields{"destination_id": model.RuleRequired}
+	}
+	return u.fares.Report(ctx, service.RidePrice{DestinationID: trip.DestinationID, Mode: in.Mode, KM: in.KM,
+		Hour: in.Hour, PriceVND: in.PriceVND})
+}
+
+// travelParty is who travels on a chuyến đi and where they may go.
+func travelParty(ctx context.Context, members service.MemberService, places service.PlaceService, trip model.Trip) (service.TravelParty, error) {
+	people, err := members.List(ctx, trip.GroupID)
+	if err != nil {
+		return service.TravelParty{}, err
+	}
+	operating, err := places.Operating(ctx)
+	return service.TravelParty{People: len(people), Places: operating}, err
 }
 
 // ListKept is UC-07-0002's kept list: every member of the chuyến đi sees who kept what.

@@ -16,7 +16,7 @@ import (
 // Alternatives supports UC-08-0003 steps 2 to 5; asking through the assistant (1.1) and after a member left (1.2) are not built.
 //
 //	@Summary		Preview what can be done with one stop
-//	@Description	The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. Saves nothing and tells nobody. With a stop: the alternatives, or conflicts saying why none fits. Without one, for a member who is unsure: a question and the stops that can still change.
+//	@Description	The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. Saves nothing and tells nobody. With a stop: the alternatives (kind travel: the other ways to get there), or conflicts saying why none fits. Without one, for a member who is unsure: a question and the stops that can still change.
 //	@Tags			adjustments
 //	@Accept			json
 //	@Produce		json
@@ -39,7 +39,7 @@ func (tc *TripRunController) Alternatives() gin.HandlerFunc {
 // Propose supports UC-08-0003 step 6.
 //
 //	@Summary		Send one alternative to the group as an adjustment proposal
-//	@Description	Repeat what the preview gave: plan_id, kind, day, seq, place_id and revision. posted is false when the chat did not get the message: post it again with /post. Only the author and the Trưởng nhóm read the note.
+//	@Description	Repeat what the preview gave: plan_id, kind, day, seq, place_id or travel_mode, and revision. posted is false when the chat did not get the message: post it again with /post. Only the author and the Trưởng nhóm read the note.
 //	@Tags			adjustments
 //	@Accept			json
 //	@Produce		json
@@ -106,6 +106,8 @@ type alternativesRequest struct {
 	PlanID string `json:"plan_id"`
 	Day    int    `json:"day"`
 	Seq    int    `json:"seq"`
+	// Kind "travel" asks for the other ways to get to the stop; seq one past the last stop is the way back to the hotel.
+	Kind string `json:"kind" binding:"omitempty,oneof=travel" enums:"travel"`
 }
 
 func toAlternativesInput(c *gin.Context) (*usecase.AlternativesInput, error) {
@@ -129,19 +131,21 @@ func toAlternativesInput(c *gin.Context) (*usecase.AlternativesInput, error) {
 		}
 	}
 	return &usecase.AlternativesInput{UserID: principal.UserID, TripID: c.Param(common.ParamTripID),
-		PlanID: request.PlanID, Day: request.Day, Seq: request.Seq}, nil
+		PlanID: request.PlanID, Day: request.Day, Seq: request.Seq, Travel: request.Kind == string(model.AdjustTravel)}, nil
 }
 
 type proposeRequest struct {
 	PlanID string `json:"plan_id" binding:"required"`
-	Kind   string `json:"kind" binding:"required,oneof=later drop replace" enums:"later,drop,replace"`
+	Kind   string `json:"kind" binding:"required,oneof=later drop replace travel" enums:"later,drop,replace,travel"`
 	Day    int    `json:"day" binding:"required"`
 	Seq    int    `json:"seq" binding:"required"`
 	// PlaceID is the replacement, for kind replace only.
-	PlaceID  string `json:"place_id"`
-	Revision string `json:"revision" binding:"required"`
-	Reason   string `json:"reason" binding:"required,oneof=late weather tired closed other" enums:"late,weather,tired,closed,other"`
-	Note     string `json:"note"`
+	PlaceID string `json:"place_id"`
+	// TravelMode is the new way of travelling, for kind travel only.
+	TravelMode string `json:"travel_mode" binding:"required_if=Kind travel" enums:"walk,motorbike,car,own_motorbike,own_car"`
+	Revision   string `json:"revision" binding:"required"`
+	Reason     string `json:"reason" binding:"required,oneof=late weather tired closed other" enums:"late,weather,tired,closed,other"`
+	Note       string `json:"note"`
 }
 
 func toProposeInput(c *gin.Context) (*usecase.ProposeInput, error) {
@@ -155,7 +159,7 @@ func toProposeInput(c *gin.Context) (*usecase.ProposeInput, error) {
 	}
 	return &usecase.ProposeInput{
 		UserID: principal.UserID, TripID: c.Param(common.ParamTripID), PlanID: request.PlanID,
-		Choice:   model.AdjustmentChoice{Kind: model.AdjustmentKind(request.Kind), Day: request.Day, Seq: request.Seq, PlaceID: request.PlaceID},
+		Choice:   model.AdjustmentChoice{Kind: model.AdjustmentKind(request.Kind), Day: request.Day, Seq: request.Seq, PlaceID: request.PlaceID, Mode: request.TravelMode},
 		Revision: request.Revision, Reason: request.Reason, Note: request.Note,
 	}, nil
 }
@@ -173,14 +177,16 @@ func toAdjustmentInput(c *gin.Context) (*usecase.AdjustmentInput, error) {
 const unsureQuestion = "Bạn muốn đổi điểm nào? Hãy chọn một điểm còn ở phía trước."
 
 type alternativeResponse struct {
-	Kind         string                   `json:"kind" enums:"later,drop,replace"`
+	Kind         string                   `json:"kind" enums:"later,drop,replace,travel"`
 	Day          int                      `json:"day"`
 	Seq          int                      `json:"seq"`
 	PlaceID      string                   `json:"place_id,omitempty"`
+	TravelMode   string                   `json:"travel_mode,omitempty"`
 	Revision     string                   `json:"revision"`
 	Summary      string                   `json:"summary"`
 	Changes      []model.AdjustmentChange `json:"changes"`
 	Stops        []planItemResponse       `json:"stops"`
+	ReturnTravel *travelLegResponse       `json:"return_travel,omitempty"`
 	CostDeltaVND int64                    `json:"cost_delta_vnd"`
 }
 
@@ -201,8 +207,9 @@ func writeAlternatives(c *gin.Context, out *usecase.AlternativesOutput) {
 	}
 	for _, option := range out.Alternatives {
 		body.Alternatives = append(body.Alternatives, alternativeResponse{
-			Kind: string(option.Kind), Day: option.Day, Seq: option.Seq, PlaceID: option.PlaceID, Revision: option.Revision,
-			Summary: option.Summary, Changes: option.Changes, Stops: presentStops(stopsOnDay(option.Plan, option.Day)),
+			Kind: string(option.Kind), Day: option.Day, Seq: option.Seq, PlaceID: option.PlaceID, TravelMode: option.Mode, Revision: option.Revision,
+			Summary: option.Summary, Changes: option.Changes, Stops: presentStops(dayOf(option.Plan, option.Day).Items),
+			ReturnTravel: presentLeg(dayOf(option.Plan, option.Day).Return),
 			CostDeltaVND: option.Plan.TotalCostVND - out.Plan.TotalCostVND,
 		})
 	}
@@ -222,6 +229,8 @@ type adjustmentResponse struct {
 	Day   int                `json:"day"`
 	Date  string             `json:"date"`
 	Stops []planItemResponse `json:"stops"`
+	// ReturnTravel is that day's chặng from the last stop back to the hotel.
+	ReturnTravel *travelLegResponse `json:"return_travel,omitempty"`
 	// Posted is false while the hội thoại has not got the message.
 	Posted    bool            `json:"posted"`
 	CreatedAt time.Time       `json:"created_at"`
@@ -234,8 +243,8 @@ func presentAdjustment(proposal model.Adjustment) adjustmentResponse {
 		ID: proposal.ID, Status: string(proposal.Status), Reason: proposal.Reason, Note: proposal.Note,
 		Author:  presentPerson(proposal.Author),
 		Summary: proposal.Summary, Changes: proposal.Changes, Day: proposal.Day,
-		Date:   proposal.Plan.StartDate.AddDate(0, 0, proposal.Day-1).Format(time.DateOnly),
-		Stops:  presentStops(stopsOnDay(proposal.Plan, proposal.Day)),
+		Date:  proposal.Plan.StartDate.AddDate(0, 0, proposal.Day-1).Format(time.DateOnly),
+		Stops: presentStops(dayOf(proposal.Plan, proposal.Day).Items), ReturnTravel: presentLeg(dayOf(proposal.Plan, proposal.Day).Return),
 		Posted: proposal.PostedAt != nil, CreatedAt: proposal.CreatedAt, AppliedAt: proposal.AppliedAt,
 	}
 	if proposal.AppliedBy != nil {
@@ -245,13 +254,13 @@ func presentAdjustment(proposal model.Adjustment) adjustmentResponse {
 	return presented
 }
 
-func stopsOnDay(plan model.Plan, number int) []model.ItineraryItem {
+func dayOf(plan model.Plan, number int) model.PlanDay {
 	for _, day := range plan.Days {
 		if day.Day == number {
-			return day.Items
+			return day
 		}
 	}
-	return nil
+	return model.PlanDay{}
 }
 
 func writeAdjustment(c *gin.Context, out *usecase.AdjustmentOutput) {

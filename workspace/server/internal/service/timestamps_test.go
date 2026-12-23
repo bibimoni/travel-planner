@@ -23,7 +23,7 @@ func TestTimestampsPlaceTwoDaysOnTheTripsDates(t *testing.T) {
 			{PlaceID: "poi_c", Offset: 0, Arrive: 1920, Start: 1920, Depart: 1980},
 		}},
 	}}
-	days, err := timestamps(startDate, []SolvedPlan{plan})
+	days, err := timestamps(startDate, []SolvedPlan{plan}, nil)
 	require.NoError(t, err)
 	require.Len(t, days, 2)
 	require.Len(t, days[0].Items, 2)
@@ -56,7 +56,7 @@ func TestTimestampsRoundToWholeSeconds(t *testing.T) {
 	plan := SolvedPlan{Days: []SolvedDay{{Day: 1, Visits: []SolvedVisit{
 		{PlaceID: "poi_a", Arrive: 495.25, Depart: 495.75},
 	}}}}
-	days, err := timestamps(startDate, []SolvedPlan{plan})
+	days, err := timestamps(startDate, []SolvedPlan{plan}, nil)
 	require.NoError(t, err)
 	require.Len(t, days[0].Items, 1)
 	assert.Equal(t, 15*time.Second, days[0].Items[0].ArriveAt.UTC().Sub(

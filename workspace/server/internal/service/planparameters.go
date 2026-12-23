@@ -83,6 +83,9 @@ type PlanParameterInput struct {
 	StartDate         string
 	MustVisit         []string
 	Avoid             []string
+	TravelModes       []string
+	OwnVehicle        string
+	OwnVehicleDays    []int
 	Inferred          *ConditionSet
 	ConfirmedInferred *ConditionSet
 	ExternalFactors   map[string]any
@@ -102,6 +105,8 @@ type planParameterService struct {
 	embeddingModel string
 	conditions     ConditionLimits
 	tagRules       []PlaceTagRule
+	// ways are the configured modes a plan mixes when nobody names any.
+	ways []string
 }
 
 func NewPlanParameterService(
@@ -113,9 +118,10 @@ func NewPlanParameterService(
 	embeddingModel string,
 	conditions ConditionLimits,
 	tagRules []PlaceTagRule,
+	ways []string,
 ) PlanParameterService {
 	return &planParameterService{members: members, requirements: requirements, profiles: profiles, places: places,
-		scores: scores, embeddingModel: embeddingModel, conditions: conditions, tagRules: tagRules}
+		scores: scores, embeddingModel: embeddingModel, conditions: conditions, tagRules: tagRules, ways: ways}
 }
 
 func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input PlanParameterInput) (PlanParameters, error) {
@@ -138,6 +144,8 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 	}
 	parameters.Fields["plan_count"] = PlanParameterValue{Value: DefaultPlanCount, Source: PlanParameterSourceDefault}
 	parameters.Fields["max_leg_minutes"] = PlanParameterValue{Source: PlanParameterSourceDefault}
+	parameters.Fields["travel_modes"] = PlanParameterValue{Value: s.ways, Source: PlanParameterSourceDefault}
+	parameters.Fields["own_vehicle"] = PlanParameterValue{Source: PlanParameterSourceDefault}
 	parameters.Fields["must_visit"] = PlanParameterValue{Value: []string{}, Source: PlanParameterSourceDefault}
 	parameters.Fields["avoid"] = PlanParameterValue{Value: []string{}, Source: PlanParameterSourceDefault}
 
@@ -228,6 +236,15 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 	}
 	if input.MaxLegMinutes != nil {
 		parameters.Fields["max_leg_minutes"] = PlanParameterValue{Value: *input.MaxLegMinutes, Source: PlanParameterSourceUser}
+	}
+	if len(input.TravelModes) > 0 {
+		parameters.Fields["travel_modes"] = PlanParameterValue{Value: unique(input.TravelModes), Source: PlanParameterSourceUser}
+	}
+	if input.OwnVehicle != "" {
+		parameters.Fields["own_vehicle"] = PlanParameterValue{Value: input.OwnVehicle, Source: PlanParameterSourceUser}
+		if len(input.OwnVehicleDays) > 0 {
+			parameters.Fields["own_vehicle_days"] = PlanParameterValue{Value: input.OwnVehicleDays, Source: PlanParameterSourceUser}
+		}
 	}
 	if input.Days != nil {
 		parameters.Fields["days"] = PlanParameterValue{Value: *input.Days, Source: PlanParameterSourceUser}
