@@ -65,13 +65,14 @@ import {
   SheetDescription,
 } from '@/shared/components/ui/sheet';
 import {
-  restoreSuggestions,
-  rememberSolverSuggestions,
-} from '@/modules/assistant-mock/services/suggestions.restore';
-import {
   AssistantPlanResults,
   useAssistantKeptPlans,
 } from '@/modules/assistant-mock/components/AssistantPlanResults';
+import {
+  hideSuggestions,
+  restoreSuggestions,
+  rememberSolverSuggestions,
+} from '@/modules/assistant-mock/services/suggestions.restore';
 
 import { GinMapTab } from './GinMapTab';
 import { LedgerTab } from './LedgerTab';
@@ -566,7 +567,14 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                       readOnly={readOnly}
                       result={assistantResult}
                       onSuggest={() => setSuggesting(true)}
-                      onHide={() => setAssistantResult(null)}
+                      onHide={() => {
+                        hideSuggestions(
+                          me.id,
+                          tripId,
+                          assistantResult?.plans.map(plan => plan.id) ?? []
+                        );
+                        setAssistantResult(null);
+                      }}
                       onPlanKept={plan =>
                         setAssistantResult(
                           current =>
