@@ -19,7 +19,7 @@ import (
 const testMap = "test-map-1"
 
 // fakeValhalla answers matrices in Valhalla's concise format
-// (https://valhalla.github.io/valhalla/api/matrix/api-reference/): every road is 1.5 straight lines long.
+// (https://valhalla.github.io/valhalla/api/matrix/): every road is 1.5 straight lines long.
 type fakeValhalla struct {
 	url string
 	// asked holds how many pairs each request wanted.

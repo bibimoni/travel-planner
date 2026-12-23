@@ -16,7 +16,7 @@ import (
 )
 
 // The answers follow Valhalla's matrix page ("Concise mode") and its error table:
-// https://valhalla.github.io/valhalla/api/matrix/api-reference/
+// https://valhalla.github.io/valhalla/api/matrix/
 func TestValhallaMatrixReadsRoadsAndIsolatesPlacesWithoutOne(t *testing.T) {
 	const offRoad = 9.0 // a latitude the fake finds no road near
 	var requests int

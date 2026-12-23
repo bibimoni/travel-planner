@@ -8,6 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 )
 
 func TestUC_08_0003_Basic_PreviewThenSend(t *testing.T) {
@@ -275,15 +277,19 @@ func TestUC_08_0003_Extra_AStopThatHasBegun(t *testing.T) {
 	assert.Equal(t, []string{"Hồ 08:15-09:15", "Chùa 10:30-11:30", "Đền 11:45-12:45"}, stopsOf(options["later"].Stops),
 		"by the first half hour that is still ahead")
 	replaced := options["replace"]
-	assert.Equal(t, []string{"Hồ 08:15-09:15", "Quán 10:30-11:15", "Đền 11:19-12:19"}, stopsOf(replaced.Stops), "Đền waits for a longer Quán")
+	assert.Equal(t, []string{"Hồ 08:15-09:15", "Quán 10:30-11:15", "Đền 11:18-12:18"}, stopsOf(replaced.Stops), "Đền waits for a longer Quán")
 	require.Len(t, replaced.Changes, 2)
 	assert.Equal(t, []string{"replace", "later"}, []string{replaced.Changes[0].Kind, replaced.Changes[1].Kind})
 	setPlaceVisitMinutes(t, app, trip.place["Quán"], 10)
 	assert.Equal(t, []string{"Hồ 08:15-09:15", "Quán 10:30-10:40", "Đền 10:45-11:45"}, stopsOf(offered(t, app, trip.member, trip.planID, 2)["replace"].Stops))
 }
 
-func TestUC_08_0003_Extra_WalkingIsSlowerLater(t *testing.T) {
-	app, trip := startRunning(t)
+func TestUC_08_0003_Extra_TheRoadIsSlowerLater(t *testing.T) {
+	app, trip := startRunning(t, func(cfg *config.Config) {
+		cfg.Plans.Defaults.HourlyFactors = map[string][][3]float64{
+			cfg.Plans.Defaults.TravelMode: {{0, 570, 1}, {570, 960, 1.15}, {960, 1440, 1}},
+		}
+	})
 	// 1 km between Chùa and Đền: 13.3 minutes before 09:30 and 15.3 after it.
 	require.NoError(t, app.DB.Exec(`UPDATE places SET location = ST_SetSRID(ST_MakePoint(105.85, 21.042), 4326)::geography WHERE place_id = ?`, trip.place["Đền"]).Error)
 

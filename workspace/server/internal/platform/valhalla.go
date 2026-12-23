@@ -37,7 +37,7 @@ type valhalla struct {
 	client *http.Client
 }
 
-// NewValhalla asks a Valhalla server for matrices: https://valhalla.github.io/valhalla/api/matrix/api-reference/
+// NewValhalla asks a Valhalla server for matrices: https://valhalla.github.io/valhalla/api/matrix/
 func NewValhalla(config ValhallaConfig) service.RoadRouter {
 	return &valhalla{config: config, client: &http.Client{Timeout: config.Timeout}}
 }
