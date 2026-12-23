@@ -78,6 +78,18 @@ the new CSVs are not committed. Results:
     10005.362 ms).
   Status (`feasible`) and plan count (1) match in both cases.
 
+## Ticket 14: plans compared by places (2026-12-24, commit `adda831`)
+
+All k=3 runs (pilots and 5/7 days, seeds 1-5) were measured again with the commands of ticket 01,
+01:14-01:26 +0700 under `heavy.sh`; `pmset -g log` shows no Sleep in that window. Every k=3 table
+in this file is from that run.
+
+- The only shortfall is `pilot_hoankiem_n20_d2_p2`: one plan in all 5 seeds, in 1.7 s. Two nights
+  cost 600 of the 646.8 budget; the 7 free places are all in the plan, and the cheapest of the
+  other 13 costs 49.02, so no feasible plan can visit any of them.
+- k=1 on the four 20-place pilots and the 6 small trips (seeds 1-5, no clock cut): same L1, L2,
+  iterations and attempts as `bff82db` in all 50 runs. The other k=1 baselines were not rerun.
+
 ## Ticket 01 verification and baseline (2026-12-23, final)
 
 Measured at solver commits `528f570` (reference sets, original small grid, k=1 pilot and
@@ -184,21 +196,24 @@ Cases above 5%: none.
 
 ### Production baseline with k=3 diverse plans (10 s)
 
-| places | days | runs | all 3 plans | shortfall | mean wall | max wall | mean attempts | iterations range |
-|---|---|---|---|---|---|---|---|---|
-| 20 | 1 | 10 | 10 | 0 | 4.081 s | 5.572 s | 11.6 | 1500-1500 |
-| 20 | 2 | 10 | 10 | 0 | 6.045 s | 10.001 s | 10.8 | 822-1600 |
-| 40 | 1 | 10 | 10 | 0 | 9.831 s | 10.050 s | 6.7 | 48-1600 |
-| 40 | 2 | 10 | 10 | 0 | 10.024 s | 10.046 s | 3.2 | 48-2721 |
-| 60 | 1 | 10 | 10 | 0 | 10.033 s | 10.073 s | 3.5 | 661-2273 |
-| 60 | 2 | 10 | 10 | 0 | 10.037 s | 10.054 s | 3.0 | 366-919 |
+| places | days | runs | 3 plans | 2 plans | 1 plan | mean wall | max wall | mean attempts | iterations range | plan 2 L1 below plan 1 (mean/max) | plan 3 L1 below plan 1 (mean/max) | least distance |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 20 | 1 | 10 | 10 | 0 | 0 | 2.682 s | 3.718 s | 11.6 | 1500-1500 | 1.0% / 1.9% | 4.6% / 11.0% | 0.222 |
+| 20 | 2 | 10 | 5 | 0 | 5 | 3.294 s | 6.138 s | 8.8 | 1600-1600 | 1.1% / 2.3% | 2.2% / 3.6% | 0.222 |
+| 40 | 1 | 10 | 10 | 0 | 0 | 8.633 s | 9.818 s | 7.6 | 78-1600 | 1.1% / 2.1% | 1.8% / 3.5% | 0.133 |
+| 40 | 2 | 10 | 10 | 0 | 0 | 9.603 s | 9.736 s | 3.5 | 293-1809 | 4.4% / 10.9% | 6.9% / 13.3% | 0.133 |
+| 60 | 1 | 10 | 10 | 0 | 0 | 9.796 s | 10.017 s | 4.3 | 28-2120 | 4.0% / 10.9% | 5.9% / 12.7% | 0.133 |
+| 60 | 2 | 10 | 10 | 0 | 0 | 10.003 s | 10.026 s | 3.0 | 497-1330 | 1.1% / 4.8% | 3.2% / 6.7% | 0.176 |
 
 ### Extended baseline with k=3 diverse plans (10 s)
 
-| places | days | runs | all 3 plans | shortfall | mean wall | max wall | mean attempts | iterations range |
-|---|---|---|---|---|---|---|---|---|
-| 60 | 5 | 10 | 10 | 0 | 10.041 s | 10.058 s | 3.0 | 224-564 |
-| 60 | 7 | 10 | 10 | 0 | 10.041 s | 10.067 s | 3.0 | 238-344 |
+| places | days | runs | 3 plans | 2 plans | 1 plan | mean wall | max wall | mean attempts | iterations range | plan 2 L1 below plan 1 (mean/max) | plan 3 L1 below plan 1 (mean/max) | least distance |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 60 | 5 | 10 | 10 | 0 | 0 | 10.010 s | 10.014 s | 3.0 | 308-821 | 1.1% / 2.6% | 1.9% / 3.1% | 0.200 |
+| 60 | 7 | 10 | 10 | 0 | 0 | 10.008 s | 10.012 s | 3.0 | 293-525 | 1.3% / 3.0% | 2.6% / 4.2% | 0.194 |
+
+These two k=3 tables were measured again for ticket 14 (below); the numbers of ticket 01 are in
+the git history of this file.
 
 ### Rust vs Python on the pilot instances
 
@@ -217,7 +232,7 @@ attempt of every 20-place k=1 run finished at the iteration cap and the rule sto
 further restarts (mean 7.7 attempts); at 40 places day 1 is 4/10 cap and 6/10 clock,
 day 2 is 10/10 clock; at 60 places day 1 is 1/10 cap and 9/10 clock, day 2 and 5/7-day
 n=60 every run's final attempt is cut by the 10 s clock (mean 2-4 attempts, first plan
-plus restarts). With k=3 all 20 20-place runs return 3 plans: at 1 day all 10 final
+plus restarts). With k=3 under the place-and-day rule of ticket 01 all 20 20-place runs returned 3 plans: at 1 day all 10 final
 attempts reach the 1500 cap and the restart rule stops them (mean wall 4.081 s, mean
 attempts 11.6); at 2 days 8/10 final attempts reach the 1600 cap and 2 runs reach the
 10 s clock (max wall 10.001 s, mean attempts 10.8). At 40/60 places and on 5/7-day n=60
