@@ -92,7 +92,7 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         let remaining_s = no_plan_deadline
             .saturating_duration_since(now)
             .as_secs_f64();
-        let slice_s = remaining_s / requested.max(1) as f64;
+        let slice_s = attempt_slice_s(attempts, requested, remaining_s);
         let result = run_attempt(&instance, config, attempts, alns_iterations, slice_s);
         attempts += 1;
         last_iterations = result.iterations;
@@ -196,6 +196,14 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         },
     };
     Ok(certify_output(instance_json, output, Some(min_diversity)))
+}
+
+fn attempt_slice_s(attempt: usize, requested: usize, remaining_s: f64) -> f64 {
+    if attempt == 0 {
+        remaining_s / requested.max(1) as f64
+    } else {
+        remaining_s
+    }
 }
 
 struct AttemptResult {
@@ -1018,5 +1026,13 @@ mod tests {
             l1s.contains(&1.0) && l1s.contains(&0.9),
             "worst kept: {l1s:?}"
         );
+    }
+
+    #[test]
+    fn only_the_first_no_plan_attempt_shares_the_remaining_time() {
+        assert!((attempt_slice_s(0, 3, 6.0) - 2.0).abs() < 1e-9);
+        assert!((attempt_slice_s(1, 3, 5.0) - 5.0).abs() < 1e-9);
+        assert!((attempt_slice_s(2, 3, 1.5) - 1.5).abs() < 1e-9);
+        assert!((attempt_slice_s(0, 1, 6.0) - 6.0).abs() < 1e-9);
     }
 }
