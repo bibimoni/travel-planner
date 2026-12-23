@@ -45,6 +45,12 @@ const compose = (...args) =>
 
 let stepNumber = 0;
 const openClock = { last: 0 };
+/** Wait for a slot before a document load: Nginx caps auth refreshes per address. */
+const paceOpen = async () => {
+  const wait = Math.max(0, openClock.last + OPEN_PACE_MS - Date.now());
+  await new Promise(done => setTimeout(done, wait));
+  openClock.last = Date.now();
+};
 async function step(kind, title, action) {
   const started = Date.now();
   const label = `${String(++stepNumber).padStart(2, '0')} [${kind}] ${title}`;
@@ -108,10 +114,13 @@ class Person {
   }
 
   async open(path) {
-    const wait = Math.max(0, openClock.last + OPEN_PACE_MS - Date.now());
-    await new Promise(done => setTimeout(done, wait));
-    openClock.last = Date.now();
+    await paceOpen();
     return this.page.goto(origin + path);
+  }
+
+  async reload() {
+    await paceOpen();
+    return this.page.reload();
   }
 
   shot(name) {
@@ -470,6 +479,36 @@ async function journey(an, binh) {
       assert.match(binh.page.url(), /results/);
     }
   );
+  await screen(
+    'Bình reloads and the solver suggestions are still there',
+    async () => {
+      const region = binh.page.getByRole('region', {
+        name: 'Gợi ý cho riêng bạn',
+      });
+      const before = await region.getByRole('listitem').allTextContents();
+      assert.equal(
+        before.length,
+        2,
+        'the solver offered two plans before the reload'
+      );
+      await binh.reload();
+      const again = binh.page.getByRole('region', {
+        name: 'Gợi ý cho riêng bạn',
+      });
+      await again.waitFor();
+      await until(
+        'the same two suggestions after the reload',
+        async () =>
+          (await again.getByRole('listitem').count()) === before.length
+      );
+      assert.deepEqual(
+        await again.getByRole('listitem').allTextContents(),
+        before,
+        'the remembered ids bring the same plans back'
+      );
+      await snap(binh, 'suggestions-reloaded');
+    }
+  );
   await screen('Bình keeps the phương án', async () => {
     const region = binh.page.getByRole('region', {
       name: 'Gợi ý cho riêng bạn',
@@ -531,6 +570,18 @@ async function journey(an, binh) {
     await snap(binh, 'compare');
   });
 
+  // The reload above was the fifth Synapse login of this segment (default burst 5).
+  await operator(
+    'Synapse restarts to clear the login limit before chốt',
+    async () => {
+      compose('restart', 'synapse');
+      await until(
+        'Synapse',
+        answers('/_matrix/client/versions'),
+        SYNAPSE_WAIT_MS
+      );
+    }
+  );
   const { plans: kept } = await an.call('GET', `${trip}/plans?kept=true`);
   const chosen = kept.find(plan => plan.title === firstName);
   assert.ok(chosen, 'the first phương án was kept');
