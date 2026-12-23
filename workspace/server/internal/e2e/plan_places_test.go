@@ -185,17 +185,19 @@ func TestUC_07_0001_Extra_EnergyCapacityMealAndUnknownHoursReachTheSolver(t *tes
 	instance := enqueuedInstance(t, worker)
 	museumPlace := conditionInstancePlace(t, instance, museum)
 	assert.InDelta(t, 4, museumPlace["capacity"], 1e-9, "capacity reaches the solver")
-	assert.InDelta(t, (3.5-1)*60.0, museumPlace["fatigue"], 1e-9, "60 min museum sightseeing at 3.5 MET")
+	var museumMET float64
+	require.NoError(t, app.DB.Raw(`SELECT met::float8 FROM activities WHERE code = '09106'`).Scan(&museumMET).Error)
+	assert.InDelta(t, (museumMET-1)*60.0, museumPlace["fatigue"], 1e-9, "60 min museum sightseeing from the table")
 	assert.InDelta(t, 60, museumPlace["duration"], 1e-9)
 
 	meal := conditionInstancePlace(t, instance, placeIDNamed(t, app, "Hanoi Garden Restaurant"))
 	assert.Equal(t, true, meal["recovers"])
-	assert.InDelta(t, 550, meal["recovery_cap"], 1e-9)
-	assert.InDelta(t, -550, meal["fatigue"], 1e-9)
+	assert.InDelta(t, app.config.Plans.Defaults.MealCreditKcal, meal["recovery_cap"], 1e-9)
+	assert.InDelta(t, -app.config.Plans.Defaults.MealCreditKcal, meal["fatigue"], 1e-9)
 
 	unknownPlace := conditionInstancePlace(t, instance, unknown)
-	assert.Equal(t, []any{[]any{480.0, 1080.0}}, unknownPlace["windows"].(map[string]any)["1"],
-		"unknown hours are planned in daytime only")
+	assert.Equal(t, []any{[]any{float64(app.config.Plans.Defaults.UnknownHoursOpenMinute), float64(app.config.Plans.Defaults.UnknownHoursClose)}},
+		unknownPlace["windows"].(map[string]any)["1"], "unknown hours are planned in daytime only")
 
 	require.NoError(t, app.DB.Exec(`DELETE FROM place_activities WHERE place_id = ?`, museum).Error)
 	require.NoError(t, app.DB.Exec(`INSERT INTO place_activities (place_id, activity_code, minutes, origin, nearest_match)
@@ -228,4 +230,23 @@ func TestUC_07_0001_Extra_EnergyCapacityMealAndUnknownHoursReachTheSolver(t *tes
 	assert.Equal(t, model.HoursUnknownNote, item.HoursNote)
 	assert.True(t, item.FeeUnknown)
 	assert.Equal(t, model.FeeUnknownNote, item.FeeNote)
+}
+
+func TestUC_07_0001_Extra_ShortlistedPreferredPlaceStaysInPool(t *testing.T) {
+	app, _, worker := newPlanApp(t, func(c *config.Config) { c.Plans.Defaults.CandidateSize = 2 })
+	member := seedRequestUser(t, app, "plan-shortlist", "Minh")
+	preferred := placeIDNamed(t, app, "Vườn bách thảo Hà Nội")
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirements (user_id, trip_id, status)
+		VALUES (?, ?, 'confirmed') ON CONFLICT (user_id, trip_id) DO UPDATE SET status = 'confirmed'`, member.id, member.tripID).Error)
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_places (user_id, trip_id, place_id, level)
+		VALUES (?, ?, ?, 'preferred')`, member.id, member.tripID, preferred).Error)
+	worker.answerFeasible()
+
+	suggested := suggestByButton(t, app, member, map[string]any{
+		"days": 2, "budget_vnd": 1200000, "start_date": "2026-12-20",
+	})
+	require.Equal(t, http.StatusOK, suggested.code(), suggested.body())
+	instance := enqueuedInstance(t, worker)
+	place := conditionInstancePlace(t, instance, preferred)
+	assert.NotEqual(t, true, place["mandatory"], "shortlisted is kept without becoming required")
 }

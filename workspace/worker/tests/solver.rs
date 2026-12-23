@@ -1153,4 +1153,12 @@ fn recovery_fatigue_must_stay_behind_its_cap_and_flag() {
         }
     }
     assert!(Instance::load_json(&serde_json::to_string(&malformed).unwrap()).is_err());
+
+    let mut unknown_member = recovery_instance();
+    for place in unknown_member["places"].as_array_mut().unwrap() {
+        if place["id"] == "long" {
+            place["fatigue"] = serde_json::json!({"h9": 30.0});
+        }
+    }
+    assert!(Instance::load_json(&serde_json::to_string(&unknown_member).unwrap()).is_err());
 }

@@ -238,7 +238,7 @@ func (r placeReadRow) toModel(activities []PlaceActivity, windows [model.DaysPer
 			return PlaceRow{}, fmt.Errorf("read osm tags of %s: %w", r.Name, err)
 		}
 	}
-	place.FeeKind = "per_person"
+	place.FeeKind = model.DefaultFeeKind
 	return place, nil
 }
 

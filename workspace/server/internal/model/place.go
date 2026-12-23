@@ -15,6 +15,9 @@ const (
 	ActivityOriginConfirmed = "confirmed"
 )
 
+// DefaultFeeKind is the model's fee convention when the source gives no fee kind.
+const DefaultFeeKind = "per_person"
+
 // BodyMassKG is the report's fixed body mass: every member counts as 60 kg.
 const BodyMassKG = 60.0
 

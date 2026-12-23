@@ -305,6 +305,15 @@ func buildPlace(raw rawPlace, base bool) (Place, error) {
 		}
 		place.Hours.Spans = spans
 	}
+	if raw.Hours.State != model.PlaceFactUnknown {
+		anyWindow := false
+		for weekday := 0; weekday < model.DaysPerWeek; weekday++ {
+			anyWindow = anyWindow || len(place.Hours.Spans[weekday]) > 0
+		}
+		if !anyWindow {
+			return Place{}, fmt.Errorf("place %s %s hours need at least one weekday window", raw.Name, raw.Hours.State)
+		}
+	}
 	feeKnown := raw.Fee.State != model.PlaceFactUnknown
 	if err := validateFact("fee", raw.Name, raw.Fee.State, raw.Fee.Source, raw.Fee.CheckedOn, feeKnown); err != nil {
 		return Place{}, err

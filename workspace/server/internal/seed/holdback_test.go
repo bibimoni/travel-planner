@@ -22,3 +22,15 @@ func TestNeedsHoldBack(t *testing.T) {
 		})
 	}
 }
+
+func TestBuildPlaceRefusesPreparedHoursWithoutWeekdays(t *testing.T) {
+	_, err := buildPlace(rawPlace{
+		OSMID: "node/9", Name: "Một bảo tàng", Lat: 21, Lon: 105,
+		Destination: "Hà Nội", Province: "Hà Nội", Category: "history", Kind: "museum",
+		Hours: HoursFact{State: "prepared", Source: "https://example.vn", CheckedOn: "2026-12-23"},
+		Fee:   FeeFact{State: "unknown"},
+	}, false)
+	if err == nil {
+		t.Fatal("prepared hours without a weekday window must be refused")
+	}
+}

@@ -327,6 +327,9 @@ impl RawInstance {
                 serde_json::Value::Object(map) => {
                     let mut values = Vec::with_capacity(map.len());
                     for (id, raw) in map {
+                        if !member_ids.iter().any(|member| member == id) {
+                            return Err(format!("place {}: unknown fatigue member {id}", place.id));
+                        }
                         let value = raw.as_f64().filter(|v| v.is_finite()).ok_or_else(|| {
                             format!(
                                 "place {}: fatigue for {id} is not a finite number",

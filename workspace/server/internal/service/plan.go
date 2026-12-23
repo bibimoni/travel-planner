@@ -149,12 +149,18 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 		return nil, err
 	}
 	required := make(map[string]bool, len(in.Request.MustVisit))
+	keep := make(map[string]bool, len(in.Request.MustVisit))
 	for _, placeID := range in.Request.MustVisit {
 		required[placeID] = true
+		keep[placeID] = true
 	}
 	for _, member := range members {
 		for _, placeID := range member.MustVisit {
 			required[placeID] = true
+			keep[placeID] = true
+		}
+		for _, placeID := range member.Preferred {
+			keep[placeID] = true
 		}
 	}
 	inDestination := make([]repository.PlaceRow, 0, len(rows))
@@ -165,7 +171,7 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 			}
 			continue
 		}
-		if row.DestinationID == destination.ID || required[row.PlaceID] {
+		if row.DestinationID == destination.ID || keep[row.PlaceID] {
 			inDestination = append(inDestination, row)
 		}
 	}
@@ -189,15 +195,21 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 	}
 	groupScores := make(map[string]float64, len(scoreIDs))
 	if len(members) > 0 {
+		scoreCounts := make(map[string]int, len(scoreIDs))
 		for _, row := range rowsScores {
-			groupScores[row.PlaceID] += row.Score / float64(len(members))
+			groupScores[row.PlaceID] += row.Score
+			scoreCounts[row.PlaceID]++
+		}
+		for _, placeID := range scoreIDs {
+			missing := len(members) - scoreCounts[placeID]
+			groupScores[placeID] = (groupScores[placeID] + float64(missing)*neutralMemberValue) / float64(len(members))
 		}
 	}
 	servicePlaces, err := placesFromRows(inDestination, mets)
 	if err != nil {
 		return nil, err
 	}
-	selected := pickCandidatePlaces(servicePlaces, required, groupScores,
+	selected := pickCandidatePlaces(servicePlaces, keep, groupScores,
 		s.config.Defaults.CandidateSize, s.config.Defaults.CategoryVarietyShare)
 	planID := uuid.NewString()
 	instance, err := BuildInstance(InstanceInput{
@@ -606,10 +618,10 @@ func findBase(rows []repository.PlaceRow, placeID string) (repository.PlaceRow, 
 	return repository.PlaceRow{}, false
 }
 
-// pickCandidatePlaces keeps the base and every required place, fills part of the cap by
-// the nhóm's preference score, then spreads the rest across categories so one category
-// cannot take the whole pool.
-func pickCandidatePlaces(places []Place, required map[string]bool, scores map[string]float64, limit int, varietyShare float64) []Place {
+// pickCandidatePlaces keeps the base, every required place and every shortlisted/preferred
+// place, fills part of the cap by the nhóm's preference score, then spreads the rest
+// across categories so one category cannot take the whole pool.
+func pickCandidatePlaces(places []Place, keep map[string]bool, scores map[string]float64, limit int, varietyShare float64) []Place {
 	var base []Place
 	pois := make([]Place, 0, len(places))
 	for _, place := range places {
@@ -625,7 +637,7 @@ func pickCandidatePlaces(places []Place, required map[string]bool, scores map[st
 	selected := make([]Place, 0, limit+len(base))
 	selectedIDs := map[string]bool{}
 	for _, place := range pois {
-		if required[place.PlaceID] {
+		if keep[place.PlaceID] {
 			selected = append(selected, place)
 			selectedIDs[place.PlaceID] = true
 		}

@@ -244,7 +244,20 @@ impl CheckInstance {
             members.push(mid);
         }
         let normalizers = num_map(party.get("normalizers"));
-        let fatigue_limit = num_map(party.get("fatigue_limit"));
+        let fatigue_limit = match party.get("fatigue_limit") {
+            None | Some(Value::Null) => HashMap::new(),
+            Some(Value::Object(map)) => {
+                let mut limits = HashMap::new();
+                for (member, raw) in map {
+                    let value = raw.as_f64().filter(|v| v.is_finite()).ok_or_else(|| {
+                        format!("party.fatigue_limit.{member} is not a finite number")
+                    })?;
+                    limits.insert(member.clone(), value);
+                }
+                limits
+            }
+            Some(_) => return Err("party.fatigue_limit must be an object".into()),
+        };
         let max_leg_minutes = opt_num(party, "max_leg_minutes");
 
         let places_arr = raw
@@ -331,6 +344,9 @@ impl CheckInstance {
                 Value::Object(map) => {
                     let mut values = Vec::with_capacity(map.len());
                     for (m, raw) in map {
+                        if !members.iter().any(|member| member == m) {
+                            return Err(format!("place {pid}: unknown fatigue member {m}"));
+                        }
                         let value = raw.as_f64().filter(|v| v.is_finite()).ok_or_else(|| {
                             format!("place {pid}: fatigue for {m} is not a finite number")
                         })?;
