@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -25,7 +26,10 @@ type fixedPrices struct {
 	stored []RidePrice
 }
 
-func (f *fixedPrices) DestinationByID(context.Context, string) (model.Destination, error) {
+func (f *fixedPrices) DestinationByID(_ context.Context, id string) (model.Destination, error) {
+	if id == "" {
+		return model.Destination{}, errors.New("invalid input syntax for type uuid")
+	}
 	return model.Destination{ID: "city", Name: "City"}, nil
 }
 func (f *fixedPrices) Prices(context.Context, string) ([]RidePrice, error) { return f.stored, nil }
@@ -189,6 +193,26 @@ func TestDroppingAStopWorksOutTheNextLegAgain(t *testing.T) {
 	assert.EqualValues(t, 100, dropped.Plan.Days[0].Return.FareHighVND)
 }
 
+func TestAChangedLegOfTheHotelNeedsARoad(t *testing.T) {
+	changes, party, _ := legTestChanges(t)
+	roads := changes.(*adjustmentService).roads.(fixedRoads).table.Legs
+	delete(roads, RoadKey{From: "B", To: "hotel", Mode: "motorbike"})
+	drop := func(plan model.Plan, seq int) error {
+		_, err := changes.Alternative(context.Background(), plan, party, model.AdjustmentChoice{Kind: model.AdjustDrop, Day: 1, Seq: seq}, at("08:00"))
+		return err
+	}
+	first := legTestPlan("own_motorbike")
+	first.Days[0].Items[0].PlaceID, first.Days[0].Items[1].PlaceID = "B", "A"
+	assert.ErrorContains(t, drop(first, 1), "Không có đường đi từ khách sạn đến", "A becomes the first stop")
+	assert.ErrorContains(t, drop(legTestPlan("own_motorbike"), 3), "đến khách sạn", "B becomes the last stop")
+	require.NoError(t, drop(legTestPlan("own_motorbike"), 2), "the chặng of the hotel are the same as before")
+
+	// Without its hotel in the catalog a chặng from there cannot be worked out for another stop.
+	party.Places = party.Places[1:]
+	assert.ErrorContains(t, drop(legTestPlan("car"), 1), "khách sạn")
+	require.NoError(t, drop(legTestPlan("car"), 2))
+}
+
 func TestEnoughRealPricesReplaceTheAssumedFactor(t *testing.T) {
 	_, _, prices := legTestChanges(t)
 	travel := legTestDefaults()
@@ -219,6 +243,6 @@ func TestEnoughRealPricesReplaceTheAssumedFactor(t *testing.T) {
 	for _, price := range []int64{10000, 500000} {
 		assert.ErrorAs(t, report(16, price), &model.InvalidFields{})
 	}
-	assert.ErrorAs(t, fares.Report(ctx, RidePrice{Mode: "motorbike", KM: 1, PriceVND: 10000}), &model.InvalidFields{})
+	assert.ErrorAs(t, fares.Report(ctx, RidePrice{DestinationID: "city", Mode: "motorbike", KM: 1, PriceVND: 10000}), &model.InvalidFields{})
 	assert.Len(t, prices.stored, kept, "a price far off is not kept")
 }

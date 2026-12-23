@@ -3,6 +3,7 @@ package service
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
@@ -79,22 +80,56 @@ func (s *adjustmentService) legLeaves(day model.PlanDay, item int, mode string, 
 
 func minutesLong(minutes float64) time.Duration { return time.Duration(minutes * float64(time.Minute)) }
 
+// legsOf finds the chặng of a day by everything that decides its minutes and fare.
+func (s *adjustmentService) legsOf(day model.PlanDay, ways tripWays) map[string]*model.TravelLeg {
+	legs := map[string]*model.TravelLeg{}
+	for item := range len(day.Items) + 1 {
+		if _, _, leg, _, _ := s.legEnds(day, item, ways); leg != nil && len(day.Items) > 0 {
+			legs[s.legKey(day, item, ways)] = leg
+		}
+	}
+	return legs
+}
+
+func (s *adjustmentService) legKey(day model.PlanDay, item int, ways tripWays) string {
+	from, to, leg, _, _ := s.legEnds(day, item, ways)
+	at := day.Items[max(item-1, 0)].DepartAt
+	if item == 0 {
+		at = day.Items[0].ArriveAt
+	}
+	return fmt.Sprint(from.PlaceID, to.PlaceID, leg.Mode, at.Unix())
+}
+
+// hotelConflicts names each changed chặng from or to the hotel that nobody can go or work out.
+func (s *adjustmentService) hotelConflicts(current, changed model.Plan, ways tripWays) (found []string) {
+	for _, day := range changed.Days {
+		index := slices.IndexFunc(current.Days, func(before model.PlanDay) bool { return before.Day == day.Day })
+		if index < 0 || len(day.Items) == 0 || len(current.Days[index].Items) == 0 {
+			continue
+		}
+		before := current.Days[index]
+		unchanged := s.legsOf(before, ways)
+		for _, end := range []struct{ item, stop, stopBefore int }{{0, 0, 0}, {len(day.Items), len(day.Items) - 1, len(before.Items) - 1}} {
+			from, to, leg, fromKnown, toKnown := s.legEnds(day, end.item, ways)
+			if leg == nil || unchanged[s.legKey(day, end.item, ways)] != nil {
+				continue
+			}
+			if !fromKnown || !toKnown {
+				// The same way at another time is as long as it was.
+				if day.Items[end.stop].PlaceID != before.Items[end.stopBefore].PlaceID {
+					found = append(found, fmt.Sprintf("Không tính được chặng %s → %s vì không còn dữ liệu khách sạn", from.Name, to.Name))
+				}
+			} else if _, ok := s.config.Travel.road(ways.roads, leg.Mode, from, to); !ok {
+				found = append(found, fmt.Sprintf("Không có đường đi từ %s đến %s", from.Name, to.Name))
+			}
+		}
+	}
+	return found
+}
+
 // travelAgain works out every chặng that changed with the day: its minutes at the hour it now leaves, and its fare.
 func (s *adjustmentService) travelAgain(before model.PlanDay, day *model.PlanDay, ways tripWays) {
-	key := func(day model.PlanDay, item int) string {
-		from, to, leg, _, _ := s.legEnds(day, item, ways)
-		at := day.Items[max(item-1, 0)].DepartAt
-		if item == 0 {
-			at = day.Items[0].ArriveAt
-		}
-		return fmt.Sprint(from.PlaceID, to.PlaceID, leg.Mode, at.Unix())
-	}
-	unchanged := map[string]*model.TravelLeg{}
-	for item := range len(before.Items) + 1 {
-		if _, _, leg, _, _ := s.legEnds(before, item, ways); leg != nil && len(before.Items) > 0 {
-			unchanged[key(before, item)] = leg
-		}
-	}
+	unchanged := s.legsOf(before, ways)
 	if len(day.Items) == 0 {
 		day.Return = nil
 		return
@@ -106,7 +141,7 @@ func (s *adjustmentService) travelAgain(before model.PlanDay, day *model.PlanDay
 			continue
 		}
 		worked := *leg
-		if same, ok := unchanged[key(*day, item)]; ok {
+		if same, ok := unchanged[s.legKey(*day, item, ways)]; ok {
 			worked = *same
 		} else if road, ok := s.config.Travel.road(ways.roads, leg.Mode, from, to); ok {
 			leave := clockMinute(s.legLeaves(*day, item, leg.Mode, road.Minutes))

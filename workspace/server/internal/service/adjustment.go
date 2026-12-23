@@ -423,7 +423,7 @@ func (s *adjustmentService) conflicts(current, changed model.Plan, ways tripWays
 			found = append(found, fmt.Sprintf("Không kịp đi từ %s đến %s", stopLabel(previous), stopLabel(stop)))
 		}
 	}
-	return found
+	return append(found, s.hotelConflicts(current, changed, ways)...)
 }
 
 // visitConflict judges one new or moved stop by itself.
