@@ -130,7 +130,8 @@ export const useMarkArrived = (tripId: string) => {
 export const useAlternatives = (tripId: string) =>
   useMutation({
     meta: inline,
-    onSettled: useRefresh(tripId),
+    // A preview saves nothing; a refusal means the lịch trình moved under the dialog.
+    onError: useRefresh(tripId),
     mutationFn: (input: Parameters<typeof trackingApi.alternatives>[1]) =>
       trackingApi.alternatives(tripId, input),
   });
