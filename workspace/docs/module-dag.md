@@ -171,6 +171,7 @@ graph LR
   TripService --> TripStarter
 
   RoadService --> PlanService
+  RoadService --> PlaceService
   FareService --> PlanService
   RoadService --> AdjustmentService
   FareService --> AdjustmentService

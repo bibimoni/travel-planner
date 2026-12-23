@@ -77,6 +77,83 @@ func presentMissingFields(fields []usecase.AgentMissingField) []agentMissingFiel
 	return presented
 }
 
+// SearchPlaces supports UC-07-0001 alternative 1.1: the assistant finds real places before it names any.
+//
+//	@Summary	Search the places a plan can use, by meaning and by name (run token only)
+//	@Tags		agent
+//	@Produce	json
+//	@Param		q			query		string	false	"What to look for; required without category"
+//	@Param		destination	query		string	false	"Destination by name; the trip's own when missing"
+//	@Param		category	query		string	false	"Exact category or kind, such as history or restaurant"
+//	@Success	200			{object}	response.OKBody{data=agentPlacesResponse}
+//	@Failure	401			{object}	response.ErrorBody	"RUN_TOKEN_INVALID"
+//	@Failure	403			{object}	response.ErrorBody	"FORBIDDEN"
+//	@Failure	409			{object}	response.ErrorBody	"TRIP_ENDED"
+//	@Failure	410			{object}	response.ErrorBody	"RUN_GONE"
+//	@Failure	422			{object}	response.ErrorBody	"INVALID_INPUT; errors.q: REQUIRED, TOO_LONG"
+//	@Failure	500			{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
+//	@Router		/api/v1/agent/places [get]
+func (ac *AgentController) SearchPlaces() gin.HandlerFunc {
+	return Invoke(toAgentPlacesInput, ac.uc.SearchPlaces, writeAgentPlaces)
+}
+
+func toAgentPlacesInput(c *gin.Context) (*usecase.AgentPlacesInput, error) {
+	run, ok := model.RunPrincipalFrom(c.Request.Context())
+	if !ok {
+		return nil, model.ErrAgentRunTokenInvalid
+	}
+	return &usecase.AgentPlacesInput{Run: run, Query: c.Query("q"), Destination: c.Query("destination"), Category: c.Query("category")}, nil
+}
+
+type agentPlacesResponse struct {
+	Status      string                    `json:"status" enums:"ok,invalid"`
+	Errors      []agentFieldErrorResponse `json:"errors,omitempty"`
+	Destination string                    `json:"destination,omitempty"`
+	Places      []agentPlaceResponse      `json:"places"`
+	// SearchedBy is name when the embedding service or the stored vectors are missing.
+	SearchedBy string `json:"searched_by,omitempty" enums:"meaning,name"`
+	// KindCounts counts every usable place of the destination, so that a kind it does not have shows.
+	KindCounts map[string]int `json:"kind_counts,omitempty"`
+}
+
+type agentPlaceResponse struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Category string `json:"category"`
+	Kind     string `json:"kind"`
+	Area     string `json:"area"`
+	Hours    string `json:"hours"`
+	// CostVND is per person; null with a fee_note when nobody knows it.
+	CostVND *int64 `json:"cost_vnd"`
+	FeeNote string `json:"fee_note,omitempty"`
+	// EnergyKcal is what a visit costs one person; a meal gives energy back and is negative.
+	EnergyKcal   int `json:"energy_kcal"`
+	VisitMinutes int `json:"visit_minutes"`
+	// NameMatch tells that the name holds every word searched for; the others are only near in meaning.
+	NameMatch bool `json:"name_match"`
+}
+
+func writeAgentPlaces(c *gin.Context, out *usecase.AgentPlacesOutput) {
+	presented := agentPlacesResponse{Status: out.Status, Errors: presentAgentErrors(out.Errors), Destination: out.Destination,
+		Places: []agentPlaceResponse{}, KindCounts: out.Found.Kinds}
+	if out.Status == "ok" {
+		presented.SearchedBy = "name"
+		if out.Found.ByMeaning {
+			presented.SearchedBy = "meaning"
+		}
+	}
+	for _, place := range out.Found.Places {
+		view := agentPlaceResponse{ID: place.ID, Name: place.Name, Category: place.Category, Kind: place.Kind, Area: place.Area,
+			Hours: place.Hours, CostVND: place.CostVND, EnergyKcal: place.EnergyKcal, VisitMinutes: place.Minutes, NameMatch: place.NameMatch}
+		if place.CostVND == nil {
+			view.FeeNote = model.FeeUnknownNote
+		}
+		presented.Places = append(presented.Places, view)
+	}
+	response.OK(c, presented)
+}
+
 // SuggestItinerary implements UC-07-0001 alternative 1.1: the Harness's planning tool gets
 // the solver's checked plan for the run's own chuyến đi.
 //
@@ -100,16 +177,24 @@ func (ac *AgentController) SuggestItinerary() gin.HandlerFunc {
 }
 
 type agentSuggestRequest struct {
-	Days            *int                   `json:"days"`
-	PlanCount       *int                   `json:"plan_count"`
-	BudgetVND       *int64                 `json:"budget_vnd"`
-	MaxLegMinutes   *float64               `json:"max_leg_minutes"`
-	StartDate       string                 `json:"start_date"`
-	MustVisit       []string               `json:"must_visit"`
-	Avoid           []string               `json:"avoid"`
-	TravelModes     []string               `json:"travel_modes"`
-	OwnVehicle      string                 `json:"own_vehicle"`
-	OwnVehicleDays  []int                  `json:"own_vehicle_days"`
+	Days           *int     `json:"days"`
+	PlanCount      *int     `json:"plan_count"`
+	BudgetVND      *int64   `json:"budget_vnd"`
+	MaxLegMinutes  *float64 `json:"max_leg_minutes"`
+	StartDate      string   `json:"start_date"`
+	MustVisit      []string `json:"must_visit"`
+	Avoid          []string `json:"avoid"`
+	TravelModes    []string `json:"travel_modes"`
+	OwnVehicle     string   `json:"own_vehicle"`
+	OwnVehicleDays []int    `json:"own_vehicle_days"`
+	// Destination is a điểm đến by name, for a chuyến đi that has none.
+	Destination string `json:"destination"`
+	// PlaceIDs is the shortlist, ids from search_places only; the sender sees it in the review form first.
+	PlaceIDs []string `json:"place_ids"`
+	// PlanID, FromDay and ToDay plan those days of a phương án again and keep the others; ToDay defaults to FromDay.
+	PlanID          string                 `json:"plan_id"`
+	FromDay         *int                   `json:"from_day"`
+	ToDay           *int                   `json:"to_day"`
 	Inferred        *usecase.AgentInferred `json:"inferred"`
 	ExternalFactors map[string]any         `json:"external_factors"`
 	Check           bool                   `json:"check"`
@@ -129,6 +214,7 @@ func toAgentSuggestInput(c *gin.Context) (*usecase.AgentSuggestInput, error) {
 		Run: run, Days: req.Days, PlanCount: req.PlanCount, BudgetVND: req.BudgetVND, MaxLegMinutes: req.MaxLegMinutes,
 		StartDate: req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid,
 		TravelModes: req.TravelModes, OwnVehicle: req.OwnVehicle, OwnVehicleDays: req.OwnVehicleDays,
+		Destination: req.Destination, PlaceIDs: req.PlaceIDs, PlanID: req.PlanID, FromDay: req.FromDay, ToDay: req.ToDay,
 		Inferred: req.Inferred, ExternalFactors: req.ExternalFactors, Check: req.Check, Confirmed: req.Confirmed,
 	}, nil
 }
@@ -139,6 +225,17 @@ type agentFieldErrorResponse struct {
 	Message     string   `json:"message"`
 	Got         any      `json:"got"`
 	Suggestions []string `json:"suggestions,omitempty"`
+}
+
+func presentAgentErrors(issues []usecase.AgentFieldError) []agentFieldErrorResponse {
+	var presented []agentFieldErrorResponse
+	for _, issue := range issues {
+		presented = append(presented, agentFieldErrorResponse{
+			Field: issue.Field, Rule: issue.Rule, Message: issue.Message, Got: issue.Got,
+			Suggestions: issue.Suggestions,
+		})
+	}
+	return presented
 }
 
 type agentReadyInputResponse struct {
@@ -152,6 +249,11 @@ type agentReadyInputResponse struct {
 	TravelModes     []string               `json:"travel_modes,omitempty"`
 	OwnVehicle      string                 `json:"own_vehicle,omitempty"`
 	OwnVehicleDays  []int                  `json:"own_vehicle_days,omitempty"`
+	Destination     string                 `json:"destination,omitempty"`
+	PlaceIDs        []string               `json:"place_ids,omitempty"`
+	PlanID          string                 `json:"plan_id,omitempty"`
+	FromDay         int                    `json:"from_day,omitempty"`
+	ToDay           int                    `json:"to_day,omitempty"`
 	Inferred        *usecase.AgentInferred `json:"inferred,omitempty"`
 	ExternalFactors map[string]any         `json:"external_factors,omitempty"`
 }
@@ -208,17 +310,13 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 		parameters := presentPlanParameters(out.Parameters)
 		presented.planParametersResponse = &parameters
 	}
-	for _, issue := range out.Errors {
-		presented.Errors = append(presented.Errors, agentFieldErrorResponse{
-			Field: issue.Field, Rule: issue.Rule, Message: issue.Message, Got: issue.Got,
-			Suggestions: issue.Suggestions,
-		})
-	}
+	presented.Errors = presentAgentErrors(out.Errors)
 	if out.Input != nil {
 		presented.Input = &agentReadyInputResponse{
 			Days: out.Input.Days, PlanCount: out.Input.PlanCount, BudgetVND: out.Input.BudgetVND, MaxLegMinutes: out.Input.MaxLegMinutes,
 			StartDate: out.Input.StartDate, MustVisit: out.Input.MustVisit, Avoid: out.Input.Avoid,
 			TravelModes: out.Input.TravelModes, OwnVehicle: out.Input.OwnVehicle, OwnVehicleDays: out.Input.OwnVehicleDays,
+			Destination: out.Input.Destination, PlaceIDs: out.Input.PlaceIDs, PlanID: out.Input.PlanID, FromDay: out.Input.FromDay, ToDay: out.Input.ToDay,
 			Inferred: out.Input.Inferred, ExternalFactors: out.Input.ExternalFactors,
 		}
 	}

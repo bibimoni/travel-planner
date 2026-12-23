@@ -47,6 +47,11 @@ type (
 		OwnVehicleDays  []int
 		Inferred        *service.ConditionSet
 		ExternalFactors map[string]any
+		// DestinationID is used by a chuyến đi without a điểm đến; PlaceIDs are the places the member left in the shortlist.
+		DestinationID string
+		PlaceIDs      []string
+		// Part keeps the other days of a phương án; Days, dates and own-vehicle days still speak of the whole trip.
+		Part *service.PlanPart
 	}
 
 	KeepPlanInput struct {
@@ -166,10 +171,16 @@ func (u *planUsecase) Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanO
 	if in.PlanCount != nil {
 		planCount = *in.PlanCount
 	}
+	hotelID, ownVehicle, ownVehicleDays := in.HotelPlaceID, in.OwnVehicle, in.OwnVehicleDays
+	if part := in.Part; part != nil {
+		startDate, days = startDate.AddDate(0, 0, part.From-1), part.To-part.From+1
+		hotelID = partHotel(part.Plan)
+		ownVehicle, ownVehicleDays = partVehicle(*part, ownVehicle, ownVehicleDays)
+	}
 	request, err := model.NewPlanRequest(model.PlanRequest{
 		Days: days, PlanCount: planCount, BudgetVND: in.BudgetVND, MaxLegMinutes: in.MaxLegMinutes,
-		HotelPlaceID: in.HotelPlaceID, MustVisit: in.MustVisit, Avoid: in.Avoid,
-		TravelModes: in.TravelModes, OwnVehicle: in.OwnVehicle, OwnVehicleDays: in.OwnVehicleDays,
+		HotelPlaceID: hotelID, MustVisit: in.MustVisit, Avoid: in.Avoid, PlaceIDs: in.PlaceIDs,
+		TravelModes: in.TravelModes, OwnVehicle: ownVehicle, OwnVehicleDays: ownVehicleDays,
 	}, u.maxDays, u.maxPlanCount)
 	if err != nil {
 		return nil, err
@@ -186,7 +197,8 @@ func (u *planUsecase) Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanO
 	}
 	plans, err := u.plans.Suggest(ctx, service.SuggestParams{
 		TripID: trip.ID, RequestID: in.RequestID, Request: request, StartDate: startDate,
-		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors, HotelPlaceID: in.HotelPlaceID,
+		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors, HotelPlaceID: hotelID,
+		DestinationID: in.DestinationID, Part: in.Part,
 	})
 	if err != nil {
 		return nil, err
@@ -197,6 +209,33 @@ func (u *planUsecase) Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanO
 	found := len(plans)
 	return &PlanOutput{Plan: plans[0], Plans: plans, Requested: request.PlanCount, Found: found,
 		DiversitySatisfied: found == request.PlanCount}, nil
+}
+
+// partHotel is the hotel the days of a phương án start from; empty for one from before the hotels were stored.
+func partHotel(plan model.Plan) string {
+	for _, day := range plan.Days {
+		if day.EndBase != "" {
+			return day.EndBase
+		}
+	}
+	return ""
+}
+
+// partVehicle counts the own-vehicle days from the first day of the part; no vehicle when none of them is in it.
+func partVehicle(part service.PlanPart, vehicle string, days []int) (string, []int) {
+	if len(days) == 0 {
+		return vehicle, nil
+	}
+	inside := []int{}
+	for _, day := range days {
+		if day >= part.From && day <= part.To {
+			inside = append(inside, day-part.From+1)
+		}
+	}
+	if len(inside) == 0 {
+		return "", nil
+	}
+	return vehicle, inside
 }
 
 // Keep is UC-07-0002: a member of an active chuyến đi keeps a plan, optionally named.

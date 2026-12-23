@@ -48,6 +48,10 @@ type SuggestParams struct {
 	ExternalFactors map[string]any
 	// HotelPlaceID is the base the member chose for the trip; empty uses the điểm đến's hotel.
 	HotelPlaceID string
+	// DestinationID is the điểm đến of a chuyến đi that has none itself.
+	DestinationID string
+	// Part keeps the other days of a phương án; the request and StartDate then speak of the part alone.
+	Part *PlanPart
 }
 
 // SolvedOutput is one collected result with how many times Gin already tried it.
@@ -150,16 +154,26 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 	if err != nil {
 		return nil, err
 	}
+	if trip.DestinationID == "" {
+		trip.DestinationID = in.DestinationID
+	}
 	destination, baseID, err := s.resolveBase(ctx, trip, rows, in.HotelPlaceID)
 	if err != nil {
 		return nil, err
+	}
+	var kept *KeptDays
+	if in.Part != nil {
+		if kept, err = in.Part.keep(&in.Request, len(members), s.config.Defaults.LodgingVND); err != nil {
+			return nil, err
+		}
+		rows, members = kept.withoutVisited(rows, members, &in.Request)
 	}
 	activeByID := make(map[string]repository.PlaceRow, len(rows))
 	for _, row := range rows {
 		activeByID[row.PlaceID] = row
 	}
 	requiredIDs := uniqueIDs(in.Request.MustVisit, members, true)
-	preferredIDs := uniqueIDs(nil, members, false)
+	preferredIDs := uniqueIDs(in.Request.PlaceIDs, members, false)
 	inactiveIDs := make([]string, 0)
 	for _, id := range append(append([]string{}, requiredIDs...), preferredIDs...) {
 		if _, ok := activeByID[id]; !ok {
@@ -188,17 +202,9 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 		}
 		return nil, requiredPlaceInfeasible("địa điểm không xác định", "không còn trong danh bạ địa điểm")
 	}
-	keep := make(map[string]bool, len(in.Request.MustVisit))
-	for _, placeID := range in.Request.MustVisit {
+	keep := make(map[string]bool, len(requiredIDs)+len(preferredIDs))
+	for _, placeID := range slices.Concat(requiredIDs, preferredIDs) {
 		keep[placeID] = true
-	}
-	for _, member := range members {
-		for _, placeID := range member.MustVisit {
-			keep[placeID] = true
-		}
-		for _, placeID := range member.Preferred {
-			keep[placeID] = true
-		}
 	}
 	inDestination := make([]repository.PlaceRow, 0, len(rows))
 	for _, row := range rows {
@@ -208,10 +214,11 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 			}
 			continue
 		}
-		if row.DestinationID == destination.ID || keep[row.PlaceID] {
+		if keep[row.PlaceID] || (len(in.Request.PlaceIDs) == 0 && row.DestinationID == destination.ID) {
 			inDestination = append(inDestination, row)
 		}
 	}
+	candidates := inDestination
 	roads, err := s.roads.Around(ctx, []string{baseID})
 	if err != nil {
 		return nil, err
@@ -270,12 +277,12 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 		InstanceID: planID, StartDate: in.StartDate, Members: asPlanMembers(members),
 		Request: in.Request, Places: selected, Roads: roads, Fares: fares, Scores: scores, ActivityMETs: mets,
 		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
-		StartBase: baseID, EndBaseFixed: baseID, Defaults: s.config.Defaults,
+		StartBase: baseID, EndBaseFixed: baseID, Defaults: s.config.Defaults, Kept: kept,
 	})
 	if err != nil {
 		return nil, err
 	}
-	notes, err := s.suggestionNotes(destination, rows, activeByID, lookupByID, preferredIDs, noRoad, instance, in.StartDate, in.Request.Days)
+	notes, err := s.suggestionNotes(destination, candidates, activeByID, lookupByID, preferredIDs, noRoad, instance, in.StartDate, in.Request)
 	if err != nil {
 		return nil, err
 	}
@@ -352,7 +359,10 @@ func (s *planService) settled(ctx context.Context, solve repository.Solve, planI
 // after it commits does the collector remove the Redis entry: a crash in between loses
 // nothing, a failed write gives the entry back.
 func (s *planService) Collect(ctx context.Context, solved SolvedOutput) (CollectOutcome, error) {
-	output := solved.Output
+	output, err := s.forWholeTrip(ctx, solved.Output)
+	if err != nil {
+		return CollectOutcome{Reason: err.Error()}, err
+	}
 	switch output.Status {
 	case SolverNoFeasiblePlan:
 		outcome := infeasibleOutcome(output, "")
@@ -428,7 +438,7 @@ func (s *planService) apply(ctx context.Context, output SolveOutput) error {
 	if err != nil {
 		return err
 	}
-	preferredIDs := uniqueIDs(nil, members, false)
+	preferredIDs := uniqueIDs(instance.Shortlist, members, false)
 	encoded, err := json.Marshal(output)
 	if err != nil {
 		return err
@@ -442,12 +452,19 @@ func (s *planService) apply(ctx context.Context, output SolveOutput) error {
 		fillPlaceInfo(days, byID)
 		notes := append([]string{}, solve.Notes...)
 		notes = append(notes, leftOutPreferredNotes(preferredIDs, built, days)...)
-		notes = append(notes, s.fares.Notes(model.Plan{Days: days})...)
 		notes = append(notes, longWalkNotes(solved)...)
+		startDate, endDate := instance.StartDate, instance.StartDate.AddDate(0, 0, len(days)-1)
+		totalCost := vndOf(solved.Objective)
+		if kept := instance.Kept; kept != nil {
+			days, startDate, endDate = kept.join(days), kept.StartDate, kept.EndDate
+			totalCost += kept.CostVND
+			notes = unique(append(notes, kept.Notes...))
+		}
+		notes = append(notes, s.fares.Notes(model.Plan{Days: days})...)
 		params := repository.SavePlanParams{
 			PlanID: output.PlanID, TripID: solve.TripID, RequestID: solve.RequestID,
-			StartDate: instance.StartDate, EndDate: instance.StartDate.AddDate(0, 0, len(days)-1),
-			TotalCost: vndOf(solved.Objective), Instance: instanceSnapshot(solve), Itinerary: days,
+			StartDate: startDate, EndDate: endDate,
+			TotalCost: totalCost, Instance: instanceSnapshot(solve), Itinerary: days,
 			Notes: notes, Output: encoded, SolveStatus: repository.SolveSolved,
 		}
 		if index == 0 {
@@ -602,6 +619,9 @@ func overBudget(snapshot, solved json.RawMessage, changed model.Plan) (int64, er
 		days, err := timestamps(instance.StartDate, []SolvedPlan{candidate}, instance.Fares)
 		if err != nil {
 			return 0, err
+		}
+		if instance.Kept != nil {
+			days = instance.Kept.join(days)
 		}
 		if slices.Equal(places(days), places(changed.Days)) {
 			_, before := model.Plan{Days: days}.Fares()
@@ -779,14 +799,8 @@ func reachablePlaces(places []repository.PlaceRow, roads RoadTable, baseID strin
 	}
 	reachable := make([]repository.PlaceRow, 0, len(places))
 	for _, place := range places {
-		connected := func(from, to string) bool {
-			return slices.ContainsFunc(modes, func(mode string) bool {
-				_, ok := roads.Legs[RoadKey{From: from, To: to, Mode: mode}]
-				return ok
-			})
-		}
 		switch {
-		case place.IsBase || (connected(baseID, place.PlaceID) && connected(place.PlaceID, baseID)):
+		case place.IsBase || roads.thereAndBack(baseID, place.PlaceID, modes):
 			reachable = append(reachable, place)
 		case slices.Contains(required, place.PlaceID):
 			return nil, nil, requiredPlaceInfeasible(place.Name, noRoadReason)
@@ -813,8 +827,8 @@ func unavailableReason(row repository.PlaceRow) string {
 
 func (s *planService) suggestionNotes(destination model.Destination, rows []repository.PlaceRow,
 	activeByID, lookupByID map[string]repository.PlaceRow, preferredIDs []string, noRoad map[string]bool,
-	instance []byte, startDate time.Time, days int) ([]string, error) {
-	notes := []string{}
+	instance []byte, startDate time.Time, request model.PlanRequest) ([]string, error) {
+	notes, days := []string{}, request.Days
 	var built solverInstance
 	if err := json.Unmarshal(instance, &built); err != nil {
 		return nil, fmt.Errorf("decode built instance for notes: %w", err)
@@ -858,8 +872,12 @@ func (s *planService) suggestionNotes(destination model.Destination, rows []repo
 		}
 		needed := days * threshold
 		if pool < needed {
-			notes = append(notes, fmt.Sprintf("Điểm đến %s chỉ có %d địa điểm phù hợp, ít hơn %d chỗ cho %d ngày; một số ngày có thể trống.",
-				destination.Name, pool, needed, days))
+			source := "Điểm đến " + destination.Name
+			if len(request.PlaceIDs) > 0 {
+				source = "Danh sách địa điểm đã chọn"
+			}
+			notes = append(notes, fmt.Sprintf("%s chỉ có %d địa điểm phù hợp, ít hơn %d chỗ cho %d ngày; một số ngày có thể trống.",
+				source, pool, needed, days))
 		}
 	}
 	return notes, nil

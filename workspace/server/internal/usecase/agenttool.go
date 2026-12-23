@@ -10,9 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
-
-	"golang.org/x/text/unicode/norm"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
@@ -25,6 +22,8 @@ type AgentToolUsecase interface {
 	// SuggestItinerary is UC-07-0001 alternative 1.1: the tool asks for the same
 	// suggestion the Gợi ý phương án button asks for, for the run's own sender.
 	SuggestItinerary(ctx context.Context, in *AgentSuggestInput) (*AgentSuggestOutput, error)
+	// SearchPlaces supports UC-07-0001 alternative 1.1: the assistant looks up places before it names any.
+	SearchPlaces(ctx context.Context, in *AgentPlacesInput) (*AgentPlacesOutput, error)
 }
 
 type AgentInferred = service.ConditionSet
@@ -53,6 +52,11 @@ type (
 		TravelModes     []string
 		OwnVehicle      string
 		OwnVehicleDays  []int
+		Destination     string
+		PlaceIDs        []string
+		PlanID          string
+		FromDay         *int
+		ToDay           *int
 		Inferred        *service.ConditionSet
 		ExternalFactors map[string]any
 		Check           bool
@@ -71,6 +75,11 @@ type (
 		TravelModes     []string              `json:"travel_modes,omitempty"`
 		OwnVehicle      string                `json:"own_vehicle,omitempty"`
 		OwnVehicleDays  []int                 `json:"own_vehicle_days,omitempty"`
+		Destination     string                `json:"destination,omitempty"`
+		PlaceIDs        []string              `json:"place_ids,omitempty"`
+		PlanID          string                `json:"plan_id,omitempty"`
+		FromDay         int                   `json:"from_day,omitempty"`
+		ToDay           int                   `json:"to_day,omitempty"`
 		Inferred        *service.ConditionSet `json:"inferred,omitempty"`
 		ExternalFactors map[string]any        `json:"external_factors,omitempty"`
 	}
@@ -155,6 +164,22 @@ func suggestFieldTable(maxDays, maxPlanCount int) []agentFieldDefinition {
 			messages: map[string]string{"NOT_ALLOWED": "Không có xe riêng '%s'. Hãy chọn own_motorbike (xe máy của nhóm) hoặc own_car (ô tô của nhóm)."}},
 		{field: "own_vehicle_days", valueType: "integer",
 			messages: map[string]string{"OUT_OF_RANGE": "Ngày đi xe riêng phải nằm trong chuyến đi (từ 1), và cần có own_vehicle."}},
+		{field: "destination", valueType: "text",
+			messages: map[string]string{"UNKNOWN_DESTINATION": "Hệ thống chưa có điểm đến '%s'.",
+				"OTHER_DESTINATION": "Chuyến đi ở '%s', nên không thể lập phương án ở '%s'."}},
+		{field: "plan_id", valueType: "text",
+			messages: map[string]string{"REQUIRED": "Cần plan_id của phương án có các ngày khác được giữ nguyên.",
+				"UNKNOWN_PLAN": "Không tìm thấy phương án '%s' trong chuyến đi."}},
+		{field: "from_day", valueType: "integer",
+			messages: map[string]string{"REQUIRED": "Cần cho biết lập lại từ ngày nào.",
+				"OUT_OF_RANGE": "Các ngày lập lại phải nằm trong %d ngày của phương án, và from_day không sau to_day."}},
+		{field: "place_ids", valueType: "place",
+			messages: map[string]string{
+				"UNKNOWN_PLACE":       "Không có địa điểm nào mang id '%s'. Chỉ dùng id mà search_places trả về.",
+				"UNUSABLE_PLACE":      "Địa điểm '%s' đã ngừng hoạt động hoặc đang chờ xác minh nên không dùng được.",
+				"OUTSIDE_DESTINATION": "Địa điểm '%s' không thuộc điểm đến của chuyến đi.",
+				"ALREADY_PLANNED":     "Địa điểm '%s' đã có trong một ngày được giữ nguyên của phương án.",
+				"NOT_SHOWN":           "Người gửi chưa xem danh sách này; hãy kiểm tra lại với check: true trong một yêu cầu mới."}},
 	}
 }
 
@@ -184,6 +209,7 @@ type agentToolUsecase struct {
 	users              service.UserService
 	fields             []agentFieldDefinition
 	defaultDestination string
+	searchMaxLength    int
 }
 
 func NewAgentToolUsecase(
@@ -197,9 +223,10 @@ func NewAgentToolUsecase(
 	users service.UserService,
 	maxDays, maxPlanCount int,
 	defaultDestination string,
+	searchMaxLength int,
 ) AgentToolUsecase {
 	return &agentToolUsecase{faq: faq, plans: plans, parameters: parameters, trips: trips, members: members, places: places,
-		requests: requests, users: users, fields: suggestFieldTable(maxDays, maxPlanCount), defaultDestination: defaultDestination}
+		requests: requests, users: users, fields: suggestFieldTable(maxDays, maxPlanCount), defaultDestination: defaultDestination, searchMaxLength: searchMaxLength}
 }
 
 // FAQ answers UC-05-0007 alternative 3.3 from the help and policy pages.
@@ -246,6 +273,18 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		TravelModes: in.TravelModes, OwnVehicle: in.OwnVehicle, OwnVehicleDays: in.OwnVehicleDays,
 		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
 	}
+	scope, invalid, err := u.suggestScope(ctx, &trip, in, runRequest.RunContext)
+	if err != nil {
+		return nil, err
+	}
+	if len(invalid) > 0 {
+		return &AgentSuggestOutput{Status: "invalid", Errors: invalid, Known: map[string]any{}}, nil
+	}
+	if scope.base != nil {
+		// A part keeps the days and dates of its phương án, whatever the model or the declarations say.
+		days := scope.base.DayCount()
+		sender.Days, sender.StartDate = &days, scope.base.StartDate.Format(time.DateOnly)
+	}
 	parameters, err := u.parameters.Build(ctx, trip, sender)
 	if err != nil {
 		if issues, ok := agentConditionErrors(err); ok {
@@ -271,7 +310,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		}
 	}
 	known := knownParameters(parameters)
-	invalid := []AgentFieldError{}
+	invalid = []AgentFieldError{}
 	if in.PlanCount != nil && (*in.PlanCount < 1 || *in.PlanCount > u.fields[5].max.(int)) {
 		issue := fieldError(u.fields[5], "OUT_OF_RANGE", *in.PlanCount)
 		if *in.PlanCount > u.fields[5].max.(int) {
@@ -313,7 +352,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	if len(parameters.MissingFields) > 0 {
 		sender.MustVisit = in.MustVisit
 		sender.Avoid = in.Avoid
-		form, formErr := u.planReviewForm(ctx, parameters)
+		form, formErr := u.planReviewForm(ctx, parameters, scope)
 		if formErr != nil {
 			return nil, formErr
 		}
@@ -321,7 +360,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		for _, field := range parameters.MissingFields {
 			missing = append(missing, missingField(u.field(field)))
 		}
-		prepared := readyParameters(parameters)
+		prepared := scope.fill(readyParameters(parameters))
 		if sender.MustVisit != nil {
 			prepared.MustVisit = append([]string{}, sender.MustVisit...)
 		}
@@ -375,10 +414,10 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		}
 		return nil, err
 	}
-	prepared := readyParameters(parameters)
+	prepared := scope.fill(readyParameters(parameters))
 	known = knownParameters(parameters)
 	if parameters.Status == service.PlanParameterStatusConflict {
-		form, formErr := u.planReviewForm(ctx, parameters)
+		form, formErr := u.planReviewForm(ctx, parameters, scope)
 		if formErr != nil {
 			return nil, formErr
 		}
@@ -392,13 +431,13 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	// Only a run answering Gin's plan_parameters form is confirmed; that run never gets the
 	// form again, or the Harness would pause it on the same form forever.
 	confirmed := answered && !in.Check
-	reviewRequired := !answered && (user.ConfirmPlanParameters || in.Inferred != nil)
+	reviewRequired := !answered && (user.ConfirmPlanParameters || in.Inferred != nil || len(scope.placeIDs) > 0)
 	if in.Check || reviewRequired {
 		status := service.PlanParameterStatusReady
 		var form *model.AskUserCall
 		if reviewRequired {
 			status = service.PlanParameterStatusNeedsReview
-			form, err = u.planReviewForm(ctx, parameters)
+			form, err = u.planReviewForm(ctx, parameters, scope)
 			if err != nil {
 				return nil, err
 			}
@@ -421,6 +460,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		StartDate: prepared.StartDate, MustVisit: prepared.MustVisit, Avoid: prepared.Avoid,
 		TravelModes: prepared.TravelModes, OwnVehicle: prepared.OwnVehicle, OwnVehicleDays: prepared.OwnVehicleDays,
 		Inferred: prepared.Inferred, ExternalFactors: prepared.ExternalFactors,
+		DestinationID: trip.DestinationID, PlaceIDs: scope.placeIDs, Part: scope.part(),
 	})
 	if err != nil {
 		if outcome, ok := agentPlanOutcome(err); ok {
@@ -510,7 +550,7 @@ func hasParameterNotes(members []service.PlanParameterMember) bool {
 	return false
 }
 
-func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters service.PlanParameters) (*model.AskUserCall, error) {
+func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters service.PlanParameters, scope suggestScope) (*model.AskUserCall, error) {
 	choices, err := u.places.Choices(ctx)
 	if err != nil {
 		return nil, err
@@ -557,6 +597,7 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 		}
 		form.Questions = append(form.Questions, question)
 	}
+	scope.ask(form, choices)
 	for memberIndex, member := range parameters.Members {
 		for _, definition := range []struct{ id, label string }{
 			{id: "place_types", label: "Loại địa điểm"}, {id: "activities", label: "Hoạt động"},
@@ -681,6 +722,8 @@ func planParameterSourceLabel(source string) string {
 		return "Sở thích"
 	case service.PlanParameterSourceInferred:
 		return "Suy ra từ ghi chú"
+	case service.PlanParameterSourceAssistant:
+		return "Trợ lý gợi ý"
 	default:
 		return "Mặc định"
 	}
@@ -884,8 +927,8 @@ func splitPlaceHint(raw string) (string, string) {
 }
 
 func destinationMatchesHint(destinationName, hint string) bool {
-	destination := normalizePlace(destinationName)
-	want := normalizePlace(hint)
+	destination := service.FoldName(destinationName)
+	want := service.FoldName(hint)
 	return destination != "" && want != "" && strings.Contains(destination, want)
 }
 
@@ -949,10 +992,10 @@ func (u *agentToolUsecase) effectiveDestinationID(trip model.Trip, choices []ser
 }
 
 func matchingPlaces(raw string, choices []service.PlaceChoice) []service.PlaceChoice {
-	normalized := normalizePlace(raw)
+	normalized := service.FoldName(raw)
 	matches := []service.PlaceChoice{}
 	for _, choice := range choices {
-		if raw == choice.ID || (normalized != "" && normalized == normalizePlace(choice.Name)) {
+		if raw == choice.ID || (normalized != "" && normalized == service.FoldName(choice.Name)) {
 			matches = append(matches, choice)
 		}
 	}
@@ -968,7 +1011,7 @@ func placeSuggestions(raw string, choices []service.PlaceChoice) []string {
 	}
 	candidates := make([]candidate, 0, len(choices))
 	for _, choice := range choices {
-		candidates = append(candidates, candidate{name: choice.Name, distance: editDistance(normalizePlace(raw), normalizePlace(choice.Name))})
+		candidates = append(candidates, candidate{name: choice.Name, distance: editDistance(service.FoldName(raw), service.FoldName(choice.Name))})
 	}
 	sort.SliceStable(candidates, func(i, j int) bool { return candidates[i].distance < candidates[j].distance })
 	limit := min(maxPlaceSuggestions, len(candidates))
@@ -977,23 +1020,6 @@ func placeSuggestions(raw string, choices []service.PlaceChoice) []string {
 		suggestions = append(suggestions, choice.name)
 	}
 	return suggestions
-}
-
-func normalizePlace(raw string) string {
-	decomposed := norm.NFD.String(strings.ToLower(strings.TrimSpace(raw)))
-	var normalized strings.Builder
-	for _, r := range decomposed {
-		if unicode.Is(unicode.Mn, r) {
-			continue
-		}
-		switch r {
-		case 'đ':
-			normalized.WriteRune('d')
-		default:
-			normalized.WriteRune(r)
-		}
-	}
-	return strings.Join(strings.Fields(normalized.String()), " ")
 }
 
 func editDistance(a, b string) int {

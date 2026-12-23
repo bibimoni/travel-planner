@@ -236,6 +236,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 		if mw.RequireRunTool != nil {
 			agent.GET(common.PathFAQ, mw.RequireRunTool(middleware.AgentToolFAQ), c.Agent.FAQ())
 			agent.POST(common.PathSuggestItinerary, mw.RequireRunTool(middleware.AgentToolSuggestItinerary), c.Agent.SuggestItinerary())
+			agent.GET(common.PathPlaces, mw.RequireRunTool(middleware.AgentToolSearchPlaces), c.Agent.SearchPlaces())
 		}
 		notifications := protected.Group(common.PathNotifications)
 		{

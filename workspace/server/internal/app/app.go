@@ -161,12 +161,15 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 
 	planRepo := repository.NewPlanRepository(db)
 	placeRepo := repository.NewPlaceRepository(db)
-	placeSvc := service.NewPlaceService(placeRepo)
 	roadSvc := NewRoads(cfg, db)
+	builderDefaults := instanceDefaults(cfg)
+	placeSvc := service.NewPlaceService(placeRepo, roadSvc, newEmbedder(cfg), service.PlaceSearchConfig{
+		ResultLimit: cfg.Places.Search.ResultLimit, EmbeddingModel: cfg.Embedding.Model,
+		EmbeddingTimeout: cfg.Places.Search.EmbeddingTimeout, Travel: builderDefaults,
+	})
 	preferenceRepo := repository.NewPreferenceRepository(db)
 	preferenceScoreRepo := repository.NewPreferenceScoreRepository(db)
 	requirementRepo := repository.NewRequirementRepository(db)
-	builderDefaults := instanceDefaults(cfg)
 	planParameterSvc := service.NewPlanParameterService(memberRepo, requirementRepo, profileRepo, placeRepo,
 		preferenceScoreRepo, cfg.Embedding.Model, builderDefaults.Conditions, builderDefaults.PlaceTagRules, builderDefaults.Ways)
 	fareSvc := service.NewFareService(repository.NewFareRepository(db), placeRepo, fareConfig(cfg, builderDefaults))
@@ -217,7 +220,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	}
 	tripRunUC := usecase.NewTripRunUsecase(tripSvc, memberSvc, planSvc, userSvc, placeSvc, adjustmentSvc, chatSvc, clock)
 	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, requestSvc, userSvc,
-		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount, cfg.Plans.Defaults.DefaultDestination)
+		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount, cfg.Plans.Defaults.DefaultDestination, cfg.Places.Search.QueryMaxLength)
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
 		DefaultPageSize: cfg.Notifications.DefaultPageSize, MaxPageSize: cfg.Notifications.MaxPageSize,
 	})
@@ -313,6 +316,14 @@ func NewRoomReconciler(db *gorm.DB, chat service.ChatService) *usecase.RoomRecon
 		service.NewMemberService(repository.NewMemberRepository(db), trips), chat)
 }
 
+func newEmbedder(cfg config.Config) service.Embedder {
+	return platform.NewOpenAIEmbeddings(platform.OpenAIEmbeddingsConfig{
+		BaseURL: cfg.Embedding.BaseURL, Model: cfg.Embedding.Model, APIKey: cfg.Embedding.APIKey,
+		Dimensions: cfg.Embedding.Dimensions, Timeout: cfg.Embedding.RequestTimeout,
+		MaxResponseBytes: cfg.Embedding.MaxResponseBytes,
+	})
+}
+
 // NewEmbeddingJobs shares the production worker and queue between the API and backfill command.
 func NewEmbeddingJobs(cfg config.Config, db *gorm.DB, redisClient *redis.Client) (service.EmbeddingService, service.EmbeddingJobQueue) {
 	queue := platform.NewRedisEmbeddingQueue(redisClient, platform.EmbeddingQueueConfig{
@@ -320,18 +331,13 @@ func NewEmbeddingJobs(cfg config.Config, db *gorm.DB, redisClient *redis.Client)
 		DeadName: cfg.Embedding.Queue.DeadName, Capacity: cfg.Embedding.Queue.Capacity,
 		MaxAttempts: cfg.Embedding.Queue.MaxAttempts, VisibilityTimeout: cfg.Embedding.Queue.VisibilityTimeout,
 	})
-	embeddings := platform.NewOpenAIEmbeddings(platform.OpenAIEmbeddingsConfig{
-		BaseURL: cfg.Embedding.BaseURL, Model: cfg.Embedding.Model, APIKey: cfg.Embedding.APIKey,
-		Dimensions: cfg.Embedding.Dimensions, Timeout: cfg.Embedding.RequestTimeout,
-		MaxResponseBytes: cfg.Embedding.MaxResponseBytes,
-	})
 	interpreter := platform.NewOpenAITagInterpreter(platform.OpenAITagInterpreterConfig{
 		BaseURL: cfg.Embedding.Interpreter.BaseURL, Model: cfg.Embedding.Interpreter.Model,
 		APIKey: cfg.Embedding.Interpreter.APIKey, Timeout: cfg.Embedding.Interpreter.Timeout,
 		MaxTokens: cfg.Embedding.Interpreter.MaxTokens, MaxResponseBytes: cfg.Embedding.Interpreter.MaxResponseBytes,
 		MinTagWeight: cfg.Embedding.Interpreter.MinTagWeight, MaxTagWeight: cfg.Embedding.Interpreter.MaxTagWeight,
 	})
-	jobs := service.NewEmbeddingService(repository.NewEmbeddingRepository(db), queue, embeddings, interpreter,
+	jobs := service.NewEmbeddingService(repository.NewEmbeddingRepository(db), queue, newEmbedder(cfg), interpreter,
 		service.EmbeddingConfig{
 			Model: cfg.Embedding.Model, PlaceTags: instanceDefaults(cfg).PlaceTagRules,
 			BatchSize: cfg.Embedding.Queue.BatchSize, PollInterval: cfg.Embedding.Queue.PollInterval,

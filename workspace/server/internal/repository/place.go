@@ -73,6 +73,8 @@ type PlaceRepository interface {
 	Destinations(ctx context.Context) ([]model.Destination, error)
 	// ActivityMETs returns every stored Compendium activity's MET by code.
 	ActivityMETs(ctx context.Context) (map[string]float64, error)
+	// Similarities compares a text's vector with those of the given places, by the same model; a place without one is missing.
+	Similarities(ctx context.Context, vector []float64, modelName string, placeIDs []string) (map[string]float64, error)
 }
 
 type placeRepository struct {
@@ -331,6 +333,26 @@ func (r *placeRepository) ActivityMETs(ctx context.Context) (map[string]float64,
 		mets[row.Code] = row.MET
 	}
 	return mets, nil
+}
+
+func (r *placeRepository) Similarities(ctx context.Context, vector []float64, modelName string, placeIDs []string) (map[string]float64, error) {
+	encoded, _, err := embeddingVector(vector, modelName)
+	if err != nil {
+		return nil, err
+	}
+	var rows []struct {
+		PlaceID    string  `gorm:"column:place_id"`
+		Similarity float64 `gorm:"column:similarity"`
+	}
+	if err := r.db.WithContext(ctx).Raw(`SELECT place_id, 1 - (embedding <=> ?::vector) AS similarity FROM places
+		WHERE embedding IS NOT NULL AND embedding_model = ? AND place_id IN ?`, encoded, modelName, placeIDs).Scan(&rows).Error; err != nil {
+		return nil, fmt.Errorf("compare place embeddings: %w", err)
+	}
+	similarities := make(map[string]float64, len(rows))
+	for _, row := range rows {
+		similarities[row.PlaceID] = row.Similarity
+	}
+	return similarities, nil
 }
 
 // PreferenceRepository reads each member's YÊU CẦU CÁ NHÂN for a trip, falling back to

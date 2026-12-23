@@ -230,6 +230,8 @@ type InstanceInput struct {
 	StartBase       string
 	EndBaseFixed    string
 	Defaults        InstanceDefaults
+	// Kept are the other days when only a part of a phương án is planned.
+	Kept *KeptDays
 }
 
 // PlanMember is one person the plan serves, with the preferences the builder resolved
@@ -383,6 +385,9 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			"fares": in.Fares,
 			// The plan's times are placed on this date by the collector.
 			"start_date": in.StartDate.Format(time.DateOnly),
+			// The collector names the chosen places the solver left out, and puts the kept days back.
+			"shortlist": in.Request.PlaceIDs,
+			"kept":      in.Kept,
 		},
 		Config: solverConfig{
 			Days:            days,
@@ -481,14 +486,10 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	topPerMember := map[string]float64{}
 	for _, selected := range places {
 		place := selected.place
-		fatigue := place.Fatigue
-		recovers := false
+		fatigue, recovers := in.Defaults.visitEnergy(place)
 		var recoveryCap *float64
-		if place.Kind != "base" && slices.Contains(in.Defaults.MealKinds, place.PlaceKind) {
-			credit := in.Defaults.MealCreditKcal
-			fatigue = -credit
-			recovers = true
-			recoveryCap = &credit
+		if recovers {
+			recoveryCap = &in.Defaults.MealCreditKcal
 		}
 		converted := solverPlace{
 			ID: place.PlaceID, Name: place.Name, Kind: place.Kind, Lat: place.Lat, Lon: place.Lon,
@@ -596,6 +597,14 @@ func derivePlaceTags(place Place, rules []PlaceTagRule) []string {
 	}
 	slices.Sort(tags)
 	return tags
+}
+
+// visitEnergy is the kcal a visit costs; a meal gives energy back instead.
+func (d InstanceDefaults) visitEnergy(place Place) (kcal float64, meal bool) {
+	if place.Kind != "base" && slices.Contains(d.MealKinds, place.PlaceKind) {
+		return -d.MealCreditKcal, true
+	}
+	return place.Fatigue, false
 }
 
 func (d InstanceDefaults) fatigueLimit(pace string) float64 {

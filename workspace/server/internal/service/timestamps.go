@@ -46,6 +46,8 @@ type storedInstance struct {
 	DayStartMinute int64
 	Fares          map[string]Fare
 	BudgetVND      int64
+	Shortlist      []string
+	Kept           *KeptDays
 }
 
 // decodeInstance reads those facts back out of a stored spip-instance/1.
@@ -59,6 +61,8 @@ func decodeInstance(raw []byte) (storedInstance, error) {
 			StartDate string          `json:"start_date"`
 			Fares     map[string]Fare `json:"fares"`
 			UnitVND   float64         `json:"money_unit_vnd"`
+			Shortlist []string        `json:"shortlist"`
+			Kept      *KeptDays       `json:"kept"`
 		} `json:"provenance"`
 	}
 	if err := json.Unmarshal(raw, &decoded); err != nil {
@@ -73,7 +77,8 @@ func decodeInstance(raw []byte) (storedInstance, error) {
 	}
 	// Day 1 starts at day_start_abs[0]; the rest of the epoch is whole days after it.
 	return storedInstance{StartDate: start, DayStartMinute: int64(decoded.Config.DayStartAbs[0]), Fares: decoded.Provenance.Fares,
-		BudgetVND: int64(math.Round(decoded.Config.MoneyBudget * decoded.Provenance.UnitVND))}, nil
+		BudgetVND: int64(math.Round(decoded.Config.MoneyBudget * decoded.Provenance.UnitVND)),
+		Shortlist: decoded.Provenance.Shortlist, Kept: decoded.Provenance.Kept}, nil
 }
 
 // timestamps turns the solver's absolute instance minutes into real times on the trip's

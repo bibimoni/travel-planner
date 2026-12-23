@@ -26,6 +26,8 @@ type PlaceService interface {
 	Operating(ctx context.Context) ([]Place, error)
 	// ClosedIn lists the places a phương án visits that have stopped operating.
 	ClosedIn(ctx context.Context, plan model.Plan) ([]PlaceChoice, error)
+	// Search finds the places of a điểm đến a plan can use, best match first.
+	Search(ctx context.Context, query PlaceQuery) (PlaceSearch, error)
 	// Destination finds one điểm đến by id.
 	Destination(ctx context.Context, id string) (model.Destination, error)
 	// Destinations lists every điểm đến with its hotels.
@@ -39,11 +41,14 @@ type DestinationChoice struct {
 }
 
 type placeService struct {
-	places repository.PlaceRepository
+	places   repository.PlaceRepository
+	roads    RoadService
+	embedder Embedder
+	config   PlaceSearchConfig
 }
 
-func NewPlaceService(places repository.PlaceRepository) PlaceService {
-	return &placeService{places: places}
+func NewPlaceService(places repository.PlaceRepository, roads RoadService, embedder Embedder, config PlaceSearchConfig) PlaceService {
+	return &placeService{places: places, roads: roads, embedder: embedder, config: config}
 }
 
 func (s *placeService) Choices(ctx context.Context) ([]PlaceChoice, error) {

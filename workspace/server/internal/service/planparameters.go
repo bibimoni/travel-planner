@@ -21,6 +21,7 @@ const (
 	PlanParameterSourcePreference        = "preference"
 	PlanParameterSourceDefault           = "default"
 	PlanParameterSourceInferred          = "inferred"
+	PlanParameterSourceAssistant         = "assistant"
 	PlanParameterStatusNeedsReview       = "needs_review"
 	PlanParameterStatusNeedsInput        = "needs_input"
 	PlanParameterStatusReady             = "ready"

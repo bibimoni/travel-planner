@@ -87,6 +87,10 @@ func buildRequestContext(
 
 	// A length-cut summary falls back to this already-trimmed old-summary context. When
 	// compacting, trimmed turns move into fold instead of disappearing from the checkpoint.
+	var shortlist []string
+	if closed != nil {
+		shortlist = closed.shortlist
+	}
 	for {
 		blocks := estimateBlocks(systemPrompt, tripBlock, summary.Text, recent, newTurn)
 		tokens := sumTokens(blocks)
@@ -97,6 +101,7 @@ func buildRequestContext(
 					Summary: summary.Text, SummaryRevision: summary.Revision,
 					Recent: recent, NewTurn: cloneMessages(newTurn), Fold: fold,
 					LastFoldedRequestID: lastFolded, PlanParametersAnswered: closed != nil && closed.planParameters,
+					PlanShortlist: shortlist,
 				},
 				BlockTokens: blocks, EstimatedTokens: tokens, OverLimit: tokens > config.MaxInputTokens,
 			}

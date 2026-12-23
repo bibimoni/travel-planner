@@ -114,6 +114,7 @@ requests:
   # Tools a run token may carry; the Harness must offer the same names.
   tools:
     - faq
+    - search_places
     - suggest_itinerary
     - ask_user
 
@@ -325,6 +326,11 @@ places:
   # Person-entered places from before the migration get the nearest điểm đến within this radius (km),
   # otherwise they stay unassigned and are listed by the import. 0 disables the assignment.
   legacy_destination_radius_km: 50
+  # The assistant's search_places tool.
+  search:
+    result_limit: 10
+    query_max_length: 200
+    embedding_timeout: 5s     # a slower or missing embedding service means a search by name only
   activity_rules:
     - kinds: [museum]
       activities: [{code: "09106", minutes: 60, nearest_match: true}]

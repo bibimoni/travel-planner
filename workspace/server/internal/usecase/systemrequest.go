@@ -833,6 +833,8 @@ type questionCompletion struct {
 	result         model.AskUserResult
 	status         string
 	planParameters bool
+	// shortlist is what the sender left of the shortlist; nil when the form showed none.
+	shortlist []string
 }
 
 func (q *questionCompletion) resultJSON() string {
@@ -874,9 +876,30 @@ func answeredQuestion(previous []model.SystemRequest, toolCallID string, answers
 			status = "skipped"
 		}
 		return &questionCompletion{requestID: request.ID, toolCallID: toolCallID, result: result, status: status,
-			planParameters: parsed.Kind == "plan_parameters"}, nil
+			planParameters: parsed.Kind == "plan_parameters", shortlist: answeredShortlist(parsed, result)}, nil
 	}
 	return nil, model.ErrQuestionClosed
+}
+
+// answeredShortlist reads the shortlist from the sender's own answer, or as the form showed it when they left it alone.
+func answeredShortlist(form model.AskUserCall, result model.AskUserResult) []string {
+	for _, question := range form.Questions {
+		if question.ID != placeIDsField {
+			continue
+		}
+		if chosen, ok := result.Answers[placeIDsField].([]string); ok {
+			return chosen
+		}
+		shown, _ := question.Value.([]any)
+		ids := make([]string, 0, len(shown))
+		for _, value := range shown {
+			if id, ok := value.(string); ok {
+				ids = append(ids, id)
+			}
+		}
+		return ids
+	}
+	return nil
 }
 
 func skippedQuestion(request model.SystemRequest, toolCallID string) (*questionCompletion, error) {

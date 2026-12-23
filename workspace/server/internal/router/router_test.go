@@ -125,6 +125,10 @@ func (stubAgent) FAQ(context.Context, *usecase.AgentFAQInput) (*usecase.AgentFAQ
 	return nil, nil
 }
 
+func (stubAgent) SearchPlaces(context.Context, *usecase.AgentPlacesInput) (*usecase.AgentPlacesOutput, error) {
+	return &usecase.AgentPlacesOutput{}, nil
+}
+
 func (stubAgent) SuggestItinerary(context.Context, *usecase.AgentSuggestInput) (*usecase.AgentSuggestOutput, error) {
 	return nil, nil
 }

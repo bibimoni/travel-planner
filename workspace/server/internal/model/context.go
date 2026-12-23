@@ -10,6 +10,8 @@ type RequestRunContext struct {
 	Fold                   []InputMessage `json:"fold,omitempty"`
 	LastFoldedRequestID    string         `json:"last_folded_request_id,omitempty"`
 	PlanParametersAnswered bool           `json:"plan_parameters_answered,omitempty"`
+	// PlanShortlist are the places the sender left in the shortlist of that form; nil when it showed none.
+	PlanShortlist []string `json:"plan_shortlist"`
 }
 
 // ContextSummary is the latest iterative checkpoint for one sender in one hội thoại.

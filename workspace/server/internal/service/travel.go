@@ -29,6 +29,17 @@ type RoadTable struct {
 // workspace/seed/roads/roads.json is in the repo.
 func (r RoadTable) Estimated() bool { return !r.Known }
 
+// thereAndBack tells whether a place can be reached from the hotel and left again by any of these modes.
+func (r RoadTable) thereAndBack(baseID, placeID string, modes []string) bool {
+	connected := func(from, to string) bool {
+		return slices.ContainsFunc(modes, func(mode string) bool {
+			_, ok := r.Legs[RoadKey{From: from, To: to, Mode: mode}]
+			return ok
+		})
+	}
+	return r.Estimated() || (connected(baseID, placeID) && connected(placeID, baseID))
+}
+
 // estimatedNote tells the member that a plan was made on straight lines.
 func estimatedNote(destination string) string {
 	return "Chưa có dữ liệu đường đi thật cho " + destination +

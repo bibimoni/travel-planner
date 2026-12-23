@@ -337,6 +337,14 @@ type Roads struct {
 type Places struct {
 	ActivityRules             []PlaceActivityRule `koanf:"activity_rules"`
 	LegacyDestinationRadiusKM float64             `koanf:"legacy_destination_radius_km"`
+	Search                    PlaceSearch         `koanf:"search"`
+}
+
+// PlaceSearch bounds the assistant's place search.
+type PlaceSearch struct {
+	ResultLimit      int           `koanf:"result_limit"`
+	QueryMaxLength   int           `koanf:"query_max_length"`
+	EmbeddingTimeout time.Duration `koanf:"embedding_timeout"`
 }
 
 type PlaceActivityRule struct {
@@ -567,6 +575,8 @@ func (c Config) validate() error {
 		"harness.stream_buffer":                  c.Harness.StreamBuffer,
 		"plans.max_days":                         c.Plans.MaxDays,
 		"roads.block_pairs":                      c.Roads.BlockPairs,
+		"places.search.result_limit":             c.Places.Search.ResultLimit,
+		"places.search.query_max_length":         c.Places.Search.QueryMaxLength,
 		"plans.max_plan_count":                   c.Plans.MaxPlanCount,
 		"trips.adjustments.replace_radius_m":     c.Trips.Adjustments.ReplaceRadiusM,
 		"trips.adjustments.max_alternatives":     c.Trips.Adjustments.MaxAlternatives,
@@ -640,6 +650,7 @@ func (c Config) validate() error {
 		"plans.queue.poll_interval":                    c.Plans.Queue.PollInterval,
 		"plans.queue.block_wait":                       c.Plans.Queue.BlockWait,
 		"embedding.request_timeout":                    c.Embedding.RequestTimeout,
+		"places.search.embedding_timeout":              c.Places.Search.EmbeddingTimeout,
 		"embedding.interpreter.timeout":                c.Embedding.Interpreter.Timeout,
 		"embedding.queue.visibility_timeout":           c.Embedding.Queue.VisibilityTimeout,
 		"embedding.queue.poll_interval":                c.Embedding.Queue.PollInterval,

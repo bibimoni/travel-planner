@@ -47,6 +47,8 @@ type PlanRequest struct {
 	// the instance. Personal avoid keyword lists never remove a place from the nhóm.
 	MustVisit []string
 	Avoid     []string
+	// PlaceIDs are the only places the solver chooses from, next to those the members asked for; empty means all.
+	PlaceIDs []string
 	// TravelModes are the ways the solver may choose from on every chặng; empty means the configured ones.
 	TravelModes []string
 	// OwnVehicle is what the nhóm drives itself on OwnVehicleDays, or on every day when none is named.
@@ -161,6 +163,9 @@ func (p Plan) Cost() int64 {
 // PlanReasonMustVisitUnschedulable is the reason a required place cannot be put in any plan.
 const PlanReasonMustVisitUnschedulable = "MUST_VISIT_UNSCHEDULABLE"
 
+// DayCount is how many days the plan spans, days without a stop included.
+func (p Plan) DayCount() int { return int(p.EndDate.Sub(p.StartDate).Hours()/24) + 1 }
+
 // Kept reports whether this phương án is in the chuyến đi's kept list.
 func (p Plan) Kept() bool { return p.Status == PlanKept }
 
@@ -213,6 +218,6 @@ func NewPlanRequest(raw PlanRequest, maxDays, maxPlanCount int) (PlanRequest, er
 	return PlanRequest{
 		TravelModes: raw.TravelModes, OwnVehicle: raw.OwnVehicle, OwnVehicleDays: raw.OwnVehicleDays,
 		Days: raw.Days, PlanCount: raw.PlanCount, BudgetVND: raw.BudgetVND, MaxLegMinutes: raw.MaxLegMinutes,
-		HotelPlaceID: raw.HotelPlaceID, MustVisit: raw.MustVisit, Avoid: raw.Avoid,
+		HotelPlaceID: raw.HotelPlaceID, MustVisit: raw.MustVisit, Avoid: raw.Avoid, PlaceIDs: raw.PlaceIDs,
 	}, nil
 }

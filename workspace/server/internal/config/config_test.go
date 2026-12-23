@@ -49,6 +49,7 @@ plans:
     category_variety_share: 0.25
   worker_config_path: ../../../config/worker/config.yaml
 roads: {router_url: http://router:8002, request_timeout: 2m, max_response_bytes: 4194304, block_pairs: 2500}
+places: {search: {result_limit: 10, query_max_length: 200, embedding_timeout: 5s}}
 embedding:
   base_url: http://embedding/v1
   model: BAAI/bge-m3
@@ -293,8 +294,7 @@ func TestSparsePoolAndLegacyRadiusTunablesAcceptZeroAndRejectNegative(t *testing
 	assert.Zero(t, cfg.Plans.Defaults.MinPlacesPerDay, "0 disables the sparse pool note")
 
 	withRadius := func(value string) string {
-		return strings.Replace(validTestConfig, "cors: {max_age: 12h}",
-			"places: {legacy_destination_radius_km: "+value+"}\ncors: {max_age: 12h}", 1)
+		return strings.Replace(validTestConfig, "places: {", "places: {legacy_destination_radius_km: "+value+", ", 1)
 	}
 	_, err = config.Load(writeYAML(t, withRadius("-1")), "missing.env")
 	assert.ErrorContains(t, err, "places.legacy_destination_radius_km must not be negative")

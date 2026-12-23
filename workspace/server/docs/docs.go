@@ -83,6 +83,98 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/agent/places": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "agent"
+                ],
+                "summary": "Search the places a plan can use, by meaning and by name (run token only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "What to look for; required without category",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Destination by name; the trip's own when missing",
+                        "name": "destination",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exact category or kind, such as history or restaurant",
+                        "name": "category",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.agentPlacesResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "RUN_TOKEN_INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "FORBIDDEN",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_ENDED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "410": {
+                        "description": "RUN_GONE",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.q: REQUIRED, TOO_LONG",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/agent/suggest-itinerary": {
             "post": {
                 "security": [
@@ -6695,6 +6787,89 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.agentPlaceResponse": {
+            "type": "object",
+            "properties": {
+                "area": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "cost_vnd": {
+                    "description": "CostVND is per person; null with a fee_note when nobody knows it.",
+                    "type": "integer"
+                },
+                "energy_kcal": {
+                    "description": "EnergyKcal is what a visit costs one person; a meal gives energy back and is negative.",
+                    "type": "integer"
+                },
+                "fee_note": {
+                    "type": "string"
+                },
+                "hours": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "name_match": {
+                    "description": "NameMatch tells that the name holds every word searched for; the others are only near in meaning.",
+                    "type": "boolean"
+                },
+                "visit_minutes": {
+                    "type": "integer"
+                }
+            }
+        },
+        "controller.agentPlacesResponse": {
+            "type": "object",
+            "properties": {
+                "destination": {
+                    "type": "string"
+                },
+                "errors": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.agentFieldErrorResponse"
+                    }
+                },
+                "kind_counts": {
+                    "description": "KindCounts counts every usable place of the destination, so that a kind it does not have shows.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
+                "places": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.agentPlaceResponse"
+                    }
+                },
+                "searched_by": {
+                    "description": "SearchedBy is name when the embedding service or the stored vectors are missing.",
+                    "type": "string",
+                    "enum": [
+                        "meaning",
+                        "name"
+                    ]
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "ok",
+                        "invalid"
+                    ]
+                }
+            }
+        },
         "controller.agentPlanResponse": {
             "type": "object",
             "properties": {
@@ -6751,9 +6926,15 @@ const docTemplate = `{
                 "days": {
                     "type": "integer"
                 },
+                "destination": {
+                    "type": "string"
+                },
                 "external_factors": {
                     "type": "object",
                     "additionalProperties": {}
+                },
+                "from_day": {
+                    "type": "integer"
                 },
                 "inferred": {
                     "$ref": "#/definitions/usecase.AgentInferred"
@@ -6776,11 +6957,23 @@ const docTemplate = `{
                         "type": "integer"
                     }
                 },
+                "place_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "plan_count": {
                     "type": "integer"
                 },
+                "plan_id": {
+                    "type": "string"
+                },
                 "start_date": {
                     "type": "string"
+                },
+                "to_day": {
+                    "type": "integer"
                 },
                 "travel_modes": {
                     "type": "array",
@@ -6811,9 +7004,16 @@ const docTemplate = `{
                 "days": {
                     "type": "integer"
                 },
+                "destination": {
+                    "description": "Destination is a điểm đến by name, for a chuyến đi that has none.",
+                    "type": "string"
+                },
                 "external_factors": {
                     "type": "object",
                     "additionalProperties": {}
+                },
+                "from_day": {
+                    "type": "integer"
                 },
                 "inferred": {
                     "$ref": "#/definitions/usecase.AgentInferred"
@@ -6836,11 +7036,25 @@ const docTemplate = `{
                         "type": "integer"
                     }
                 },
+                "place_ids": {
+                    "description": "PlaceIDs is the shortlist, ids from search_places only; the sender sees it in the review form first.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "plan_count": {
                     "type": "integer"
                 },
+                "plan_id": {
+                    "description": "PlanID, FromDay and ToDay plan those days of a phương án again and keep the others; ToDay defaults to FromDay.",
+                    "type": "string"
+                },
                 "start_date": {
                     "type": "string"
+                },
+                "to_day": {
+                    "type": "integer"
                 },
                 "travel_modes": {
                     "type": "array",

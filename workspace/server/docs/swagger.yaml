@@ -83,6 +83,68 @@ definitions:
       type:
         type: string
     type: object
+  controller.agentPlaceResponse:
+    properties:
+      area:
+        type: string
+      category:
+        type: string
+      cost_vnd:
+        description: CostVND is per person; null with a fee_note when nobody knows
+          it.
+        type: integer
+      energy_kcal:
+        description: EnergyKcal is what a visit costs one person; a meal gives energy
+          back and is negative.
+        type: integer
+      fee_note:
+        type: string
+      hours:
+        type: string
+      id:
+        type: string
+      kind:
+        type: string
+      name:
+        type: string
+      name_match:
+        description: NameMatch tells that the name holds every word searched for;
+          the others are only near in meaning.
+        type: boolean
+      visit_minutes:
+        type: integer
+    type: object
+  controller.agentPlacesResponse:
+    properties:
+      destination:
+        type: string
+      errors:
+        items:
+          $ref: '#/definitions/controller.agentFieldErrorResponse'
+        type: array
+      kind_counts:
+        additionalProperties:
+          type: integer
+        description: KindCounts counts every usable place of the destination, so that
+          a kind it does not have shows.
+        type: object
+      places:
+        items:
+          $ref: '#/definitions/controller.agentPlaceResponse'
+        type: array
+      searched_by:
+        description: SearchedBy is name when the embedding service or the stored vectors
+          are missing.
+        enum:
+        - meaning
+        - name
+        type: string
+      status:
+        enum:
+        - ok
+        - invalid
+        type: string
+    type: object
   controller.agentPlanResponse:
     properties:
       days:
@@ -120,9 +182,13 @@ definitions:
         type: integer
       days:
         type: integer
+      destination:
+        type: string
       external_factors:
         additionalProperties: {}
         type: object
+      from_day:
+        type: integer
       inferred:
         $ref: '#/definitions/usecase.AgentInferred'
       max_leg_minutes:
@@ -137,10 +203,18 @@ definitions:
         items:
           type: integer
         type: array
+      place_ids:
+        items:
+          type: string
+        type: array
       plan_count:
         type: integer
+      plan_id:
+        type: string
       start_date:
         type: string
+      to_day:
+        type: integer
       travel_modes:
         items:
           type: string
@@ -160,9 +234,14 @@ definitions:
         type: boolean
       days:
         type: integer
+      destination:
+        description: Destination is a điểm đến by name, for a chuyến đi that has none.
+        type: string
       external_factors:
         additionalProperties: {}
         type: object
+      from_day:
+        type: integer
       inferred:
         $ref: '#/definitions/usecase.AgentInferred'
       max_leg_minutes:
@@ -177,10 +256,22 @@ definitions:
         items:
           type: integer
         type: array
+      place_ids:
+        description: PlaceIDs is the shortlist, ids from search_places only; the sender
+          sees it in the review form first.
+        items:
+          type: string
+        type: array
       plan_count:
         type: integer
+      plan_id:
+        description: PlanID, FromDay and ToDay plan those days of a phương án again
+          and keep the others; ToDay defaults to FromDay.
+        type: string
       start_date:
         type: string
+      to_day:
+        type: integer
       travel_modes:
         items:
           type: string
@@ -2058,6 +2149,63 @@ paths:
       security:
       - BearerAuth: []
       summary: Read the help and policy pages for a run (run token only)
+      tags:
+      - agent
+  /api/v1/agent/places:
+    get:
+      parameters:
+      - description: What to look for; required without category
+        in: query
+        name: q
+        type: string
+      - description: Destination by name; the trip's own when missing
+        in: query
+        name: destination
+        type: string
+      - description: Exact category or kind, such as history or restaurant
+        in: query
+        name: category
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.agentPlacesResponse'
+              type: object
+        "401":
+          description: RUN_TOKEN_INVALID
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: FORBIDDEN
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_ENDED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "410":
+          description: RUN_GONE
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.q: REQUIRED, TOO_LONG'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Search the places a plan can use, by meaning and by name (run token
+        only)
       tags:
       - agent
   /api/v1/agent/suggest-itinerary:
