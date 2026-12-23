@@ -912,8 +912,6 @@ fn roulette3(weights: &[f64; 3], rng: &mut Rng) -> usize {
 pub struct AlnsResult {
     /// Returned solution: the best plan diverse from `kept` when any were given and one
     /// exists, otherwise the overall best (unchanged when nothing is kept).
-    pub routes: Vec<Vec<usize>>,
-    pub bases: Vec<usize>,
     pub eval: Eval,
     /// Overall best when it differs from the returned diverse plan.
     pub overall_eval: Option<Eval>,
@@ -1136,8 +1134,6 @@ pub fn alns_solve_with_jitter(inst: &Instance, params: &AlnsParams<'_>) -> AlnsR
             None
         };
         return AlnsResult {
-            routes: diverse_routes,
-            bases: diverse_bases,
             eval: diverse_ev,
             overall_eval,
             iterations: iterations_done,
@@ -1145,8 +1141,6 @@ pub fn alns_solve_with_jitter(inst: &Instance, params: &AlnsParams<'_>) -> AlnsR
     }
     let final_ev = s.evaluate(inst, &best_routes, &best_bases);
     AlnsResult {
-        routes: best_routes,
-        bases: best_bases,
         eval: final_ev,
         overall_eval: None,
         iterations: iterations_done,

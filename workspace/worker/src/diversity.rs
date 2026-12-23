@@ -42,11 +42,15 @@ pub fn is_diverse_from(
         .all(|other| jaccard_distance_between(pairs, other) >= min_diversity - EPS)
 }
 
+pub fn pair_diverse(a: &Plan, b: &Plan, min_diversity: f64) -> bool {
+    jaccard_distance(a, b) >= min_diversity - EPS
+}
+
 pub fn pairwise_ok(plans: &[Plan], min_diversity: f64) -> bool {
     plans.iter().enumerate().all(|(i, a)| {
         plans[i + 1..]
             .iter()
-            .all(|b| jaccard_distance(a, b) >= min_diversity - EPS)
+            .all(|b| pair_diverse(a, b, min_diversity))
     })
 }
 

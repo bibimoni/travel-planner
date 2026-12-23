@@ -402,6 +402,13 @@ fn accept_candidate(
             return true;
         }
     }
+    // A strictly better best plan must never be lost: drop every kept plan it conflicts
+    // with; a free slot is refilled by later attempts (or left as a shortfall at the end).
+    if plans.iter().all(|plan| plan_better(&candidate, plan)) {
+        plans.retain(|plan| diversity::pair_diverse(&candidate, plan, min_diversity));
+        plans.push(candidate);
+        return true;
+    }
     false
 }
 
@@ -1126,6 +1133,59 @@ mod tests {
             "the better overall plan must win: {:?}",
             plans.iter().map(|p| p.objective.l1).collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn a_better_candidate_than_every_kept_plan_replaces_all_it_conflicts_with() {
+        let make = |l1: f64, places: &[&str]| Plan {
+            days: vec![PlanDay {
+                day: 1,
+                start_base: "base".into(),
+                end_base: "base".into(),
+                visits: places
+                    .iter()
+                    .map(|id| Visit {
+                        place_id: (*id).into(),
+                        offset: 0.0,
+                        arrive: 0.0,
+                        start: 0.0,
+                        depart: 60.0,
+                    })
+                    .collect(),
+            }],
+            objective: Objective {
+                l1,
+                l2: 10.0,
+                mu: 0.0,
+                nu: 0.0,
+                money: 0.0,
+                travel_minutes: 0.0,
+                money_unit_vnd: 1000,
+            },
+        };
+        let a = make(0.9, &["a", "b", "c", "d"]);
+        let b = make(0.8, &["a", "b", "e", "f"]);
+        let distant = make(0.7, &["g", "h", "i", "j"]);
+        let candidate = make(1.0, &["a", "b", "c", "e"]);
+        let mut plans = vec![a, b, distant];
+        assert!(accept_candidate(&mut plans, candidate.clone(), 3, 0.5));
+        assert_eq!(plans.len(), 2, "the two conflicts are replaced by one plan");
+        assert!(
+            plans
+                .iter()
+                .any(|plan| (plan.objective.l1 - 1.0).abs() < 1e-9)
+        );
+        assert!(
+            plans
+                .iter()
+                .any(|plan| (plan.objective.l1 - 0.7).abs() < 1e-9)
+        );
+        assert!(diversity::pairwise_ok(&plans, 0.5));
+        assert!(
+            !accept_candidate(&mut plans, candidate, 3, 0.5),
+            "the same best plan is not an improvement twice"
+        );
+        assert_eq!(plans.len(), 2);
     }
 
     #[test]
