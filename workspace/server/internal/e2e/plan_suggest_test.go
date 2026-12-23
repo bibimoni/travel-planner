@@ -22,9 +22,10 @@ type planUser = requestUser
 
 // planEnvelope is the wrapper of every plan route, with the fields these tests read.
 type planEnvelope struct {
-	Success bool   `json:"success"`
-	Code    string `json:"code"`
-	Message string `json:"message"`
+	Success bool              `json:"success"`
+	Code    string            `json:"code"`
+	Message string            `json:"message"`
+	Errors  map[string]string `json:"errors"`
 	Data    struct {
 		ID            string   `json:"id"`
 		TripID        string   `json:"trip_id"`
@@ -1660,6 +1661,8 @@ func TestUC_07_0001_Extra_SparseDestinationGetsANote(t *testing.T) {
 	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
 		destinationID(t, app, "Đà Nẵng"), member.tripID).Error)
 	worker.answerFeasible()
+	threshold := app.config.Plans.Defaults.MinPlacesPerDay
+	require.Positive(t, threshold)
 	for _, days := range []int{3, 7} {
 		suggested := suggestByButton(t, app, member, map[string]any{
 			"days": days, "budget_vnd": 5000000, "start_date": "2026-12-20",
@@ -1668,7 +1671,7 @@ func TestUC_07_0001_Extra_SparseDestinationGetsANote(t *testing.T) {
 		plan := suggested.plan(t)
 		notes := strings.Join(plan.Data.Notes, " ")
 		assert.Contains(t, notes, "Đà Nẵng", "days=%d", days)
-		assert.Contains(t, notes, fmt.Sprintf("ít hơn %d chỗ cho %d ngày", days*4, days), "days=%d", days)
+		assert.Contains(t, notes, fmt.Sprintf("ít hơn %d chỗ cho %d ngày", days*threshold, days), "days=%d", days)
 		assert.Contains(t, notes, "một số ngày có thể trống", "days=%d", days)
 		assert.Equal(t, plan.Data.Notes, reloadPlan(t, app, member, plan.Data.ID).Data.Notes)
 	}
@@ -1722,6 +1725,15 @@ func TestUC_07_0001_Extra_AgentResolvesPlaceInTripDestinationFirst(t *testing.T)
 	assert.Equal(t, "ready", hanoiOutcome.Status)
 	assert.Equal(t, []string{hanoiMuseum}, hanoiOutcome.Input.MustVisit)
 
+	duplicate := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Bảo tàng Lịch sử Quốc gia Việt Nam"]}`)
+	require.Equal(t, http.StatusOK, duplicate.status, duplicate.toolReply)
+	duplicateOutcome := duplicate.outcome(t)
+	assert.Equal(t, "invalid", duplicateOutcome.Status)
+	require.Len(t, duplicateOutcome.Errors, 1)
+	assert.Equal(t, "AMBIGUOUS_PLACE", duplicateOutcome.Errors[0].Rule)
+	assert.Contains(t, duplicateOutcome.Errors[0].Message, "2 kết quả trùng tên")
+
 	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
 		destinationID(t, app, "Đà Nẵng"), member.tripID).Error)
 	daNang := callSuggestDuringRun(t, app, poller, member,
@@ -1749,4 +1761,28 @@ func TestUC_07_0001_Extra_AgentNamesClosedPlaceInTripDestination(t *testing.T) {
 	assert.Contains(t, outcome.Detail, "đã ngừng hoạt động")
 	require.NotEmpty(t, outcome.Relax)
 	assert.Equal(t, "Bảo tàng Hồ Chí Minh", outcome.Relax[0].Drop)
+}
+
+func TestUC_07_0001_Exception_MustVisitMustBeUUIDAndUnknownNamesNoID(t *testing.T) {
+	app, _, _ := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-must-visit-ids", "Minh")
+	bad := suggestByButton(t, app, member, map[string]any{
+		"days": 1, "budget_vnd": 900000, "start_date": "2026-12-20",
+		"must_visit": []string{"not-a-uuid"},
+	})
+	require.Equal(t, http.StatusUnprocessableEntity, bad.code(), bad.body())
+	envelope := bad.envelope(t)
+	assert.Equal(t, "INVALID_INPUT", envelope.Code)
+	assert.Equal(t, "INVALID_FORMAT", envelope.Errors["must_visit"])
+
+	unknownID := "11111111-1111-1111-1111-111111111111"
+	unknown := suggestByButton(t, app, member, map[string]any{
+		"days": 1, "budget_vnd": 900000, "start_date": "2026-12-20",
+		"must_visit": []string{unknownID},
+	})
+	require.Equal(t, http.StatusConflict, unknown.code(), unknown.body())
+	message := unknown.envelope(t).Message
+	assert.Contains(t, message, "địa điểm không xác định")
+	assert.NotContains(t, message, unknownID)
+	assert.NotContains(t, message, "0000-0000")
 }

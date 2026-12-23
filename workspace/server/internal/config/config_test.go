@@ -302,6 +302,19 @@ func TestSparsePoolAndLegacyRadiusTunablesAcceptZeroAndRejectNegative(t *testing
 	assert.Zero(t, cfg.Places.LegacyDestinationRadiusKM, "0 disables the legacy destination assignment")
 }
 
+func TestSystemPromptDoesNotHardcodeAServiceArea(t *testing.T) {
+	for _, path := range []string{
+		"../../../config/harness/SYSTEM.md",
+		"../../../config/harness/skills/suggest-itinerary/SKILL.md",
+	} {
+		body, err := os.ReadFile(path)
+		require.NoError(t, err)
+		text := string(body)
+		assert.NotContains(t, text, "quận Hoàn Kiếm", path)
+		assert.NotContains(t, text, "am hiểu Hà Nội", path)
+	}
+}
+
 func TestShippedAgentContextSizingFitsHarnessRunBudget(t *testing.T) {
 	setProductionSecrets(t)
 	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", "../../../config/worker/config.yaml")

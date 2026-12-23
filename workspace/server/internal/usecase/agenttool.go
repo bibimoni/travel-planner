@@ -135,10 +135,10 @@ func suggestFieldTable(maxDays, maxPlanCount int) []agentFieldDefinition {
 			}},
 		{field: "must_visit", valueType: "place",
 			messages: map[string]string{"UNKNOWN_PLACE": "Không tìm thấy '%s'.",
-				"AMBIGUOUS_PLACE": "Có nhiều địa điểm cùng tên '%s': %s. Hãy nói rõ điểm đến hoặc chọn một địa điểm."}},
+				"AMBIGUOUS_PLACE": "Có nhiều địa điểm cùng tên '%s': %s. Hãy nói rõ địa điểm bạn muốn hoặc chọn một địa điểm khác."}},
 		{field: "avoid", valueType: "place",
 			messages: map[string]string{"UNKNOWN_PLACE": "Không tìm thấy '%s'.",
-				"AMBIGUOUS_PLACE": "Có nhiều địa điểm cùng tên '%s': %s. Hãy nói rõ điểm đến hoặc chọn một địa điểm."}},
+				"AMBIGUOUS_PLACE": "Có nhiều địa điểm cùng tên '%s': %s. Hãy nói rõ địa điểm bạn muốn hoặc chọn một địa điểm khác."}},
 		{field: "plan_count", question: "Bạn muốn mấy phương án?", valueType: "integer", min: 1, max: maxPlanCount,
 			messages: map[string]string{"OUT_OF_RANGE": fmt.Sprintf("Số phương án phải từ 1 đến %d.", maxPlanCount)}},
 	}
@@ -734,15 +734,20 @@ func (u *agentToolUsecase) resolvePlaces(ctx context.Context, trip model.Trip, f
 		}
 		if len(matches) > 1 {
 			labels := make([]string, 0, len(matches))
-			seen := map[string]bool{}
+			counts := map[string]int{}
 			for _, match := range matches {
 				label := match.Name
 				if match.DestinationName != "" {
 					label += " (" + match.DestinationName + ")"
 				}
-				if !seen[label] {
-					seen[label] = true
+				if counts[label] == 0 {
 					labels = append(labels, label)
+				}
+				counts[label]++
+			}
+			for index, label := range labels {
+				if counts[label] > 1 {
+					labels[index] = fmt.Sprintf("%s: %d kết quả trùng tên", label, counts[label])
 				}
 			}
 			issues = append(issues, fieldError(def, "AMBIGUOUS_PLACE", name, strings.Join(labels, ", ")))

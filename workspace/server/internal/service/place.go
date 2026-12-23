@@ -47,30 +47,21 @@ func NewPlaceService(places repository.PlaceRepository) PlaceService {
 }
 
 func (s *placeService) Choices(ctx context.Context) ([]PlaceChoice, error) {
-	rows, err := s.places.List(ctx)
-	if err != nil {
-		return nil, err
-	}
-	destinations, err := s.places.Destinations(ctx)
-	if err != nil {
-		return nil, err
-	}
-	destinationNames := make(map[string]string, len(destinations))
-	for _, destination := range destinations {
-		destinationNames[destination.ID] = destination.Name
-	}
-	choices := make([]PlaceChoice, 0, len(rows))
-	for _, row := range rows {
-		if !row.IsBase {
-			choices = append(choices, PlaceChoice{ID: row.PlaceID, Name: row.Name,
-				DestinationID: row.DestinationID, DestinationName: destinationNames[row.DestinationID]})
-		}
-	}
-	return choices, nil
+	return s.choices(ctx, false)
 }
 
 func (s *placeService) AllChoices(ctx context.Context) ([]PlaceChoice, error) {
-	rows, err := s.places.All(ctx)
+	return s.choices(ctx, true)
+}
+
+func (s *placeService) choices(ctx context.Context, includeInactive bool) ([]PlaceChoice, error) {
+	var rows []repository.PlaceRow
+	var err error
+	if includeInactive {
+		rows, err = s.places.All(ctx)
+	} else {
+		rows, err = s.places.List(ctx)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -84,11 +75,12 @@ func (s *placeService) AllChoices(ctx context.Context) ([]PlaceChoice, error) {
 	}
 	choices := make([]PlaceChoice, 0, len(rows))
 	for _, row := range rows {
-		if !row.IsBase {
-			choices = append(choices, PlaceChoice{ID: row.PlaceID, Name: row.Name,
-				DestinationID: row.DestinationID, DestinationName: destinationNames[row.DestinationID],
-				OperatingStatus: row.OperatingStatus, HeldBack: row.HeldBack})
+		if row.IsBase {
+			continue
 		}
+		choices = append(choices, PlaceChoice{ID: row.PlaceID, Name: row.Name,
+			DestinationID: row.DestinationID, DestinationName: destinationNames[row.DestinationID],
+			OperatingStatus: row.OperatingStatus, HeldBack: row.HeldBack})
 	}
 	return choices, nil
 }

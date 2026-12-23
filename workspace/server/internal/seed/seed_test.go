@@ -780,10 +780,14 @@ func TestImportTakesAdvisoryLock(t *testing.T) {
 		_, importErr := seed.NewImporter(db).Import(ctx, state, activities, shippedOptions(t, false))
 		done <- importErr
 	}()
+	require.Eventually(t, func() bool {
+		var waiting int64
+		return db.Raw(`SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`).Scan(&waiting).Error == nil && waiting > 0
+	}, 2*time.Second, 10*time.Millisecond, "the import waits on the advisory lock")
 	select {
 	case importErr := <-done:
 		t.Fatalf("import did not wait for the other import's advisory lock: %v", importErr)
-	case <-time.After(500 * time.Millisecond):
+	default:
 	}
 	require.NoError(t, tx.Rollback())
 	select {

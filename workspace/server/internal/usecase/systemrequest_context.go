@@ -269,7 +269,7 @@ func formatContextVND(value int64) string {
 }
 
 // tripBlockClock carries what the model needs to resolve "ngày mai" or "cuối tuần này" and
-// to tell the planning area apart from must-visit places.
+// to tell the trip's điểm đến and the existing destinations apart from must-visit places.
 type tripBlockClock struct {
 	now          time.Time
 	destination  string

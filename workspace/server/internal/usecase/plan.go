@@ -145,6 +145,16 @@ func (u *planUsecase) Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanO
 	if err != nil {
 		return nil, err
 	}
+	for _, ids := range []struct {
+		field  string
+		values []string
+	}{{"must_visit", request.MustVisit}, {"avoid", request.Avoid}} {
+		for _, id := range ids.values {
+			if _, err := uuid.Parse(id); err != nil {
+				return nil, model.InvalidFields{ids.field: model.RuleFormat}
+			}
+		}
+	}
 	plans, err := u.plans.Suggest(ctx, service.SuggestParams{
 		TripID: trip.ID, RequestID: in.RequestID, Request: request, StartDate: startDate,
 		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors, HotelPlaceID: in.HotelPlaceID,
