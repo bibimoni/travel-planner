@@ -48,9 +48,8 @@ $B --instances workspace/benchmarks/instances/large80 --method alns   --repeats 
 ## Ticket 01 verification and baseline (2026-12-23, final)
 
 Measured at solver commit `c4a7948` on Apple M5 Pro (arm64, 24 GiB), macOS 26.4.1;
-every timed Rust run ran alone under `heavy.sh` with `caffeinate` from 12:03:49 to
-12:28:42 +0700 on 2026-12-23, and `pmset -g log` showed no `Sleep`/`Wake` in that
-window. The Python pilot CSV was re-imported at 10:08 +0700 from Python JSON outputs
+every timed Rust run ran alone under `heavy.sh` from 12:03:49 to 12:28:42 +0700 on
+2026-12-23, and `pmset -g log` showed no `Sleep`/`Wake` in that window. The Python pilot CSV was re-imported at 10:08 +0700 from Python JSON outputs
 written 10:03-10:06 +0700 by the `python3 -m spip.solve` commands (no `Sleep`/`Wake` in
 that window); L1/L2 are identical to the earlier import, wall time and time-limited
 iteration counts differ.
@@ -85,6 +84,11 @@ for seed in 1 2 3 4 5; do
   $B --instances workspace/benchmarks/results/long_pilot --method alns --seed $seed --repeats 1 --time-limit 10 --out workspace/benchmarks/results/solver-long-alns-s${seed}.csv
   $B --instances workspace/benchmarks/instances/pilot --method alns --seed $seed --repeats 1 --time-limit 10 --alternatives 3 --min-diversity 0.05 --out workspace/benchmarks/results/solver-k3-alns-s${seed}.csv
   $B --instances workspace/benchmarks/results/long_pilot --method alns --seed $seed --repeats 1 --time-limit 10 --alternatives 3 --min-diversity 0.05 --out workspace/benchmarks/results/solver-long-k3-alns-s${seed}.csv
+done
+# original 6-instance small grid (exact vs ALNS seeds 1-5)
+$B --instances workspace/benchmarks/instances/small --method exact --seed 1 --repeats 1 --time-limit 60 --out workspace/benchmarks/results/solver-small-exact.csv
+for seed in 1 2 3 4 5; do
+  $B --instances workspace/benchmarks/instances/small --method alns --seed $seed --repeats 1 --time-limit 10 --out workspace/benchmarks/results/solver-small-alns-s${seed}.csv
 done
 # Python pilots: seeds 1-3, 10 s each, then import_python_results.py to python-pilot-alns.csv
 # PY points at an extracted checkout of the research branch LLM-research (not in this repo)

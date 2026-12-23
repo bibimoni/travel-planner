@@ -71,6 +71,26 @@ def reference_table(results: Path):
     print()
 
 
+def small_grid_table(results: Path):
+    exact = {r["instance"]: r for r in read_csv(results / "solver-small-exact.csv")}
+    if not exact:
+        return
+    gaps = []
+    for path in sorted(results.glob("solver-small-alns-s*.csv")):
+        for row in read_csv(path):
+            if row["instance"] in exact:
+                gaps.append(gap_pct(float(exact[row["instance"]]["l1"]), float(row["l1"])))
+    if not gaps:
+        return
+    ties = sum(1 for gap in gaps if abs(gap) < 1e-6)
+    print("### Original 6-instance small grid (exact vs ALNS seeds 1-5)")
+    print()
+    print("| instances | pairs | ties | worst gap | mean gap |")
+    print("|---|---|---|---|---|")
+    print(f"| {len(exact)} | {len(gaps)} | {ties} | {max(gaps):.4f}% | {statistics.mean(gaps):.4f}% |")
+    print()
+
+
 def read_iteration_config() -> tuple[int, int, int]:
     path = Path(__file__).resolve().parents[2] / "config" / "worker" / "config.yaml"
     text = path.read_text()
@@ -197,6 +217,7 @@ def main() -> None:
     results = Path(sys.argv[1] if len(sys.argv) > 1 else "workspace/benchmarks/results")
     cfg = read_iteration_config()
     reference_table(results)
+    small_grid_table(results)
     baseline_table(results, "Production baseline (k=1, 10 s, seeds 1-5)", "solver-baseline-alns-s*.csv", cfg)
     baseline_table(results, "Extended baseline: 5 and 7 days at 60 places (k=1, 10 s)", "solver-long-alns-s*.csv", cfg)
     k3_table(results, "Production baseline with k=3 diverse plans (10 s)", "solver-k3-alns-s*.csv")
