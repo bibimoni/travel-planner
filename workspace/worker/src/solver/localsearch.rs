@@ -4,7 +4,7 @@
 //! worker. Every candidate is fully evaluated; a move is accepted only when it
 //! is feasible and lexicographically better on (L1, -L2).
 
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use crate::solver::eval::Eval;
 use crate::solver::model::Instance;
@@ -35,9 +35,8 @@ pub fn local_search_solve(
 ) -> (Vec<Vec<usize>>, Vec<usize>, Eval, bool) {
     let searcher = Searcher::new(inst);
     let started = Instant::now();
-    let deadline = time_limit_s.map(|limit| started + Duration::from_secs_f64(limit.max(0.0)));
     let (mut routes, mut end_bases, _, greedy_timed_out) =
-        search::greedy_solve_with_jitter(inst, seed, start_jitter, mandatory_max_nodes, deadline);
+        search::greedy_solve_with_jitter(inst, seed, start_jitter, mandatory_max_nodes);
     let mut current = searcher.evaluate(inst, &routes, &end_bases);
     let mut timed_out = greedy_timed_out;
     let dn = inst.config.days;

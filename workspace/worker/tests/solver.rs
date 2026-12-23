@@ -46,6 +46,7 @@ fn solver(method: Method, time_limit_s: f64) -> Solver {
         iterations_per_poi_day: 40,
         local_iterations: 200,
         diagnosis_time_limit_s: 2.0,
+        restarts_without_improvement: 5,
         time_limit_s,
         max_days: 7,
         money_unit_vnd: 1000,
@@ -243,13 +244,13 @@ fn longest_leg_minutes(instance: &Instance, eval: &Eval) -> f64 {
 fn seed_with_a_tight_leg_cap_never_emits_a_longer_leg() {
     let mut value = seed_instance();
     let uncapped = parsed_instance(&value);
-    let (_, _, baseline) = search::greedy_solve(&uncapped, 1, 2000, None);
+    let (_, _, baseline) = search::greedy_solve(&uncapped, 1, 2000);
     const CAP_MINUTES: f64 = 5.0;
     assert!(longest_leg_minutes(&uncapped, &baseline) > CAP_MINUTES);
 
     value["party"]["max_leg_minutes"] = serde_json::json!(CAP_MINUTES);
     let capped = parsed_instance(&value);
-    let (_, _, eval) = search::greedy_solve(&capped, 1, 2000, None);
+    let (_, _, eval) = search::greedy_solve(&capped, 1, 2000);
     assert!(eval.feasible);
     assert!(eval.days.iter().any(|day| !day.visits.is_empty()));
     assert!(longest_leg_minutes(&capped, &eval) <= CAP_MINUTES + 1e-9);
@@ -356,11 +357,81 @@ fn an_impossible_must_visit_reports_the_single_place_to_drop() {
 
 #[test]
 fn exhausting_the_solver_time_limit_reports_not_found_in_time_not_impossible() {
-    let instance = seed_instance();
-    let output = solve::solve(&instance, &solver(Method::Alns, 0.000001)).unwrap();
+    let mut first = tiny_place("First", 60.0, 0.0);
+    first["windows"] = serde_json::json!({"1": [[480.0, 540.0]]});
+    let mut second = tiny_place("Second", 60.0, 0.0);
+    second["windows"] = serde_json::json!({"1": [[480.0, 540.0]]});
+    let instance = tiny_instance(720.0, vec![first, second]);
+    let mut config = solver(Method::Alns, 0.3);
+    config.diagnosis_time_limit_s = 0.1;
+    let started = Instant::now();
+    let output = solve::solve(&instance, &config).unwrap();
     assert_eq!(output.status, OutputStatus::NotFoundInTime);
     assert!(output.plans.is_empty());
     assert_ne!(output.status, OutputStatus::NoFeasiblePlan);
+    assert!(
+        started.elapsed().as_secs_f64() >= 0.18,
+        "time was really used"
+    );
+    assert!(
+        started.elapsed().as_secs_f64() <= 0.3 + 0.25,
+        "diagnosis stays inside the total"
+    );
+    assert!(output.metadata.attempts.unwrap_or(0) > 1);
+}
+
+#[test]
+fn a_short_time_limit_still_returns_a_complete_greedy_construction() {
+    let instance = seed_instance();
+    let parsed = parsed_instance(&instance);
+    let (_, _, complete) = search::greedy_solve(&parsed, 1, 2000);
+    let mut config = solver(Method::Greedy, 0.000001);
+    config.seed = 1;
+    let output = solve::solve(&instance, &config).unwrap();
+    assert_eq!(output.status, OutputStatus::Feasible);
+    assert!(!output.plans.is_empty());
+    assert!(
+        (output.plans[0].objective.l1 - complete.l1).abs() < 1e-9,
+        "greedy was cut mid-construction: {} vs {}",
+        output.plans[0].objective.l1,
+        complete.l1
+    );
+}
+
+#[test]
+fn restarts_are_deterministic_when_the_clock_does_not_cut_in() {
+    let text = include_str!("../../benchmarks/instances/small/small_n6_d1_p2_s1.json");
+    let instance: serde_json::Value = serde_json::from_str(text).unwrap();
+    let mut config = solver(Method::Alns, 10.0);
+    config.restarts_without_improvement = 2;
+    let first = solve::solve(&instance, &config).unwrap();
+    let second = solve::solve(&instance, &config).unwrap();
+    assert_eq!(first.status, OutputStatus::Feasible);
+    assert!(first.metadata.attempts.unwrap_or(0) > 1);
+    assert!(
+        first.metadata.wall_time_s < 5.0,
+        "tiny trip does not burn 10s"
+    );
+    assert_eq!(first.plans[0].objective.l1, second.plans[0].objective.l1);
+    assert_eq!(first.metadata.attempts, second.metadata.attempts);
+    assert_eq!(first.plans.len(), second.plans.len());
+    assert_checker_accepts(&instance, &first);
+}
+
+#[test]
+fn asked_alternatives_share_the_clock_and_clear_diversity() {
+    let text = include_str!("../../benchmarks/instances/small/small_n6_d1_p2_s1.json");
+    let mut instance: serde_json::Value = serde_json::from_str(text).unwrap();
+    instance["config"]["k_alternatives"] = serde_json::json!(3);
+    instance["config"]["min_diversity"] = serde_json::json!(0.0);
+    let config = solver(Method::Alns, 1.0);
+    let started = Instant::now();
+    let output = solve::solve(&instance, &config).unwrap();
+    assert_eq!(output.status, OutputStatus::Feasible);
+    assert_eq!(output.plans.len(), 3);
+    assert!(output.diversity_satisfied);
+    assert!(started.elapsed().as_secs_f64() <= 1.3);
+    assert_checker_accepts(&instance, &output);
 }
 
 #[test]
@@ -434,7 +505,7 @@ fn exact_on_a_small_instance_is_complete_and_at_least_as_good_as_greedy() {
     assert!(routes.is_some() && bases.is_some());
     let exact_eval = eval.expect("the small instance is feasible");
     assert!(exact_eval.feasible);
-    let (_, _, greedy) = search::greedy_solve(&instance, 1, 2000, None);
+    let (_, _, greedy) = search::greedy_solve(&instance, 1, 2000);
     assert!(
         exact_eval.l1 + 1e-9 >= greedy.l1,
         "exact L1 {} should not be worse than greedy L1 {}",
@@ -585,7 +656,9 @@ fn an_alns_timeout_after_a_failed_greedy_is_not_found_in_time() {
     let mut second = tiny_place("Second", 60.0, 0.0);
     second["windows"] = serde_json::json!({"1": [[480.0, 540.0]]});
     let instance = tiny_instance(720.0, vec![first, second]);
-    let output = solve::solve(&instance, &solver(Method::Alns, 0.001)).unwrap();
+    let mut config = solver(Method::Alns, 0.3);
+    config.diagnosis_time_limit_s = 0.1;
+    let output = solve::solve(&instance, &config).unwrap();
     assert_eq!(output.status, OutputStatus::NotFoundInTime);
     assert!(output.plans.is_empty());
     assert_eq!(output.constraint, None);

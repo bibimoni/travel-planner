@@ -55,8 +55,10 @@ pub struct Solver {
     /// Hill-climbing rounds for the local-search baseline.
     pub local_iterations: usize,
     pub time_limit_s: f64,
-    /// Wall-clock cap for the no-plan relaxation diagnosis, after the solve budget.
+    /// Wall-clock cap for the no-plan relaxation diagnosis inside the total budget.
     pub diagnosis_time_limit_s: f64,
+    /// Stop restarting after this many attempts in a row without improving the plan set.
+    pub restarts_without_improvement: usize,
     pub max_days: usize,
     pub money_unit_vnd: u64,
 }
@@ -117,6 +119,7 @@ impl Default for Solver {
             local_iterations: 200,
             time_limit_s: 10.0,
             diagnosis_time_limit_s: 2.0,
+            restarts_without_improvement: 5,
             max_days: 7,
             money_unit_vnd: 1000,
         }
@@ -166,6 +169,7 @@ impl Config {
             || self.solver.max_iterations == 0
             || self.solver.iterations_per_poi_day == 0
             || self.solver.local_iterations == 0
+            || self.solver.restarts_without_improvement == 0
             || self.solver.min_iterations > self.solver.max_iterations
         {
             return Err(
@@ -226,6 +230,9 @@ mod tests {
         assert!(config.validate().unwrap_err().contains("iteration"));
         config.solver.iterations_per_poi_day = 40;
         config.solver.local_iterations = 0;
+        assert!(config.validate().unwrap_err().contains("iteration"));
+        config.solver.local_iterations = 200;
+        config.solver.restarts_without_improvement = 0;
         assert!(config.validate().unwrap_err().contains("iteration"));
     }
 

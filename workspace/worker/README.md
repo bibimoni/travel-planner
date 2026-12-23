@@ -40,7 +40,8 @@ like the Go suite) and `go run .` in `scripts/smoke` for one real job end to end
 | `solver.max_iterations` | `5000` | ALNS iteration cap (chosen from ticket 01 measurements; see `benchmarks/solver/README.md`) |
 | `solver.iterations_per_poi_day` | `40` | ALNS iteration budget per POI-day |
 | `solver.local_iterations` | `200` | hill-climbing rounds for the local baseline |
-| `solver.diagnosis_time_limit_s` | `2` | wall-clock cap for no-plan relaxation diagnosis |
+| `solver.diagnosis_time_limit_s` | `2` | wall-clock cap for no-plan relaxation diagnosis inside the total budget |
+| `solver.restarts_without_improvement` | `5` | stop restarts after this many attempts without a better/more diverse plan set |
 | `solver.time_limit_s` | `10` | wall-clock budget for the whole sequential-K job, shared by alternatives/retries |
 | `solver.max_days` | `7` | longer instances are dead-lettered |
 | `solver.money_unit_vnd` | `1000` | VND per instance money unit (fees, budget, lodging) |
@@ -75,7 +76,7 @@ One list entry of `plan:solve:results`, JSON:
 {
   "schema": "harmotrek-solve-output/1",
   "plan_id": "the job's plan_id",
-  "status": "feasible" | "no_feasible_plan" | "not_found_in_time",
+  "status": "feasible" | "no_feasible_plan" | "not_found_in_time" | "error",
   "reason": "null, or why no plan could be shown (relax budget / days / must-visits)",
   "constraint": "null, or budget | time | must_visit | max_leg_minutes",
   "relax": [{ "field": "budget_vnd", "to": 620000 }],
@@ -94,7 +95,7 @@ One list entry of `plan:solve:results`, JSON:
                      "money": 1255.24, "travel_minutes": 136.4, "money_unit_vnd": 1000 }
     }
   ],
-  "metadata": { "method": "alns-rust", "seed": 1, "wall_time_s": 3.8, "iterations": 2000 }
+  "metadata": { "method": "alns-rust", "seed": 1, "wall_time_s": 3.8, "iterations": 2000, "attempts": 3 }
 }
 ```
 
@@ -107,12 +108,18 @@ One list entry of `plan:solve:results`, JSON:
   typed reason and presents `relax` to the agent. `status = "not_found_in_time"` means the
   solver did not find a plan in its budget and is deliberately a different answer; it never
   carries a cause `constraint`, and `relax` (when the time-bounded diagnosis found one) is
-  offered to the member as an option ("with budget X / N days / without place Y a plan was
-  found"), not as a proven cause. The worker retains only relaxations whose relaxed instance
-  passes the evaluator; budget removes optional stops before computing the mandatory cost,
-  days are increased one at a time, an over-tight `max_leg_minutes` is raised to the longest
-  leg of a feasible relaxed route ("nới giới hạn quãng di chuyển"), must-visits are dropped one
-  at a time, and the whole diagnosis shares `solver.diagnosis_time_limit_s`.
+  offered to the member as an option that worked ("with budget X / N days / without place Y a
+  plan was found"), not as a proven cause. The worker retains only relaxations whose relaxed
+  instance passes the evaluator; budget removes optional stops before computing the mandatory
+  cost, days are increased one at a time, an over-tight `max_leg_minutes` is raised to the
+  longest leg of a feasible relaxed route ("nới giới hạn quãng di chuyển"), must-visits are
+  dropped one at a time, and the whole diagnosis shares `solver.diagnosis_time_limit_s` inside
+  the configured total. The solver keeps restarting with new seeds while a plan is missing or
+  until `restarts_without_improvement` attempts in a row fail to improve the plan set; the best
+  (and F9-diverse) plans found are kept. `status = "error"` means the independent checker
+  rejected every plan (or the output contract); rejected plans are logged and dropped, good
+  plans are kept, and with none left Gin fails the solve at once instead of waiting out
+  `plans.suggest_timeout`.
 - The independent checker (`src/checker.rs`, ported from `spip/checker.py`) replays every
   emitted plan from the raw instance and output JSON without calling the solver evaluator. A
   rejected plan is logged and never published.

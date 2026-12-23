@@ -33,6 +33,8 @@ const (
 	SolverNoFeasiblePlan SolverStatus = "no_feasible_plan"
 	// SolverNotFoundInTime: the solver did not find a plan in time; not a proof of impossibility.
 	SolverNotFoundInTime SolverStatus = "not_found_in_time"
+	// SolverError: the worker/checker produced no acceptable output; answer an error at once.
+	SolverError SolverStatus = "error"
 )
 
 // SolveOutput is one entry of the worker's result list; Gin collects it and fills the

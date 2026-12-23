@@ -40,9 +40,6 @@ struct ModeRec {
     cost_per_km: f64,
     cost_kind: String,
     fatigue_per_min: Value,
-    base_fare: f64,
-    base_km: f64,
-    cost_per_min: f64,
 }
 
 impl ModeRec {
@@ -81,9 +78,7 @@ struct CheckInstance {
     lambda_member: f64,
     mu_day_mode: String,
     night_pins: HashMap<usize, String>,
-    mode_id: String,
-    modes: HashMap<String, ModeRec>,
-    car_modes: HashSet<String>,
+    mode: ModeRec,
     buckets: Vec<(f64, f64, f64)>,
     matrix: HashMap<String, f64>,
     matrix_km: HashMap<String, f64>,
@@ -201,31 +196,17 @@ impl CheckInstance {
             .to_string();
 
         let travel = raw.get("travel").ok_or("missing travel")?;
-        let modes_raw = travel
+        let mm = travel
             .get("modes")
             .and_then(Value::as_object)
-            .ok_or("missing travel.modes")?;
-        let mut modes = HashMap::new();
-        let mut car_modes = HashSet::new();
-        for (mid, mm) in modes_raw {
-            let speed = opt_num(mm, "speed_kmh").unwrap_or(f64::NAN);
-            let rec = ModeRec {
-                speed_kmh: speed,
-                cost_per_km: opt_num(mm, "cost_per_km").unwrap_or(0.0),
-                cost_kind: text(mm, "cost_kind").unwrap_or("flat").to_string(),
-                fatigue_per_min: mm.get("fatigue_per_min").cloned().unwrap_or(Value::Null),
-                base_fare: opt_num(mm, "base_fare").unwrap_or(0.0),
-                base_km: opt_num(mm, "base_km").unwrap_or(0.0),
-                cost_per_min: opt_num(mm, "cost_per_min").unwrap_or(0.0),
-            };
-            if rec.base_fare > 0.0 || rec.cost_per_min > 0.0 {
-                car_modes.insert(mid.clone());
-            }
-            modes.insert(mid.clone(), rec);
-        }
-        if !modes.contains_key(&mode_id) {
-            return Err(format!("travel mode {mode_id} missing"));
-        }
+            .and_then(|modes| modes.get(&mode_id))
+            .ok_or_else(|| format!("travel mode {mode_id} missing"))?;
+        let mode = ModeRec {
+            speed_kmh: opt_num(mm, "speed_kmh").unwrap_or(f64::NAN),
+            cost_per_km: opt_num(mm, "cost_per_km").unwrap_or(0.0),
+            cost_kind: text(mm, "cost_kind").unwrap_or("flat").to_string(),
+            fatigue_per_min: mm.get("fatigue_per_min").cloned().unwrap_or(Value::Null),
+        };
         let buckets = travel
             .get("buckets")
             .and_then(Value::as_array)
@@ -338,9 +319,7 @@ impl CheckInstance {
             lambda_member,
             mu_day_mode,
             night_pins,
-            mode_id,
-            modes,
-            car_modes,
+            mode,
             buckets,
             matrix,
             matrix_km,
@@ -359,31 +338,24 @@ impl CheckInstance {
         })
     }
 
-    fn base_min(&self, i: &str, j: &str, mode: &ModeRec) -> Result<f64, String> {
+    fn base_min(&self, i: &str, j: &str) -> Result<f64, String> {
         let key = format!("{i}|{j}");
-        let default = &self.modes[&self.mode_id];
-        let base = if let Some(minutes) = self.matrix.get(&key) {
-            *minutes
-        } else {
-            let a = self
-                .places
-                .get(i)
-                .ok_or_else(|| format!("unknown place {i}"))?;
-            let b = self
-                .places
-                .get(j)
-                .ok_or_else(|| format!("unknown place {j}"))?;
-            60.0 * haversine(a.lat, a.lon, b.lat, b.lon) / default.speed_kmh
-        };
-        Ok(base * default.speed_kmh / mode.speed_kmh)
+        if let Some(minutes) = self.matrix.get(&key) {
+            return Ok(*minutes);
+        }
+        let a = self
+            .places
+            .get(i)
+            .ok_or_else(|| format!("unknown place {i}"))?;
+        let b = self
+            .places
+            .get(j)
+            .ok_or_else(|| format!("unknown place {j}"))?;
+        Ok(60.0 * haversine(a.lat, a.lon, b.lat, b.lon) / self.mode.speed_kmh)
     }
 
-    fn t_min(&self, i: &str, j: &str, tau: f64, mode_id: &str) -> Result<f64, String> {
-        let mode = self
-            .modes
-            .get(mode_id)
-            .ok_or_else(|| format!("unknown mode {mode_id}"))?;
-        let mut remaining = self.base_min(i, j, mode)?;
+    fn t_min(&self, i: &str, j: &str, tau: f64) -> Result<f64, String> {
+        let mut remaining = self.base_min(i, j)?;
         let mut t = tau;
         let mut dur = 0.0;
         for _ in 0..100 {
@@ -486,54 +458,18 @@ impl CheckInstance {
         fees + lodging > self.money_budget + LEDGER_TOL
     }
 
-    fn resolve_mode<'a>(
-        &'a self,
-        requested: Option<&str>,
-        context: &str,
-        plan_idx: usize,
-        day: usize,
-        out: &mut Vec<Violation>,
-    ) -> (String, &'a ModeRec) {
-        let mid = requested.unwrap_or(&self.mode_id);
-        if let Some(mode) = self.modes.get(mid) {
-            return (mid.to_string(), mode);
-        }
-        out.push(Violation::new(
-            Some(plan_idx),
-            "SCHEMA",
-            format!("day {day}: unknown {context} {mid:?}"),
-        ));
-        (self.mode_id.clone(), &self.modes[&self.mode_id])
-    }
-
     fn dist(&self, i: &str, j: &str) -> f64 {
         let key = format!("{i}|{j}");
         if let Some(minutes) = self.matrix.get(&key) {
-            let default = &self.modes[&self.mode_id];
             if let Some(real_km) = self.matrix_km.get(&key) {
                 return *real_km;
             }
-            return *minutes * default.speed_kmh / 60.0;
+            return *minutes * self.mode.speed_kmh / 60.0;
         }
         let (Some(a), Some(b)) = (self.places.get(i), self.places.get(j)) else {
             return 0.0;
         };
         haversine(a.lat, a.lon, b.lat, b.lon)
-    }
-
-    fn booking_cost(&self, legs: &[(f64, f64)], mode: &ModeRec) -> f64 {
-        let mut dist = 0.0;
-        let mut minutes = 0.0;
-        for (d, bm) in legs {
-            dist += *d;
-            minutes += *bm;
-        }
-        let mut cost = mode.cost_per_km * (dist - mode.base_km).max(0.0);
-        cost += mode.cost_per_min * minutes;
-        if dist > 0.0 {
-            cost += mode.base_fare;
-        }
-        cost
     }
 
     fn visit_fatigue(&self, place: &PlaceRec, member: &str) -> f64 {
@@ -550,23 +486,6 @@ struct DayResult {
     travel_min: f64,
     utility: f64,
     has_value: bool,
-}
-
-fn booking_runs(leg_modes: &[String], car_modes: &HashSet<String>) -> Vec<(usize, usize)> {
-    let mut runs = Vec::new();
-    let mut i = 0;
-    while i < leg_modes.len() {
-        let mode = &leg_modes[i];
-        let mut j = i + 1;
-        while j < leg_modes.len() && &leg_modes[j] == mode {
-            j += 1;
-        }
-        if car_modes.contains(mode) {
-            runs.push((i, j));
-        }
-        i = j;
-    }
-    runs
 }
 
 impl CheckInstance {
@@ -622,34 +541,10 @@ impl CheckInstance {
         }
         let mut prev_pid = start_pid.to_string();
         let mut prev_dep = a_d;
-        let mut leg_modes: Vec<String> = Vec::new();
-        let mut leg_dists: Vec<f64> = Vec::new();
-        let mut leg_bmins: Vec<f64> = Vec::new();
         let mut day_arc_cost = 0.0;
 
-        let check_leg = |from: &str,
-                         to: &str,
-                         dep: f64,
-                         mode_id: &str,
-                         mode: &ModeRec,
-                         out: &mut Vec<Violation>,
-                         leg_modes: &mut Vec<String>,
-                         leg_dists: &mut Vec<f64>,
-                         leg_bmins: &mut Vec<f64>,
-                         day_arc_cost: &mut f64|
-         -> f64 {
-            let leg = match self.t_min(from, to, dep, mode_id) {
-                Ok(v) => v,
-                Err(e) => {
-                    out.push(Violation::new(
-                        Some(plan_idx),
-                        "F3",
-                        format!("day {day}: {e}"),
-                    ));
-                    0.0
-                }
-            };
-            let bmin = match self.base_min(from, to, mode) {
+        let mut check_leg = |from: &str, to: &str, dep: f64, out: &mut Vec<Violation>| -> f64 {
+            let leg = match self.t_min(from, to, dep) {
                 Ok(v) => v,
                 Err(e) => {
                     out.push(Violation::new(
@@ -661,17 +556,12 @@ impl CheckInstance {
                 }
             };
             let dist = self.dist(from, to);
-            leg_modes.push(mode_id.to_string());
-            leg_dists.push(dist);
-            leg_bmins.push(bmin);
-            if !self.car_modes.contains(mode_id) {
-                let mult = if mode.cost_kind == "flat" {
-                    1.0
-                } else {
-                    self.members.len() as f64
-                };
-                *day_arc_cost += mode.cost_per_km * dist * mult;
-            }
+            let mult = if self.mode.cost_kind == "flat" {
+                1.0
+            } else {
+                self.members.len() as f64
+            };
+            day_arc_cost += self.mode.cost_per_km * dist * mult;
             if let Some(max) = self.max_leg_minutes
                 && leg > max + MAX_LEG_TOL
             {
@@ -720,25 +610,7 @@ impl CheckInstance {
                 ));
             }
             seen.insert(pid.to_string(), day);
-            let (lmode, mode) = self.resolve_mode(
-                rec.get("mode").and_then(Value::as_str),
-                "mode",
-                plan_idx,
-                day,
-                out,
-            );
-            let leg = check_leg(
-                &prev_pid,
-                pid,
-                prev_dep,
-                &lmode,
-                mode,
-                out,
-                &mut leg_modes,
-                &mut leg_dists,
-                &mut leg_bmins,
-                &mut day_arc_cost,
-            );
+            let leg = check_leg(&prev_pid, pid, prev_dep, out);
             let arrive = rec
                 .get("arrive")
                 .and_then(Value::as_f64)
@@ -815,7 +687,7 @@ impl CheckInstance {
             // F7 running ledger: travel leg first, then the stop increment.
             for m in &self.members {
                 let f = fatigue.get_mut(m.as_str()).unwrap();
-                *f += mode.fpm_of(m) * leg;
+                *f += self.mode.fpm_of(m) * leg;
                 if let Some(limit) = self.fatigue_limit.get(m)
                     && *f > *limit + LEDGER_TOL
                 {
@@ -932,30 +804,11 @@ impl CheckInstance {
                 format!("day {day}: night pin requires {pin}, got {end_pid}"),
             ));
         }
-        let (rmode, return_mode) = self.resolve_mode(
-            drec.get("return_mode").and_then(Value::as_str),
-            "return_mode",
-            plan_idx,
-            day,
-            out,
-        );
-        let back = check_leg(
-            &prev_pid,
-            end_pid,
-            prev_dep,
-            &rmode,
-            return_mode,
-            out,
-            &mut leg_modes,
-            &mut leg_dists,
-            &mut leg_bmins,
-            &mut day_arc_cost,
-        );
+        let back = check_leg(&prev_pid, end_pid, prev_dep, out);
         result.travel_min += back;
-        let mode = return_mode;
         for m in &self.members {
             let f = fatigue.get_mut(m.as_str()).unwrap();
-            *f += mode.fpm_of(m) * back;
+            *f += self.mode.fpm_of(m) * back;
             if let Some(limit) = self.fatigue_limit.get(m)
                 && *f > *limit + LEDGER_TOL
             {
@@ -978,11 +831,6 @@ impl CheckInstance {
                     prev_dep + back
                 ),
             ));
-        }
-        for (ra, rb) in booking_runs(&leg_modes, &self.car_modes) {
-            let legs: Vec<(f64, f64)> = (ra..rb).map(|i| (leg_dists[i], leg_bmins[i])).collect();
-            let mode = &self.modes[&leg_modes[ra]];
-            day_arc_cost += self.booking_cost(&legs, mode);
         }
         result.money += day_arc_cost + self.lodging.get(end_pid).copied().unwrap_or(0.0);
         result
@@ -1469,49 +1317,4 @@ pub fn check_output_with_floor(
         }
     }
     out
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn car_mode() -> ModeRec {
-        ModeRec {
-            speed_kmh: 22.0,
-            cost_per_km: 1.1,
-            cost_kind: "flat".into(),
-            fatigue_per_min: Value::Null,
-            base_fare: 25.0,
-            base_km: 2.0,
-            cost_per_min: 0.4,
-        }
-    }
-
-    #[test]
-    fn booking_runs_group_maximal_same_mode_car_legs() {
-        let modes: Vec<String> = ["walk", "car", "car", "walk"]
-            .iter()
-            .map(|s| s.to_string())
-            .collect();
-        let cars: HashSet<String> = ["car".to_string()].into_iter().collect();
-        assert_eq!(booking_runs(&modes, &cars), vec![(1, 3)]);
-    }
-
-    #[test]
-    fn booking_cost_bills_base_fare_plus_extra_km_and_base_minutes() {
-        let inst = CheckInstance::parse(&serde_json::json!({
-            "schema": "spip-instance/1", "id": "unit",
-            "config": {"days": 1, "day_start_abs": [0], "day_budget": [1440],
-                       "money_budget": 0, "travel_mode": "walk"},
-            "party": {"members": [{"id": "h1", "weight": 1}], "normalizers": {"h1": 1}},
-            "travel": {"modes": {"walk": {"speed_kmh": 4.5}, "car": {
-                "speed_kmh": 22.0, "cost_per_km": 1.1, "cost_kind": "flat",
-                "base_fare": 25.0, "base_km": 2.0, "cost_per_min": 0.4}},
-                "buckets": [[0, 1440, 1]]},
-            "places": [], "start_base": "b", "end_base_fixed": "b",
-        }))
-        .unwrap();
-        let cost = inst.booking_cost(&[(3.0, 10.0), (1.5, 4.0)], &car_mode());
-        assert!((cost - (25.0 + 1.1 * 2.5 + 0.4 * 14.0)).abs() < 1e-9);
-    }
 }

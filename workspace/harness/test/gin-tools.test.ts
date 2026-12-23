@@ -27,7 +27,7 @@ const bodies = {
     data: {
       status: "not_found",
       reason: "NOT_FOUND_IN_TIME",
-      detail: "Chưa tìm được phương án trong thời gian cho phép. Có thể thử nới ngân sách lên ít nhất 620.000 VND.",
+      detail: "Chưa tìm được phương án trong thời gian cho phép. Có thể thử với ngân sách 620.000 VND.",
       relax: [{ field: "budget_vnd", to: 620000 }],
     },
   },

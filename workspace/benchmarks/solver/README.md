@@ -27,7 +27,7 @@ $B --instances workspace/benchmarks/instances/small --method exact   --repeats 1
 # --iterations-per-poi-day N --seed-from-name --alternatives N --min-diversity F
 ```
 
-The CSV columns are `method,instance,n_pois,days,party,seed,repeat,wall_ms,inprocess_ms,status,complete,plans,l1,l2,iterations` (the last column is the ALNS iteration count when known).
+The CSV columns are `method,instance,n_pois,days,party,seed,repeat,wall_ms,inprocess_ms,status,complete,plans,l1,l2,iterations,attempts` (iterations in the last attempt and total solver attempts/restarts).
 Wall time is measured around the full `solve::solve` call; in-process time comes from the
 worker metadata. Run one process per instance/method/repeat from a quiet machine.
 

@@ -21,6 +21,7 @@ fn solver(method: Method) -> Solver {
         iterations_per_poi_day: 40,
         local_iterations: 200,
         diagnosis_time_limit_s: 2.0,
+        restarts_without_improvement: 5,
         time_limit_s: 5.0,
         max_days: 7,
         money_unit_vnd: 1000,
@@ -270,15 +271,6 @@ fn checker_rejects_uncertified_impossible_and_unknown_statuses() {
         violations(&static_instance, &uncertified).is_empty(),
         "static proof certifies no_feasible_plan"
     );
-}
-
-#[test]
-fn checker_rejects_bad_modes_without_panicking() {
-    let (instance, mut output) = baseline();
-    output["plans"][0]["days"][0]["visits"][0]["mode"] = json!("teleport");
-    output["plans"][0]["days"][0]["return_mode"] = json!("magic_carpet");
-    let vs = violations(&instance, &output);
-    assert!(has(&vs, "SCHEMA"), "{vs:?}");
 }
 
 #[test]

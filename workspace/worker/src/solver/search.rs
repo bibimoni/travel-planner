@@ -5,7 +5,7 @@
 use crate::solver::eval::{Eval, Evaluator};
 use crate::solver::model::Instance;
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 // --------------------------------------------------------------------- PRNG
 
@@ -342,15 +342,9 @@ pub fn greedy_solve(
     inst: &Instance,
     seed: u64,
     mandatory_max_nodes: usize,
-    deadline: Option<Instant>,
 ) -> (Vec<Vec<usize>>, Vec<usize>, Eval) {
-    let (routes, bases, eval, _) =
-        greedy_solve_with_jitter(inst, seed, 0, mandatory_max_nodes, deadline);
+    let (routes, bases, eval, _) = greedy_solve_with_jitter(inst, seed, 0, mandatory_max_nodes);
     (routes, bases, eval)
-}
-
-fn timed_out(deadline: Option<Instant>) -> bool {
-    deadline.is_some_and(|d| Instant::now() >= d)
 }
 
 fn insert_mandatory_retry(
@@ -360,23 +354,19 @@ fn insert_mandatory_retry(
     routes: Vec<Vec<usize>>,
     end_bases: Vec<usize>,
     budget: &mut usize,
-    deadline: Option<Instant>,
 ) -> Option<(Vec<Vec<usize>>, Vec<usize>)> {
     if mandatory.is_empty() {
         return Some((routes, end_bases));
     }
-    if *budget == 0 || timed_out(deadline) {
+    if *budget == 0 {
         return None;
     }
     for (idx, &place) in mandatory.iter().enumerate() {
-        if *budget == 0 || timed_out(deadline) {
-            return None;
-        }
         let mut options: Vec<(f64, Vec<Vec<usize>>, Vec<usize>)> = Vec::new();
         for (_d, _pos, nr, ev) in s.insertion_options(inst, &routes, &end_bases, place) {
             *budget = budget.saturating_sub(1);
             options.push((ev.l1, nr, end_bases.clone()));
-            if *budget == 0 || timed_out(deadline) {
+            if *budget == 0 {
                 break;
             }
         }
@@ -394,11 +384,7 @@ fn insert_mandatory_retry(
             .map(|(_, &p)| p)
             .collect();
         for (_score, nr, neb) in options {
-            if *budget == 0 || timed_out(deadline) {
-                return None;
-            }
-            if let Some(found) = insert_mandatory_retry(s, inst, &rests, nr, neb, budget, deadline)
-            {
+            if let Some(found) = insert_mandatory_retry(s, inst, &rests, nr, neb, budget) {
                 return Some(found);
             }
         }
@@ -411,7 +397,6 @@ pub fn greedy_solve_with_jitter(
     seed: u64,
     top_jitter: usize,
     mandatory_max_nodes: usize,
-    deadline: Option<Instant>,
 ) -> (Vec<Vec<usize>>, Vec<usize>, Eval, bool) {
     let mut rng = Rng::new(seed);
     let s = Searcher::new(inst);
@@ -428,10 +413,6 @@ pub fn greedy_solve_with_jitter(
     let mut end_bases = end_bases;
     let mut failed = false;
     for &i in &mandatory {
-        if timed_out(deadline) {
-            let ev = s.evaluate(inst, &routes, &end_bases);
-            return (routes, end_bases, ev, true);
-        }
         match s.best_insertion(inst, &routes, &end_bases, i, None, 0) {
             Some((_d, _r, nr, _ev, _p, _pos)) => routes = nr,
             None => {
@@ -453,32 +434,20 @@ pub fn greedy_solve_with_jitter(
     if failed {
         let (r2, eb2) = s.empty_plan(inst);
         let mut budget = mandatory_max_nodes;
-        match insert_mandatory_retry(
-            &s,
-            inst,
-            &mandatory,
-            r2.clone(),
-            eb2.clone(),
-            &mut budget,
-            deadline,
-        ) {
+        match insert_mandatory_retry(&s, inst, &mandatory, r2.clone(), eb2.clone(), &mut budget) {
             Some((nr, neb)) => {
                 routes = nr;
                 end_bases = neb;
             }
             None => {
                 let ev = s.evaluate(inst, &r2, &eb2);
-                return (r2, eb2, ev, timed_out(deadline));
+                return (r2, eb2, ev, false);
             }
         }
     }
 
-    // regret-2 construction loop
+    // regret-2 construction loop (always finishes one complete construction)
     loop {
-        if timed_out(deadline) {
-            let ev = s.evaluate(inst, &routes, &end_bases);
-            return (routes, end_bases, ev, true);
-        }
         let remaining = s.unvisited(&routes);
         if remaining.is_empty() {
             break;
@@ -876,10 +845,9 @@ pub fn alns_solve_with_jitter(
     let mut rng = Rng::new(seed);
     let s = Searcher::new(inst);
     let t_start = Instant::now();
-    let deadline = time_limit_s.map(|limit| t_start + Duration::from_secs_f64(limit.max(0.0)));
 
     let (routes0, end_bases, _, greedy_timed_out) =
-        greedy_solve_with_jitter(inst, seed, initial_jitter, mandatory_max_nodes, deadline);
+        greedy_solve_with_jitter(inst, seed, initial_jitter, mandatory_max_nodes);
     let cur_ev = s.evaluate_partial(inst, &routes0, &end_bases);
     let mut cur_aug = cur_ev.score;
     let mut cur_routes = routes0.clone();
@@ -1098,5 +1066,22 @@ mod tests {
         assert_eq!(acceptance_reward(true, true, false), SIGMA_BEST);
         assert_eq!(acceptance_reward(false, false, true), SIGMA_ACCEPTED);
         assert_eq!(acceptance_reward(false, true, false), SIGMA_BETTER);
+    }
+
+    #[test]
+    fn mandatory_retry_uses_a_collected_option_even_when_budget_hits_zero() {
+        let mut place = poi("A", 0.01, 1.0);
+        place["windows"] = json!({"1": [[480.0, 1200.0]]});
+        let mut inst = linear_instance(vec![place], 1, vec![base("base0", 0.0)], "base0");
+        let p = inst.place_index["A"];
+        inst.places[p].mandatory = true;
+        let s = Searcher::new(&inst);
+        let (routes, end_bases) = s.empty_plan(&inst);
+        let mut budget = 1;
+        let found = insert_mandatory_retry(&s, &inst, &[p], routes, end_bases, &mut budget);
+        assert!(
+            found.is_some(),
+            "the already-collected option must be tried"
+        );
     }
 }

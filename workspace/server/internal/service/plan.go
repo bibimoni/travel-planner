@@ -265,6 +265,15 @@ func (s *planService) Collect(ctx context.Context, solved SolvedOutput) (Collect
 			return CollectOutcome{Reason: err.Error()}, err
 		}
 		return CollectOutcome{Settled: true}, nil
+	case SolverError:
+		reason := "the solver output was rejected by the independent checker"
+		if output.Reason != nil && *output.Reason != "" {
+			reason = *output.Reason
+		}
+		if err := s.plans.MarkFailed(ctx, output.PlanID, reason); err != nil {
+			return CollectOutcome{Reason: err.Error()}, err
+		}
+		return CollectOutcome{Settled: true}, nil
 	default:
 		_ = s.plans.MarkFailed(ctx, output.PlanID, "unknown solver status "+string(output.Status))
 		return CollectOutcome{Discard: true, Reason: "unknown solver status"}, nil
@@ -414,17 +423,18 @@ func notFoundOutcome(output SolveOutput, fallback string) *model.SolverNotFoundI
 	return &model.SolverNotFoundInTime{Detail: detail, Relax: relax}
 }
 
+// relaxOptions words each relaxation as an option that produced a plan, not a proven minimum.
 func relaxOptions(relax []model.PlanRelaxation) []string {
 	options := make([]string, 0, len(relax))
 	for _, item := range relax {
 		switch item.Field {
 		case "budget_vnd":
 			if item.To != nil {
-				options = append(options, "nới ngân sách lên ít nhất "+formatVND(*item.To)+" VND")
+				options = append(options, "với ngân sách "+formatVND(*item.To)+" VND")
 			}
 		case "days":
 			if item.To != nil {
-				options = append(options, "tăng số ngày lên ít nhất "+strconv.FormatInt(*item.To, 10)+" ngày")
+				options = append(options, "với "+strconv.FormatInt(*item.To, 10)+" ngày")
 			}
 		case "must_visit":
 			if item.Drop != "" {
@@ -432,7 +442,7 @@ func relaxOptions(relax []model.PlanRelaxation) []string {
 			}
 		case "max_leg_minutes":
 			if item.To != nil {
-				options = append(options, "nới giới hạn quãng di chuyển lên ít nhất "+
+				options = append(options, "với giới hạn quãng di chuyển "+
 					strconv.FormatInt(*item.To, 10)+" phút")
 			}
 		}

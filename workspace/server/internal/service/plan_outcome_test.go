@@ -22,7 +22,10 @@ func TestNotFoundOutcomeOffersRelaxationsAsOptions(t *testing.T) {
 	if !strings.Contains(outcome.Detail, "Có thể thử ") {
 		t.Fatalf("detail is not worded as an option: %q", outcome.Detail)
 	}
-	for _, want := range []string{"620.000 VND", "ít nhất 3 ngày", "'Hỏa Lò'", "ít nhất 45 phút", " hoặc "} {
+	if strings.Contains(outcome.Detail, "ít nhất") {
+		t.Fatalf("option wording claims a minimum: %q", outcome.Detail)
+	}
+	for _, want := range []string{"với ngân sách 620.000 VND", "với 3 ngày", "'Hỏa Lò'", "với giới hạn quãng di chuyển 45 phút", " hoặc "} {
 		if !strings.Contains(outcome.Detail, want) {
 			t.Fatalf("detail %q lacks %q", outcome.Detail, want)
 		}

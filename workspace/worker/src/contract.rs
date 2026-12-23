@@ -60,6 +60,8 @@ pub enum OutputStatus {
     /// The solver did not find a plan within its time budget; this is not a proof that
     /// no plan exists.
     NotFoundInTime,
+    /// The solver produced no output the checker could accept; the job failed at once.
+    Error,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -112,6 +114,9 @@ pub struct Metadata {
     /// ALNS iterations actually run (useful to see whether the iteration or time cap stopped it).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub iterations: Option<usize>,
+    /// Solver attempts/restarts run in this job.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub attempts: Option<usize>,
 }
 
 impl Output {
@@ -121,6 +126,10 @@ impl Output {
 
     pub fn not_found_in_time(reason: impl Into<String>, metadata: Metadata) -> Self {
         Self::without_plan(OutputStatus::NotFoundInTime, reason, metadata)
+    }
+
+    pub fn error(reason: impl Into<String>, metadata: Metadata) -> Self {
+        Self::without_plan(OutputStatus::Error, reason, metadata)
     }
 
     fn without_plan(status: OutputStatus, reason: impl Into<String>, metadata: Metadata) -> Self {
@@ -168,6 +177,7 @@ mod tests {
                 wall_time_s: 0.0,
                 complete: None,
                 iterations: None,
+                attempts: None,
             },
         );
         let text = serde_json::to_string(&out).unwrap();

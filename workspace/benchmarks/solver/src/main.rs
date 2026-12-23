@@ -55,6 +55,7 @@ fn status_name(status: OutputStatus) -> &'static str {
         OutputStatus::Feasible => "feasible",
         OutputStatus::NoFeasiblePlan => "no_feasible_plan",
         OutputStatus::NotFoundInTime => "not_found_in_time",
+        OutputStatus::Error => "error",
     }
 }
 
@@ -163,7 +164,7 @@ fn main() {
     }
 
     let mut csv = String::from(
-        "method,instance,n_pois,days,party,seed,repeat,wall_ms,inprocess_ms,status,complete,plans,l1,l2,iterations\n",
+        "method,instance,n_pois,days,party,seed,repeat,wall_ms,inprocess_ms,status,complete,plans,l1,l2,iterations,attempts\n",
     );
     for path in files {
         let text = match fs::read_to_string(&path) {
@@ -219,7 +220,8 @@ fn main() {
             let started = Instant::now();
             let result = solve::solve(&value, &run_config);
             let wall_ms = started.elapsed().as_secs_f64() * 1000.0;
-            let (status, complete, plans, l1, l2, inprocess_ms, iterations) = match result {
+            let (status, complete, plans, l1, l2, inprocess_ms, iterations, attempts) = match result
+            {
                 Ok(output) => {
                     let (l1, l2) = output
                         .plans
@@ -258,7 +260,7 @@ fn main() {
                 }
             };
             csv.push_str(&format!(
-                "{},{},{},{},{},{},{},{:.3},{:.3},{},{},{},{:.9},{:.9},{}\n",
+                "{},{},{},{},{},{},{},{:.3},{:.3},{},{},{},{:.9},{:.9},{},{}\n",
                 method_name(method),
                 csv_field(stem),
                 n_pois,
@@ -273,7 +275,8 @@ fn main() {
                 plans,
                 l1,
                 l2,
-                iterations
+                iterations,
+                attempts
             ));
         }
     }

@@ -526,7 +526,7 @@ func TestUC_07_0001_Exception_NotFoundInTimeIsNotImpossible(t *testing.T) {
 	assert.Equal(t, http.StatusConflict, suggested.code())
 	assert.Equal(t, "NOT_FOUND_IN_TIME", suggested.envelope(t).Code)
 	assert.NotEqual(t, "NO_FEASIBLE_PLAN", suggested.envelope(t).Code)
-	assert.Contains(t, suggested.envelope(t).Message, "Có thể thử nới ngân sách lên ít nhất 620.000 VND")
+	assert.Contains(t, suggested.envelope(t).Message, "Có thể thử với ngân sách 620.000 VND")
 }
 
 // TestUC_07_0001_Extra_AgentNotFoundInTimeIsNotInfeasible keeps the tool's typed outcome
@@ -552,10 +552,31 @@ func TestUC_07_0001_Extra_AgentNotFoundInTimeIsNotInfeasible(t *testing.T) {
 	outcome := answer.outcome(t)
 	assert.Equal(t, "not_found", outcome.Status)
 	assert.Equal(t, "NOT_FOUND_IN_TIME", outcome.Reason)
-	assert.Contains(t, outcome.Detail, "Có thể thử nới ngân sách lên ít nhất 620.000 VND")
+	assert.Contains(t, outcome.Detail, "Có thể thử với ngân sách 620.000 VND")
 	require.Len(t, outcome.Relax, 1)
 	assert.Equal(t, "budget_vnd", outcome.Relax[0].Field)
 	assert.NotEqual(t, "infeasible", outcome.Status)
+}
+
+// TestUC_07_0001_Exception_CheckerRejectedOutputIsAnErrorAtOnce answers an error
+// immediately instead of waiting out the solver deadline.
+func TestUC_07_0001_Exception_CheckerRejectedOutputIsAnErrorAtOnce(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-checker-error", "Tâm")
+	worker.respond(func(job service.SolverJob) any {
+		reason := "independent checker rejected all 1 plan(s)"
+		return service.SolveOutput{
+			Schema: "harmotrek-solve-output/1", PlanID: job.PlanID, Status: service.SolverError,
+			Reason: &reason, Plans: []service.SolvedPlan{},
+			Metadata: service.SolverRunMetadata{Method: "fake", Seed: 1},
+		}
+	})
+	started := time.Now()
+	suggested := suggestByButton(t, app, member, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"})
+	assert.Equal(t, http.StatusServiceUnavailable, suggested.code())
+	assert.Equal(t, "ASSISTANT_UNAVAILABLE", suggested.envelope(t).Code)
+	assert.NotEqual(t, "NO_FEASIBLE_PLAN", suggested.envelope(t).Code)
+	assert.Less(t, time.Since(started), 5*time.Second)
 }
 
 // TestUC_07_0001_Exception_RemovedMemberOrEndedTrip refuses the suggestion at step 1.

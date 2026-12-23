@@ -49,8 +49,10 @@ solver:
   local_iterations: 200
   # Wall-clock budget per job; a job solved faster keeps its best plan.
   time_limit_s: 10
-  # Wall-clock cap for the no-plan relaxation diagnosis after the solve budget.
+  # Wall-clock cap for the no-plan relaxation diagnosis inside the total budget.
   diagnosis_time_limit_s: 2
+  # Restarts stop after this many consecutive attempts without a better/more diverse plan set.
+  restarts_without_improvement: 5
   # Longer requests are dead-lettered (the instance builder never plans beyond a week).
   max_days: 7
   # Instance money unit → VND; the seed's fees, budget and lodging use it.
