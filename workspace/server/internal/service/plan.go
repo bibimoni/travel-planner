@@ -33,6 +33,8 @@ type PlanService interface {
 	// Keep is UC-07-0002: the plan joins the trip's kept list, owned by this member.
 	Keep(ctx context.Context, in KeepParams) (model.Plan, error)
 	Delete(ctx context.Context, in DeletePlanParams) (DeletePlanResult, error)
+	// Asked reads what the lịch trình in force was planned with, for planning its days from..to again.
+	Asked(ctx context.Context, part PlanPart) (AskedBefore, error)
 	// SaveChanged stores a phương án changed by hand as a new one, with a warning when it no longer fits the budget.
 	SaveChanged(ctx context.Context, base, changed model.Plan) (model.Plan, error)
 }
@@ -167,6 +169,9 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 			return nil, err
 		}
 		rows, members = kept.withoutVisited(rows, members, &in.Request)
+		if in.Part.Rest != nil {
+			kept.followPlan(*in.Part, members, in.Request)
+		}
 	}
 	activeByID := make(map[string]repository.PlaceRow, len(rows))
 	for _, row := range rows {
@@ -266,6 +271,17 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 			groupScores[placeID] = (groupScores[placeID] + float64(missing)*neutralMemberValue) / float64(len(members))
 		}
 	}
+	startBase := baseID
+	if stop := kept.startsAt(); stop != "" {
+		here, err := s.places.ByIDs(ctx, []string{stop})
+		if err != nil {
+			return nil, err
+		}
+		for _, row := range here {
+			row.IsBase, startBase = true, stop
+			inDestination = append(inDestination, row)
+		}
+	}
 	servicePlaces, err := placesFromRows(inDestination, mets)
 	if err != nil {
 		return nil, err
@@ -277,7 +293,7 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 		InstanceID: planID, StartDate: in.StartDate, Members: asPlanMembers(members),
 		Request: in.Request, Places: selected, Roads: roads, Fares: fares, Scores: scores, ActivityMETs: mets,
 		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
-		StartBase: baseID, EndBaseFixed: baseID, Defaults: s.config.Defaults, Kept: kept,
+		StartBase: startBase, EndBaseFixed: baseID, Defaults: s.config.Defaults, Kept: kept,
 	})
 	if err != nil {
 		return nil, err
@@ -445,7 +461,7 @@ func (s *planService) apply(ctx context.Context, output SolveOutput) error {
 	}
 	var primary repository.SavePlanParams
 	for index, solved := range output.Plans {
-		days, err := timestamps(instance.StartDate, []SolvedPlan{solved}, instance.Fares)
+		days, err := timestamps(instance.StartDate, []SolvedPlan{solved}, instance.Fares, instance.DayStartMinute)
 		if err != nil {
 			return err
 		}
@@ -615,7 +631,7 @@ func overBudget(snapshot, solved json.RawMessage, changed model.Plan) (int64, er
 	}
 	_, now := changed.Fares()
 	for _, candidate := range output.Plans {
-		days, err := timestamps(instance.StartDate, []SolvedPlan{candidate}, instance.Fares)
+		days, err := timestamps(instance.StartDate, []SolvedPlan{candidate}, instance.Fares, instance.DayStartMinute)
 		if err != nil {
 			return 0, err
 		}
@@ -861,6 +877,9 @@ func (s *planService) suggestionNotes(destination model.Destination, rows []repo
 		notes = append(notes, placeNotScheduledPrefix(name)+": "+reason+".")
 	}
 	threshold := s.config.Defaults.MinPlacesPerDay
+	if most := request.Limits.MaxStopsPerDay; most > 0 {
+		threshold = min(threshold, most)
+	}
 	if threshold > 0 {
 		pool := 0
 		for _, row := range rows {

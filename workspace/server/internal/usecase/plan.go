@@ -50,6 +50,7 @@ type (
 		// DestinationID is used by a chuyến đi without a điểm đến; PlaceIDs are the places the member left in the shortlist.
 		DestinationID string
 		PlaceIDs      []string
+		Limits        model.PlanLimits
 		// Part keeps the other days of a phương án; Days, dates and own-vehicle days still speak of the whole trip.
 		Part *service.PlanPart
 	}
@@ -181,6 +182,7 @@ func (u *planUsecase) Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanO
 		Days: days, PlanCount: planCount, BudgetVND: in.BudgetVND, MaxLegMinutes: in.MaxLegMinutes,
 		HotelPlaceID: hotelID, MustVisit: in.MustVisit, Avoid: in.Avoid, PlaceIDs: in.PlaceIDs,
 		TravelModes: in.TravelModes, OwnVehicle: ownVehicle, OwnVehicleDays: ownVehicleDays,
+		Limits: in.Limits,
 	}, u.maxDays, u.maxPlanCount)
 	if err != nil {
 		return nil, err

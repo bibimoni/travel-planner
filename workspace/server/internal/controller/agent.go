@@ -166,7 +166,7 @@ func writeAgentPlaces(c *gin.Context, out *usecase.AgentPlacesOutput) {
 //	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
 //	@Failure	401		{object}	response.ErrorBody	"RUN_TOKEN_INVALID"
 //	@Failure	403		{object}	response.ErrorBody	"FORBIDDEN"
-//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; with rest: TRIP_NOT_RUNNING, NO_ITINERARY, ITINERARY_CHANGED, NOTHING_AHEAD, ADJUSTMENT_INVALID, TOO_MANY_PENDING_ADJUSTMENTS"
 //	@Failure	410		{object}	response.ErrorBody	"RUN_GONE"
 //	@Failure	503		{object}	response.ErrorBody	"ASSISTANT_UNAVAILABLE"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
@@ -192,9 +192,16 @@ type agentSuggestRequest struct {
 	// PlaceIDs is the shortlist, ids from search_places only; the sender sees it in the review form first.
 	PlaceIDs []string `json:"place_ids"`
 	// PlanID, FromDay and ToDay plan those days of a phương án again and keep the others; ToDay defaults to FromDay.
-	PlanID          string                 `json:"plan_id"`
-	FromDay         *int                   `json:"from_day"`
-	ToDay           *int                   `json:"to_day"`
+	PlanID  string `json:"plan_id"`
+	FromDay *int   `json:"from_day"`
+	ToDay   *int   `json:"to_day"`
+	// Rest plans what is still ahead of a running trip again, today only from now on, and sends it as an adjustment
+	// proposal. FromDay and ToDay may narrow it. Lighter fills the limits below that the sender gave no value for.
+	Rest            bool                   `json:"rest"`
+	Lighter         bool                   `json:"lighter"`
+	MaxStopsPerDay  int                    `json:"max_stops_per_day"`
+	DayStart        string                 `json:"day_start" example:"09:30"`
+	Pace            string                 `json:"pace" enums:"relaxed,normal,fast"`
 	Inferred        *usecase.AgentInferred `json:"inferred"`
 	ExternalFactors map[string]any         `json:"external_factors"`
 	Check           bool                   `json:"check"`
@@ -215,6 +222,7 @@ func toAgentSuggestInput(c *gin.Context) (*usecase.AgentSuggestInput, error) {
 		StartDate: req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid,
 		TravelModes: req.TravelModes, OwnVehicle: req.OwnVehicle, OwnVehicleDays: req.OwnVehicleDays,
 		Destination: req.Destination, PlaceIDs: req.PlaceIDs, PlanID: req.PlanID, FromDay: req.FromDay, ToDay: req.ToDay,
+		Rest: req.Rest, Lighter: req.Lighter, Limits: model.PlanLimits{MaxStopsPerDay: req.MaxStopsPerDay, DayStart: req.DayStart, Pace: req.Pace},
 		Inferred: req.Inferred, ExternalFactors: req.ExternalFactors, Check: req.Check, Confirmed: req.Confirmed,
 	}, nil
 }
@@ -254,6 +262,10 @@ type agentReadyInputResponse struct {
 	PlanID          string                 `json:"plan_id,omitempty"`
 	FromDay         int                    `json:"from_day,omitempty"`
 	ToDay           int                    `json:"to_day,omitempty"`
+	Rest            bool                   `json:"rest,omitempty"`
+	MaxStopsPerDay  int                    `json:"max_stops_per_day,omitempty"`
+	DayStart        string                 `json:"day_start,omitempty"`
+	Pace            string                 `json:"pace,omitempty"`
 	Inferred        *usecase.AgentInferred `json:"inferred,omitempty"`
 	ExternalFactors map[string]any         `json:"external_factors,omitempty"`
 }
@@ -288,6 +300,8 @@ type agentSuggestResponse struct {
 	// FoundNote is the sentence a member reads when fewer plans than requested exist.
 	FoundNote string              `json:"found_note,omitempty"`
 	Plans     []agentPlanResponse `json:"plans,omitempty"`
+	// Adjustment is the proposal that a new rest of the trip was sent as, with status proposed.
+	Adjustment *adjustmentResponse `json:"adjustment,omitempty"`
 }
 
 type agentPlanResponse struct {
@@ -321,8 +335,13 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 			StartDate: out.Input.StartDate, MustVisit: out.Input.MustVisit, Avoid: out.Input.Avoid,
 			TravelModes: out.Input.TravelModes, OwnVehicle: out.Input.OwnVehicle, OwnVehicleDays: out.Input.OwnVehicleDays,
 			Destination: out.Input.Destination, PlaceIDs: out.Input.PlaceIDs, PlanID: out.Input.PlanID, FromDay: out.Input.FromDay, ToDay: out.Input.ToDay,
+			Rest: out.Input.Rest, MaxStopsPerDay: out.Input.MaxStopsPerDay, DayStart: out.Input.DayStart, Pace: out.Input.Pace,
 			Inferred: out.Input.Inferred, ExternalFactors: out.Input.ExternalFactors,
 		}
+	}
+	if out.Adjustment != nil {
+		proposal := presentAdjustment(*out.Adjustment)
+		presented.Adjustment = &proposal
 	}
 	if out.Status == "ok" {
 		plan := presentPlan(out.Plan)

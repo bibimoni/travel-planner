@@ -218,6 +218,16 @@ type Adjustments struct {
 	MaxPending int `koanf:"max_pending"`
 	// Recent is how many applied or expired proposals /live returns besides the pending ones.
 	Recent int `koanf:"recent"`
+	// ReplanLead is how long after now the first changed chặng of a new rest of the trip leaves.
+	ReplanLead time.Duration `koanf:"replan_lead"`
+	Lighter    LighterDays   `koanf:"lighter"`
+}
+
+// LighterDays are the limits for a member who only says that the rest of the trip should be lighter.
+type LighterDays struct {
+	MaxStopsPerDay int    `koanf:"max_stops_per_day"`
+	DayStart       string `koanf:"day_start"`
+	Pace           string `koanf:"pace"`
 }
 
 // Plans holds the phương án settings: the solve queue, the collection loop and the
@@ -552,45 +562,46 @@ func (c Config) validate() error {
 		}
 	}
 	for name, value := range map[string]int{
-		"server.port":                            c.Server.Port,
-		"users.search_result_limit":              c.Users.SearchResultLimit,
-		"matrix.max_attempts":                    c.Matrix.MaxAttempts,
-		"groups.max_members":                     c.Groups.MaxMembers,
-		"users.search_query_max_length":          c.Users.SearchQueryMaxLength,
-		"auth.password_reset_queue.capacity":     c.Auth.PasswordResetQueue.Capacity,
-		"auth.password_reset_queue.max_attempts": c.Auth.PasswordResetQueue.MaxAttempts,
-		"rate_limit.login.email_count":           c.RateLimit.Login.EmailCount,
-		"database.max_open_conns":                c.Database.MaxOpenConns,
-		"database.max_idle_conns":                c.Database.MaxIdleConns,
-		"storage.avatar_output_side":             c.Storage.AvatarOutputSide,
-		"storage.avatar_max_axis":                c.Storage.AvatarMaxAxis,
-		"storage.cover_output_side":              c.Storage.CoverOutputSide,
-		"storage.avatar_max_concurrent_decodes":  c.Storage.AvatarMaxConcurrentDecodes,
-		"notifications.default_page_size":        c.Notifications.DefaultPageSize,
-		"notifications.stream_buffer_size":       c.Notifications.StreamBufferSize,
-		"notifications.max_page_size":            c.Notifications.MaxPageSize,
-		"notifications.email.max_attempts":       c.Notifications.Email.MaxAttempts,
-		"requests.default_page_size":             c.Requests.DefaultPageSize,
-		"requests.max_page_size":                 c.Requests.MaxPageSize,
-		"harness.stream_buffer":                  c.Harness.StreamBuffer,
-		"plans.max_days":                         c.Plans.MaxDays,
-		"roads.block_pairs":                      c.Roads.BlockPairs,
-		"places.search.result_limit":             c.Places.Search.ResultLimit,
-		"places.search.query_max_length":         c.Places.Search.QueryMaxLength,
-		"plans.max_plan_count":                   c.Plans.MaxPlanCount,
-		"trips.adjustments.replace_radius_m":     c.Trips.Adjustments.ReplaceRadiusM,
-		"trips.adjustments.max_alternatives":     c.Trips.Adjustments.MaxAlternatives,
-		"trips.adjustments.max_pending":          c.Trips.Adjustments.MaxPending,
-		"trips.adjustments.recent":               c.Trips.Adjustments.Recent,
-		"plans.queue.max_attempts":               c.Plans.Queue.MaxAttempts,
-		"plans.queue.collect_batch":              c.Plans.Queue.CollectBatch,
-		"plans.defaults.candidate_size":          c.Plans.Defaults.CandidateSize,
-		"plans.defaults.lodging_vnd":             int(c.Plans.Defaults.LodgingVND),
-		"embedding.dimensions":                   c.Embedding.Dimensions,
-		"embedding.interpreter.max_tokens":       c.Embedding.Interpreter.MaxTokens,
-		"embedding.queue.capacity":               c.Embedding.Queue.Capacity,
-		"embedding.queue.max_attempts":           c.Embedding.Queue.MaxAttempts,
-		"embedding.queue.batch_size":             c.Embedding.Queue.BatchSize,
+		"server.port":                                 c.Server.Port,
+		"users.search_result_limit":                   c.Users.SearchResultLimit,
+		"matrix.max_attempts":                         c.Matrix.MaxAttempts,
+		"groups.max_members":                          c.Groups.MaxMembers,
+		"users.search_query_max_length":               c.Users.SearchQueryMaxLength,
+		"auth.password_reset_queue.capacity":          c.Auth.PasswordResetQueue.Capacity,
+		"auth.password_reset_queue.max_attempts":      c.Auth.PasswordResetQueue.MaxAttempts,
+		"rate_limit.login.email_count":                c.RateLimit.Login.EmailCount,
+		"database.max_open_conns":                     c.Database.MaxOpenConns,
+		"database.max_idle_conns":                     c.Database.MaxIdleConns,
+		"storage.avatar_output_side":                  c.Storage.AvatarOutputSide,
+		"storage.avatar_max_axis":                     c.Storage.AvatarMaxAxis,
+		"storage.cover_output_side":                   c.Storage.CoverOutputSide,
+		"storage.avatar_max_concurrent_decodes":       c.Storage.AvatarMaxConcurrentDecodes,
+		"notifications.default_page_size":             c.Notifications.DefaultPageSize,
+		"notifications.stream_buffer_size":            c.Notifications.StreamBufferSize,
+		"notifications.max_page_size":                 c.Notifications.MaxPageSize,
+		"notifications.email.max_attempts":            c.Notifications.Email.MaxAttempts,
+		"requests.default_page_size":                  c.Requests.DefaultPageSize,
+		"requests.max_page_size":                      c.Requests.MaxPageSize,
+		"harness.stream_buffer":                       c.Harness.StreamBuffer,
+		"plans.max_days":                              c.Plans.MaxDays,
+		"roads.block_pairs":                           c.Roads.BlockPairs,
+		"places.search.result_limit":                  c.Places.Search.ResultLimit,
+		"places.search.query_max_length":              c.Places.Search.QueryMaxLength,
+		"plans.max_plan_count":                        c.Plans.MaxPlanCount,
+		"trips.adjustments.replace_radius_m":          c.Trips.Adjustments.ReplaceRadiusM,
+		"trips.adjustments.max_alternatives":          c.Trips.Adjustments.MaxAlternatives,
+		"trips.adjustments.max_pending":               c.Trips.Adjustments.MaxPending,
+		"trips.adjustments.recent":                    c.Trips.Adjustments.Recent,
+		"trips.adjustments.lighter.max_stops_per_day": c.Trips.Adjustments.Lighter.MaxStopsPerDay,
+		"plans.queue.max_attempts":                    c.Plans.Queue.MaxAttempts,
+		"plans.queue.collect_batch":                   c.Plans.Queue.CollectBatch,
+		"plans.defaults.candidate_size":               c.Plans.Defaults.CandidateSize,
+		"plans.defaults.lodging_vnd":                  int(c.Plans.Defaults.LodgingVND),
+		"embedding.dimensions":                        c.Embedding.Dimensions,
+		"embedding.interpreter.max_tokens":            c.Embedding.Interpreter.MaxTokens,
+		"embedding.queue.capacity":                    c.Embedding.Queue.Capacity,
+		"embedding.queue.max_attempts":                c.Embedding.Queue.MaxAttempts,
+		"embedding.queue.batch_size":                  c.Embedding.Queue.BatchSize,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("%s must be positive", name))
@@ -644,6 +655,7 @@ func (c Config) validate() error {
 		"agent.run_token_ttl":                          c.Agent.RunTokenTTL,
 		"trips.start_interval":                         c.Trips.StartInterval,
 		"trips.adjustments.later_by":                   c.Trips.Adjustments.LaterBy,
+		"trips.adjustments.replan_lead":                c.Trips.Adjustments.ReplanLead,
 		"plans.suggest_timeout":                        c.Plans.SuggestTimeout,
 		"roads.request_timeout":                        c.Roads.RequestTimeout,
 		"plans.queue.visibility_timeout":               c.Plans.Queue.VisibilityTimeout,
@@ -714,6 +726,14 @@ func (c Config) validate() error {
 		if len(code) != 5 || strings.Trim(code, "0123456789") != "" {
 			errs = append(errs, fmt.Errorf("plans.defaults.travel_activity_codes.%s must be a five-digit Compendium code", mode))
 		}
+	}
+	lighter := c.Trips.Adjustments.Lighter
+	if start, err := time.Parse("15:04", lighter.DayStart); err != nil ||
+		start.Hour()*60+start.Minute() < c.Plans.Defaults.DayStartMinute || start.Hour()*60+start.Minute() >= c.Plans.Defaults.DayEndMinute {
+		errs = append(errs, errors.New("trips.adjustments.lighter.day_start must be a time HH:MM inside the day of plans.defaults"))
+	}
+	if _, ok := c.Plans.Defaults.PaceFatigueLimit[lighter.Pace]; !ok {
+		errs = append(errs, errors.New("trips.adjustments.lighter.pace must be in plans.defaults.pace_fatigue_limit"))
 	}
 	for _, way := range c.Plans.Defaults.DefaultWays {
 		if _, ok := c.Plans.Defaults.TravelModes[way]; !ok {

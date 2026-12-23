@@ -836,6 +836,8 @@ type questionCompletion struct {
 	// shortlist is what the sender left of the shortlist; nil when the form showed none.
 	shortlist []string
 	part      *model.PlanPartRef
+	// limits are the ones the sender left in a form about the rest of a running chuyến đi.
+	limits *model.PlanLimits
 }
 
 func (q *questionCompletion) resultJSON() string {
@@ -877,7 +879,8 @@ func answeredQuestion(previous []model.SystemRequest, toolCallID string, answers
 			status = "skipped"
 		}
 		return &questionCompletion{requestID: request.ID, toolCallID: toolCallID, result: result, status: status,
-			planParameters: parsed.Kind == "plan_parameters", shortlist: answeredShortlist(parsed, result), part: parsed.Part}, nil
+			planParameters: parsed.Kind == "plan_parameters", shortlist: answeredShortlist(parsed, result), part: parsed.Part,
+			limits: answeredLimits(parsed, result)}, nil
 	}
 	return nil, model.ErrQuestionClosed
 }
@@ -901,6 +904,34 @@ func answeredShortlist(form model.AskUserCall, result model.AskUserResult) []str
 		return ids
 	}
 	return nil
+}
+
+// answeredLimits reads the limits from the sender's own answers, or as the form showed those they left alone.
+func answeredLimits(form model.AskUserCall, result model.AskUserResult) *model.PlanLimits {
+	if form.Part == nil || !form.Part.Rest {
+		return nil
+	}
+	limits := &model.PlanLimits{}
+	for _, question := range form.Questions {
+		value := question.Value
+		if answer, ok := result.Answers[question.ID]; ok {
+			value = answer
+		}
+		switch question.ID {
+		case maxStopsField:
+			switch stops := value.(type) {
+			case int64:
+				limits.MaxStopsPerDay = int(stops)
+			case float64:
+				limits.MaxStopsPerDay = int(stops)
+			}
+		case dayStartField:
+			limits.DayStart, _ = value.(string)
+		case paceField:
+			limits.Pace, _ = value.(string)
+		}
+	}
+	return limits
 }
 
 func skippedQuestion(request model.SystemRequest, toolCallID string) (*questionCompletion, error) {

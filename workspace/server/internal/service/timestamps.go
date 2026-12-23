@@ -13,6 +13,9 @@ import (
 // TripTimeZone is the timezone a chuyến đi's days live in (see common.TripTimeZone).
 const TripTimeZone = common.TripTimeZone
 
+// ClockLayout is how members read and write a time of the day.
+const ClockLayout = "15:04"
+
 // tripLocation is that timezone; the server cannot run without it.
 var tripLocation = func() *time.Location {
 	location, err := time.LoadLocation(TripTimeZone)
@@ -43,7 +46,7 @@ var errNoPlanDates = model.ErrPlanNotFound
 // first day, the minute each solver day starts at, and the fares the solver had.
 type storedInstance struct {
 	StartDate      time.Time
-	DayStartMinute int64
+	DayStartMinute float64
 	Fares          map[string]Fare
 	BudgetVND      int64
 	People         int
@@ -63,7 +66,7 @@ func decodeInstance(raw []byte) (storedInstance, error) {
 		Party struct {
 			Members []json.RawMessage `json:"members"`
 		} `json:"party"`
-		StartBase   string             `json:"start_base"`
+		EndBase     string             `json:"end_base_fixed"`
 		LodgingCost map[string]float64 `json:"lodging_cost"`
 		Provenance  struct {
 			StartDate string          `json:"start_date"`
@@ -84,17 +87,17 @@ func decodeInstance(raw []byte) (storedInstance, error) {
 		return storedInstance{}, fmt.Errorf("read plan start date: %w", err)
 	}
 	// Day 1 starts at day_start_abs[0]; the rest of the epoch is whole days after it.
-	return storedInstance{StartDate: start, DayStartMinute: int64(decoded.Config.DayStartAbs[0]), Fares: decoded.Provenance.Fares,
+	return storedInstance{StartDate: start, DayStartMinute: decoded.Config.DayStartAbs[0], Fares: decoded.Provenance.Fares,
 		BudgetVND: int64(math.Round(decoded.Config.MoneyBudget * decoded.Provenance.UnitVND)),
 		People:    max(len(decoded.Party.Members), 1),
-		NightVND:  int64(math.Round(decoded.LodgingCost[decoded.StartBase] * decoded.Provenance.UnitVND)),
+		NightVND:  int64(math.Round(decoded.LodgingCost[decoded.EndBase] * decoded.Provenance.UnitVND)),
 		Shortlist: decoded.Provenance.Shortlist, Kept: decoded.Provenance.Kept}, nil
 }
 
 // timestamps turns the solver's absolute instance minutes into real times on the trip's
 // dates: minute 480 on day 1 is 08:00 on the trip's first date, minute 1920 is 08:00 the
-// next day.
-func timestamps(startDate time.Time, plans []SolvedPlan, fares map[string]Fare) ([]model.PlanDay, error) {
+// next day. dayStartMinute is when day 1 starts.
+func timestamps(startDate time.Time, plans []SolvedPlan, fares map[string]Fare, dayStartMinute float64) ([]model.PlanDay, error) {
 	if len(plans) == 0 {
 		return nil, model.ErrNoFeasiblePlan
 	}
@@ -117,7 +120,11 @@ func timestamps(startDate time.Time, plans []SolvedPlan, fares map[string]Fare) 
 			})
 			leave = visit.Depart
 		}
-		if len(day.Visits) > 0 {
+		switch {
+		case len(day.Visits) == 0 && day.StartBase != day.EndBase:
+			// The rest of a day that had begun: straight back from its last stop. The part starts on that day.
+			presented.Return = pricedLeg(day.ReturnTravel, dayStartMinute, fares)
+		case len(day.Visits) > 0:
 			presented.Return = pricedLeg(day.ReturnTravel, leave, fares)
 		}
 		days = append(days, presented)

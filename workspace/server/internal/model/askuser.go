@@ -24,6 +24,8 @@ type PlanPartRef struct {
 	PlanID  string `json:"plan_id"`
 	FromDay int    `json:"from_day"`
 	ToDay   int    `json:"to_day"`
+	// Rest marks the rest of a running chuyến đi: the answer becomes a đề xuất điều chỉnh, not a phương án.
+	Rest bool `json:"rest,omitempty"`
 }
 
 type AskUserQuestion struct {

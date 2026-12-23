@@ -211,7 +211,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	adjustmentSvc := service.NewAdjustmentService(repository.NewAdjustmentRepository(db), roadSvc, fareSvc, service.AdjustmentConfig{
 		Travel: builderDefaults, LaterBy: cfg.Trips.Adjustments.LaterBy,
 		ReplaceRadiusM: cfg.Trips.Adjustments.ReplaceRadiusM, MaxAlternatives: cfg.Trips.Adjustments.MaxAlternatives,
-		MaxPending: cfg.Trips.Adjustments.MaxPending, Recent: cfg.Trips.Adjustments.Recent,
+		MaxPending: cfg.Trips.Adjustments.MaxPending, Recent: cfg.Trips.Adjustments.Recent, ReplanLead: cfg.Trips.Adjustments.ReplanLead,
 	})
 	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, adjustmentSvc, fareSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	clock := options.Clock
@@ -220,7 +220,11 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	}
 	tripRunUC := usecase.NewTripRunUsecase(tripSvc, memberSvc, planSvc, userSvc, placeSvc, adjustmentSvc, chatSvc, clock)
 	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, requestSvc, userSvc,
-		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount, cfg.Plans.Defaults.DefaultDestination, cfg.Places.Search.QueryMaxLength)
+		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount, cfg.Plans.Defaults.DefaultDestination, cfg.Places.Search.QueryMaxLength,
+		tripRunUC, usecase.ReplanConfig{
+			Lighter:        model.PlanLimits(cfg.Trips.Adjustments.Lighter),
+			DayStartMinute: cfg.Plans.Defaults.DayStartMinute, DayEndMinute: cfg.Plans.Defaults.DayEndMinute,
+		})
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
 		DefaultPageSize: cfg.Notifications.DefaultPageSize, MaxPageSize: cfg.Notifications.MaxPageSize,
 	})

@@ -8,6 +8,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -62,6 +63,8 @@ type solverConfig struct {
 	LegModes []string `json:"leg_modes,omitempty"`
 	// DayVehicles maps a day, from 1, to the own vehicle all its chặng use.
 	DayVehicles map[string]string `json:"day_vehicles,omitempty"`
+	// DayMaxStops is the most stops of each day; empty means no limit.
+	DayMaxStops []int `json:"day_max_stops,omitempty"`
 }
 
 type solverParty struct {
@@ -101,23 +104,23 @@ type solverMode struct {
 }
 
 type solverPlace struct {
-	ID          string              `json:"id"`
-	Name        string              `json:"name"`
-	Kind        string              `json:"kind"`
-	Lat         float64             `json:"lat"`
-	Lon         float64             `json:"lon"`
-	Duration    float64             `json:"duration"`
-	Fee         float64             `json:"fee"`
-	FeeKind     string              `json:"fee_kind"`
-	Windows     map[string][][2]int `json:"windows"`
-	Capacity    *int                `json:"capacity,omitempty"`
-	Mandatory   bool                `json:"mandatory"`
-	Values      map[string]float64  `json:"values"`
-	Fatigue     float64             `json:"fatigue"`
-	Recovers    bool                `json:"recovers,omitempty"`
-	RecoveryCap *float64            `json:"recovery_cap,omitempty"`
-	Category    string              `json:"category"`
-	Tags        []string            `json:"tags"`
+	ID          string                  `json:"id"`
+	Name        string                  `json:"name"`
+	Kind        string                  `json:"kind"`
+	Lat         float64                 `json:"lat"`
+	Lon         float64                 `json:"lon"`
+	Duration    float64                 `json:"duration"`
+	Fee         float64                 `json:"fee"`
+	FeeKind     string                  `json:"fee_kind"`
+	Windows     map[string][][2]float64 `json:"windows"`
+	Capacity    *int                    `json:"capacity,omitempty"`
+	Mandatory   bool                    `json:"mandatory"`
+	Values      map[string]float64      `json:"values"`
+	Fatigue     float64                 `json:"fatigue"`
+	Recovers    bool                    `json:"recovers,omitempty"`
+	RecoveryCap *float64                `json:"recovery_cap,omitempty"`
+	Category    string                  `json:"category"`
+	Tags        []string                `json:"tags"`
 }
 
 // Place is one ĐỊA ĐIỂM the builder may put in an instance: its real data, weekday opening
@@ -317,6 +320,11 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			}
 			continue
 		}
+		if stop, day, ok := in.Kept.fixed(place.PlaceID); ok {
+			visited++
+			places = append(places, selectedPlace{place: place, fixed: &stop, fixedDay: day})
+			continue
+		}
 		if place.VisitMinutes <= 0 {
 			if mustVisit[place.PlaceID] {
 				blocked = append(blocked, blockedRequired{place.Name, "chưa có thời lượng tham quan"})
@@ -388,6 +396,9 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			// The collector names the chosen places the solver left out, and puts the kept days back.
 			"shortlist": in.Request.PlaceIDs,
 			"kept":      in.Kept,
+			// What planning the rest of the running trip again has to respect as well.
+			"must_visit": slices.Sorted(maps.Keys(mustVisit)),
+			"avoid":      in.Request.Avoid,
 		},
 		Config: solverConfig{
 			Days:            days,
@@ -408,15 +419,18 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	}
 	// Day d's absolute start is (d-1)·1440 + the trip's own day start, so the solver's
 	// minutes are a whole-trip epoch and every window below is shifted onto it.
-	open, length := in.Defaults.DayStartMinute, in.Defaults.DayEndMinute-in.Defaults.DayStartMinute
-	for day := 1; day <= days; day++ {
-		instance.Config.DayStartAbs = append(instance.Config.DayStartAbs, float64((day-1)*1440+open))
-		instance.Config.DayBudget = append(instance.Config.DayBudget, float64(length))
-	}
 	ways, _ := in.Defaults.waysFor(in.Request, in.Fares)
 	instance.Config.TravelMode = ways[0]
 	if len(ways) > 1 {
 		instance.Config.LegModes = ways
+	}
+	for day := 1; day <= days; day++ {
+		open := in.dayStart(day, ways)
+		instance.Config.DayStartAbs = append(instance.Config.DayStartAbs, float64((day-1)*minutesPerDay)+open)
+		instance.Config.DayBudget = append(instance.Config.DayBudget, float64(in.Defaults.DayEndMinute)-open)
+		if in.Request.Limits.MaxStopsPerDay > 0 {
+			instance.Config.DayMaxStops = append(instance.Config.DayMaxStops, in.dayMaxStops(day))
+		}
 	}
 	used := slices.Clone(ways)
 	if vehicle := in.Request.OwnVehicle; vehicle != "" {
@@ -459,7 +473,7 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	if !in.Roads.Estimated() {
 		instance.Travel.Matrix, instance.Travel.MatrixKM = roadMatrices(in.Roads, places, instance.Travel.Modes)
 	}
-	instance.LodgingCost[in.StartBase] = float64(in.Defaults.LodgingVND) / unit
+	instance.LodgingCost[in.EndBaseFixed] = float64(in.Defaults.LodgingVND) / unit
 
 	instance.Party = solverParty{
 		Normalizers: map[string]float64{}, FatigueLimit: map[string]float64{}, MaxLegMinutes: in.Request.MaxLegMinutes,
@@ -470,7 +484,11 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		if fatigueScale == 0 {
 			fatigueScale = 1
 		}
-		instance.Party.FatigueLimit[member.UserID] = in.Defaults.fatigueLimit(member.Pace) * fatigueScale
+		fatigueLimit := in.Defaults.fatigueLimit(member.Pace)
+		if pace := in.Request.Limits.Pace; pace != "" {
+			fatigueLimit = min(fatigueLimit, in.Defaults.fatigueLimit(pace))
+		}
+		instance.Party.FatigueLimit[member.UserID] = fatigueLimit * fatigueScale
 		legCap := member.MaxLegMinutes
 		if conditionCap, ok := conditions.maxLegMinutes[member.UserID]; ok && (legCap == nil || conditionCap < *legCap) {
 			legCap = &conditionCap
@@ -499,7 +517,14 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			Values:    map[string]float64{}, Fatigue: fatigue, Recovers: recovers, RecoveryCap: recoveryCap,
 			Category: place.Category, Tags: derivePlaceTags(place, in.Defaults.PlaceTagRules),
 		}
-		if place.Kind != "base" {
+		if stop := selected.fixed; stop != nil {
+			// The solver cannot move it. A second less keeps a way that was just in time possible although stored times are
+			// whole seconds; KeptDays.join gives the stop its exact time back.
+			open := float64((selected.fixedDay-1)*minutesPerDay) + clockMinute(stop.ArriveAt)
+			length := stop.DepartAt.Sub(stop.ArriveAt)
+			converted.Duration = max(length-time.Second, 0).Minutes()
+			converted.Windows = map[string][][2]float64{strconv.Itoa(selected.fixedDay): {{open, open + length.Minutes()}}}
+		} else if place.Kind != "base" {
 			converted.Windows = tripWindows(selected.windows, days, in.Defaults.DayStartMinute, in.Defaults.DayEndMinute)
 		}
 		for _, member := range in.Members {
@@ -617,6 +642,74 @@ func (d InstanceDefaults) fatigueLimit(pace string) float64 {
 type selectedPlace struct {
 	place   Place
 	windows [][]Window // day 1..days, in minutes after that day's midnight
+	// fixed is the stop that keeps its time on fixedDay, in place of windows.
+	fixed    *model.ItineraryItem
+	fixedDay int
+}
+
+// dayStart is the minute of the clock the nhóm can leave at on a day of the part: later when somebody asked for it,
+// but in time for the required stops, and never before the running day goes on.
+func (in InstanceInput) dayStart(day int, ways []string) float64 {
+	normal := float64(in.Defaults.DayStartMinute)
+	open := max(normal, float64(limitedStart(in.Request.Limits)))
+	if in.Kept == nil {
+		return open
+	}
+	if rest := in.Kept.Rest; day == 1 && rest != nil && !rest.Leave.IsZero() {
+		if len(rest.Done) > 0 {
+			return clockMinute(rest.Leave)
+		}
+		normal = max(normal, clockMinute(rest.Leave))
+		open = max(open, normal)
+	}
+	hotel := in.place(in.EndBaseFixed)
+	for _, stop := range in.Kept.Fixed {
+		if stop.DayNo-in.Kept.From+1 != day {
+			continue
+		}
+		arrive := clockMinute(stop.ArriveAt)
+		for _, mode := range ways {
+			if road, ok := in.Defaults.road(in.Roads, mode, hotel, stopPlace(stop)); ok {
+				early := max(arrive-road.Minutes, 0)
+				open = min(open, arrive-in.Defaults.travelMinutes(mode, road.Minutes, early))
+			}
+		}
+	}
+	return max(open, normal)
+}
+
+// limitedStart is the minute of the clock of the limit, 0 without one; a wrong time is refused before it gets here.
+func limitedStart(limits model.PlanLimits) int {
+	at, err := time.Parse(ClockLayout, limits.DayStart)
+	if err != nil {
+		return 0
+	}
+	return at.Hour()*60 + at.Minute()
+}
+
+// dayMaxStops counts the stops the running day already had, and never forbids a required one.
+func (in InstanceInput) dayMaxStops(day int) int {
+	most, required := in.Request.Limits.MaxStopsPerDay, 0
+	if in.Kept == nil {
+		return most
+	}
+	if day == 1 && in.Kept.Rest != nil {
+		most -= len(in.Kept.Rest.Done)
+	}
+	for _, stop := range in.Kept.Fixed {
+		if stop.DayNo-in.Kept.From+1 == day {
+			required++
+		}
+	}
+	return max(most, required, 0)
+}
+
+func (in InstanceInput) place(id string) Place {
+	index := slices.IndexFunc(in.Places, func(place Place) bool { return place.PlaceID == id })
+	if index < 0 {
+		return Place{}
+	}
+	return in.Places[index]
 }
 
 func tripWeekday(start time.Time, day int) int {
@@ -652,21 +745,21 @@ func (d InstanceDefaults) placeDayWindows(place Place, weekday int) []Window {
 
 // tripWindows shifts each day's clock windows onto the solver's whole-trip epoch, clamped
 // to the trip's own day horizon.
-func tripWindows(byDay [][]Window, days, dayStart, dayEnd int) map[string][][2]int {
-	out := make(map[string][][2]int, days)
+func tripWindows(byDay [][]Window, days, dayStart, dayEnd int) map[string][][2]float64 {
+	out := make(map[string][][2]float64, days)
 	for day := 1; day <= days; day++ {
 		if day >= len(byDay) {
 			continue
 		}
 		shift := (day - 1) * 1440
-		spans := make([][2]int, 0, len(byDay[day]))
+		spans := make([][2]float64, 0, len(byDay[day]))
 		for _, window := range byDay[day] {
 			open := max(window.Open, dayStart)
 			close := min(window.Close, dayEnd)
 			if open >= close {
 				continue
 			}
-			spans = append(spans, [2]int{open + shift, close + shift})
+			spans = append(spans, [2]float64{float64(open + shift), float64(close + shift)})
 		}
 		if len(spans) > 0 {
 			out[strconv.Itoa(day)] = spans

@@ -14,6 +14,8 @@ type RequestRunContext struct {
 	PlanShortlist []string `json:"plan_shortlist"`
 	// PlanPart is the part that form spoke of; nil when it was about the whole chuyến đi.
 	PlanPart *PlanPartRef `json:"plan_part,omitempty"`
+	// PlanLimits are the limits the sender left in that form; nil when it showed none.
+	PlanLimits *PlanLimits `json:"plan_limits,omitempty"`
 }
 
 // ContextSummary is the latest iterative checkpoint for one sender in one hội thoại.

@@ -231,6 +231,8 @@ type adjustmentResponse struct {
 	Stops []planItemResponse `json:"stops"`
 	// ReturnTravel is that day's chặng from the last stop back to the hotel.
 	ReturnTravel *travelLegResponse `json:"return_travel,omitempty"`
+	// Days are all days from Day on after the change, only for a proposal that plans the rest of the trip again.
+	Days []planDayResponse `json:"days,omitempty"`
 	// Posted is false while the hội thoại has not got the message.
 	Posted    bool            `json:"posted"`
 	CreatedAt time.Time       `json:"created_at"`
@@ -246,6 +248,13 @@ func presentAdjustment(proposal model.Adjustment) adjustmentResponse {
 		Date:  proposal.Plan.StartDate.AddDate(0, 0, proposal.Day-1).Format(time.DateOnly),
 		Stops: presentStops(dayOf(proposal.Plan, proposal.Day).Items), ReturnTravel: presentLeg(dayOf(proposal.Plan, proposal.Day).Return),
 		Posted: proposal.PostedAt != nil, CreatedAt: proposal.CreatedAt, AppliedAt: proposal.AppliedAt,
+	}
+	if model.Replans(proposal.Changes) {
+		for _, day := range proposal.Plan.Days {
+			if day.Day >= proposal.Day {
+				presented.Days = append(presented.Days, presentDay(day))
+			}
+		}
 	}
 	if proposal.AppliedBy != nil {
 		applier := presentPerson(*proposal.AppliedBy)

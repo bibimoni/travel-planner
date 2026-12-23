@@ -592,12 +592,16 @@ func presentPlan(plan model.Plan) planResponse {
 		presented.EndDate = plan.EndDate.Format(time.DateOnly)
 	}
 	for _, day := range plan.Days {
-		presented.Days = append(presented.Days, planDayResponse{
-			Day: day.Day, StartBase: day.StartBase, EndBase: day.EndBase, Items: presentStops(day.Items),
-			ReturnTravel: presentLeg(day.Return),
-		})
+		presented.Days = append(presented.Days, presentDay(day))
 	}
 	return presented
+}
+
+func presentDay(day model.PlanDay) planDayResponse {
+	return planDayResponse{
+		Day: day.Day, StartBase: day.StartBase, EndBase: day.EndBase, Items: presentStops(day.Items),
+		ReturnTravel: presentLeg(day.Return),
+	}
 }
 
 // planTotalCostNote warns beside the total when any stop fee was unknown and counted as 0.

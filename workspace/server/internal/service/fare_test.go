@@ -45,7 +45,7 @@ func TestSolvedLegsCarryTheirFaresAndTheWayBack(t *testing.T) {
 		{Day: 2, StartBase: "base", EndBase: "base"},
 	}}
 	days, err := timestamps(time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC), []SolvedPlan{plan},
-		map[string]Fare{"walk": {Vehicles: 1}, "car": carFare(1)})
+		map[string]Fare{"walk": {Vehicles: 1}, "car": carFare(1)}, 480)
 	require.NoError(t, err)
 	assert.Equal(t, &model.TravelLeg{Mode: "walk", Minutes: 10, KM: 0.7}, days[0].Items[0].Travel)
 	assert.EqualValues(t, 99600, days[0].Items[1].Travel.FareHighVND, "it leaves at 16:40, in the rush")

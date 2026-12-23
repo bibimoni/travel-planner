@@ -126,6 +126,11 @@ trips:
     max_alternatives: 5       # moving later and dropping come first, then the nearest places
     max_pending: 5            # proposals one member may have waiting for the Trưởng nhóm
     recent: 10                # applied or expired proposals /live returns besides every pending one
+    replan_lead: 30m          # a new rest of the trip changes nothing before this long from now, so that it can still be applied
+    lighter:                  # OUR CHOICE for "nhẹ thôi" without numbers; the member sees and edits it before anything is planned
+      max_stops_per_day: 3
+      day_start: "09:30"
+      pace: relaxed           # its pace_fatigue_limit becomes everybody's highest
 
 # Phương án lịch trình: the instance builder, the solve queue and the collection loop
 # (UC-07-0001/0002). Every limit and weight lives here, not in code.

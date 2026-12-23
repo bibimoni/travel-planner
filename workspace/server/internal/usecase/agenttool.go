@@ -41,22 +41,27 @@ type (
 	}
 
 	AgentSuggestInput struct {
-		Run             model.RunPrincipal
-		Days            *int
-		PlanCount       *int
-		BudgetVND       *int64
-		MaxLegMinutes   *float64
-		StartDate       string
-		MustVisit       []string
-		Avoid           []string
-		TravelModes     []string
-		OwnVehicle      string
-		OwnVehicleDays  []int
-		Destination     string
-		PlaceIDs        []string
-		PlanID          string
-		FromDay         *int
-		ToDay           *int
+		Run            model.RunPrincipal
+		Days           *int
+		PlanCount      *int
+		BudgetVND      *int64
+		MaxLegMinutes  *float64
+		StartDate      string
+		MustVisit      []string
+		Avoid          []string
+		TravelModes    []string
+		OwnVehicle     string
+		OwnVehicleDays []int
+		Destination    string
+		PlaceIDs       []string
+		PlanID         string
+		FromDay        *int
+		ToDay          *int
+		// Rest plans what is still ahead of a running chuyến đi again and sends it as a đề xuất điều chỉnh. Lighter
+		// fills the limits the sender gave no number for.
+		Rest            bool
+		Lighter         bool
+		Limits          model.PlanLimits
 		Inferred        *service.ConditionSet
 		ExternalFactors map[string]any
 		Check           bool
@@ -65,21 +70,23 @@ type (
 	}
 
 	AgentReadyInput struct {
-		Days            int                   `json:"days"`
-		PlanCount       int                   `json:"plan_count"`
-		BudgetVND       int64                 `json:"budget_vnd"`
-		MaxLegMinutes   *float64              `json:"max_leg_minutes,omitempty"`
-		StartDate       string                `json:"start_date"`
-		MustVisit       []string              `json:"must_visit"`
-		Avoid           []string              `json:"avoid"`
-		TravelModes     []string              `json:"travel_modes,omitempty"`
-		OwnVehicle      string                `json:"own_vehicle,omitempty"`
-		OwnVehicleDays  []int                 `json:"own_vehicle_days,omitempty"`
-		Destination     string                `json:"destination,omitempty"`
-		PlaceIDs        []string              `json:"place_ids,omitempty"`
-		PlanID          string                `json:"plan_id,omitempty"`
-		FromDay         int                   `json:"from_day,omitempty"`
-		ToDay           int                   `json:"to_day,omitempty"`
+		Days           int      `json:"days"`
+		PlanCount      int      `json:"plan_count"`
+		BudgetVND      int64    `json:"budget_vnd"`
+		MaxLegMinutes  *float64 `json:"max_leg_minutes,omitempty"`
+		StartDate      string   `json:"start_date"`
+		MustVisit      []string `json:"must_visit"`
+		Avoid          []string `json:"avoid"`
+		TravelModes    []string `json:"travel_modes,omitempty"`
+		OwnVehicle     string   `json:"own_vehicle,omitempty"`
+		OwnVehicleDays []int    `json:"own_vehicle_days,omitempty"`
+		Destination    string   `json:"destination,omitempty"`
+		PlaceIDs       []string `json:"place_ids,omitempty"`
+		PlanID         string   `json:"plan_id,omitempty"`
+		FromDay        int      `json:"from_day,omitempty"`
+		ToDay          int      `json:"to_day,omitempty"`
+		Rest           bool     `json:"rest,omitempty"`
+		model.PlanLimits
 		Inferred        *service.ConditionSet `json:"inferred,omitempty"`
 		ExternalFactors map[string]any        `json:"external_factors,omitempty"`
 	}
@@ -100,6 +107,8 @@ type (
 		Requested          int
 		Found              int
 		DiversitySatisfied bool
+		// Adjustment is the đề xuất điều chỉnh a new rest of the trip became, with status proposed.
+		Adjustment *model.Adjustment
 	}
 
 	AgentMissingField struct {
@@ -181,8 +190,18 @@ func suggestFieldTable(maxDays, maxPlanCount int) []agentFieldDefinition {
 				"OUTSIDE_DESTINATION": "Địa điểm '%s' không thuộc điểm đến của chuyến đi.",
 				"ALREADY_PLANNED":     "Địa điểm '%s' đã có trong một ngày được giữ nguyên của phương án.",
 				"NOT_SHOWN":           "Người gửi chưa xem danh sách này; hãy kiểm tra lại với check: true trong một yêu cầu mới."}},
+		{field: "rest", valueType: "confirm",
+			messages: map[string]string{"NOT_SHOWN": "Người gửi chưa xác nhận lập lại phần còn lại của chuyến; hãy kiểm tra lại với check: true trong một yêu cầu mới."}},
+		{field: maxStopsField, valueType: "integer", min: 1,
+			messages: map[string]string{"OUT_OF_RANGE": "Số điểm mỗi ngày phải từ 1.", "ONLY_WITH_REST": onlyWithRest}},
+		{field: dayStartField, valueType: "time",
+			messages: map[string]string{"OUT_OF_RANGE": "Giờ bắt đầu mỗi ngày phải có dạng HH:MM và nằm từ %s đến trước %s.", "ONLY_WITH_REST": onlyWithRest}},
+		{field: paceField, valueType: "choice", options: paces,
+			messages: map[string]string{"NOT_ALLOWED": "Không có nhịp đi '%s'. Hãy chọn relaxed (nhẹ nhàng), normal (vừa phải) hoặc fast (nhanh).", "ONLY_WITH_REST": onlyWithRest}},
 	}
 }
+
+const onlyWithRest = "Giới hạn này chỉ dùng khi lập lại phần còn lại của chuyến đang đi (rest: true)."
 
 func missingField(def agentFieldDefinition) AgentMissingField {
 	return AgentMissingField{
@@ -211,6 +230,15 @@ type agentToolUsecase struct {
 	fields             []agentFieldDefinition
 	defaultDestination string
 	searchMaxLength    int
+	runs               TripRunUsecase
+	replan             ReplanConfig
+}
+
+// ReplanConfig bounds the limits for the rest of a running chuyến đi.
+type ReplanConfig struct {
+	// Lighter are the limits of a sender who gave no number.
+	Lighter                      model.PlanLimits
+	DayStartMinute, DayEndMinute int
 }
 
 func NewAgentToolUsecase(
@@ -225,9 +253,12 @@ func NewAgentToolUsecase(
 	maxDays, maxPlanCount int,
 	defaultDestination string,
 	searchMaxLength int,
+	runs TripRunUsecase,
+	replan ReplanConfig,
 ) AgentToolUsecase {
 	return &agentToolUsecase{faq: faq, plans: plans, parameters: parameters, trips: trips, members: members, places: places,
-		requests: requests, users: users, fields: suggestFieldTable(maxDays, maxPlanCount), defaultDestination: defaultDestination, searchMaxLength: searchMaxLength}
+		requests: requests, users: users, fields: suggestFieldTable(maxDays, maxPlanCount), defaultDestination: defaultDestination, searchMaxLength: searchMaxLength,
+		runs: runs, replan: replan}
 }
 
 // FAQ answers UC-05-0007 alternative 3.3 from the help and policy pages.
@@ -268,18 +299,18 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		return nil, err
 	}
 	answered := runRequest.RunContext.PlanParametersAnswered
-	sender := service.PlanParameterInput{
-		Days: in.Days, PlanCount: in.PlanCount, BudgetVND: in.BudgetVND,
-		MaxLegMinutes: in.MaxLegMinutes, StartDate: strings.TrimSpace(in.StartDate),
-		TravelModes: in.TravelModes, OwnVehicle: in.OwnVehicle, OwnVehicleDays: in.OwnVehicleDays,
-		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
-	}
 	scope, invalid, err := u.suggestScope(ctx, &trip, in, runRequest.RunContext)
 	if err != nil {
 		return nil, err
 	}
 	if len(invalid) > 0 {
 		return &AgentSuggestOutput{Status: "invalid", Errors: invalid, Known: map[string]any{}}, nil
+	}
+	sender := service.PlanParameterInput{
+		Days: in.Days, PlanCount: in.PlanCount, BudgetVND: in.BudgetVND,
+		MaxLegMinutes: in.MaxLegMinutes, StartDate: strings.TrimSpace(in.StartDate),
+		TravelModes: in.TravelModes, OwnVehicle: in.OwnVehicle, OwnVehicleDays: in.OwnVehicleDays,
+		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
 	}
 	if scope.base != nil {
 		// A part keeps the days and dates of its phương án, whatever the model or the declarations say.
@@ -300,6 +331,10 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	if len(stored) > 0 {
 		var confirmed AgentReadyInput
 		if json.Unmarshal(stored, &confirmed) == nil {
+			if scope.rest != nil {
+				// The lịch trình in force says how the nhóm travels and what it must see, whoever asked for another plan since.
+				confirmed = AgentReadyInput{PlanCount: *in.PlanCount, BudgetVND: confirmed.BudgetVND, Inferred: confirmed.Inferred, ExternalFactors: confirmed.ExternalFactors}
+			}
 			sender = reuseConfirmedInput(sender, confirmed)
 			parameters, err = u.parameters.Build(ctx, trip, sender)
 			if err != nil {
@@ -393,6 +428,10 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	if len(invalid) > 0 {
 		return &AgentSuggestOutput{Status: "invalid", Errors: invalid, Known: known}, nil
 	}
+	if scope.rest != nil {
+		// Who asks to leave a place out means it, also when the lịch trình was planned around it.
+		sender.MustVisit = slices.DeleteFunc(sender.MustVisit, func(id string) bool { return slices.Contains(sender.Avoid, id) })
+	}
 	if answered && len(sender.MustVisit) > 0 {
 		destinationIssues, err := u.requiredPlacesInDestination(ctx, trip, sender.MustVisit)
 		if err != nil {
@@ -432,7 +471,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	// Only a run answering Gin's plan_parameters form is confirmed; that run never gets the
 	// form again, or the Harness would pause it on the same form forever.
 	confirmed := answered && !in.Check
-	reviewRequired := !answered && (user.ConfirmPlanParameters || in.Inferred != nil || len(scope.placeIDs) > 0)
+	reviewRequired := !answered && (user.ConfirmPlanParameters || in.Inferred != nil || len(scope.placeIDs) > 0 || scope.rest != nil)
 	if in.Check || reviewRequired {
 		status := service.PlanParameterStatusReady
 		var form *model.AskUserCall
@@ -461,13 +500,21 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		StartDate: prepared.StartDate, MustVisit: prepared.MustVisit, Avoid: prepared.Avoid,
 		TravelModes: prepared.TravelModes, OwnVehicle: prepared.OwnVehicle, OwnVehicleDays: prepared.OwnVehicleDays,
 		Inferred: prepared.Inferred, ExternalFactors: prepared.ExternalFactors,
-		DestinationID: trip.DestinationID, PlaceIDs: scope.placeIDs, Part: scope.part(),
+		DestinationID: trip.DestinationID, PlaceIDs: scope.placeIDs, Part: scope.part(), Limits: scope.limits,
 	})
 	if err != nil {
 		if outcome, ok := agentPlanOutcome(err); ok {
 			return outcome, nil
 		}
 		return nil, err
+	}
+	if scope.rest != nil {
+		sent, err := u.runs.ProposeRest(ctx, &ProposeRestInput{UserID: in.Run.UserID, TripID: in.Run.TripID,
+			Part: *scope.rest, Limits: scope.limits, Solved: out.Plan})
+		if err != nil {
+			return nil, err
+		}
+		return &AgentSuggestOutput{Status: "proposed", Adjustment: &sent.Adjustment}, nil
 	}
 	return &AgentSuggestOutput{Status: "ok", Plan: out.Plan, Plans: out.Plans,
 		Requested: out.Requested, Found: out.Found, DiversitySatisfied: out.DiversitySatisfied}, nil
@@ -659,15 +706,8 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 }
 
 func memberParameterValue(field string, value any) any {
-	if field == "travel_pace" {
-		switch value {
-		case "relaxed":
-			return "Nhẹ nhàng"
-		case "normal":
-			return "Vừa phải"
-		case "fast":
-			return "Nhanh"
-		}
+	if pace, ok := value.(string); ok && field == "travel_pace" && model.PaceName(pace) != "" {
+		return model.PaceName(pace)
 	}
 	return value
 }

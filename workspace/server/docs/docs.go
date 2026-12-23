@@ -241,7 +241,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_ENDED",
+                        "description": "TRIP_ENDED; with rest: TRIP_NOT_RUNNING, NO_ITINERARY, ITINERARY_CHANGED, NOTHING_AHEAD, ADJUSTMENT_INVALID, TOO_MANY_PENDING_ADJUSTMENTS",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -6696,6 +6696,13 @@ const docTemplate = `{
                     "description": "Day is the one that changes, and Stops is that whole day after the change.",
                     "type": "integer"
                 },
+                "days": {
+                    "description": "Days are all days from Day on after the change, only for a proposal that plans the rest of the trip again.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planDayResponse"
+                    }
+                },
                 "id": {
                     "type": "string"
                 },
@@ -6929,6 +6936,9 @@ const docTemplate = `{
                 "budget_vnd": {
                     "type": "integer"
                 },
+                "day_start": {
+                    "type": "string"
+                },
                 "days": {
                     "type": "integer"
                 },
@@ -6948,6 +6958,9 @@ const docTemplate = `{
                 "max_leg_minutes": {
                     "type": "number"
                 },
+                "max_stops_per_day": {
+                    "type": "integer"
+                },
                 "must_visit": {
                     "type": "array",
                     "items": {
@@ -6963,6 +6976,9 @@ const docTemplate = `{
                         "type": "integer"
                     }
                 },
+                "pace": {
+                    "type": "string"
+                },
                 "place_ids": {
                     "type": "array",
                     "items": {
@@ -6974,6 +6990,9 @@ const docTemplate = `{
                 },
                 "plan_id": {
                     "type": "string"
+                },
+                "rest": {
+                    "type": "boolean"
                 },
                 "start_date": {
                     "type": "string"
@@ -7007,6 +7026,10 @@ const docTemplate = `{
                 "confirmed": {
                     "type": "boolean"
                 },
+                "day_start": {
+                    "type": "string",
+                    "example": "09:30"
+                },
                 "days": {
                     "type": "integer"
                 },
@@ -7024,8 +7047,14 @@ const docTemplate = `{
                 "inferred": {
                     "$ref": "#/definitions/usecase.AgentInferred"
                 },
+                "lighter": {
+                    "type": "boolean"
+                },
                 "max_leg_minutes": {
                     "type": "number"
+                },
+                "max_stops_per_day": {
+                    "type": "integer"
                 },
                 "must_visit": {
                     "type": "array",
@@ -7042,6 +7071,14 @@ const docTemplate = `{
                         "type": "integer"
                     }
                 },
+                "pace": {
+                    "type": "string",
+                    "enum": [
+                        "relaxed",
+                        "normal",
+                        "fast"
+                    ]
+                },
                 "place_ids": {
                     "description": "PlaceIDs is the shortlist, ids from search_places only; the sender sees it in the review form first.",
                     "type": "array",
@@ -7055,6 +7092,10 @@ const docTemplate = `{
                 "plan_id": {
                     "description": "PlanID, FromDay and ToDay plan those days of a phương án again and keep the others; ToDay defaults to FromDay.",
                     "type": "string"
+                },
+                "rest": {
+                    "description": "Rest plans what is still ahead of a running trip again, today only from now on, and sends it as an adjustment\nproposal. FromDay and ToDay may narrow it. Lighter fills the limits below that the sender gave no value for.",
+                    "type": "boolean"
                 },
                 "start_date": {
                     "type": "string"
@@ -7073,6 +7114,14 @@ const docTemplate = `{
         "controller.agentSuggestResponse": {
             "type": "object",
             "properties": {
+                "adjustment": {
+                    "description": "Adjustment is the proposal that a new rest of the trip was sent as, with status proposed.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.adjustmentResponse"
+                        }
+                    ]
+                },
                 "conditions": {
                     "type": "array",
                     "items": {
@@ -9480,6 +9529,7 @@ const docTemplate = `{
                 "drop",
                 "replace",
                 "travel",
+                "replan",
                 "warning"
             ],
             "x-enum-varnames": [
@@ -9487,6 +9537,7 @@ const docTemplate = `{
                 "AdjustDrop",
                 "AdjustReplace",
                 "AdjustTravel",
+                "AdjustReplan",
                 "AdjustWarning"
             ]
         },
@@ -9632,6 +9683,10 @@ const docTemplate = `{
                 },
                 "plan_id": {
                     "type": "string"
+                },
+                "rest": {
+                    "description": "Rest marks the rest of a running chuyến đi: the answer becomes a đề xuất điều chỉnh, not a phương án.",
+                    "type": "boolean"
                 },
                 "to_day": {
                     "type": "integer"

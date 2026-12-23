@@ -19,6 +19,9 @@ type TripRunUsecase interface {
 	SaveTrackingSettings(ctx context.Context, in *SaveTrackingSettingsInput) (*model.TrackingSettings, error)
 	Alternatives(ctx context.Context, in *AlternativesInput) (*AlternativesOutput, error)
 	Propose(ctx context.Context, in *ProposeInput) (*AdjustmentOutput, error)
+	// Rest and ProposeRest are UC-08-0003 through the assistant: what is still ahead, and the đề xuất once it is solved.
+	Rest(ctx context.Context, in *RestInput) (*RestOutput, error)
+	ProposeRest(ctx context.Context, in *ProposeRestInput) (*AdjustmentOutput, error)
 	PostAdjustment(ctx context.Context, in *AdjustmentInput) (*AdjustmentOutput, error)
 	ApplyAdjustment(ctx context.Context, in *AdjustmentInput) (*AdjustmentOutput, error)
 }
@@ -86,6 +89,28 @@ type (
 		Revision string
 		Reason   string
 		Note     string
+	}
+
+	// RestInput narrows the rest to some days; 0 leaves an end open. PlanID is the lịch trình the member was shown, if any.
+	RestInput struct {
+		UserID  string
+		TripID  string
+		PlanID  string
+		FromDay int
+		ToDay   int
+	}
+
+	RestOutput struct {
+		Part  service.PlanPart
+		Asked service.AskedBefore
+	}
+
+	ProposeRestInput struct {
+		UserID string
+		TripID string
+		Part   service.PlanPart
+		Limits model.PlanLimits
+		Solved model.Plan
 	}
 
 	AdjustmentInput struct {
@@ -233,7 +258,12 @@ func (u *tripRunUsecase) Propose(ctx context.Context, in *ProposeInput) (*Adjust
 	if chosen.Revision != in.Revision {
 		return nil, model.ErrItineraryChanged
 	}
-	proposal, err := u.changes.Create(ctx, plan, in.UserID, in.Reason, note, chosen)
+	return u.send(ctx, trip, plan, in.UserID, in.Reason, note, chosen)
+}
+
+// send stores a checked alternative as a đề xuất and tells the hội thoại.
+func (u *tripRunUsecase) send(ctx context.Context, trip model.Trip, plan model.Plan, userID, reason, note string, chosen model.Alternative) (*AdjustmentOutput, error) {
+	proposal, err := u.changes.Create(ctx, plan, userID, reason, note, chosen)
 	if err != nil {
 		return nil, err
 	}
@@ -241,6 +271,38 @@ func (u *tripRunUsecase) Propose(ctx context.Context, in *ProposeInput) (*Adjust
 	proposal, err = u.post(ctx, trip, proposal)
 	logSideEffect(ctx, err, "tell chat room about adjustment "+proposal.ID)
 	return &AdjustmentOutput{Adjustment: proposal}, nil
+}
+
+func (u *tripRunUsecase) Rest(ctx context.Context, in *RestInput) (*RestOutput, error) {
+	_, plan, _, err := u.running(ctx, in.UserID, in.TripID, in.PlanID)
+	if err != nil {
+		return nil, err
+	}
+	part, err := u.changes.Rest(plan, in.FromDay, in.ToDay, u.now())
+	if err != nil {
+		return nil, err
+	}
+	asked, err := u.plans.Asked(ctx, part)
+	if err != nil {
+		return nil, err
+	}
+	return &RestOutput{Part: part, Asked: asked}, nil
+}
+
+func (u *tripRunUsecase) ProposeRest(ctx context.Context, in *ProposeRestInput) (*AdjustmentOutput, error) {
+	trip, plan, places, err := u.running(ctx, in.UserID, in.TripID, in.Part.Plan.ID)
+	if err != nil {
+		return nil, err
+	}
+	chosen, err := u.changes.Replan(ctx, plan, in.Solved, in.Part, in.Limits, places, u.now())
+	if err != nil {
+		return nil, err
+	}
+	reason := model.AdjustReasonOther
+	if in.Limits != (model.PlanLimits{}) {
+		reason = model.AdjustReasonTired
+	}
+	return u.send(ctx, trip, plan, in.UserID, reason, "", chosen)
 }
 
 // PostAdjustment is the retry of UC-08-0003 step 6: the author posts a stored proposal the hội thoại never got.

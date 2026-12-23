@@ -185,6 +185,9 @@ type PlanRepository interface {
 	Pending(ctx context.Context, tripID string) ([]PendingSolve, error)
 	// Solve reads one plan's solver state, with the instance snapshot it was built from.
 	Solve(ctx context.Context, planID string) (Solve, error)
+	// SolvedInstance reads the instance the solver planned a lịch trình from: its own, or that of the plan its
+	// adjustments started from. It is nil for a plan older than instances.
+	SolvedInstance(ctx context.Context, planID string) (json.RawMessage, error)
 	// SavePlan writes the plan's days and items over its stored output, in one transaction.
 	SavePlan(ctx context.Context, p SavePlanParams) error
 	// SaveCopy writes a changed copy of a plan as a new suggested one.
@@ -292,6 +295,23 @@ func (r *planRepository) Solve(ctx context.Context, planID string) (Solve, error
 		solve.DeadlineAt = *row.DeadlineAt
 	}
 	return solve, nil
+}
+
+func (r *planRepository) SolvedInstance(ctx context.Context, planID string) (json.RawMessage, error) {
+	var instances []string
+	err := r.db.WithContext(ctx).Raw(`WITH RECURSIVE origin AS (
+			SELECT ?::uuid AS plan_id
+			UNION
+			SELECT a.base_plan_id FROM adjustments a JOIN origin ON a.plan_id = origin.plan_id WHERE a.base_plan_id IS NOT NULL
+		) SELECT p.input_snapshot::text FROM itinerary_plans p JOIN origin ON p.itinerary_id = origin.plan_id
+		WHERE jsonb_typeof(p.input_snapshot) = 'object'`, planID).Scan(&instances).Error
+	if err != nil {
+		return nil, fmt.Errorf("read the instance behind plan %s: %w", planID, err)
+	}
+	if len(instances) == 0 {
+		return nil, nil
+	}
+	return json.RawMessage(instances[0]), nil
 }
 
 func (r *planRepository) Pending(ctx context.Context, tripID string) ([]PendingSolve, error) {
@@ -551,9 +571,11 @@ func (r *planRepository) findWithoutDays(ctx context.Context, condition string, 
 // Which stops fillDays reads.
 const (
 	everyStop = "true"
-	// changedDayStops are those on the day a đề xuất điều chỉnh changes.
+	// changedDayStops are those on the day a đề xuất điều chỉnh changes, or from that day on when it plans the rest again.
 	changedDayStops = `EXISTS (SELECT 1 FROM adjustments
-		WHERE adjustments.plan_id = itinerary_items.itinerary_id AND adjustments.day_no = itinerary_items.day_no)`
+		WHERE adjustments.plan_id = itinerary_items.itinerary_id AND (adjustments.day_no = itinerary_items.day_no
+			OR (adjustments.day_no < itinerary_items.day_no AND EXISTS (
+				SELECT 1 FROM jsonb_array_elements(adjustments.changes) change WHERE change ->> 'kind' = 'replan'))))`
 )
 
 // fillDays reads the chosen stops of the given plans, day by day, in one query.

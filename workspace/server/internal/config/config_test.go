@@ -20,7 +20,7 @@ users: {search_result_limit: 50, search_query_max_length: 200}
 matrix: {login_token_ttl: 55s, request_timeout: 11s, max_attempts: 4, retry_wait: 500ms}
 groups: {max_members: 20}
 invites: {direct_ttl: 168h, link_ttl: 168h}
-trips: {start_interval: 1m, adjustments: {later_by: 30m, replace_radius_m: 1000, max_alternatives: 5, max_pending: 5, recent: 10}}
+trips: {start_interval: 1m, adjustments: {later_by: 30m, replace_radius_m: 1000, max_alternatives: 5, max_pending: 5, recent: 10, replan_lead: 30m, lighter: {max_stops_per_day: 3, day_start: "09:30", pace: relaxed}}}
 auth:
   session_cleanup_interval: 1h
   session_history_retention: 24h
@@ -40,6 +40,9 @@ plans:
   queue: {name: plan:solve:queue, results_name: plan:solve:results, processing_name: plan:solve:processing, dead_name: plan:solve:dead, visibility_timeout: 30s, max_attempts: 3, collect_batch: 20, poll_interval: 200ms, block_wait: 1s}
   defaults:
     candidate_size: 60
+    day_start_minute: 480
+    day_end_minute: 1200
+    pace_fatigue_limit: {relaxed: 700}
     travel_mode: walk
     default_destination: Hà Nội
     lodging_vnd: 300000

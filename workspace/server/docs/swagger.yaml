@@ -20,6 +20,12 @@ definitions:
         description: Day is the one that changes, and Stops is that whole day after
           the change.
         type: integer
+      days:
+        description: Days are all days from Day on after the change, only for a proposal
+          that plans the rest of the trip again.
+        items:
+          $ref: '#/definitions/controller.planDayResponse'
+        type: array
       id:
         type: string
       note:
@@ -184,6 +190,8 @@ definitions:
         type: array
       budget_vnd:
         type: integer
+      day_start:
+        type: string
       days:
         type: integer
       destination:
@@ -197,6 +205,8 @@ definitions:
         $ref: '#/definitions/usecase.AgentInferred'
       max_leg_minutes:
         type: number
+      max_stops_per_day:
+        type: integer
       must_visit:
         items:
           type: string
@@ -207,6 +217,8 @@ definitions:
         items:
           type: integer
         type: array
+      pace:
+        type: string
       place_ids:
         items:
           type: string
@@ -215,6 +227,8 @@ definitions:
         type: integer
       plan_id:
         type: string
+      rest:
+        type: boolean
       start_date:
         type: string
       to_day:
@@ -236,6 +250,9 @@ definitions:
         type: boolean
       confirmed:
         type: boolean
+      day_start:
+        example: "09:30"
+        type: string
       days:
         type: integer
       destination:
@@ -248,8 +265,12 @@ definitions:
         type: integer
       inferred:
         $ref: '#/definitions/usecase.AgentInferred'
+      lighter:
+        type: boolean
       max_leg_minutes:
         type: number
+      max_stops_per_day:
+        type: integer
       must_visit:
         items:
           type: string
@@ -260,6 +281,12 @@ definitions:
         items:
           type: integer
         type: array
+      pace:
+        enum:
+        - relaxed
+        - normal
+        - fast
+        type: string
       place_ids:
         description: PlaceIDs is the shortlist, ids from search_places only; the sender
           sees it in the review form first.
@@ -272,6 +299,11 @@ definitions:
         description: PlanID, FromDay and ToDay plan those days of a phương án again
           and keep the others; ToDay defaults to FromDay.
         type: string
+      rest:
+        description: |-
+          Rest plans what is still ahead of a running trip again, today only from now on, and sends it as an adjustment
+          proposal. FromDay and ToDay may narrow it. Lighter fills the limits below that the sender gave no value for.
+        type: boolean
       start_date:
         type: string
       to_day:
@@ -283,6 +315,11 @@ definitions:
     type: object
   controller.agentSuggestResponse:
     properties:
+      adjustment:
+        allOf:
+        - $ref: '#/definitions/controller.adjustmentResponse'
+        description: Adjustment is the proposal that a new rest of the trip was sent
+          as, with status proposed.
       conditions:
         items:
           $ref: '#/definitions/controller.planConditionResponse'
@@ -1902,6 +1939,7 @@ definitions:
     - drop
     - replace
     - travel
+    - replan
     - warning
     type: string
     x-enum-varnames:
@@ -1909,6 +1947,7 @@ definitions:
     - AdjustDrop
     - AdjustReplace
     - AdjustTravel
+    - AdjustReplan
     - AdjustWarning
   model.AskUserCall:
     properties:
@@ -2004,6 +2043,10 @@ definitions:
         type: integer
       plan_id:
         type: string
+      rest:
+        description: 'Rest marks the rest of a running chuyến đi: the answer becomes
+          a đề xuất điều chỉnh, not a phương án.'
+        type: boolean
       to_day:
         type: integer
     type: object
@@ -2270,7 +2313,8 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "409":
-          description: TRIP_ENDED
+          description: 'TRIP_ENDED; with rest: TRIP_NOT_RUNNING, NO_ITINERARY, ITINERARY_CHANGED,
+            NOTHING_AHEAD, ADJUSTMENT_INVALID, TOO_MANY_PENDING_ADJUSTMENTS'
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "410":

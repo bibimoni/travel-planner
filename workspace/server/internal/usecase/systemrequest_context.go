@@ -89,8 +89,9 @@ func buildRequestContext(
 	// compacting, trimmed turns move into fold instead of disappearing from the checkpoint.
 	var shortlist []string
 	var part *model.PlanPartRef
+	var limits *model.PlanLimits
 	if closed != nil {
-		shortlist, part = closed.shortlist, closed.part
+		shortlist, part, limits = closed.shortlist, closed.part, closed.limits
 	}
 	for {
 		blocks := estimateBlocks(systemPrompt, tripBlock, summary.Text, recent, newTurn)
@@ -102,7 +103,7 @@ func buildRequestContext(
 					Summary: summary.Text, SummaryRevision: summary.Revision,
 					Recent: recent, NewTurn: cloneMessages(newTurn), Fold: fold,
 					LastFoldedRequestID: lastFolded, PlanParametersAnswered: closed != nil && closed.planParameters,
-					PlanShortlist: shortlist, PlanPart: part,
+					PlanShortlist: shortlist, PlanPart: part, PlanLimits: limits,
 				},
 				BlockTokens: blocks, EstimatedTokens: tokens, OverLimit: tokens > config.MaxInputTokens,
 			}
@@ -309,8 +310,12 @@ func buildTripBlock(trip model.Trip, memberCount int, kept []model.Plan, previou
 		fmt.Sprintf("Điểm đến của chuyến đi: %s.", destination),
 		fmt.Sprintf("Các điểm đến hiện có: %s.", destinations),
 		fmt.Sprintf("Chuyến đi: %s đến %s; trạng thái: %s; thành viên: %d.", start, end, trip.Status, memberCount),
-		"Phương án đã giữ của thành viên:",
 	}
+	if trip.Status == model.TripInProgress && trip.ScheduleID != "" {
+		lines = append(lines, fmt.Sprintf("Lịch trình đang theo: !%s; hôm nay là ngày %d của chuyến đi.", trip.ScheduleID,
+			service.DayOfPlan(model.Plan{StartDate: trip.StartDate, EndDate: trip.EndDate}, clock.now)))
+	}
+	lines = append(lines, "Phương án đã giữ của thành viên:")
 	for _, plan := range kept {
 		if plan.KeptBy != senderID {
 			continue

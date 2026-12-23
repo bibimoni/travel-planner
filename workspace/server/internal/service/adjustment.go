@@ -33,6 +33,10 @@ type AdjustmentService interface {
 	// Retravel changes one chặng of a phương án nobody follows yet: what no longer fits becomes a warning, and only a
 	// way that does not exist is refused.
 	Retravel(ctx context.Context, plan model.Plan, places []Place, choice model.AdjustmentChoice) (model.Alternative, error)
+	// Rest is what is still ahead of a running lịch trình at this moment; from and to narrow it, 0 leaves an end open.
+	Rest(plan model.Plan, from, to int, now time.Time) (PlanPart, error)
+	// Replan builds and checks the đề xuất for a rest that was solved again.
+	Replan(ctx context.Context, current, solved model.Plan, part PlanPart, limits model.PlanLimits, places []Place, now time.Time) (model.Alternative, error)
 	// Check judges changed against the lịch trình in force.
 	Check(ctx context.Context, current, changed model.Plan, places []Place, now time.Time) error
 	// Create stores an alternative as pending while plan is still the lịch trình in force.
@@ -55,6 +59,8 @@ type AdjustmentConfig struct {
 	// MaxPending bounds what one member has waiting, and Recent what List returns besides the pending ones.
 	MaxPending int
 	Recent     int
+	// ReplanLead is how long after now a new rest of the trip changes nothing yet.
+	ReplanLead time.Duration
 }
 
 // tripWays is what one change is worked out from.
@@ -212,6 +218,9 @@ func (s *adjustmentService) Check(ctx context.Context, current, changed model.Pl
 	}
 	if conflicts := s.conflicts(current, changed, tripWays{places: places, roads: roads}, now); len(conflicts) > 0 {
 		return model.AdjustmentInvalid(conflicts[0])
+	}
+	if late := s.leavesTooLate(current, changed, now); late != "" {
+		return model.AdjustmentInvalid(late)
 	}
 	return nil
 }
@@ -494,9 +503,12 @@ func (s *adjustmentService) reachExactly(roads RoadTable, from, to model.Itinera
 	return from.DepartAt.Add(time.Duration(minutes * float64(time.Minute)))
 }
 
-// tooLate allows a second: stored times are whole ones, so a leg the solver planned exactly may look short.
+// roundedAway is how much too short a leg the solver planned exactly may look: a second because stored times are whole
+// ones, and the second a required stop of a new rest is shorter for the solver.
+const roundedAway = 2 * time.Second
+
 func (s *adjustmentService) tooLate(roads RoadTable, from, to model.ItineraryItem, arrive time.Time) bool {
-	return s.reachExactly(roads, from, to).After(arrive.Add(time.Second))
+	return s.reachExactly(roads, from, to).After(arrive.Add(roundedAway))
 }
 
 // reach is reachExactly on the next whole minute, for a time people will read.

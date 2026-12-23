@@ -54,6 +54,17 @@ type PlanRequest struct {
 	// OwnVehicle is what the nhóm drives itself on OwnVehicleDays, or on every day when none is named.
 	OwnVehicle     string
 	OwnVehicleDays []int
+	// Limits make the days lighter than the nhóm's own preferences do.
+	Limits PlanLimits
+}
+
+// PlanLimits are what a member who wants lighter days asks for; a zero field limits nothing.
+type PlanLimits struct {
+	MaxStopsPerDay int `json:"max_stops_per_day,omitempty"`
+	// DayStart is the time, HH:MM, nobody leaves the hotel before.
+	DayStart string `json:"day_start,omitempty"`
+	// Pace is the travel_pace whose energy limit nobody passes.
+	Pace string `json:"pace,omitempty"`
 }
 
 // PlanPreference is one member's YÊU CẦU CÁ NHÂN for the trip, flattened from the
@@ -224,6 +235,6 @@ func NewPlanRequest(raw PlanRequest, maxDays, maxPlanCount int) (PlanRequest, er
 	return PlanRequest{
 		TravelModes: raw.TravelModes, OwnVehicle: raw.OwnVehicle, OwnVehicleDays: raw.OwnVehicleDays,
 		Days: raw.Days, PlanCount: raw.PlanCount, BudgetVND: raw.BudgetVND, MaxLegMinutes: raw.MaxLegMinutes,
-		HotelPlaceID: raw.HotelPlaceID, MustVisit: raw.MustVisit, Avoid: raw.Avoid, PlaceIDs: raw.PlaceIDs,
+		Limits: raw.Limits, HotelPlaceID: raw.HotelPlaceID, MustVisit: raw.MustVisit, Avoid: raw.Avoid, PlaceIDs: raw.PlaceIDs,
 	}, nil
 }
