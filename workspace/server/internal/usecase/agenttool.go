@@ -135,7 +135,8 @@ func suggestFieldTable(maxDays, maxPlanCount int) []agentFieldDefinition {
 			}},
 		{field: "must_visit", valueType: "place",
 			messages: map[string]string{"UNKNOWN_PLACE": "Không tìm thấy '%s'.",
-				"AMBIGUOUS_PLACE": "Có nhiều địa điểm cùng tên '%s': %s. Hãy nói rõ địa điểm bạn muốn hoặc chọn một địa điểm khác."}},
+				"AMBIGUOUS_PLACE":     "Có nhiều địa điểm cùng tên '%s': %s. Hãy nói rõ địa điểm bạn muốn hoặc chọn một địa điểm khác.",
+				"OUTSIDE_DESTINATION": "Địa điểm bắt buộc '%s' không thuộc điểm đến '%s' của chuyến đi. Hãy bỏ chọn hoặc chọn địa điểm khác."}},
 		{field: "avoid", valueType: "place",
 			messages: map[string]string{"UNKNOWN_PLACE": "Không tìm thấy '%s'.",
 				"AMBIGUOUS_PLACE": "Có nhiều địa điểm cùng tên '%s': %s. Hãy nói rõ địa điểm bạn muốn hoặc chọn một địa điểm khác."}},
@@ -160,15 +161,16 @@ func fieldError(def agentFieldDefinition, rule string, got any, args ...any) Age
 }
 
 type agentToolUsecase struct {
-	faq        service.FAQService
-	plans      PlanUsecase
-	parameters service.PlanParameterService
-	trips      service.TripService
-	members    service.MemberService
-	places     service.PlaceService
-	requests   service.SystemRequestService
-	users      service.UserService
-	fields     []agentFieldDefinition
+	faq                service.FAQService
+	plans              PlanUsecase
+	parameters         service.PlanParameterService
+	trips              service.TripService
+	members            service.MemberService
+	places             service.PlaceService
+	requests           service.SystemRequestService
+	users              service.UserService
+	fields             []agentFieldDefinition
+	defaultDestination string
 }
 
 func NewAgentToolUsecase(
@@ -181,9 +183,10 @@ func NewAgentToolUsecase(
 	requests service.SystemRequestService,
 	users service.UserService,
 	maxDays, maxPlanCount int,
+	defaultDestination string,
 ) AgentToolUsecase {
 	return &agentToolUsecase{faq: faq, plans: plans, parameters: parameters, trips: trips, members: members, places: places,
-		requests: requests, users: users, fields: suggestFieldTable(maxDays, maxPlanCount)}
+		requests: requests, users: users, fields: suggestFieldTable(maxDays, maxPlanCount), defaultDestination: defaultDestination}
 }
 
 // FAQ answers UC-05-0007 alternative 3.3 from the help and policy pages.
@@ -219,6 +222,11 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	if err != nil {
 		return nil, err
 	}
+	runRequest, err := u.requests.GetRun(ctx, in.Run.RequestID)
+	if err != nil {
+		return nil, err
+	}
+	answered := runRequest.RunContext.PlanParametersAnswered
 	sender := service.PlanParameterInput{
 		Days: in.Days, PlanCount: in.PlanCount, BudgetVND: in.BudgetVND,
 		MaxLegMinutes: in.MaxLegMinutes, StartDate: strings.TrimSpace(in.StartDate),
@@ -231,7 +239,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		}
 		return nil, err
 	}
-	stored, err := u.requests.LatestConfirmedPlan(ctx, trip.ConversationID, in.Run.UserID, parameters.NotesFingerprint)
+	stored, err := u.requests.LatestConfirmedPlan(ctx, trip.ConversationID, in.Run.UserID, confirmedFingerprint(trip, parameters.NotesFingerprint))
 	if err != nil {
 		return nil, err
 	}
@@ -330,6 +338,15 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	if len(invalid) > 0 {
 		return &AgentSuggestOutput{Status: "invalid", Errors: invalid, Known: known}, nil
 	}
+	if answered && len(sender.MustVisit) > 0 {
+		destinationIssues, err := u.requiredPlacesInDestination(ctx, trip, sender.MustVisit)
+		if err != nil {
+			return nil, err
+		}
+		if len(destinationIssues) > 0 {
+			return &AgentSuggestOutput{Status: "invalid", Errors: destinationIssues, Known: known}, nil
+		}
+	}
 	if !mustVisitSet {
 		sender.MustVisit = nil
 	}
@@ -357,13 +374,8 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		return &AgentSuggestOutput{Status: service.PlanParameterStatusNeedsReview,
 			Parameters: &parameters, Input: prepared, Known: known}, nil
 	}
-	runRequest, err := u.requests.GetRun(ctx, in.Run.RequestID)
-	if err != nil {
-		return nil, err
-	}
 	// Only a run answering Gin's plan_parameters form is confirmed; that run never gets the
 	// form again, or the Harness would pause it on the same form forever.
-	answered := runRequest.RunContext.PlanParametersAnswered
 	confirmed := answered && !in.Check
 	reviewRequired := !answered && (user.ConfirmPlanParameters || in.Inferred != nil)
 	if in.Check || reviewRequired {
@@ -383,7 +395,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		return out, nil
 	}
 	if confirmed {
-		if err := u.requests.SaveConfirmedPlan(ctx, in.Run.RequestID, prepared, parameters.NotesFingerprint); err != nil {
+		if err := u.requests.SaveConfirmedPlan(ctx, in.Run.RequestID, prepared, confirmedFingerprint(trip, parameters.NotesFingerprint)); err != nil {
 			return nil, err
 		}
 	}
@@ -703,59 +715,170 @@ func (u *agentToolUsecase) resolvePlaces(ctx context.Context, trip model.Trip, f
 	if err != nil {
 		return nil, nil, err
 	}
+	usable := make([]service.PlaceChoice, 0, len(choices))
+	for _, choice := range choices {
+		if placeUsable(choice) {
+			usable = append(usable, choice)
+		}
+	}
+	effectiveDestination := u.effectiveDestinationID(trip, choices)
 	def := u.fields[3]
 	if field == "avoid" {
 		def = u.fields[4]
 	}
 	ids := make([]string, 0, len(names))
 	issues := []AgentFieldError{}
-	for _, name := range names {
-		matches := matchingPlaces(name, choices)
+	for _, rawName := range names {
+		matches := matchingPlaces(rawName, choices)
 		if len(matches) == 0 {
-			issue := fieldError(def, "UNKNOWN_PLACE", name, name)
-			issue.Suggestions = placeSuggestions(name, choices)
+			if name, hint := splitPlaceHint(rawName); hint != "" {
+				for _, choice := range matchingPlaces(name, choices) {
+					if destinationMatchesHint(choice.DestinationName, hint) {
+						matches = append(matches, choice)
+					}
+				}
+			}
+		}
+		if len(matches) == 0 {
+			issue := fieldError(def, "UNKNOWN_PLACE", rawName, rawName)
+			issue.Suggestions = placeSuggestions(rawName, usable)
 			issues = append(issues, issue)
 			continue
 		}
-		if len(matches) > 1 && trip.DestinationID != "" {
+		_, hint := splitPlaceHint(rawName)
+		if hint == "" && len(matches) > 1 && effectiveDestination != "" {
 			inside := make([]service.PlaceChoice, 0, len(matches))
 			for _, match := range matches {
-				if match.DestinationID == trip.DestinationID {
+				if match.DestinationID == effectiveDestination {
 					inside = append(inside, match)
 				}
 			}
-			if len(inside) == 1 {
-				ids = append(ids, inside[0].ID)
-				continue
-			}
-			if len(inside) > 1 {
+			if len(inside) > 0 {
 				matches = inside
 			}
 		}
+		usableMatches := make([]service.PlaceChoice, 0, len(matches))
+		for _, match := range matches {
+			if placeUsable(match) {
+				usableMatches = append(usableMatches, match)
+			}
+		}
+		if len(usableMatches) > 0 {
+			matches = usableMatches
+		}
 		if len(matches) > 1 {
-			labels := make([]string, 0, len(matches))
-			counts := map[string]int{}
-			for _, match := range matches {
-				label := match.Name
-				if match.DestinationName != "" {
-					label += " (" + match.DestinationName + ")"
+			sortPlaceChoices(matches)
+			sameDestination := true
+			for _, match := range matches[1:] {
+				if match.DestinationID != matches[0].DestinationID {
+					sameDestination = false
+					break
 				}
-				if counts[label] == 0 {
+			}
+			if sameDestination {
+				matches = matches[:1]
+			} else {
+				labels := make([]string, 0, len(matches))
+				for _, match := range matches {
+					label := match.Name
+					if match.DestinationName != "" {
+						label += " (" + match.DestinationName + ")"
+					}
 					labels = append(labels, label)
 				}
-				counts[label]++
+				issues = append(issues, fieldError(def, "AMBIGUOUS_PLACE", rawName, strings.Join(labels, ", ")))
+				continue
 			}
-			for index, label := range labels {
-				if counts[label] > 1 {
-					labels[index] = fmt.Sprintf("%s: %d kết quả trùng tên", label, counts[label])
-				}
-			}
-			issues = append(issues, fieldError(def, "AMBIGUOUS_PLACE", name, strings.Join(labels, ", ")))
-			continue
 		}
 		ids = append(ids, matches[0].ID)
 	}
 	return ids, issues, nil
+}
+
+func placeUsable(choice service.PlaceChoice) bool {
+	return choice.OperatingStatus == model.PlaceOperatingActive && !choice.HeldBack
+}
+
+func splitPlaceHint(raw string) (string, string) {
+	trimmed := strings.TrimSpace(raw)
+	if !strings.HasSuffix(trimmed, ")") {
+		return raw, ""
+	}
+	open := strings.LastIndex(trimmed, " (")
+	if open <= 0 {
+		return raw, ""
+	}
+	name := strings.TrimSpace(trimmed[:open])
+	hint := strings.TrimSpace(trimmed[open+2 : len(trimmed)-1])
+	if name == "" || hint == "" {
+		return raw, ""
+	}
+	return name, hint
+}
+
+func destinationMatchesHint(destinationName, hint string) bool {
+	destination := normalizePlace(destinationName)
+	want := normalizePlace(hint)
+	return destination != "" && want != "" && strings.Contains(destination, want)
+}
+
+func sortPlaceChoices(choices []service.PlaceChoice) {
+	sort.SliceStable(choices, func(i, j int) bool {
+		if choices[i].DestinationName != choices[j].DestinationName {
+			return choices[i].DestinationName < choices[j].DestinationName
+		}
+		if choices[i].Name != choices[j].Name {
+			return choices[i].Name < choices[j].Name
+		}
+		return choices[i].ID < choices[j].ID
+	})
+}
+
+func confirmedFingerprint(trip model.Trip, notesFingerprint string) string {
+	return trip.DestinationID + ":" + notesFingerprint
+}
+
+func (u *agentToolUsecase) requiredPlacesInDestination(ctx context.Context, trip model.Trip, ids []string) ([]AgentFieldError, error) {
+	choices, err := u.places.AllChoices(ctx)
+	if err != nil {
+		return nil, err
+	}
+	destinationID := u.effectiveDestinationID(trip, choices)
+	if destinationID == "" {
+		return nil, nil
+	}
+	destinationName := ""
+	byID := make(map[string]service.PlaceChoice, len(choices))
+	for _, choice := range choices {
+		byID[choice.ID] = choice
+		if choice.DestinationID == destinationID && destinationName == "" {
+			destinationName = choice.DestinationName
+		}
+	}
+	issues := []AgentFieldError{}
+	for _, id := range ids {
+		choice, ok := byID[id]
+		if !ok || choice.DestinationID == "" || choice.DestinationID == destinationID {
+			continue
+		}
+		issues = append(issues, fieldError(u.fields[3], "OUTSIDE_DESTINATION", choice.Name, choice.Name, destinationName))
+	}
+	return issues, nil
+}
+
+func (u *agentToolUsecase) effectiveDestinationID(trip model.Trip, choices []service.PlaceChoice) string {
+	if trip.DestinationID != "" {
+		return trip.DestinationID
+	}
+	if u.defaultDestination == "" {
+		return ""
+	}
+	for _, choice := range choices {
+		if choice.DestinationName == u.defaultDestination {
+			return choice.DestinationID
+		}
+	}
+	return ""
 }
 
 func matchingPlaces(raw string, choices []service.PlaceChoice) []service.PlaceChoice {

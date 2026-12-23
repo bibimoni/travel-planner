@@ -372,6 +372,28 @@ func TestUC_07_0006_Extra_TheTripStartsOnItsFirstDayInVietnam(t *testing.T) {
 	assert.Equal(t, "planning", state(unplanned))
 }
 
+func TestUC_03_0001_Extra_DestinationEditLosesToFinalizeBetweenReadAndWrite(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "edit-destination-race", "Hà")
+	worker.answerFeasible()
+	plan := keptPlan(t, app, leader, "Phố cổ", 10).Data
+	trips := service.NewTripService(repository.NewTripRepository(app.DB))
+	before, err := trips.Get(t.Context(), leader.tripID)
+	require.NoError(t, err)
+	expect(t, finalize(t, app, leader, plan.ID), http.StatusOK, "")
+
+	draft := model.TripDraft{Name: before.Name, Description: before.Description, CoverURL: before.CoverURL,
+		DestinationID: destinationID(t, app, "Đà Nẵng")}
+	err = trips.Update(t.Context(), before, draft)
+	require.ErrorIs(t, err, model.ErrTripDatesLocked, "a chốt between read and write wins over a destination change")
+	assert.Equal(t, before.DestinationID, openTrip(t, app, leader.asFriend(), leader.tripID).DestinationID)
+
+	draft.DestinationID = before.DestinationID
+	draft.Name = "Đổi tên sau chốt"
+	require.NoError(t, trips.Update(t.Context(), before, draft), "editing text without changing the destination still works")
+	assert.Equal(t, "Đổi tên sau chốt", openTrip(t, app, leader.asFriend(), leader.tripID).Name)
+}
+
 func TestUC_07_0006_Extra_TheDatesAreLockedAfterwards(t *testing.T) {
 	app, _, worker := newPlanApp(t)
 	leader := seedRequestUser(t, app, "final-dates", "Hà")

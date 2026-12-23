@@ -241,6 +241,30 @@ func TestUC_08_0003_Extra_OnlySoManyPending(t *testing.T) {
 	propose(t, app, trip.member, 2, "drop")
 }
 
+func TestUC_08_0003_Extra_NoReplacementWithoutVisitTime(t *testing.T) {
+	app, trip := startRunning(t)
+	require.NoError(t, app.DB.Exec(`DELETE FROM place_activities WHERE place_id = ?`, trip.place["Quán"]).Error)
+	require.NoError(t, app.DB.Exec(`UPDATE places SET visit_duration_min = NULL WHERE place_id = ?`, trip.place["Quán"]).Error)
+
+	options := offered(t, app, trip.member, trip.planID, 2)
+	assert.NotContains(t, options, "replace", "a place with no visit time is never offered as a replacement")
+}
+
+func TestUC_08_0003_Extra_ReplaceDropsTheLeftOutNote(t *testing.T) {
+	app, trip := startRunning(t)
+	const keptNote = "Ghi chú khác vẫn còn."
+	leftOut := `["Địa điểm đã chọn 'Quán' không được xếp vào lịch trình: chưa có thời lượng tham quan.", "` + keptNote + `"]`
+	require.NoError(t, app.DB.Exec(`UPDATE itinerary_plans SET notes = ?::jsonb WHERE itinerary_id = ?`, leftOut, trip.planID).Error)
+
+	sent := propose(t, app, trip.member, 2, "replace")
+	var copyID string
+	require.NoError(t, app.DB.Raw("SELECT plan_id FROM adjustments WHERE adjustment_id = ?", sent.ID).Scan(&copyID).Error)
+	expect(t, apply(t, app, trip.leader, sent.ID), http.StatusOK, "")
+	notes := reloadPlan(t, app, trip.leader, copyID).Data.Notes
+	assert.Contains(t, notes, keptNote)
+	assert.NotContains(t, strings.Join(notes, " "), "Quán")
+}
+
 func TestUC_08_0003_Extra_AStopThatHasBegun(t *testing.T) {
 	app, trip := startRunning(t)
 	// Chùa began at 09:30 and is not over.

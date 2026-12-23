@@ -461,7 +461,7 @@ func leftOutPreferredNotes(preferredIDs []string, built solverInstance, days []m
 		}
 		for _, place := range built.Places {
 			if place.ID == id {
-				notes = append(notes, "Địa điểm đã chọn '"+place.Name+"' không được xếp vào lịch trình này.")
+				notes = append(notes, placeNotScheduledPrefix(place.Name)+" này.")
 				break
 			}
 		}
@@ -661,6 +661,10 @@ func uniqueIDs(request []string, members []model.PlanMember, mustVisit bool) []s
 	return out
 }
 
+func placeNotScheduledPrefix(name string) string {
+	return "Địa điểm đã chọn '" + name + "' không được xếp vào lịch trình"
+}
+
 func mustVisitAdvice(name string) string {
 	return "có thể bỏ '" + name + "' khỏi các địa điểm bắt buộc"
 }
@@ -716,7 +720,7 @@ func (s *planService) suggestionNotes(destination model.Destination, rows []repo
 			name = found.Name
 			reason = unavailableReason(found)
 		}
-		notes = append(notes, "Địa điểm đã chọn '"+name+"' không được xếp vào lịch trình: "+reason+".")
+		notes = append(notes, placeNotScheduledPrefix(name)+": "+reason+".")
 	}
 	threshold := s.config.Defaults.MinPlacesPerDay
 	if threshold > 0 {

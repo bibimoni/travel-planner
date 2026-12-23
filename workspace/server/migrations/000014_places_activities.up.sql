@@ -138,12 +138,15 @@ BEGIN
         VALUES (p.place_id, item, 'missing or non-integer open_minute/close_minute');
         CONTINUE;
       END IF;
-      open_min := (item->>'open_minute')::int;
-      close_min := (item->>'close_minute')::int;
-      IF open_min < 0 OR close_min < 0 OR open_min > 1439 OR close_min > 1440 THEN
+      IF (item->>'open_minute')::numeric < 0 OR (item->>'close_minute')::numeric < 0
+         OR (item->>'open_minute')::numeric > 1439 OR (item->>'close_minute')::numeric > 1440 THEN
         INSERT INTO legacy_unreadable_hours (place_id, raw, reason)
         VALUES (p.place_id, item, 'minute outside 0..1440');
-      ELSIF open_min = close_min THEN
+        CONTINUE;
+      END IF;
+      open_min := (item->>'open_minute')::int;
+      close_min := (item->>'close_minute')::int;
+      IF open_min = close_min THEN
         INSERT INTO legacy_unreadable_hours (place_id, raw, reason)
         VALUES (p.place_id, item, 'zero-length window');
       ELSIF open_min < close_min THEN

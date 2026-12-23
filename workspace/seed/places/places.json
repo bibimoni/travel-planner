@@ -1763,7 +1763,7 @@
   },
   {
    "osm_id": "way/37933258",
-   "name": "Bảo tàng Lịch sử Quốc gia Việt Nam",
+   "name": "Bảo tàng Cách mạng Việt Nam",
    "lat": 21.0253311,
    "lon": 105.8586174,
    "destination": "Hà Nội",
@@ -3773,7 +3773,8 @@
     "leisure": "park",
     "wikidata": "Q32226383",
     "wikipedia": "vi:Bến Bạch Đằng"
-   }
+   },
+   "hold_back_reason": "Trùng hồ sơ OSM của Công viên Bến Bạch Đằng (cùng wikidata Q32226383 với way/472074784)"
   },
   {
    "osm_id": "way/187895181",

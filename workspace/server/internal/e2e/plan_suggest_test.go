@@ -1555,6 +1555,67 @@ func TestUC_07_0001_Alternative_ReusesConfirmedConditionsUntilNotesChange(t *tes
 	assert.Equal(t, 2, worker.tookJobs(), "stale confirmed conditions never reach the solver")
 }
 
+func TestUC_07_0001_Exception_PendingConfirmationAfterDestinationChange(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-pending-destination", "Minh")
+	hanoi := destinationID(t, app, "Hà Nội")
+	daNang := destinationID(t, app, "Đà Nẵng")
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`, hanoi, member.tripID).Error)
+	oldPlace := placeIDNamed(t, app, "Bảo tàng Hà Nội")
+	worker.answerFeasible()
+	const callID = "review-destination"
+	answers := map[string]any{}
+	var replay map[string]any
+	var requestID string
+	first := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Lên lịch giúp tôi"), func() {
+		call := poller.next(t)
+		body := `{"check":true,"days":2,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Bảo tàng Hà Nội"]}`
+		checked := suggestByTool(t, app, call.Token, body)
+		require.Equal(t, http.StatusOK, checked.status, checked.toolReply)
+		outcome := checked.outcome(t)
+		require.Equal(t, "needs_review", outcome.Status, checked.toolReply)
+		require.NotNil(t, outcome.Form, checked.toolReply)
+		for _, question := range outcome.Form.Questions {
+			if question.Required && !question.ReadOnly {
+				require.NotNil(t, question.Value, "required review question %s has its prefill", question.ID)
+				answers[question.ID] = question.Value
+			}
+		}
+		var envelope struct {
+			Data struct {
+				Input map[string]any `json:"input"`
+			} `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(checked.toolReply), &envelope), checked.toolReply)
+		replay = envelope.Data.Input
+		require.Equal(t, []any{oldPlace}, replay["must_visit"], "the pending confirmation keeps the old city id")
+		requestID = call.RunID
+		require.Equal(t, http.StatusOK, suggestPausedWith(t, poller, call, callID, body, checked.toolReply))
+	})
+	require.Equal(t, http.StatusOK, first.Code, first.Body.String())
+	require.Equal(t, "completed", waitForRequest(t, app, member, requestID))
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`, daNang, member.tripID).Error)
+
+	var answer *planResponse
+	second := sendRequest(t, app, member.token, member.tripID, answerInput(callID+"-form", answers), func() {
+		call := poller.next(t)
+		replay["check"] = false
+		payload, err := json.Marshal(replay)
+		require.NoError(t, err)
+		answer = suggestByTool(t, app, call.Token, string(payload))
+		require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+		require.Equal(t, http.StatusOK, answerWith(t, poller, call, answer.toolReply))
+	})
+	require.Equal(t, http.StatusOK, second.Code, second.Body.String())
+	outcome := answer.outcome(t)
+	assert.Equal(t, "invalid", outcome.Status, answer.toolReply)
+	require.NotEmpty(t, outcome.Errors)
+	assert.Equal(t, "must_visit", outcome.Errors[0].Field)
+	assert.Contains(t, outcome.Errors[0].Message, "Bảo tàng Hà Nội")
+	assert.Contains(t, outcome.Errors[0].Message, "Đà Nẵng")
+	assert.Zero(t, worker.tookJobs(), "the old city place never reaches the solver")
+}
+
 func TestUC_07_0001_Exception_RequiredPlaceUnavailable(t *testing.T) {
 	for name, tc := range map[string]struct {
 		place, start string
@@ -1725,16 +1786,19 @@ func TestUC_07_0001_Extra_AgentResolvesPlaceInTripDestinationFirst(t *testing.T)
 	require.NoError(t, app.DB.Raw(`SELECT p.place_id FROM places p JOIN destinations d USING (destination_id)
 		WHERE d.name = 'Đà Nẵng' AND p.name = 'Bảo tàng Hồ Chí Minh'`).Scan(&daNangMuseum).Error)
 
-	ambiguous := callSuggestDuringRun(t, app, poller, member,
+	defaulted := callSuggestDuringRun(t, app, poller, member,
 		`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Bảo tàng Hồ Chí Minh"]}`)
-	require.Equal(t, http.StatusOK, ambiguous.status, ambiguous.toolReply)
-	outcome := ambiguous.outcome(t)
-	assert.Equal(t, "invalid", outcome.Status)
-	require.Len(t, outcome.Errors, 1)
-	assert.Equal(t, "must_visit", outcome.Errors[0].Field)
-	assert.Equal(t, "AMBIGUOUS_PLACE", outcome.Errors[0].Rule)
-	assert.Contains(t, outcome.Errors[0].Message, "Hà Nội")
-	assert.Contains(t, outcome.Errors[0].Message, "Đà Nẵng")
+	require.Equal(t, http.StatusOK, defaulted.status, defaulted.toolReply)
+	defaultedOutcome := defaulted.outcome(t)
+	assert.Equal(t, "ready", defaultedOutcome.Status, "a trip with no destination uses the default one")
+	assert.Equal(t, []string{hanoiMuseum}, defaultedOutcome.Input.MustVisit)
+
+	hinted := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Bảo tàng Hồ Chí Minh (Đà Nẵng)"]}`)
+	require.Equal(t, http.StatusOK, hinted.status, hinted.toolReply)
+	hintedOutcome := hinted.outcome(t)
+	assert.Equal(t, "ready", hintedOutcome.Status, hinted.toolReply)
+	assert.Equal(t, []string{daNangMuseum}, hintedOutcome.Input.MustVisit, "tên (thành phố) chooses that city")
 
 	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
 		destinationID(t, app, "Hà Nội"), member.tripID).Error)
@@ -1745,14 +1809,61 @@ func TestUC_07_0001_Extra_AgentResolvesPlaceInTripDestinationFirst(t *testing.T)
 	assert.Equal(t, "ready", hanoiOutcome.Status)
 	assert.Equal(t, []string{hanoiMuseum}, hanoiOutcome.Input.MustVisit)
 
-	duplicate := callSuggestDuringRun(t, app, poller, member,
-		`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Bảo tàng Lịch sử Quốc gia Việt Nam"]}`)
-	require.Equal(t, http.StatusOK, duplicate.status, duplicate.toolReply)
-	duplicateOutcome := duplicate.outcome(t)
-	assert.Equal(t, "invalid", duplicateOutcome.Status)
-	require.Len(t, duplicateOutcome.Errors, 1)
-	assert.Equal(t, "AMBIGUOUS_PLACE", duplicateOutcome.Errors[0].Rule)
-	assert.Contains(t, duplicateOutcome.Errors[0].Message, "2 kết quả trùng tên")
+	var historyMuseum, revolutionMuseum string
+	require.NoError(t, app.DB.Raw(`SELECT place_id FROM places WHERE name = 'Bảo tàng Lịch sử Quốc gia Việt Nam'`).Scan(&historyMuseum).Error)
+	require.NoError(t, app.DB.Raw(`SELECT place_id FROM places WHERE name = 'Bảo tàng Cách mạng Việt Nam'`).Scan(&revolutionMuseum).Error)
+	require.NotEmpty(t, historyMuseum)
+	require.NotEmpty(t, revolutionMuseum)
+	for name, want := range map[string]string{
+		"Bảo tàng Lịch sử Quốc gia Việt Nam": historyMuseum,
+		"Bảo tàng Cách mạng Việt Nam":        revolutionMuseum,
+	} {
+		answer := callSuggestDuringRun(t, app, poller, member,
+			`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["`+name+`"]}`)
+		require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+		outcome := answer.outcome(t)
+		require.Equal(t, "ready", outcome.Status, answer.toolReply)
+		assert.Equal(t, []string{want}, outcome.Input.MustVisit, name)
+	}
+
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
+		destinationID(t, app, "TP. Hồ Chí Minh"), member.tripID).Error)
+	var activePark, heldPark string
+	require.NoError(t, app.DB.Raw(`SELECT place_id FROM places WHERE name = 'Công viên Bến Bạch Đằng' AND held_back = false`).Scan(&activePark).Error)
+	require.NoError(t, app.DB.Raw(`SELECT place_id FROM places WHERE name = 'Công viên Bến Bạch Đằng' AND held_back = true`).Scan(&heldPark).Error)
+	require.NotEmpty(t, activePark)
+	require.NotEmpty(t, heldPark)
+	park := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Công viên Bến Bạch Đằng"]}`)
+	require.Equal(t, http.StatusOK, park.status, park.toolReply)
+	parkOutcome := park.outcome(t)
+	require.Equal(t, "ready", parkOutcome.Status, park.toolReply)
+	assert.Equal(t, []string{activePark}, parkOutcome.Input.MustVisit, "usable row wins over the held-back duplicate")
+	assert.NotEqual(t, heldPark, activePark)
+
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
+		destinationID(t, app, "Đà Nẵng"), member.tripID).Error)
+	ambiguous := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Công viên Hòa Bình"]}`)
+	require.Equal(t, http.StatusOK, ambiguous.status, ambiguous.toolReply)
+	outcome := ambiguous.outcome(t)
+	assert.Equal(t, "invalid", outcome.Status)
+	require.Len(t, outcome.Errors, 1)
+	assert.Equal(t, "must_visit", outcome.Errors[0].Field)
+	assert.Equal(t, "AMBIGUOUS_PLACE", outcome.Errors[0].Rule)
+	assert.Contains(t, outcome.Errors[0].Message, "Hà Nội")
+	assert.Contains(t, outcome.Errors[0].Message, "TP. Hồ Chí Minh")
+	assert.NotContains(t, outcome.Errors[0].Message, "trùng tên")
+
+	var hcmPeacePark string
+	require.NoError(t, app.DB.Raw(`SELECT p.place_id FROM places p JOIN destinations d USING (destination_id)
+		WHERE d.name = 'TP. Hồ Chí Minh' AND p.name = 'Công viên Hòa Bình'`).Scan(&hcmPeacePark).Error)
+	hintedPark := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Công viên Hòa Bình (TP. Hồ Chí Minh)"]}`)
+	require.Equal(t, http.StatusOK, hintedPark.status, hintedPark.toolReply)
+	parkHint := hintedPark.outcome(t)
+	require.Equal(t, "ready", parkHint.Status, hintedPark.toolReply)
+	assert.Equal(t, []string{hcmPeacePark}, parkHint.Input.MustVisit)
 
 	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
 		destinationID(t, app, "Đà Nẵng"), member.tripID).Error)
@@ -1763,6 +1874,30 @@ func TestUC_07_0001_Extra_AgentResolvesPlaceInTripDestinationFirst(t *testing.T)
 	assert.Equal(t, "ready", daNangOutcome.Status)
 	assert.Equal(t, []string{daNangMuseum}, daNangOutcome.Input.MustVisit)
 	assert.Zero(t, worker.tookJobs(), "check is validation only")
+}
+
+func TestUC_07_0001_Extra_AgentSuggestionsOfferOnlyUsablePlaces(t *testing.T) {
+	app, poller, _ := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-usable-suggestions", "Minh")
+	answer := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Nha tho Duc Ba Sai Gonn"]}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	assert.Equal(t, "invalid", outcome.Status)
+	require.Len(t, outcome.Errors, 1)
+	assert.Equal(t, "UNKNOWN_PLACE", outcome.Errors[0].Rule)
+	require.NotEmpty(t, outcome.Errors[0].Suggestions)
+	var usableNames []string
+	require.NoError(t, app.DB.Raw(`SELECT name FROM places WHERE operating_status = 'active' AND held_back = false`).Scan(&usableNames).Error)
+	usable := map[string]bool{}
+	for _, name := range usableNames {
+		usable[name] = true
+	}
+	for _, suggestion := range outcome.Errors[0].Suggestions {
+		assert.True(t, usable[suggestion], "suggestion %q must be usable", suggestion)
+	}
+	assert.NotContains(t, outcome.Errors[0].Suggestions, "Nhà thờ Đức Bà Sài Gòn")
+	assert.NotContains(t, outcome.Errors[0].Suggestions, "fpt")
 }
 
 func TestUC_07_0001_Extra_AgentNamesClosedPlaceInTripDestination(t *testing.T) {

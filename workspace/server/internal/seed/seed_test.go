@@ -20,6 +20,7 @@ import (
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/database"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/seed"
 )
@@ -29,8 +30,8 @@ const (
 	activitiesCSV  = "../../../seed/compendium/activities.csv"
 	countPlaces    = 142
 	countHotels    = 3
-	countHeldBack  = 38
-	countActivePoi = 102
+	countHeldBack  = 39
+	countActivePoi = 101
 	wholeTableRows = 1111
 )
 
@@ -149,6 +150,26 @@ func TestReadKeepsRealFactsAndActivityTable(t *testing.T) {
 	assert.Equal(t, "prepared", daNangMuseum.Hours.State)
 	museum := byName["Bảo tàng Hà Nội"]
 	assert.Empty(t, museum.Hours.Spans[0], "Bảo tàng Hà Nội is closed on Monday")
+
+	var revolution, parkActive, parkHeld int
+	for _, place := range state.Places {
+		switch place.Name {
+		case "Bảo tàng Cách mạng Việt Nam":
+			revolution++
+		case "Bảo tàng Lịch sử Quốc gia Việt Nam":
+			assert.False(t, place.HeldBack)
+		case "Công viên Bến Bạch Đằng":
+			if place.HeldBack {
+				parkHeld++
+				assert.NotEmpty(t, place.HoldBackReason)
+			} else {
+				parkActive++
+			}
+		}
+	}
+	assert.Equal(t, 1, revolution, "the second museum row carries its source name")
+	assert.Equal(t, 1, parkActive)
+	assert.Equal(t, 1, parkHeld, "the duplicate park row is held back with its reason")
 
 	activities, err := seed.ReadActivities(activitiesCSV)
 	require.NoError(t, err)
@@ -732,6 +753,224 @@ func TestPersonEditsSurviveImportAndNewDataStillApplies(t *testing.T) {
 	assert.Contains(t, report.KeptPersonValues, "Hà Nội (điểm đến): hotel_place_id")
 }
 
+func TestPersonGroupEditsSurviveNewerDataForEveryFieldKind(t *testing.T) {
+	ctx, db := testContext(t)
+	state, err := seed.Read(dataDir)
+	require.NoError(t, err)
+	activities, err := seed.ReadActivities(activitiesCSV)
+	require.NoError(t, err)
+	importer := seed.NewImporter(db)
+	_, err = importer.Import(ctx, state, activities, shippedOptions(t, true))
+	require.NoError(t, err)
+
+	hoursEdited := placeIDNamed(t, db, "Bảo tàng Phụ nữ Việt Nam")
+	hoursControl := placeIDNamed(t, db, "Bảo tàng Hà Nội")
+	feeEdited := placeIDNamed(t, db, "Nhà tù Hỏa Lò")
+	feeControl := placeIDNamed(t, db, "Đoan Môn")
+	locEdited := placeIDNamed(t, db, "Đền Ngọc Sơn")
+	locControl := placeIDNamed(t, db, "Nhà thờ Lớn")
+	heldEdited := placeIDNamed(t, db, "fpt")
+	heldControl := placeIDNamed(t, db, "Chùa Một Cột")
+	actEdited := placeIDNamed(t, db, "Bắc Bộ Phủ")
+	actControl := placeIDNamed(t, db, "Nhà hát Lớn")
+	siteEdited := placeIDNamed(t, db, "Phủ Chủ Tịch")
+	siteControl := placeIDNamed(t, db, "Chùa Trấn Quốc")
+	confirmPlace := placeIDNamed(t, db, "Dinh Độc Lập")
+	confirmControl := placeIDNamed(t, db, "Bảo tàng Dân tộc học Việt Nam")
+	confirmUnknown := placeIDNamed(t, db, "Bảo tàng Lịch sử Quân sự Việt Nam")
+	categoryEdited := placeIDNamed(t, db, "Nhà thờ Tân Định")
+	categoryControl := placeIDNamed(t, db, "Chợ Bến Thành")
+
+	// A person edits only one member of each group (or confirms state only); the
+	// untouched control beside each edited row stays import-owned.
+	require.NoError(t, db.Exec(`UPDATE place_opening_windows SET open_minute = 500, close_minute = 550 WHERE place_id = ? AND weekday = 0`, hoursEdited).Error)
+	require.NoError(t, db.Exec(`UPDATE places SET cost = 123000 WHERE place_id = ?`, feeEdited).Error)
+	require.NoError(t, db.Exec(`UPDATE places SET location = ST_SetSRID(ST_MakePoint(ST_X(location::geometry), 10.5), 4326)::geography WHERE place_id = ?`, locEdited).Error)
+	require.NoError(t, db.Exec(`UPDATE places SET held_back = false WHERE place_id = ?`, heldEdited).Error)
+	require.NoError(t, db.Exec(`DELETE FROM place_activities WHERE place_id = ?`, actEdited).Error)
+	require.NoError(t, db.Exec(`INSERT INTO place_activities (place_id, activity_code, minutes, origin, nearest_match)
+		VALUES (?, '17190', 15, 'confirmed', false)`, actEdited).Error)
+	require.NoError(t, db.Exec(`UPDATE places SET website = 'https://team.example' WHERE place_id = ?`, siteEdited).Error)
+	require.NoError(t, db.Exec(`UPDATE places SET category = 'team-category' WHERE place_id = ?`, categoryEdited).Error)
+	require.NoError(t, db.Exec(`UPDATE places SET hours_state = 'confirmed', fee_state = 'confirmed' WHERE place_id = ?`, confirmPlace).Error)
+	require.NoError(t, db.Exec(`UPDATE places SET hours_state = 'confirmed', fee_state = 'confirmed' WHERE place_id = ?`, confirmUnknown).Error)
+
+	newer := state
+	newer.Places = append([]seed.Place(nil), state.Places...)
+	newer.AIActivities = map[string][]seed.ActivityChoice{}
+	for key, value := range state.AIActivities {
+		newer.AIActivities[key] = append([]seed.ActivityChoice(nil), value...)
+	}
+	newerHours := func(p *seed.Place) {
+		p.Hours.State = model.PlaceFactPrepared
+		p.Hours.Source = "https://new.example/hours"
+		p.Hours.CheckedOn = "2027-02-01"
+		for day := range p.Hours.Spans {
+			p.Hours.Spans[day] = []seed.Span{{OpenMinute: 600, CloseMinute: 660}}
+		}
+	}
+	newerFee := func(p *seed.Place) {
+		amount := int64(99000)
+		p.Fee = seed.FeeFact{State: model.PlaceFactPrepared, Source: "https://new.example/fee", CheckedOn: "2027-02-01", AmountVND: &amount}
+	}
+	for i := range newer.Places {
+		switch newer.Places[i].Name {
+		case "Bảo tàng Phụ nữ Việt Nam", "Bảo tàng Hà Nội", "Dinh Độc Lập", "Bảo tàng Dân tộc học Việt Nam":
+			newerHours(&newer.Places[i])
+		}
+		switch newer.Places[i].Name {
+		case "Nhà tù Hỏa Lò", "Đoan Môn", "Dinh Độc Lập", "Bảo tàng Dân tộc học Việt Nam":
+			newerFee(&newer.Places[i])
+		}
+		switch newer.Places[i].Name {
+		case "Đền Ngọc Sơn", "Nhà thờ Lớn":
+			newer.Places[i].Lat, newer.Places[i].Lon = 10.9, 106.9
+		}
+		switch newer.Places[i].Name {
+		case "fpt":
+			newer.Places[i].HeldBack = false
+		case "Chùa Một Cột":
+			newer.Places[i].HeldBack = true
+		}
+		switch newer.Places[i].Name {
+		case "Phủ Chủ Tịch", "Chùa Trấn Quốc":
+			newer.Places[i].Website = "https://new.example/site"
+		case "Bảo tàng Lịch sử Quân sự Việt Nam":
+			newer.Places[i].Hours = seed.HoursFact{State: model.PlaceFactUnknown}
+			newer.Places[i].Fee = seed.FeeFact{State: model.PlaceFactUnknown}
+		}
+		if newer.Places[i].Name == "Nhà thờ Tân Định" || newer.Places[i].Name == "Chợ Bến Thành" {
+			newer.Places[i].Category = "newer-category"
+		}
+	}
+	newer.AIActivities["way/704153616"] = []seed.ActivityChoice{{Code: "17190", Minutes: 25}}
+	newer.AIActivities["way/37933050"] = []seed.ActivityChoice{{Code: "17190", Minutes: 25}}
+
+	for round := 1; round <= 2; round++ {
+		report, err := importer.Import(ctx, newer, activities, shippedOptions(t, true))
+		require.NoError(t, err, "round %d", round)
+		if round == 1 {
+			for _, name := range []string{"Bảo tàng Phụ nữ Việt Nam", "Nhà tù Hỏa Lò", "Đền Ngọc Sơn",
+				"fpt", "Bắc Bộ Phủ", "Phủ Chủ Tịch", "Dinh Độc Lập"} {
+				assert.NotContains(t, report.Changed, name, "person-owned place stays")
+			}
+			for _, name := range []string{"Bảo tàng Hà Nội", "Đoan Môn", "Nhà thờ Lớn", "Chùa Một Cột",
+				"Nhà hát Lớn", "Chùa Trấn Quốc", "Bảo tàng Dân tộc học Việt Nam"} {
+				assert.Contains(t, report.Changed, name, "untouched control takes newer data")
+			}
+		}
+
+		var hoursState, hoursSource, hoursChecked string
+		require.NoError(t, db.Raw(`SELECT hours_state, hours_source, hours_checked_on::text FROM places WHERE place_id = ?`, hoursEdited).Row().Scan(&hoursState, &hoursSource, &hoursChecked))
+		assert.Equal(t, "prepared", hoursState)
+		assert.Equal(t, "https://baotangphunu.org.vn/tham-quan/", hoursSource)
+		assert.Equal(t, "2026-12-23", hoursChecked)
+		var fakeWindows int64
+		require.NoError(t, db.Raw(`SELECT count(*) FROM place_opening_windows WHERE place_id = ? AND open_minute = 600 AND close_minute = 660`, hoursEdited).Scan(&fakeWindows).Error)
+		assert.Zero(t, fakeWindows, "round %d: a newer hours block does not replace an edited weekday", round)
+		require.NoError(t, db.Raw(`SELECT count(*) FROM place_opening_windows WHERE place_id = ? AND open_minute = 500 AND close_minute = 550`, hoursEdited).Scan(&fakeWindows).Error)
+		assert.Equal(t, int64(1), fakeWindows, "the person's edited weekday stays")
+		require.NoError(t, db.Raw(`SELECT count(*) FROM place_opening_windows WHERE place_id = ? AND open_minute = 600 AND close_minute = 660`, hoursControl).Scan(&fakeWindows).Error)
+		assert.Positive(t, fakeWindows, "control hours take newer data")
+
+		var cost int64
+		var feeState, feeSource, feeChecked string
+		require.NoError(t, db.Raw(`SELECT cost, fee_state, fee_source, fee_checked_on::text FROM places WHERE place_id = ?`, feeEdited).Row().Scan(&cost, &feeState, &feeSource, &feeChecked))
+		assert.Equal(t, []any{int64(123000), "prepared", "https://hoalo.vn/Home/Ve", "2026-12-23"}, []any{cost, feeState, feeSource, feeChecked})
+		require.NoError(t, db.Raw(`SELECT cost, fee_state, fee_source, fee_checked_on::text FROM places WHERE place_id = ?`, feeControl).Row().Scan(&cost, &feeState, &feeSource, &feeChecked))
+		assert.Equal(t, []any{int64(99000), "prepared", "https://new.example/fee", "2027-02-01"}, []any{cost, feeState, feeSource, feeChecked})
+
+		var lat, lon float64
+		require.NoError(t, db.Raw(`SELECT ST_Y(location::geometry), ST_X(location::geometry) FROM places WHERE place_id = ?`, locEdited).Row().Scan(&lat, &lon))
+		assert.InDelta(t, 10.5, lat, 1e-6)
+		originalLon := 105.8586174
+		for _, place := range state.Places {
+			if place.Name == "Đền Ngọc Sơn" {
+				originalLon = place.Lon
+			}
+		}
+		assert.InDelta(t, originalLon, lon, 1e-6, "round %d: moving latitude keeps longitude as the person left it", round)
+		require.NoError(t, db.Raw(`SELECT ST_Y(location::geometry), ST_X(location::geometry) FROM places WHERE place_id = ?`, locControl).Row().Scan(&lat, &lon))
+		assert.InDelta(t, 10.9, lat, 1e-6)
+		assert.InDelta(t, 106.9, lon, 1e-6)
+
+		var held bool
+		var verification string
+		require.NoError(t, db.Raw(`SELECT held_back, verification_status::text FROM places WHERE place_id = ?`, heldEdited).Row().Scan(&held, &verification))
+		assert.Equal(t, []any{false, "unverified"}, []any{held, verification})
+		require.NoError(t, db.Raw(`SELECT held_back, verification_status::text FROM places WHERE place_id = ?`, heldControl).Row().Scan(&held, &verification))
+		assert.Equal(t, []any{true, "unverified"}, []any{held, verification})
+
+		var code, origin string
+		var minutes int
+		require.NoError(t, db.Raw(`SELECT activity_code, minutes, origin FROM place_activities WHERE place_id = ?`, actEdited).Row().Scan(&code, &minutes, &origin))
+		assert.Equal(t, []any{"17190", 15, "confirmed"}, []any{code, minutes, origin})
+		require.NoError(t, db.Raw(`SELECT activity_code, minutes, origin FROM place_activities WHERE place_id = ?`, actControl).Row().Scan(&code, &minutes, &origin))
+		assert.Equal(t, []any{"17190", 25, "ai"}, []any{code, minutes, origin})
+
+		var website string
+		require.NoError(t, db.Raw(`SELECT website FROM places WHERE place_id = ?`, siteEdited).Scan(&website).Error)
+		assert.Equal(t, "https://team.example", website)
+		require.NoError(t, db.Raw(`SELECT website FROM places WHERE place_id = ?`, siteControl).Scan(&website).Error)
+		assert.Equal(t, "https://new.example/site", website)
+
+		require.NoError(t, db.Raw(`SELECT cost, fee_state, fee_source, fee_checked_on::text FROM places WHERE place_id = ?`, confirmPlace).Row().Scan(&cost, &feeState, &feeSource, &feeChecked))
+		assert.Equal(t, []any{int64(80000), "confirmed", "https://dinhdoclap.gov.vn/gio-tham-quan/", "2026-12-23"}, []any{cost, feeState, feeSource, feeChecked})
+		require.NoError(t, db.Raw(`SELECT fee_state, cost FROM places WHERE place_id = ?`, confirmControl).Row().Scan(&feeState, &cost))
+		assert.Equal(t, []any{"prepared", int64(99000)}, []any{feeState, cost})
+
+		var category string
+		require.NoError(t, db.Raw(`SELECT category FROM places WHERE place_id = ?`, categoryEdited).Scan(&category).Error)
+		assert.Equal(t, "team-category", category)
+		require.NoError(t, db.Raw(`SELECT category FROM places WHERE place_id = ?`, categoryControl).Scan(&category).Error)
+		assert.Equal(t, "newer-category", category)
+
+		var unknownHours, unknownHoursSource, unknownFee, unknownFeeSource string
+		var unknownCost int64
+		require.NoError(t, db.Raw(`SELECT hours_state, hours_source, fee_state, fee_source, cost FROM places WHERE place_id = ?`, confirmUnknown).
+			Row().Scan(&unknownHours, &unknownHoursSource, &unknownFee, &unknownFeeSource, &unknownCost))
+		assert.Equal(t, []any{"confirmed", "https://btlsqsvn.mod.gov.vn/api/v1/abouts/open_time?lang=vn",
+			"confirmed", "https://btlsqsvn.mod.gov.vn/api/v1/ticket_types", int64(40000)},
+			[]any{unknownHours, unknownHoursSource, unknownFee, unknownFeeSource, unknownCost},
+			"a confirmed row stays whole when the newer file says unknown")
+	}
+}
+
+func TestOneBadRowDoesNotAbortTheWholeImport(t *testing.T) {
+	ctx, db := testContext(t)
+	state, err := seed.Read(dataDir)
+	require.NoError(t, err)
+	activities, err := seed.ReadActivities(activitiesCSV)
+	require.NoError(t, err)
+	importer := seed.NewImporter(db)
+	_, err = importer.Import(ctx, state, activities, shippedOptions(t, true))
+	require.NoError(t, err)
+	require.NoError(t, db.Exec(`CREATE OR REPLACE FUNCTION fail_one_place() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN IF OLD.name = 'Đoan Môn' THEN RAISE EXCEPTION 'bad row'; END IF; RETURN NEW; END $$`).Error)
+	require.NoError(t, db.Exec(`CREATE TRIGGER fail_one_place BEFORE UPDATE ON places FOR EACH ROW EXECUTE FUNCTION fail_one_place()`).Error)
+
+	changed := state
+	changed.Places = append([]seed.Place(nil), state.Places...)
+	for i := range changed.Places {
+		switch changed.Places[i].Name {
+		case "Đoan Môn":
+			changed.Places[i].Name = "Đoan Môn (đổi tên)"
+		case "Chùa Hà":
+			changed.Places[i].Name = "Chùa Hà (đổi tên)"
+		}
+	}
+	report, err := importer.Import(ctx, changed, activities, shippedOptions(t, true))
+	require.NoError(t, err, "one bad row must not abort the import transaction")
+	require.NotEmpty(t, report.Failed)
+	assert.Contains(t, report.Failed[0], "Đoan Môn")
+	assert.Contains(t, report.Changed, "Chùa Hà (đổi tên)")
+	var humanName, otherName string
+	require.NoError(t, db.Raw(`SELECT name FROM places WHERE name = 'Đoan Môn'`).Scan(&humanName).Error)
+	assert.Equal(t, "Đoan Môn", humanName)
+	require.NoError(t, db.Raw(`SELECT name FROM places WHERE name = 'Chùa Hà (đổi tên)'`).Scan(&otherName).Error)
+	assert.Equal(t, "Chùa Hà (đổi tên)", otherName)
+}
+
 func TestImportReportsPlacesWithoutActivitiesOrDuration(t *testing.T) {
 	ctx, db := testContext(t)
 	state, err := seed.Read(dataDir)
@@ -1009,7 +1248,7 @@ func TestMigrationSplitsOvernightHoursAndKeepsUnreadableOnes(t *testing.T) {
 	require.NoError(t, db.Raw(`INSERT INTO reference_objects (ref_id) VALUES (gen_random_uuid()) RETURNING ref_id`).Scan(&ref).Error)
 	require.NoError(t, db.Raw(`INSERT INTO places (ref_id, name, location, osm_tags, opening_hours)
 		VALUES (?, 'Overnight place', ST_SetSRID(ST_MakePoint(105.85, 21.03), 4326)::geography, '{}'::jsonb,
-		'[{"open_minute":1320,"close_minute":120},{"open_minute":480,"close_minute":600},{"open_minute":"bad","close_minute":600},{"open_minute":600,"close_minute":600},{"close_minute":600},{"open_minute":600}]'::jsonb)
+		'[{"open_minute":1320,"close_minute":120},{"open_minute":480,"close_minute":600},{"open_minute":"bad","close_minute":600},{"open_minute":600,"close_minute":600},{"close_minute":600},{"open_minute":600},{"open_minute":99999999999,"close_minute":600}]'::jsonb)
 		RETURNING place_id`, ref).Scan(&placeID).Error)
 	var badRef, badID string
 	require.NoError(t, db.Raw(`INSERT INTO reference_objects (ref_id) VALUES (gen_random_uuid()) RETURNING ref_id`).Scan(&badRef).Error)
@@ -1027,7 +1266,7 @@ func TestMigrationSplitsOvernightHoursAndKeepsUnreadableOnes(t *testing.T) {
 	assert.Equal(t, int64(21), total)
 	var unreadable int64
 	require.NoError(t, db.Raw(`SELECT count(*) FROM legacy_unreadable_hours WHERE place_id IN (?, ?)`, placeID, badID).Scan(&unreadable).Error)
-	assert.Equal(t, int64(5), unreadable, "malformed, missing-key and zero-length items are kept in the migration list")
+	assert.Equal(t, int64(6), unreadable, "malformed, out-of-range, missing-key and zero-length items are kept in the migration list")
 }
 
 func countRows(t *testing.T, db *gorm.DB, query string, args ...any) int64 {

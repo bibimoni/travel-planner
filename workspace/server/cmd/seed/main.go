@@ -81,6 +81,7 @@ func printReport(report seed.Report) {
 		{"add", report.Added}, {"change", report.Changed}, {"remove", report.Removed}, {"hold back", report.HeldBack},
 		{"no destination", report.Unassigned}, {"no visit time", report.NoVisitTime},
 		{"unreadable hours", report.UnreadableHours}, {"kept person value", report.KeptPersonValues},
+		{"failed", report.Failed},
 	} {
 		for _, name := range line.names {
 			fmt.Printf("%s %s: %s\n", verb, line.label, name)
@@ -90,10 +91,10 @@ func printReport(report seed.Report) {
 		fmt.Printf("no activity: %s\n", name)
 	}
 	if report.Applied {
-		log.Printf("seed applied: %d added, %d changed, %d removed, %d held back, %d kept person values, %d without activity",
-			len(report.Added), len(report.Changed), len(report.Removed), len(report.HeldBack), len(report.KeptPersonValues), len(report.MissingActivities))
+		log.Printf("seed applied: %d added, %d changed, %d removed, %d held back, %d kept person values, %d failed, %d without activity",
+			len(report.Added), len(report.Changed), len(report.Removed), len(report.HeldBack), len(report.KeptPersonValues), len(report.Failed), len(report.MissingActivities))
 	} else {
-		log.Printf("seed preview: %d would add, %d change, %d remove, %d hold back, %d kept person values, %d without activity (pass -apply to write)",
-			len(report.Added), len(report.Changed), len(report.Removed), len(report.HeldBack), len(report.KeptPersonValues), len(report.MissingActivities))
+		log.Printf("seed preview: %d would add, %d change, %d remove, %d hold back, %d kept person values, %d failed, %d without activity (pass -apply to write)",
+			len(report.Added), len(report.Changed), len(report.Removed), len(report.HeldBack), len(report.KeptPersonValues), len(report.Failed), len(report.MissingActivities))
 	}
 }

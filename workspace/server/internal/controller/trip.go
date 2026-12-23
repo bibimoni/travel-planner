@@ -93,25 +93,26 @@ func (tc *TripController) QuickCreateTrip() gin.HandlerFunc {
 //	@Security	BearerAuth
 //	@Router		/api/v1/destinations [get]
 func (tc *TripController) ListDestinations() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		choices, err := tc.uc.ListDestinations(c.Request.Context())
-		if err != nil {
-			response.Error(c, err)
-			return
+	return Invoke(toListDestinationsInput, tc.uc.ListDestinations, writeDestinations)
+}
+
+func toListDestinationsInput(c *gin.Context) (*usecase.ListDestinationsInput, error) {
+	return &usecase.ListDestinationsInput{}, nil
+}
+
+func writeDestinations(c *gin.Context, out *usecase.ListDestinationsOutput) {
+	presented := make([]destinationResponse, 0, len(out.Choices))
+	for _, choice := range out.Choices {
+		hotels := make([]destinationHotelResponse, 0, len(choice.Hotels))
+		for _, hotel := range choice.Hotels {
+			hotels = append(hotels, destinationHotelResponse{ID: hotel.ID, Name: hotel.Name})
 		}
-		presented := make([]destinationResponse, 0, len(choices))
-		for _, choice := range choices {
-			hotels := make([]destinationHotelResponse, 0, len(choice.Hotels))
-			for _, hotel := range choice.Hotels {
-				hotels = append(hotels, destinationHotelResponse{ID: hotel.ID, Name: hotel.Name})
-			}
-			presented = append(presented, destinationResponse{
-				ID: choice.Destination.ID, Name: choice.Destination.Name, Province: choice.Destination.Province,
-				HotelPlaceID: choice.Destination.HotelPlaceID, Hotels: hotels,
-			})
-		}
-		response.OK(c, presented)
+		presented = append(presented, destinationResponse{
+			ID: choice.Destination.ID, Name: choice.Destination.Name, Province: choice.Destination.Province,
+			HotelPlaceID: choice.Destination.HotelPlaceID, Hotels: hotels,
+		})
 	}
+	response.OK(c, presented)
 }
 
 // ListTrips implements UC-05-0003.

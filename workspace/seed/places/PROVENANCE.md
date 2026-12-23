@@ -97,7 +97,7 @@ Every quote and link below was read on 2026-12-23.
   subdomain `https://ssml.baotangphunu.org.vn/onlineticket.aspx` returned HTTP 503 on
   2026-12-23. Source recorded as the page checked.
 
-#### Bảo tàng Lịch sử Quốc gia Việt Nam (2 OpenStreetMap rows)
+#### Bảo tàng Lịch sử Quốc gia Việt Nam / Bảo tàng Cách mạng Việt Nam (2 OpenStreetMap rows)
 - Hours closed Monday; Tue–Sun `08:00–12:00` and `13:30–17:00`. Quote: "Giờ mở cửa Sáng: Từ
   8h00 đến 12h00 Chiều: Từ 13h30 đến 17h Hệ thống trưng bày mở cửa tất cả các ngày trong
   tuần, (trừ ngày thứ Hai). Nếu các ngày nghỉ Lễ trong năm trùng vào ngày thứ Hai, hệ thống
@@ -106,6 +106,14 @@ Every quote and link below was read on 2026-12-23.
   40.000đ/lượt/người - Sinh viên, học viên các trường Đại học, cao đẳng, trung cấp, dạy
   nghề: 20.000đ/người/vé. - Học sinh: 10.000đ/người/vé." —
   https://baotanglichsu.vn/vi/Articles/3108/ve-va-le-phi
+- Two real sites share the official source pages: `way/37933256` is Bảo tàng Lịch sử Việt Nam
+  (Q5370414, `vi:Bảo tàng Lịch sử Việt Nam`) and `way/37933258` is Bảo tàng Cách mạng Việt Nam
+  (Q5370340, `vi:Bảo tàng Cách mạng Việt Nam`). The second row is named after its Wikipedia/Wikidata
+  source so the two rows can be told apart.
+
+#### Công viên Bến Bạch Đằng (2 OpenStreetMap rows)
+- `way/472074784` and `way/1056572948` are the same park (both Q32226383, `vi:Bến Bạch Đằng`).
+  One row (`way/1056572948`) is held back with `hold_back_reason` until the team merges or confirms it.
 
 #### Bảo tàng Dân tộc học Việt Nam
 - Hours closed Monday; Tue–Sun `08:30–17:30`. Quote: "Giờ mở cửa: 08:30 – 17:30 (Thứ Ba –
@@ -452,8 +460,8 @@ named above; additionally checked but with no official hours/fee found:
 article with no hours/fee and non-official travel pages; no official hours/fee page read).
 The remaining 64 unchecked active places whose hours and fee are still `unknown` are
 outside the 20-per-city review (parks, smaller temples, theatres, restaurants and markets);
-they keep `unknown` until a later check. Counts: 102 usable active places (53 Hà Nội, 38 TP. Hồ Chí
-Minh, 11 Đà Nẵng), 38 prepared-fact places (37 active + Nhà thờ Đức Bà Sài Gòn), 38 held
+they keep `unknown` until a later check. Counts: 101 usable active places (53 Hà Nội, 37 TP. Hồ Chí
+Minh, 11 Đà Nẵng), 38 prepared-fact places (37 active + Nhà thờ Đức Bà Sài Gòn), 39 held
 back and 2 temporarily closed.
 
 ## Activity origins

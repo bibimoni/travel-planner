@@ -134,7 +134,8 @@ func (s *adjustmentService) Check(current, changed model.Plan, places []Place, n
 
 // mayReplace tells whether a place is near enough to a stop and not yet in the lịch trình.
 func (s *adjustmentService) mayReplace(stop model.ItineraryItem, plan model.Plan, place Place) bool {
-	return place.Kind != "base" && distanceKM(stop.Lat, stop.Lon, place.Lat, place.Lon)*1000 <= float64(s.config.ReplaceRadiusM) &&
+	return place.Kind != "base" && place.VisitMinutes > 0 &&
+		distanceKM(stop.Lat, stop.Lon, place.Lat, place.Lon)*1000 <= float64(s.config.ReplaceRadiusM) &&
 		!slices.ContainsFunc(allStops(plan), func(visited model.ItineraryItem) bool { return visited.PlaceID == place.PlaceID })
 }
 
@@ -199,6 +200,7 @@ func (s *adjustmentService) build(plan model.Plan, places []Place, choice model.
 		replaced.ArriveAt = whenOpen(place, replaced.ArriveAt.In(tripLocation), s.config.Travel)
 		replaced.DepartAt = replaced.ArriveAt.Add(time.Duration(place.VisitMinutes) * time.Minute)
 		stops[position.item] = replaced
+		chosen.Plan.Notes = withoutPlaceNote(chosen.Plan.Notes, place.Name)
 		chosen.Summary = fmt.Sprintf("Thay %s bằng %s (%s)", stopLabel(stop), place.Name, clock(replaced.ArriveAt))
 		change(choice.Kind, chosen.Summary)
 		move(position.item+1, 0)
@@ -343,6 +345,18 @@ func findStop(plan model.Plan, day, seq int) (stopPosition, error) {
 		}
 	}
 	return stopPosition{}, model.InvalidFields{"seq": model.RuleInvalid}
+}
+
+func withoutPlaceNote(notes []string, name string) []string {
+	prefix := placeNotScheduledPrefix(name)
+	kept := make([]string, 0, len(notes))
+	for _, note := range notes {
+		if strings.HasPrefix(note, prefix) {
+			continue
+		}
+		kept = append(kept, note)
+	}
+	return kept
 }
 
 func allStops(plan model.Plan) (stops []model.ItineraryItem) {

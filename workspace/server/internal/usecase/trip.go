@@ -18,7 +18,7 @@ type TripUsecase interface {
 	GetTrip(ctx context.Context, in *GetTripInput) (*TripDetailOutput, error)
 	QuickCreateTrip(ctx context.Context, in *QuickCreateTripInput) (*QuickCreateTripOutput, error)
 	ListTrips(ctx context.Context, in *ListTripsInput) (*ListTripsOutput, error)
-	ListDestinations(ctx context.Context) ([]service.DestinationChoice, error)
+	ListDestinations(ctx context.Context, in *ListDestinationsInput) (*ListDestinationsOutput, error)
 	EndTrip(ctx context.Context, in *TripActionInput) (*TripDetailOutput, error)
 }
 
@@ -40,6 +40,12 @@ type (
 		CreatorID    string
 		Prompt       string
 		CreateAnyway bool
+	}
+
+	ListDestinationsInput struct{}
+
+	ListDestinationsOutput struct {
+		Choices []service.DestinationChoice
 	}
 
 	// QuickCreateTripOutput holds the new trip, or the one whose name the prompt matched.
@@ -231,11 +237,16 @@ func (u *tripUsecase) ListTrips(ctx context.Context, in *ListTripsInput) (*ListT
 	return &ListTripsOutput{Trips: trips}, nil
 }
 
-// EndTrip is UC-08-0006: it closes a chuyến đi in any state, expires its pending đề xuất điều chỉnh and tells the nhóm.
-func (u *tripUsecase) ListDestinations(ctx context.Context) ([]service.DestinationChoice, error) {
-	return u.places.Destinations(ctx)
+// ListDestinations lists the điểm đến and their hotels so a member can choose one.
+func (u *tripUsecase) ListDestinations(ctx context.Context, in *ListDestinationsInput) (*ListDestinationsOutput, error) {
+	choices, err := u.places.Destinations(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &ListDestinationsOutput{Choices: choices}, nil
 }
 
+// EndTrip is UC-08-0006: it closes a chuyến đi in any state, expires its pending đề xuất điều chỉnh and tells the nhóm.
 func (u *tripUsecase) EndTrip(ctx context.Context, in *TripActionInput) (*TripDetailOutput, error) {
 	trip, role, err := memberTrip(ctx, u.trips, u.members, in.TripID, in.UserID)
 	if err != nil {

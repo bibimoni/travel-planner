@@ -237,18 +237,47 @@ func (r *tripRepository) List(ctx context.Context, userID string, state model.Tr
 }
 
 func (r *tripRepository) Update(ctx context.Context, old model.Trip, name, description, coverURL, destinationID string) error {
-	result := r.db.WithContext(ctx).Table("trips").
+	destinationChanged := old.DestinationID != destinationID
+	query := r.db.WithContext(ctx).Table("trips").
 		Where("trip_id = ? AND name = ? AND coalesce(description, '') = ? AND coalesce(cover_url, '') = ? AND coalesce(destination_id::text, '') = ? AND status <> 'ended'",
-			old.ID, old.Name, old.Description, old.CoverURL, old.DestinationID).
-		Updates(map[string]any{"name": name, "description": nullable(description), "cover_url": nullable(coverURL),
-			"destination_id": nullable(destinationID)})
+			old.ID, old.Name, old.Description, old.CoverURL, old.DestinationID)
+	if destinationChanged {
+		query = query.Where("schedule_id IS NULL")
+	}
+	result := query.Updates(map[string]any{"name": name, "description": nullable(description), "cover_url": nullable(coverURL),
+		"destination_id": nullable(destinationID)})
 	if result.Error != nil {
 		return fmt.Errorf("update trip: %w", result.Error)
 	}
 	if result.RowsAffected == 0 {
+		if destinationChanged {
+			var current struct {
+				Name          string
+				Description   *string
+				CoverURL      *string
+				DestinationID *string
+				Status        string
+				ScheduleID    *string
+			}
+			err := r.db.WithContext(ctx).Table("trips").
+				Select("name, description, cover_url, destination_id::text AS destination_id, status::text AS status, schedule_id::text AS schedule_id").
+				Where("trip_id = ?", old.ID).Take(&current).Error
+			if err == nil && current.ScheduleID != nil && *current.ScheduleID != "" && current.Status != "ended" &&
+				current.Name == old.Name && derefString(current.Description) == old.Description &&
+				derefString(current.CoverURL) == old.CoverURL && derefString(current.DestinationID) == old.DestinationID {
+				return model.ErrTripDatesLocked
+			}
+		}
 		return model.ErrTripEditConflict
 	}
 	return nil
+}
+
+func derefString(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
 }
 
 func (r *tripRepository) End(ctx context.Context, tripID string) error {
