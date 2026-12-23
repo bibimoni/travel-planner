@@ -1,6 +1,6 @@
 //! Local-search baseline: best-improvement hill climbing.
 //!
-//! Rust port of `spip/localsearch.py` for the single-mode model used by the
+//! Rust port of `spip/localsearch.py` used by the
 //! worker. Every candidate is fully evaluated; a move is accepted only when it
 //! is feasible and lexicographically better on (L1, -L2).
 

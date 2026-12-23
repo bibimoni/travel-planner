@@ -1,7 +1,7 @@
 //! Exact small-instance solver: complete enumeration with live pruning.
 //!
-//! Rust port of the search in `spip/exact.py` for the worker's single-mode,
-//! K=1 model. The plan is re-evaluated by the worker evaluator; `complete`
+//! Rust port of the search in `spip/exact.py` for trips with one way of travelling (`solve`
+//! refuses the others) and K=1. The plan is re-evaluated by the worker evaluator; `complete`
 //! is false when a time/node budget stops enumeration early.
 
 use std::collections::{HashMap, HashSet};
@@ -115,7 +115,7 @@ impl<'a> DayEnumerator<'a> {
             if !leg.is_finite() {
                 return;
             }
-            if self.inst.max_leg_minutes.is_some_and(|max| leg > max + EPS) {
+            if leg > self.inst.leg_limit(0) + EPS {
                 return;
             }
             if t + leg > self.horizon_end {
@@ -130,8 +130,10 @@ impl<'a> DayEnumerator<'a> {
                     return;
                 }
             }
-            let money_d =
-                self.fees + travel_cost + self.inst.arc_cost(cur, self.end_base) + self.lodging;
+            let money_d = self.fees
+                + travel_cost
+                + self.inst.leg_cost(0, cur, self.end_base, t, leg)
+                + self.lodging;
             let travel_d = travel_min + leg;
             let cost = money_d + travel_d;
             if cost < self.best_cost - 1e-9 {
@@ -150,7 +152,7 @@ impl<'a> DayEnumerator<'a> {
             if !leg.is_finite() {
                 continue;
             }
-            if self.inst.max_leg_minutes.is_some_and(|max| leg > max + EPS) {
+            if leg > self.inst.leg_limit(0) + EPS {
                 continue;
             }
             let arrive = t + leg;
@@ -189,7 +191,10 @@ impl<'a> DayEnumerator<'a> {
                 new_pool,
                 j,
                 start + pj.duration,
-                (travel_min + leg, travel_cost + self.inst.arc_cost(cur, j)),
+                (
+                    travel_min + leg,
+                    travel_cost + self.inst.leg_cost(0, cur, j, t, leg),
+                ),
                 next_fatigue,
             );
         }
@@ -560,7 +565,7 @@ impl<'a> ExactSolver<'a> {
             .map(|&i| fee_of(&inst.places[i], inst.n_members()))
             .sum();
         let lodging = inst.lodging[end_base];
-        let psi = vec![inst.mode.fatigue_per_min; inst.members.len()];
+        let psi = vec![inst.modes[0].fatigue_per_min; inst.members.len()];
         let limits = inst.fatigue_limit.clone();
         let mut enumerator = DayEnumerator {
             inst,

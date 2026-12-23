@@ -3,6 +3,7 @@
 
 use serde::Deserialize;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 pub const MINUTES_PER_DAY: f64 = 1440.0;
 pub const EARTH_R_KM: f64 = 6371.0088;
@@ -35,6 +36,12 @@ pub struct RawConfig {
     pub cost_weight_money: f64,
     pub cost_weight_time: f64,
     pub travel_mode: String,
+    /// The ways the solver chooses from on every chặng; absent means `travel_mode` only.
+    #[serde(default)]
+    pub leg_modes: Option<Vec<String>>,
+    /// Map from 1-based day to the mode of the nhóm's own vehicle, used on every leg of that day.
+    #[serde(default)]
+    pub day_vehicles: HashMap<String, String>,
     /// "used_only" (default, R1 semantics) or "rest_penalized": an empty day
     /// whose unvisited POIs still have an open window contributes 0 to mu.
     #[serde(default = "default_mu_day_mode")]
@@ -70,8 +77,26 @@ pub struct RawMember {
 #[derive(Deserialize, Clone)]
 pub struct RawMode {
     pub speed_kmh: f64,
+    /// Price of one leg: `base_fare` covers the first `base_km`, then per km and per minute; the hourly
+    /// `fare_buckets` multiply it, `ride_fee` is added, and all of it is paid once per vehicle.
+    #[serde(default)]
+    pub base_fare: f64,
+    #[serde(default)]
+    pub base_km: f64,
     #[serde(default)]
     pub cost_per_km: f64,
+    #[serde(default)]
+    pub cost_per_min: f64,
+    #[serde(default)]
+    pub ride_fee: f64,
+    #[serde(default)]
+    pub fare_buckets: Option<Vec<[f64; 3]>>,
+    /// Nobody goes this way for longer than this on one leg.
+    #[serde(default)]
+    pub max_minutes: Option<f64>,
+    /// People per vehicle; absent means that everybody fits in one.
+    #[serde(default)]
+    pub seats: Option<usize>,
     #[serde(default = "flat_kind")]
     pub cost_kind: String,
     #[serde(default)]
@@ -79,6 +104,9 @@ pub struct RawMode {
     /// Hourly factors of this mode, in the shape of `RawTravel::buckets`.
     #[serde(default)]
     pub buckets: Option<Vec<[f64; 3]>>,
+    /// The mode whose roads this one uses, when it is not its own name.
+    #[serde(default)]
+    pub roads: Option<String>,
 }
 fn flat_kind() -> String {
     "flat".into()
@@ -100,7 +128,7 @@ pub struct RawTravel {
     pub matrix_km: Option<serde_json::Value>,
 }
 
-fn flatten_matrix(v: Option<serde_json::Value>, mode: &str) -> HashMap<String, f64> {
+fn flatten_matrix(v: Option<&serde_json::Value>, mode: &str) -> HashMap<String, f64> {
     let mut out = HashMap::new();
     if let Some(m) = v
         && let Some(top) = m.as_object()
@@ -173,17 +201,114 @@ pub struct Instance {
     pub fatigue_limit: Vec<Option<f64>>, // member-order
     pub max_leg_minutes: Option<f64>,
     pub config: RawConfig,
-    pub mode: RawMode,
-    pub buckets: Vec<[f64; 3]>,
-    /// None: the instance has no road data and plans on straight lines.
-    pub matrix: Option<HashMap<String, f64>>,
-    pub matrix_km: HashMap<String, f64>,
+    /// Every way of travelling some day may use; the legs of the solver name them by index.
+    pub modes: Vec<Mode>,
+    leg_modes: Vec<usize>,
+    /// 0-based day idx -> the one mode of that day.
+    day_vehicles: HashMap<usize, [usize; 1]>,
     pub start_base: usize,
     pub end_base_fixed: Option<usize>,
     /// 0-based day idx -> base idx, derived from config.night_pins at load.
     pub night_pin_idx: HashMap<usize, usize>,
     pub lodging: Vec<f64>, // base idx -> cost/night
-    pub base_cache: std::cell::RefCell<HashMap<(usize, usize), f64>>,
+}
+
+/// One way of travelling with its roads.
+#[derive(Clone)]
+pub struct Mode {
+    pub id: String,
+    pub fatigue_per_min: f64,
+    price: RawMode,
+    vehicles: f64,
+    buckets: Vec<[f64; 3]>,
+    /// Minutes before any hourly factor and km per pair of places, row by row; infinite without a road.
+    minutes: Rc<Vec<f64>>,
+    km: Rc<Vec<f64>>,
+}
+
+fn haversine_km(a: &RawPlace, b: &RawPlace) -> f64 {
+    let (la1, la2) = (a.lat.to_radians(), b.lat.to_radians());
+    let dphi = la2 - la1;
+    let dlmb = (b.lon - a.lon).to_radians();
+    let h = (dphi / 2.0).sin().powi(2) + la1.cos() * la2.cos() * (dlmb / 2.0).sin().powi(2);
+    2.0 * EARTH_R_KM * h.sqrt().asin()
+}
+
+impl Mode {
+    fn build(id: &str, raw: &RawInstance) -> Result<Mode, String> {
+        let price = raw
+            .travel
+            .modes
+            .get(id)
+            .cloned()
+            .ok_or_else(|| format!("travel mode {id} missing"))?;
+        if price.speed_kmh <= 0.0 {
+            return Err("mode speed must be > 0".into());
+        }
+        let buckets = price
+            .buckets
+            .clone()
+            .unwrap_or_else(|| raw.travel.buckets.clone());
+        if buckets.is_empty() {
+            return Err(format!("travel mode {id} has no buckets"));
+        }
+        for (name, value) in [
+            ("base_fare", price.base_fare),
+            ("base_km", price.base_km),
+            ("cost_per_km", price.cost_per_km),
+            ("cost_per_min", price.cost_per_min),
+            ("ride_fee", price.ride_fee),
+        ] {
+            if !value.is_finite() || value < 0.0 {
+                return Err(format!("travel mode {id}: {name} must be >= 0"));
+            }
+        }
+        let members = raw.party.members.len();
+        let vehicles = match price.seats {
+            Some(0) => return Err(format!("travel mode {id}: seats must be > 0")),
+            Some(seats) => members.div_ceil(seats) as f64,
+            None if price.cost_kind == "flat" => 1.0,
+            None => members as f64,
+        };
+        let roads = price.roads.as_deref().unwrap_or(id);
+        let n = raw.places.len();
+        let (mut minutes, mut km) = (Vec::with_capacity(n * n), Vec::with_capacity(n * n));
+        if let Some(matrix) = &raw.travel.matrix {
+            let matrix = flatten_matrix(Some(matrix), roads);
+            let matrix_km = flatten_matrix(raw.travel.matrix_km.as_ref(), roads);
+            for (i, from) in raw.places.iter().enumerate() {
+                for (j, to) in raw.places.iter().enumerate() {
+                    let key = format!("{}|{}", from.id, to.id);
+                    let (road, length) = match (matrix.get(&key), matrix_km.get(&key)) {
+                        _ if i == j => (0.0, 0.0),
+                        // real road km — immune to speed overrides
+                        (Some(road), Some(length)) => (*road, *length),
+                        (Some(road), None) => (*road, road * price.speed_kmh / 60.0),
+                        (None, _) => (f64::INFINITY, f64::INFINITY),
+                    };
+                    minutes.push(road);
+                    km.push(length);
+                }
+            }
+        } else {
+            for from in &raw.places {
+                for to in &raw.places {
+                    let length = haversine_km(from, to);
+                    minutes.push(60.0 * length / price.speed_kmh);
+                    km.push(length);
+                }
+            }
+        }
+        Ok(Mode {
+            id: id.to_string(),
+            fatigue_per_min: price.fatigue_per_min,
+            vehicles,
+            buckets,
+            minutes: Rc::new(minutes),
+            km: Rc::new(km),
+            price,
+        })
+    }
 }
 
 impl Instance {
@@ -209,61 +334,48 @@ impl Instance {
             .collect()
     }
 
-    pub fn haversine_km(&self, i: usize, j: usize) -> f64 {
-        let (a, b) = (&self.places[i], &self.places[j]);
-        let (la1, la2) = (a.lat.to_radians(), b.lat.to_radians());
-        let dphi = la2 - la1;
-        let dlmb = (b.lon - a.lon).to_radians();
-        let h = (dphi / 2.0).sin().powi(2) + la1.cos() * la2.cos() * (dlmb / 2.0).sin().powi(2);
-        2.0 * EARTH_R_KM * h.sqrt().asin()
+    /// The modes the solver may use on a leg of this 1-based day.
+    pub fn day_modes(&self, day: usize) -> &[usize] {
+        self.day_vehicles
+            .get(&(day - 1))
+            .map_or(&self.leg_modes, |vehicle| vehicle.as_slice())
+    }
+
+    /// Whether some leg leaves a choice, or some day uses another mode than the rest.
+    pub fn mixed(&self) -> bool {
+        self.modes.len() > 1
+    }
+
+    /// The least any mode gives; the search orders its moves by it.
+    fn least(&self, value: impl Fn(usize) -> f64) -> f64 {
+        (0..self.modes.len())
+            .map(value)
+            .reduce(f64::min)
+            .unwrap_or(f64::INFINITY)
     }
 
     pub fn dist_km(&self, i: usize, j: usize) -> f64 {
-        let Some(matrix) = &self.matrix else {
-            return self.haversine_km(i, j);
-        };
-        if i == j {
-            return 0.0;
-        }
-        let key = format!("{}|{}", self.places[i].id, self.places[j].id);
-        match (matrix.get(&key), self.matrix_km.get(&key)) {
-            (Some(_), Some(km)) => *km, // real road km — immune to speed overrides
-            (Some(minutes), None) => minutes * self.mode.speed_kmh / 60.0,
-            (None, _) => f64::INFINITY,
-        }
+        self.least(|mode| self.leg_km(mode, i, j))
     }
 
     /// base travel minutes at full speed (bucket factor NOT applied); infinite
     /// when the road data has no way from i to j
     pub fn base_time_min(&self, i: usize, j: usize) -> f64 {
-        if let Some(v) = self.base_cache.borrow().get(&(i, j)) {
-            return *v;
-        }
-        let val = match &self.matrix {
-            None => 60.0 * self.haversine_km(i, j) / self.mode.speed_kmh,
-            Some(_) if i == j => 0.0,
-            Some(matrix) => {
-                let key = format!("{}|{}", self.places[i].id, self.places[j].id);
-                matrix.get(&key).copied().unwrap_or(f64::INFINITY)
-            }
-        };
-        self.base_cache.borrow_mut().insert((i, j), val);
-        val
+        self.least(|mode| self.modes[mode].minutes[i * self.places.len() + j])
     }
 
-    pub fn bucket_factor(&self, tau: f64) -> f64 {
-        let tod = tau.rem_euclid(MINUTES_PER_DAY);
-        for [a, _b, f] in &self.buckets {
-            if *a <= tod && tod < *_b {
-                return *f;
-            }
-        }
-        f64::NAN // degenerate buckets; caller treats as failure
-    }
-
-    /// trav_min(i,j,tau): exact traversal minutes under v(t)=speed/factor(t mod 1440).
     pub fn travel_min(&self, i: usize, j: usize, tau: f64) -> f64 {
-        let mut remaining = self.base_time_min(i, j);
+        self.least(|mode| self.leg_min(mode, i, j, tau))
+    }
+
+    pub fn leg_km(&self, mode: usize, i: usize, j: usize) -> f64 {
+        self.modes[mode].km[i * self.places.len() + j]
+    }
+
+    /// Exact traversal minutes under v(t)=speed/factor(t mod 1440) when leaving at tau.
+    pub fn leg_min(&self, mode: usize, i: usize, j: usize, tau: f64) -> f64 {
+        let buckets = &self.modes[mode].buckets;
+        let mut remaining = self.modes[mode].minutes[i * self.places.len() + j];
         if remaining.is_infinite() {
             return remaining;
         }
@@ -272,7 +384,7 @@ impl Instance {
         for _ in 0..100 {
             let tod = t.rem_euclid(MINUTES_PER_DAY);
             let mut matched = false;
-            for [a, b, f] in &self.buckets {
+            for [a, b, f] in buckets {
                 if *a <= tod && tod < *b {
                     let span = b - tod;
                     let cover = span / f; // base-minutes of distance coverable here
@@ -293,13 +405,34 @@ impl Instance {
         f64::NAN
     }
 
-    pub fn arc_cost(&self, i: usize, j: usize) -> f64 {
-        let mult = if self.mode.cost_kind == "flat" {
-            1.0
-        } else {
-            self.n_members() as f64
-        };
-        self.mode.cost_per_km * self.dist_km(i, j) * mult
+    /// The longest leg anybody may take this way.
+    pub fn leg_limit(&self, mode: usize) -> f64 {
+        let mode = self.modes[mode].price.max_minutes;
+        mode.unwrap_or(f64::INFINITY)
+            .min(self.max_leg_minutes.unwrap_or(f64::INFINITY))
+    }
+
+    /// Money for the whole nhóm on one leg that leaves at tau and takes so many minutes.
+    pub fn leg_cost(&self, mode: usize, i: usize, j: usize, tau: f64, minutes: f64) -> f64 {
+        let km = self.leg_km(mode, i, j);
+        if km <= 0.0 {
+            return 0.0;
+        }
+        let Mode {
+            price, vehicles, ..
+        } = &self.modes[mode];
+        let beyond = (km - price.base_km).max(0.0);
+        let metered = price.base_fare
+            + price.cost_per_km * beyond
+            + price.cost_per_min * (minutes * beyond / km);
+        let tod = tau.rem_euclid(MINUTES_PER_DAY);
+        let factor = price.fare_buckets.as_ref().map_or(1.0, |buckets| {
+            buckets
+                .iter()
+                .find(|[a, b, _]| *a <= tod && tod < *b)
+                .map_or(f64::INFINITY, |[_, _, f]| *f)
+        });
+        (metered * factor + price.ride_fee) * vehicles
     }
 
     /// fatigue cost of visiting place i for the member with id `mid`
@@ -403,19 +536,34 @@ impl RawInstance {
             .enumerate()
             .map(|(i, p)| (p.id.clone(), i))
             .collect();
-        let travel_mode_name = self.config.travel_mode.clone();
-        let mode = self
-            .travel
-            .modes
-            .get(&self.config.travel_mode)
-            .cloned()
-            .ok_or_else(|| format!("travel mode {} missing", self.config.travel_mode))?;
-        if mode.speed_kmh <= 0.0 {
-            return Err("mode speed must be > 0".into());
+        let mut modes: Vec<Mode> = Vec::new();
+        let mut index_of = |id: &str| -> Result<usize, String> {
+            if let Some(known) = modes.iter().position(|mode| mode.id == id) {
+                return Ok(known);
+            }
+            modes.push(Mode::build(id, &self)?);
+            Ok(modes.len() - 1)
+        };
+        let mut leg_modes = Vec::new();
+        for id in self
+            .config
+            .leg_modes
+            .as_deref()
+            .unwrap_or(std::slice::from_ref(&self.config.travel_mode))
+        {
+            leg_modes.push(index_of(id)?);
         }
-        let buckets = mode.buckets.clone().unwrap_or(self.travel.buckets);
-        if buckets.is_empty() {
-            return Err(format!("travel mode {travel_mode_name} has no buckets"));
+        if leg_modes.is_empty() {
+            return Err("config.leg_modes must name a mode".into());
+        }
+        let mut day_vehicles = HashMap::new();
+        for (day, id) in &self.config.day_vehicles {
+            let day: usize = day
+                .parse()
+                .ok()
+                .filter(|day| (1..=self.config.days).contains(day))
+                .ok_or_else(|| format!("day_vehicles key {day:?} is not a day of the trip"))?;
+            day_vehicles.insert(day - 1, [index_of(id)?]);
         }
         let start_base = *place_index
             .get(&self.start_base)
@@ -480,17 +628,12 @@ impl RawInstance {
             fatigue_limit,
             max_leg_minutes,
             config: self.config,
-            mode,
-            buckets,
-            matrix: self
-                .travel
-                .matrix
-                .map(|matrix| flatten_matrix(Some(matrix), &travel_mode_name)),
-            matrix_km: flatten_matrix(self.travel.matrix_km, &travel_mode_name),
+            modes,
+            leg_modes,
+            day_vehicles,
             start_base,
             end_base_fixed,
             lodging,
-            base_cache: std::cell::RefCell::new(HashMap::new()),
             night_pin_idx,
         })
     }

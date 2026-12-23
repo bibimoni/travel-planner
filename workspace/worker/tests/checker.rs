@@ -585,3 +585,46 @@ fn checker_rejects_a_leg_without_a_road() {
         "the places lie on one spot, still nobody may cross: {vs:?}"
     );
 }
+
+#[test]
+fn checker_judges_the_mode_and_the_price_of_every_leg() {
+    let mut instance = recovery_instance();
+    instance["config"]["leg_modes"] = json!(["walk", "car"]);
+    instance["travel"]["modes"]["car"] = json!({"speed_kmh": 20.0, "base_fare": 25.0, "seats": 4,
+        "fatigue_per_min": 0.0, "fare_buckets": [[0.0, 720.0, 1.5], [720.0, 1440.0, 1.0]]});
+    // Too far to walk within the leg limit.
+    instance["places"][1]["lat"] = json!(0.05);
+    instance["party"]["max_leg_minutes"] = json!(30.0);
+    let output =
+        serde_json::to_value(solve::solve(&instance, &solver(Method::Greedy)).unwrap()).unwrap();
+    assert_eq!(violations(&instance, &output), []);
+    let day = &output["plans"][0]["days"][0];
+    assert_eq!(day["return_travel"]["mode"], "car");
+
+    let mut other = output.clone();
+    other["plans"][0]["days"][0]["return_travel"]["mode"] = json!("helicopter");
+    assert!(has(&violations(&instance, &other), "MODE"));
+
+    let mut silent = output.clone();
+    silent["plans"][0]["days"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("return_travel");
+    assert!(has(&violations(&instance, &silent), "MODE"));
+
+    let mut wrong_time = output.clone();
+    wrong_time["plans"][0]["days"][0]["return_travel"]["minutes"] = json!(1.0);
+    assert!(has(&violations(&instance, &wrong_time), "F3"));
+
+    let mut dearer = instance.clone();
+    dearer["travel"]["modes"]["car"]["fare_buckets"][0][2] = json!(1.6);
+    assert!(has(&violations(&dearer, &output), "OBJ"));
+
+    let mut capped = instance.clone();
+    capped["travel"]["modes"]["car"]["max_minutes"] = json!(5.0);
+    assert!(has(&violations(&capped, &output), "F3"));
+
+    let mut own = instance.clone();
+    own["config"]["day_vehicles"] = json!({"1": "walk"});
+    assert!(has(&violations(&own, &output), "MODE"));
+}

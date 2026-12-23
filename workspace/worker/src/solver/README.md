@@ -33,7 +33,7 @@ Worker integration and ticket-local extensions to the copied core:
 | file | change |
 |---|---|
 | `mod.rs` (new) | declares the three copied modules under `crate::solver` |
-| `model.rs` | module path (`crate::model` → `crate::solver::model`); `Instance::load` delegates to `Instance::load_json`, so the instance can arrive in a Redis job; adds optional `party.max_leg_minutes` for ticket 02 |
-| `eval.rs` | module path (`crate::model` → `crate::solver::model`); also rejects outbound, inter-stop, return-to-base and relocation legs above `max_leg_minutes`; insertion inherits this feasibility rule |
+| `model.rs` | module path (`crate::model` → `crate::solver::model`); `Instance::load` delegates to `Instance::load_json`, so the instance can arrive in a Redis job; adds optional `party.max_leg_minutes` for ticket 02; ticket 05 of planner realism adds `leg_modes`, `day_vehicles` and the fares of a mode |
+| `eval.rs` | module path (`crate::model` → `crate::solver::model`); also rejects outbound, inter-stop, return-to-base and relocation legs above `max_leg_minutes`; insertion inherits this feasibility rule; ticket 05 of planner realism chooses the mode of every leg inside `eval_day` |
 | `search.rs` | module paths; the `indicatif` progress bar is removed (no terminal under Compose) — `alns_solve` keeps its `progress` flag but no longer draws; two lint cleanups; and ticket 01 fixes: gated `relocate` destroy op, day-base + return leg in worst removal, best reward not overwritten, and required-place retry |
 | `main.rs` | not copied: the worker owns the entry point (`src/main.rs`) |

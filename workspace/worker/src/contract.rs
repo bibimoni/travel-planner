@@ -76,6 +76,17 @@ pub struct PlanDay {
     pub start_base: String,
     pub end_base: String,
     pub visits: Vec<Visit>,
+    /// From the last visit to `end_base`.
+    #[serde(default)]
+    pub return_travel: Leg,
+}
+
+/// One chặng: its mode, and how long and far it is when leaving right after the stop before.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct Leg {
+    pub mode: String,
+    pub minutes: f64,
+    pub km: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -87,6 +98,9 @@ pub struct Visit {
     pub arrive: f64,
     pub start: f64,
     pub depart: f64,
+    /// Into this place.
+    #[serde(default)]
+    pub travel: Leg,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

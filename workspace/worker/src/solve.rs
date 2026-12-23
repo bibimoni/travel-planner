@@ -6,11 +6,11 @@ use std::time::{Duration, Instant};
 use crate::checker;
 use crate::config::{Method, Solver as SolverConfig};
 use crate::contract::{
-    InfeasibleConstraint, Metadata, Objective, Output, OutputStatus, Plan, PlanDay, Relaxation,
-    Visit,
+    InfeasibleConstraint, Leg, Metadata, Objective, Output, OutputStatus, Plan, PlanDay,
+    Relaxation, Visit,
 };
 use crate::diversity;
-use crate::solver::eval::Eval;
+use crate::solver::eval::{Eval, LegEval};
 use crate::solver::exact;
 use crate::solver::localsearch;
 use crate::solver::model::{EPS, Instance};
@@ -38,6 +38,9 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
     }
     if config.method == Method::Exact && requested > 1 {
         return Err("exact supports k=1 only".into());
+    }
+    if config.method == Method::Exact && instance.mixed() {
+        return Err("exact supports one way of travelling only".into());
     }
     let min_diversity = instance
         .config
@@ -801,10 +804,15 @@ fn budget_relaxation(instance: &Instance, config: &SolverConfig, deadline: Insta
         route.retain(|&index| relaxed.places[index].mandatory);
     }
     let mandatory = Searcher::new(&relaxed).evaluate(&relaxed, &routes, &bases);
-    if !mandatory.feasible || mandatory.money <= instance.config.money_budget + EPS {
+    // Without any money every chặng goes the cheapest way that still fits the day.
+    relaxed.config.money_budget = 0.0;
+    let cheapest = Searcher::new(&relaxed)
+        .evaluate(&relaxed, &routes, &bases)
+        .money;
+    if !mandatory.feasible || cheapest <= instance.config.money_budget + EPS {
         return None;
     }
-    Some((mandatory.money * config.money_unit_vnd as f64).ceil() as i64)
+    Some((cheapest * config.money_unit_vnd as f64).ceil() as i64)
 }
 
 fn days_relaxation(instance: &Instance, config: &SolverConfig, deadline: Instant) -> Option<i64> {
@@ -936,6 +944,14 @@ fn method_name(method: Method) -> &'static str {
     }
 }
 
+fn contract_leg(instance: &Instance, leg: &LegEval) -> Leg {
+    Leg {
+        mode: instance.modes[leg.mode].id.clone(),
+        minutes: leg.minutes,
+        km: leg.km,
+    }
+}
+
 fn build_plan(instance: &Instance, eval: &Eval, money_unit_vnd: u64) -> Plan {
     let days = eval
         .days
@@ -948,14 +964,21 @@ fn build_plan(instance: &Instance, eval: &Eval, money_unit_vnd: u64) -> Plan {
             visits: day
                 .visits
                 .iter()
-                .map(|visit| Visit {
+                .zip(&day.legs)
+                .map(|(visit, leg)| Visit {
                     place_id: instance.places[visit.place].id.clone(),
                     offset: visit.start - instance.config.day_start_abs[index],
                     arrive: visit.arrive,
                     start: visit.start,
                     depart: visit.depart,
+                    travel: contract_leg(instance, leg),
                 })
                 .collect(),
+            return_travel: day
+                .legs
+                .last()
+                .map(|leg| contract_leg(instance, leg))
+                .unwrap_or_default(),
         })
         .collect();
     Plan {
@@ -1021,12 +1044,14 @@ mod tests {
                 day: 1,
                 start_base: "base".into(),
                 end_base: "base".into(),
+                return_travel: Leg::default(),
                 visits: vec![Visit {
                     place_id: place.into(),
                     offset: 0.0,
                     arrive: 0.0,
                     start: 0.0,
                     depart: 60.0,
+                    travel: Leg::default(),
                 }],
             }],
             objective: Objective {
@@ -1090,6 +1115,7 @@ mod tests {
                 day: 1,
                 start_base: "base".into(),
                 end_base: "base".into(),
+                return_travel: Leg::default(),
                 visits: places
                     .iter()
                     .map(|id| Visit {
@@ -1098,6 +1124,7 @@ mod tests {
                         arrive: 0.0,
                         start: 0.0,
                         depart: 60.0,
+                        travel: Leg::default(),
                     })
                     .collect(),
             }],
@@ -1130,6 +1157,7 @@ mod tests {
                 day: 1,
                 start_base: "base".into(),
                 end_base: "base".into(),
+                return_travel: Leg::default(),
                 visits: places
                     .iter()
                     .map(|id| Visit {
@@ -1138,6 +1166,7 @@ mod tests {
                         arrive: 0.0,
                         start: 0.0,
                         depart: 60.0,
+                        travel: Leg::default(),
                     })
                     .collect(),
             }],
@@ -1170,6 +1199,7 @@ mod tests {
                 day: 1,
                 start_base: "base".into(),
                 end_base: "base".into(),
+                return_travel: Leg::default(),
                 visits: places
                     .iter()
                     .map(|id| Visit {
@@ -1178,6 +1208,7 @@ mod tests {
                         arrive: 0.0,
                         start: 0.0,
                         depart: 60.0,
+                        travel: Leg::default(),
                     })
                     .collect(),
             }],
@@ -1211,6 +1242,7 @@ mod tests {
                 day: 1,
                 start_base: "base".into(),
                 end_base: "base".into(),
+                return_travel: Leg::default(),
                 visits: places
                     .iter()
                     .map(|id| Visit {
@@ -1219,6 +1251,7 @@ mod tests {
                         arrive: 0.0,
                         start: 0.0,
                         depart: 60.0,
+                        travel: Leg::default(),
                     })
                     .collect(),
             }],

@@ -58,7 +58,7 @@ pub fn min_pairwise_distance(plans: &[Plan]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::contract::{Objective, PlanDay, Visit};
+    use crate::contract::{Leg, Objective, PlanDay, Visit};
 
     /// One slice of place ids per day.
     fn plan(days: &[&[&str]]) -> Plan {
@@ -70,6 +70,7 @@ mod tests {
                     day: index as u32 + 1,
                     start_base: "base".into(),
                     end_base: "base".into(),
+                    return_travel: Leg::default(),
                     visits: places
                         .iter()
                         .map(|id| Visit {
@@ -78,6 +79,7 @@ mod tests {
                             arrive: 0.0,
                             start: 0.0,
                             depart: 60.0,
+                            travel: Leg::default(),
                         })
                         .collect(),
                 })

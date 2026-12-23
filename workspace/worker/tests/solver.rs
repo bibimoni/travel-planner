@@ -1348,3 +1348,199 @@ fn the_hourly_factors_of_the_chosen_mode_are_used() {
     instance["config"]["travel_mode"] = serde_json::json!("motorbike");
     assert!((minutes(&instance) - 2.0 * flat).abs() < 1e-6);
 }
+
+/// Two stops a short walk from the base and one 6 km away, by foot or by car.
+fn mixed_instance(members: usize, budget: f64) -> serde_json::Value {
+    let spots = [("base", 0.0), ("near", 0.5), ("next", 0.8), ("far", 6.0)];
+    let mut places = Vec::new();
+    let (mut walk, mut car, mut km) = (json_map(), json_map(), json_map());
+    for (id, at) in spots {
+        if id != "base" {
+            places.push(tiny_place(id, 60.0, 0.0));
+        }
+        for (other, to) in spots {
+            if id != other {
+                let length = f64::abs(at - to);
+                let pair = format!("{id}|{other}");
+                walk.insert(pair.clone(), serde_json::json!(length * 60.0 / 4.5));
+                car.insert(pair.clone(), serde_json::json!(length * 60.0 / 20.0));
+                km.insert(pair, serde_json::json!(length));
+            }
+        }
+    }
+    let mut value = tiny_instance(720.0, places);
+    value["config"]["money_budget"] = serde_json::json!(budget);
+    value["config"]["leg_modes"] = serde_json::json!(["walk", "car"]);
+    value["travel"]["modes"]["walk"]["max_minutes"] = serde_json::json!(30.0);
+    value["travel"]["modes"]["car"] = serde_json::json!({
+        "speed_kmh": 20.0, "base_fare": 28.473, "base_km": 2.0, "cost_per_km": 9.818,
+        "cost_per_min": 0.442, "ride_fee": 9.0, "seats": 4, "fatigue_per_min": 0.3,
+        "buckets": [[0.0, 1440.0, 1.0]],
+        "fare_buckets": [[0.0, 540.0, 1.5], [540.0, 1440.0, 1.0]],
+    });
+    value["travel"]["matrix"] = serde_json::json!({"walk": walk, "car": car});
+    value["travel"]["matrix_km"] = serde_json::json!({"walk": km.clone(), "car": km});
+    let first = value["party"]["members"][0].clone();
+    let ids: Vec<String> = (1..=members).map(|n| format!("h{n}")).collect();
+    value["party"]["members"] = ids
+        .iter()
+        .map(|id| serde_json::json!({"id": id, "weight": first["weight"]}))
+        .collect();
+    for place in value["places"].as_array_mut().unwrap() {
+        let worth = if place["kind"] == "base" { 0.0 } else { 1.0 };
+        place["values"] = ids
+            .iter()
+            .map(|id| (id.clone(), serde_json::json!(worth)))
+            .collect();
+        place["fatigue"] = serde_json::json!(0.0);
+    }
+    value["party"]["normalizers"] = serde_json::json!({});
+    value["party"]["fatigue_limit"] = serde_json::json!({});
+    value
+}
+
+fn json_map() -> serde_json::Map<String, serde_json::Value> {
+    serde_json::Map::new()
+}
+
+/// (place or "base" for the way back, mode) of every leg of the first day.
+fn legs(output: &harmotrek_worker::contract::Output) -> Vec<(String, String)> {
+    let day = &output.plans[0].days[0];
+    day.visits
+        .iter()
+        .map(|visit| (visit.place_id.clone(), visit.travel.mode.clone()))
+        .chain([("base".to_string(), day.return_travel.mode.clone())])
+        .collect()
+}
+
+/// The fare of `mixed_instance` for one car that leaves after nine.
+fn car_fare(km: f64) -> f64 {
+    let beyond = km - 2.0;
+    28.473 + 9.818 * beyond + 0.442 * beyond * 3.0 + 9.0
+}
+
+#[test]
+fn a_far_stop_is_reached_by_car_and_the_near_ones_on_foot() {
+    let instance = mixed_instance(2, 1000.0);
+    for method in [Method::Greedy, Method::Local, Method::Alns] {
+        let output = solve::solve(&instance, &solver(method, 5.0)).unwrap();
+        assert_eq!(output.status, OutputStatus::Feasible, "{method:?}");
+        assert_checker_accepts(&instance, &output);
+        let legs = legs(&output);
+        assert_eq!(legs.len(), 4, "{method:?}: {legs:?}");
+        for (index, (to, mode)) in legs.iter().enumerate() {
+            let from_far = index > 0 && legs[index - 1].0 == "far";
+            let expected = if to == "far" || from_far {
+                "car"
+            } else {
+                "walk"
+            };
+            assert_eq!(mode, expected, "{method:?}: {legs:?}");
+        }
+    }
+}
+
+#[test]
+fn six_people_pay_for_two_cars() {
+    let mut instance = mixed_instance(6, 1000.0);
+    keep_only(&mut instance, "far");
+    // Leaving at nine, after the dear hour.
+    instance["config"]["day_start_abs"] = serde_json::json!([540.0]);
+    let output = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
+    assert_checker_accepts(&instance, &output);
+    let lodging = 100.0;
+    let expected = lodging + 2.0 * 2.0 * car_fare(6.0);
+    let money = output.plans[0].objective.money;
+    assert!((money - expected).abs() < 1e-9, "{money} != {expected}");
+}
+
+#[test]
+fn a_ride_costs_what_its_hour_says() {
+    let mut instance = mixed_instance(1, 1000.0);
+    keep_only(&mut instance, "far");
+    let money = |start: f64| {
+        let mut instance = instance.clone();
+        instance["config"]["day_start_abs"] = serde_json::json!([start]);
+        let output = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
+        assert_checker_accepts(&instance, &output);
+        output.plans[0].objective.money
+    };
+    let extra = 0.5 * (car_fare(6.0) - 9.0);
+    assert!((money(480.0) - money(540.0) - extra).abs() < 1e-9);
+}
+
+#[test]
+fn a_ride_that_the_budget_cannot_pay_is_walked() {
+    let lodging = 100.0;
+    let mut instance = mixed_instance(1, lodging + 40.0);
+    keep_only(&mut instance, "far");
+    instance["travel"]["modes"]["walk"] = serde_json::json!({
+        "speed_kmh": 4.5, "fatigue_per_min": 0.0, "buckets": [[0.0, 1440.0, 3.0]],
+    });
+    let output = solve::solve(&instance, &solver(Method::Alns, 5.0)).unwrap();
+    assert_eq!(output.status, OutputStatus::Feasible);
+    assert_checker_accepts(&instance, &output);
+    assert!(legs(&output).iter().all(|(_, mode)| mode == "walk"));
+    assert_eq!(output.plans[0].objective.money, lodging);
+}
+
+#[test]
+fn a_pair_without_a_road_in_one_mode_is_travelled_in_the_other() {
+    let mut instance = mixed_instance(1, 1000.0);
+    keep_only(&mut instance, "far");
+    instance["travel"]["matrix"]["car"]
+        .as_object_mut()
+        .unwrap()
+        .remove("base|far");
+    instance["travel"]["modes"]["walk"]["max_minutes"] = serde_json::json!(80.0);
+    instance["travel"]["matrix"]["car"]["far|base"] = serde_json::json!(1.0);
+    let output = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
+    assert_checker_accepts(&instance, &output);
+    let modes: Vec<String> = legs(&output).into_iter().map(|(_, mode)| mode).collect();
+    assert_eq!(modes, ["walk", "car"]);
+}
+
+#[test]
+fn an_own_vehicle_is_used_all_day_and_only_on_its_days() {
+    let mut instance = mixed_instance(5, 1000.0);
+    // The first day has room for the far stop only, so the others wait for the second one.
+    instance["config"]["days"] = serde_json::json!(2);
+    instance["config"]["day_start_abs"] = serde_json::json!([480.0, 1920.0]);
+    instance["config"]["day_budget"] = serde_json::json!([100.0, 720.0]);
+    instance["config"]["day_vehicles"] = serde_json::json!({"1": "own_car"});
+    instance["travel"]["modes"]["own_car"] = serde_json::json!({
+        "speed_kmh": 20.0, "cost_per_km": 1.5, "seats": 5, "roads": "car",
+        "fatigue_per_min": 0.3, "buckets": [[0.0, 1440.0, 1.0]],
+    });
+    for place in instance["places"].as_array_mut().unwrap() {
+        let far = place["id"] == "far";
+        place["windows"] = if far {
+            serde_json::json!({"1": [[480.0, 1200.0]]})
+        } else {
+            serde_json::json!({"2": [[1920.0, 2640.0]]})
+        };
+    }
+    let output = solve::solve(&instance, &solver(Method::Alns, 5.0)).unwrap();
+    assert_eq!(output.status, OutputStatus::Feasible, "{:?}", output.reason);
+    assert_checker_accepts(&instance, &output);
+    let modes = |day: usize| -> Vec<&str> {
+        let day = &output.plans[0].days[day];
+        day.visits
+            .iter()
+            .map(|visit| visit.travel.mode.as_str())
+            .chain([day.return_travel.mode.as_str()])
+            .collect()
+    };
+    assert_eq!(modes(0), ["own_car", "own_car"]);
+    assert_eq!(modes(1), ["walk", "walk", "walk"]);
+    // 12 km of fuel for one car, and two nights.
+    assert!((output.plans[0].objective.money - (200.0 + 12.0 * 1.5)).abs() < 1e-9);
+    assert!(solve::solve(&instance, &solver(Method::Exact, 5.0)).is_err());
+}
+
+fn keep_only(instance: &mut serde_json::Value, id: &str) {
+    instance["places"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|place| place["kind"] == "base" || place["id"] == id);
+}

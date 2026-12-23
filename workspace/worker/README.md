@@ -67,6 +67,20 @@ Rust twin: `src/contract.rs`):
 and `travel.matrix_km` the solver and the checker use the road only: a pair that is missing is a leg
 nobody may take. Without `travel.matrix` both use the straight line.
 
+Several ways of travelling in one day:
+
+- `config.leg_modes` lists the modes the solver chooses from on every chặng; absent means `config.travel_mode` only,
+  and then every plan is the one the single-mode solver gave.
+- `config.day_vehicles` (`{"1": "own_motorbike"}`, days from 1) gives a day the nhóm's own vehicle: all its legs use it.
+- One leg of a mode costs `((base_fare + cost_per_km * km beyond base_km + cost_per_min * minutes of that part) *
+  fare_buckets factor of the minute it leaves + ride_fee) * vehicles`, `vehicles` = members / `seats` rounded up. The
+  budget is checked against this price, so Gin sends the high end of its range.
+- `max_minutes` ends a mode for longer legs, `roads` names the mode whose matrix it uses, `fatigue_per_min` is its effort.
+
+The mode is chosen inside the evaluation of a day (`eval.rs`): it keeps every prefix that no other one beats on time,
+money, minutes and energy at once, so for a given order of stops the best ways are found. The order itself comes from
+ALNS, so a mixed plan is a heuristic answer; the exact method refuses more than one mode.
+
 The instance already carries everything the solver needs: party members with equal
 weights, per-member values and fatigue limits derived from their yêu cầu cá nhân, the
 optional group `party.max_leg_minutes` (absent means uncapped), the Hoàn Kiếm places,
@@ -94,7 +108,9 @@ One list entry of `plan:solve:results`, JSON:
         { "day": 1, "start_base": "base_335641430", "end_base": "base_335641430",
           "visits": [ { "place_id": "poi_node_5755485433",
                         "offset": 512.0,      // minutes after the day's start
-                        "arrive": 992.0, "start": 992.0, "depart": 1052.0 } ] }
+                        "arrive": 992.0, "start": 992.0, "depart": 1052.0,
+                        "travel": { "mode": "car", "minutes": 9.4, "km": 3.1 } } ],   // the leg to this visit
+          "return_travel": { "mode": "walk", "minutes": 6.0, "km": 0.4 } }            // the leg back to the base
       ],
       "objective": { "L1": 0.56, "L2": 1391.6, "mu": 0.12, "nu": 0.25,
                      "money": 1255.24, "travel_minutes": 136.4, "money_unit_vnd": 1000 }
