@@ -54,6 +54,30 @@ only non-negative visit fatigue and no `recovers` stop, so its running peak equa
 day total; the ticket 01 baseline tables above stay valid and no new baseline was recorded.
 The worker tests pin the same seed-1 small plan (`k_one_keeps_the_same_plan...`).
 
+## Ticket 02 finish rerun (2026-12-23, HEAD `179791c`)
+
+After the finish changes (energy ledger helper in `eval.rs`, unused member parameter
+removed from `visit_fatigue`, `search.rs` pattern cleanup; `checker.rs` only validates
+party maps) the reference sets and k=1 pilots seeds 1-5 were rerun on the same machine
+under `heavy.sh` + `script` pty (pmset showed no Sleep during 20:31-21:01; no `caffeinate`).
+The commands were the README commands above with `--out /tmp/realism-bench/<file>.csv`;
+the new CSVs are not committed. Results:
+
+- Reference sets (exact and ALNS on `small_instances` and `small_instances_day2`): all
+  540 rows have the same status, plans, L1 and L2 as the committed CSVs (0 diffs). Exact
+  vs ALNS is still 267 ties out of 270 pairs, worst gap 0.0648% (`small_n10_d2_p2_s25`),
+  none above 5%.
+- k=1 pilot seeds 1-5: seeds 1, 2 and 4 match the committed baseline rows on status,
+  plans, L1 and L2. Two rows differ on L1/L2 because the 10 s wall clock cut the final
+  attempt at different iteration counts (timing noise, not a logic change):
+  - seed 3, `pilot_hoankiem_n40_d2_p2`: L1 1.017679466 vs baseline 1.015864235; L2
+    1272.768549476 vs 1261.277269627 (112 vs 91 iterations in the final attempt, 3
+    attempts, wall 10007.996 ms).
+  - seed 5, `pilot_hoankiem_n60_d1_p4`: L1 0.353014284 vs baseline 0.350047252; L2
+    672.778958261 vs 548.136017808 (1087 vs 2263 iterations, 6 vs 5 attempts, wall
+    10005.362 ms).
+  Status (`feasible`) and plan count (1) match in both cases.
+
 ## Ticket 01 verification and baseline (2026-12-23, final)
 
 Measured at solver commits `528f570` (reference sets, original small grid, k=1 pilot and
