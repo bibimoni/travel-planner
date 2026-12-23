@@ -188,8 +188,9 @@ attempts 11.6); at 2 days 9/10 final attempts reach the 1600 cap and one run rea
 10 s clock (max wall 10.001 s, mean attempts 12.0). At 40/60 places and on 5/7-day n=60
 all 10/10 runs return 3 plans; at 40 places day 1 is 3/10 cap and 7/10 clock, while day
 2 and every n=60/long k=3 run ends at the 10 s clock. The per-POI-day formula
-`clamp(40*n*d, min_iterations, max_iterations)` stays below the 5000 cap only for n=60
-with 1-2 days (up to 4800); from 3 days on the 5000 cap binds. `small_instances` +
+`clamp(40*n*d, min_iterations, max_iterations)` stays below the 5000 cap for n=20 at
+1-6 days, n=40 at 1-3 days and n=60 at 1-2 days; it hits the cap from 7 days at n=20,
+4 days at n=40 and 3 days at n=60. `small_instances` +
 `small_instances_day2` have 270 exact and 270 ALNS runs (240 + 30), not 300: exact
 complete on all 270, ALNS ties 267, worst gap 0.0648% (`small_n10_d2_p2_s25`), no case
 above 5%. The original 6-instance `instances/small` grid was rerun at the measured
