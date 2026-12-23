@@ -111,6 +111,23 @@ export default function ginTools(pi: ExtensionAPI) {
   });
 
   pi.registerTool({
+    name: "search_places",
+    label: "Search HarmoTrek's own places",
+    description: "Look up real places in HarmoTrek's own catalog, by meaning and by name, whenever a member describes what they want to see, do or eat instead of naming a place. Search one wish per call. It returns ids for suggest_itinerary.place_ids. Results near in meaning may still not fit: check kind, name and kind_counts, and say so when the catalog has nothing suitable.",
+    parameters: Type.Object({
+      q: Type.Optional(Type.String({ description: "One wish in the member's words, e.g. \"biển\" or \"hải sản\"" })),
+      destination: Type.Optional(Type.String({ description: "Destination name; omit for the trip's own" })),
+      category: Type.Optional(Type.String({ description: "Exact category (art, culture, history, leisure) or kind from kind_counts, e.g. museum, park, restaurant" })),
+    }),
+    async execute(_toolCallId, params, signal) {
+      const config = runConfig();
+      reserveCall(config.maxToolCalls);
+      const data = await callGinTool(config.apiUrl, config.token, "search_places", params, config.timeoutMs, signal);
+      return { content: [{ type: "text", text: JSON.stringify(data) }], details: data };
+    },
+  });
+
+  pi.registerTool({
     name: "suggest_itinerary",
     label: "Suggest a solver-checked itinerary",
     description: "Plan a trip itinerary whenever a member wants one, however they phrase it (they never name this tool). First call with check: true and everything the member already said. When Gin needs input or a review, it shows its own form to the member and the run pauses for their answer. Never invent feasibility or itinerary details yourself.",
@@ -124,6 +141,11 @@ export default function ginTools(pi: ExtensionAPI) {
       travel_modes: Type.Optional(Type.Array(Type.Union([Type.Literal("walk"), Type.Literal("motorbike"), Type.Literal("car")]), { description: "Ways the group allows on every leg, only when the sender names them: walk = đi bộ, motorbike = xe ôm công nghệ/GrabBike, car = taxi/ô tô công nghệ. Omit for the default" })),
       own_vehicle: Type.Optional(Type.Union([Type.Literal("own_motorbike"), Type.Literal("own_car")], { description: "The group drives its own or a rented motorbike or car for whole days" })),
       own_vehicle_days: Type.Optional(Type.Array(Type.Integer(), { description: "Trip day numbers (from 1) with that vehicle; omit for every day" })),
+      destination: Type.Optional(Type.String({ description: "Destination name, only when the trip has none yet" })),
+      place_ids: Type.Optional(Type.Array(Type.String(), { description: "Shortlist: the only places the solver chooses from, besides required ones. Ids returned by search_places only, never names. The sender reviews the list in Gin's form first" })),
+      plan_id: Type.Optional(Type.String({ description: "The existing itinerary option to change when only some days are planned again; the other days stay exactly as they are" })),
+      from_day: Type.Optional(Type.Integer({ description: "First trip day number (from 1) to plan again; needs plan_id" })),
+      to_day: Type.Optional(Type.Integer({ description: "Last trip day number to plan again; omit for one day" })),
       inferred: Type.Optional(inferredConditions),
       external_factors: Type.Optional(Type.Record(Type.String(), Type.Any())),
       must_visit: Type.Optional(Type.Array(Type.String(), { description: "Names of specific places the member insists on visiting (e.g. \"Nhà tù Hỏa Lò\"). Never the planning area, a district/city, \"phố cổ\", or a category like \"bảo tàng\"" })),

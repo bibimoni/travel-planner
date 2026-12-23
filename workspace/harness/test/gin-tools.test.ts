@@ -137,6 +137,15 @@ test("suggest_itinerary exposes the requested plan count", () => {
   assert.equal(schema.properties.plan_count.type, "integer");
 });
 
+test("suggest_itinerary takes a shortlist and a part of a plan, but no times or prices", () => {
+  const tools = new Map<string, any>();
+  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  const { properties } = tools.get("suggest_itinerary").parameters;
+  assert.equal(properties.place_ids.items.type, "string");
+  assert.deepEqual([properties.plan_id.type, properties.from_day.type, properties.to_day.type], ["string", "integer", "integer"]);
+  assert.deepEqual(Object.keys(properties).filter((name) => /arrive|depart|price|cost|time/.test(name)), []);
+});
+
 test("suggest_itinerary knows the ways of travelling Gin accepts", () => {
   const tools = new Map<string, any>();
   ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
