@@ -25,18 +25,19 @@ type planEnvelope struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
 	Data    struct {
-		ID         string `json:"id"`
-		TripID     string `json:"trip_id"`
-		RequestID  string `json:"request_id"`
-		Title      string `json:"title"`
-		Status     string `json:"status"`
-		KeptBy     string `json:"kept_by"`
-		KeptByName string `json:"kept_by_name"`
-		KeptAt     string `json:"kept_at"`
-		TotalCost  int64  `json:"total_cost_vnd"`
-		StartDate  string `json:"start_date"`
-		EndDate    string `json:"end_date"`
-		Days       []struct {
+		ID            string `json:"id"`
+		TripID        string `json:"trip_id"`
+		RequestID     string `json:"request_id"`
+		Title         string `json:"title"`
+		Status        string `json:"status"`
+		KeptBy        string `json:"kept_by"`
+		KeptByName    string `json:"kept_by_name"`
+		KeptAt        string `json:"kept_at"`
+		TotalCost     int64  `json:"total_cost_vnd"`
+		TotalCostNote string `json:"total_cost_note"`
+		StartDate     string `json:"start_date"`
+		EndDate       string `json:"end_date"`
+		Days          []struct {
 			Day       int            `json:"day"`
 			StartBase string         `json:"start_base"`
 			EndBase   string         `json:"end_base"`
@@ -1030,11 +1031,12 @@ func TestUC_07_0001_Alternative_ConditionEffectsReachTheEnqueuedInstance(t *test
 	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_places (user_id, trip_id, place_id, level) VALUES (?, ?, ?, 'preferred')`, member.id, member.tripID, valued).Error)
 	worker.answerFeasible()
 
+	avoidHours := []int{11, 16}
 	body := conditionToolBody(t, member.id, true, []map[string]any{
 		{"kind": "fatigue_scale", "level": "vừa", "value": 0.7, "why": "Đi lại nhẹ nhàng hơn."},
 		{"kind": "value_factor", "match": map[string]any{"tags_any": []string{"steep"}}, "level": "nhẹ", "value": 0.75, "why": "Hạn chế nơi nhiều bậc."},
 		{"kind": "exclude", "match": map[string]any{"tags_any": []string{"no_wheelchair"}}, "why": "Không đi nơi không thể tiếp cận."},
-		{"kind": "avoid_hours", "match": map[string]any{"tags_any": []string{"outdoor"}}, "hours": []int{11, 16}, "when": map[string]any{"factor": "heat"}, "why": "Tránh nắng giữa trưa."},
+		{"kind": "avoid_hours", "match": map[string]any{"tags_any": []string{"outdoor"}}, "hours": avoidHours, "when": map[string]any{"factor": "heat"}, "why": "Tránh nắng giữa trưa."},
 		{"kind": "max_leg_minutes", "level": "nặng", "value": 15, "why": "Mỗi chặng cần ngắn."},
 	}, nil)
 	var raw map[string]any
@@ -1064,8 +1066,11 @@ func TestUC_07_0001_Alternative_ConditionEffectsReachTheEnqueuedInstance(t *test
 	place := conditionInstancePlace(t, instance, valued)
 	assert.InDelta(t, 1.5, place["values"].(map[string]any)[member.id], 1e-9, "the preferred factor survives the condition product clamp")
 	windows := place["windows"].(map[string]any)
-	assert.Equal(t, []any{[]any{480.0, 660.0}, []any{960.0, 1080.0}}, windows["1"], "unknown hours stay in daytime; the hot hours split that window")
-	assert.Equal(t, []any{[]any{1920.0, 2100.0}, []any{2400.0, 2520.0}}, windows["2"], "the same cut is shifted onto day two")
+	openDay := float64(app.config.Plans.Defaults.UnknownHoursOpenMinute)
+	closeDay := float64(app.config.Plans.Defaults.UnknownHoursClose)
+	avoidStart, avoidEnd := float64(avoidHours[0]*60), float64(avoidHours[1]*60)
+	assert.Equal(t, []any{[]any{openDay, avoidStart}, []any{avoidEnd, closeDay}}, windows["1"], "unknown hours stay in daytime; the hot hours split that window")
+	assert.Equal(t, []any{[]any{openDay + 1440, avoidStart + 1440}, []any{avoidEnd + 1440, closeDay + 1440}}, windows["2"], "the same cut is shifted onto day two")
 	for _, raw := range instance["places"].([]any) {
 		assert.NotEqual(t, excluded, raw.(map[string]any)["id"], "an inaccessible place is absent for the whole group")
 	}

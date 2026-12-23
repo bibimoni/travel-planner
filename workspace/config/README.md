@@ -69,7 +69,7 @@ grafana ◄── loki, prometheus (datasource provision sẵn)
 | openshell-gateway + openshell-init + openshell-provision | `quay.io/ai-openshell/gateway:0.1.12` (CLI provisioner: `docker/openshell/`) | `config/openshell/`; provisioner tạo sandbox cho `docker compose up -d` |
 | harness (chỉ profile `dev`) | build từ `workspace/harness`, cùng image với sandbox Pi 1.10.0 | `config/harness/`; poller outbound, không mở cổng |
 | worker | build từ `worker` (`rust:1.95-slim-trixie` → `debian:trixie-slim`), `deploy.replicas` = số worker | `config/worker/config.yaml` |
-| seed | `harmotrek/api:local`, chạy `/api-seed` một lần | `config/worker/config.yaml` (`solver.money_unit_vnd`) và `workspace/seed/` (`places/`, `compendium/`) |
+| seed | `harmotrek/api:local`, chạy `/api-seed` một lần | `workspace/seed/` (`places/`, `compendium/`) |
 | seaweedfs | `chrislusf/seaweedfs:4.57` | `config/seaweedfs/start.sh` |
 | alloy | `grafana/alloy:v1.22.1` | `config/alloy/config.alloy` |
 | loki | `grafana/loki:3.7.11` | `config/loki/loki.yaml` |

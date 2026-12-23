@@ -301,6 +301,18 @@ impl Instance {
 impl RawInstance {
     fn validate(self) -> Result<Instance, String> {
         let member_ids: Vec<String> = self.party.members.iter().map(|m| m.id.clone()).collect();
+        for (field, map) in [
+            ("party.normalizers", self.party.normalizers.as_ref()),
+            ("party.fatigue_limit", self.party.fatigue_limit.as_ref()),
+        ] {
+            if let Some(map) = map {
+                for id in map.keys() {
+                    if !member_ids.iter().any(|member| member == id) {
+                        return Err(format!("{field}: unknown member {id}"));
+                    }
+                }
+            }
+        }
         for place in &self.places {
             if place.recovery_cap.is_some() && !place.recovers {
                 return Err(format!(

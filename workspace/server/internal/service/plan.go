@@ -148,15 +148,12 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 	if err != nil {
 		return nil, err
 	}
-	required := make(map[string]bool, len(in.Request.MustVisit))
 	keep := make(map[string]bool, len(in.Request.MustVisit))
 	for _, placeID := range in.Request.MustVisit {
-		required[placeID] = true
 		keep[placeID] = true
 	}
 	for _, member := range members {
 		for _, placeID := range member.MustVisit {
-			required[placeID] = true
 			keep[placeID] = true
 		}
 		for _, placeID := range member.Preferred {

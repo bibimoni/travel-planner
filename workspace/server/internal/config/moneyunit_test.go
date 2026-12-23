@@ -13,8 +13,8 @@ import (
 
 const workerConfig = "../../../config/worker/config.yaml"
 
-// The seed converts fees with the same money unit the worker reads, so the operator
-// changes one key and both follow.
+// The worker solves with the money unit its own config names, so the operator changes
+// one key and the worker and instance builder both follow.
 func TestSeedMoneyUnitComesFromTheShippedWorkerConfig(t *testing.T) {
 	path, err := filepath.Abs(workerConfig)
 	require.NoError(t, err)

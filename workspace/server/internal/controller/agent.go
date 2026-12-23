@@ -151,35 +151,37 @@ type agentReadyInputResponse struct {
 
 type agentSuggestResponse struct {
 	*planParametersResponse
-	Status       string                      `json:"status"`
-	Form         *model.AskUserCall          `json:"form,omitempty"`
-	Missing      []agentMissingFieldResponse `json:"missing,omitempty"`
-	Known        map[string]any              `json:"known,omitempty"`
-	Errors       []agentFieldErrorResponse   `json:"errors,omitempty"`
-	Input        *agentReadyInputResponse    `json:"input,omitempty"`
-	Reason       string                      `json:"reason,omitempty"`
-	Detail       string                      `json:"detail,omitempty"`
-	Relax        []model.PlanRelaxation      `json:"relax,omitempty"`
-	PlanID       string                      `json:"plan_id,omitempty"`
-	Title        string                      `json:"title,omitempty"`
-	StartDate    string                      `json:"start_date,omitempty"`
-	EndDate      string                      `json:"end_date,omitempty"`
-	TotalCostVND int64                       `json:"total_cost_vnd,omitempty"`
-	Days         []planDayResponse           `json:"days,omitempty"`
-	Requested    int                         `json:"requested,omitempty"`
-	Found        int                         `json:"found,omitempty"`
+	Status        string                      `json:"status"`
+	Form          *model.AskUserCall          `json:"form,omitempty"`
+	Missing       []agentMissingFieldResponse `json:"missing,omitempty"`
+	Known         map[string]any              `json:"known,omitempty"`
+	Errors        []agentFieldErrorResponse   `json:"errors,omitempty"`
+	Input         *agentReadyInputResponse    `json:"input,omitempty"`
+	Reason        string                      `json:"reason,omitempty"`
+	Detail        string                      `json:"detail,omitempty"`
+	Relax         []model.PlanRelaxation      `json:"relax,omitempty"`
+	PlanID        string                      `json:"plan_id,omitempty"`
+	Title         string                      `json:"title,omitempty"`
+	StartDate     string                      `json:"start_date,omitempty"`
+	EndDate       string                      `json:"end_date,omitempty"`
+	TotalCostVND  int64                       `json:"total_cost_vnd,omitempty"`
+	TotalCostNote string                      `json:"total_cost_note,omitempty"`
+	Days          []planDayResponse           `json:"days,omitempty"`
+	Requested     int                         `json:"requested,omitempty"`
+	Found         int                         `json:"found,omitempty"`
 	// A pointer keeps the shortfall's false visible while other outcomes omit it.
 	DiversitySatisfied *bool               `json:"diversity_satisfied,omitempty"`
 	Plans              []agentPlanResponse `json:"plans,omitempty"`
 }
 
 type agentPlanResponse struct {
-	PlanID       string            `json:"plan_id"`
-	Title        string            `json:"title"`
-	StartDate    string            `json:"start_date"`
-	EndDate      string            `json:"end_date"`
-	TotalCostVND int64             `json:"total_cost_vnd"`
-	Days         []planDayResponse `json:"days"`
+	PlanID        string            `json:"plan_id"`
+	Title         string            `json:"title"`
+	StartDate     string            `json:"start_date"`
+	EndDate       string            `json:"end_date"`
+	TotalCostVND  int64             `json:"total_cost_vnd"`
+	TotalCostNote string            `json:"total_cost_note,omitempty"`
+	Days          []planDayResponse `json:"days"`
 }
 
 func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
@@ -211,6 +213,7 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 		presented.StartDate = plan.StartDate
 		presented.EndDate = plan.EndDate
 		presented.TotalCostVND = plan.TotalCostVND
+		presented.TotalCostNote = plan.TotalCostNote
 		presented.Days = plan.Days
 		presented.Requested, presented.Found = out.Requested, out.Found
 		presented.DiversitySatisfied = &out.DiversitySatisfied
@@ -218,7 +221,7 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 			plan := presentPlan(alternative)
 			presented.Plans = append(presented.Plans, agentPlanResponse{
 				PlanID: plan.ID, Title: plan.Title, StartDate: plan.StartDate, EndDate: plan.EndDate,
-				TotalCostVND: plan.TotalCostVND, Days: plan.Days,
+				TotalCostVND: plan.TotalCostVND, TotalCostNote: plan.TotalCostNote, Days: plan.Days,
 			})
 		}
 	}

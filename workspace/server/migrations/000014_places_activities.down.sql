@@ -1,5 +1,24 @@
 BEGIN;
 
+ALTER TABLE "places" ADD COLUMN IF NOT EXISTS "opening_hours" jsonb;
+
+-- The old column holds one daily list; a place whose weekdays differ cannot be expressed in
+-- it. Keep only windows open on every weekday (the safe result: never claim an open day),
+-- and leave opening_hours NULL when no window is shared by all seven days.
+UPDATE "places" p
+SET "opening_hours" = (
+  SELECT jsonb_agg(jsonb_build_object('open_minute', shared."open_minute", 'close_minute', shared."close_minute")
+                   ORDER BY shared."open_minute", shared."close_minute")
+  FROM (
+    SELECT w."open_minute", w."close_minute"
+    FROM "place_opening_windows" w
+    WHERE w."place_id" = p."place_id"
+    GROUP BY w."open_minute", w."close_minute"
+    HAVING count(DISTINCT w."weekday") = 7
+  ) shared
+)
+WHERE EXISTS (SELECT 1 FROM "place_opening_windows" w WHERE w."place_id" = p."place_id");
+
 ALTER TABLE "trips" DROP CONSTRAINT IF EXISTS "trips_destination_fk", DROP COLUMN IF EXISTS "destination_id";
 
 ALTER TABLE "destinations" DROP CONSTRAINT IF EXISTS "destinations_hotel_fk";
@@ -27,9 +46,7 @@ ALTER TABLE "places"
   DROP COLUMN IF EXISTS "fee_state",
   DROP COLUMN IF EXISTS "fee_source",
   DROP COLUMN IF EXISTS "fee_checked_on",
-  DROP COLUMN IF EXISTS "seed_imported",
-  ADD COLUMN IF NOT EXISTS "opening_hours" jsonb,
-  ADD COLUMN IF NOT EXISTS "visit_duration_min" int;
+  DROP COLUMN IF EXISTS "seed_imported";
 
 DROP TABLE IF EXISTS "activities";
 DROP TABLE IF EXISTS "destinations";

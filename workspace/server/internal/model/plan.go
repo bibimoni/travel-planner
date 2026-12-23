@@ -24,6 +24,8 @@ const MaxPlanNameLen = 120
 const (
 	HoursUnknownNote = "chưa rõ giờ mở cửa"
 	FeeUnknownNote   = "chưa rõ"
+	// PlanTotalUnknownFeeNote tells a member the total leaves an unknown stop fee out.
+	PlanTotalUnknownFeeNote = "chưa gồm phí chưa rõ"
 )
 
 // MaxPlanDays is the longest chuyến đi the instance builder plans; the worker

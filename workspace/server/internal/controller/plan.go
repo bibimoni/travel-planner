@@ -399,20 +399,21 @@ type planDayResponse struct {
 }
 
 type planResponse struct {
-	ID           string            `json:"id"`
-	TripID       string            `json:"trip_id"`
-	RequestID    string            `json:"request_id,omitempty"`
-	Title        string            `json:"title"`
-	Status       string            `json:"status"`
-	KeptBy       string            `json:"kept_by,omitempty"`
-	KeptByName   string            `json:"kept_by_name,omitempty"`
-	KeptAt       *time.Time        `json:"kept_at,omitempty"`
-	StartDate    string            `json:"start_date"`
-	EndDate      string            `json:"end_date"`
-	TotalCostVND int64             `json:"total_cost_vnd"`
-	Days         []planDayResponse `json:"days"`
-	Requested    int               `json:"requested,omitempty"`
-	Found        int               `json:"found,omitempty"`
+	ID            string            `json:"id"`
+	TripID        string            `json:"trip_id"`
+	RequestID     string            `json:"request_id,omitempty"`
+	Title         string            `json:"title"`
+	Status        string            `json:"status"`
+	KeptBy        string            `json:"kept_by,omitempty"`
+	KeptByName    string            `json:"kept_by_name,omitempty"`
+	KeptAt        *time.Time        `json:"kept_at,omitempty"`
+	StartDate     string            `json:"start_date"`
+	EndDate       string            `json:"end_date"`
+	TotalCostVND  int64             `json:"total_cost_vnd"`
+	TotalCostNote string            `json:"total_cost_note,omitempty"`
+	Days          []planDayResponse `json:"days"`
+	Requested     int               `json:"requested,omitempty"`
+	Found         int               `json:"found,omitempty"`
 	// A pointer keeps the shortfall's false visible while non-suggest responses omit it.
 	DiversitySatisfied *bool          `json:"diversity_satisfied,omitempty"`
 	Plans              []planResponse `json:"plans,omitempty"`
@@ -444,7 +445,8 @@ func presentPlan(plan model.Plan) planResponse {
 	presented := planResponse{
 		ID: plan.ID, TripID: plan.TripID, RequestID: plan.RequestID, Title: plan.Title,
 		Status: string(plan.Status), KeptBy: plan.KeptBy, KeptByName: plan.KeptByName, KeptAt: plan.KeptAt,
-		TotalCostVND: plan.TotalCostVND, Days: make([]planDayResponse, 0, len(plan.Days)),
+		TotalCostVND: plan.TotalCostVND, TotalCostNote: planTotalCostNote(plan),
+		Days: make([]planDayResponse, 0, len(plan.Days)),
 	}
 	if !plan.StartDate.IsZero() {
 		presented.StartDate = plan.StartDate.Format(time.DateOnly)
@@ -458,6 +460,18 @@ func presentPlan(plan model.Plan) planResponse {
 		})
 	}
 	return presented
+}
+
+// planTotalCostNote warns beside the total when any stop fee was unknown and counted as 0.
+func planTotalCostNote(plan model.Plan) string {
+	for _, day := range plan.Days {
+		for _, item := range day.Items {
+			if item.FeeUnknown {
+				return model.PlanTotalUnknownFeeNote
+			}
+		}
+	}
+	return ""
 }
 
 func presentStops(stops []model.ItineraryItem) []planItemResponse {

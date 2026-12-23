@@ -466,6 +466,70 @@ func TestMigrationRemovesInventedValuesAndKeepsEnteredRows(t *testing.T) {
 	assert.NotContains(t, seeded.OSMTags, "is_base")
 }
 
+func TestMigrationDownCopiesSharedHoursBackAndUpAgain(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	schema := "seed_down_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	admin, err := pgx.Connect(ctx, dsn)
+	require.NoError(t, err)
+	_, err = admin.Exec(ctx, "CREATE SCHEMA "+pgx.Identifier{schema}.Sanitize())
+	require.NoError(t, err)
+	require.NoError(t, admin.Close(ctx))
+	t.Cleanup(func() {
+		admin, err := pgx.Connect(context.Background(), dsn)
+		require.NoError(t, err)
+		_, err = admin.Exec(context.Background(), "DROP SCHEMA "+pgx.Identifier{schema}.Sanitize()+" CASCADE")
+		require.NoError(t, err)
+		require.NoError(t, admin.Close(context.Background()))
+	})
+	isolated := withSearchPath(t, dsn, schema+",public")
+	migrations, err := filepath.Abs("../../migrations")
+	require.NoError(t, err)
+	migration, err := migrate.New((&url.URL{Scheme: "file", Path: migrations}).String(), isolated)
+	require.NoError(t, err)
+	t.Cleanup(func() { _, _ = migration.Close() })
+	require.NoError(t, migration.Migrate(13))
+	db, err := database.NewPostgres(ctx, isolated, time.Second, database.PoolConfig{})
+	require.NoError(t, err)
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, sqlDB.Close()) })
+
+	var ref, placeID string
+	require.NoError(t, db.Raw(`INSERT INTO reference_objects (ref_id) VALUES (gen_random_uuid()) RETURNING ref_id`).Scan(&ref).Error)
+	require.NoError(t, db.Raw(`INSERT INTO places (ref_id, name, location, cost, osm_tags, opening_hours, visit_duration_min)
+		VALUES (?, 'Person entered', ST_SetSRID(ST_MakePoint(105.86, 21.04), 4326)::geography, 50000, '{}'::jsonb,
+		'[{"open_minute":480,"close_minute":600},{"open_minute":780,"close_minute":900}]'::jsonb, 45)
+		RETURNING place_id`, ref).Scan(&placeID).Error)
+
+	require.NoError(t, migration.Up())
+	assert.Equal(t, int64(14), countRows(t, db, `SELECT count(*) FROM place_opening_windows WHERE place_id = ?`, placeID))
+
+	// A place whose weekdays differ cannot fit the old one-list column: make one window
+	// weekday-only and add a Monday-only window.
+	require.NoError(t, db.Exec(`DELETE FROM place_opening_windows WHERE place_id = ? AND open_minute = 780 AND weekday IN (5, 6)`, placeID).Error)
+	require.NoError(t, db.Exec(`INSERT INTO place_opening_windows (place_id, weekday, open_minute, close_minute) VALUES (?, 0, 1000, 1100)`, placeID).Error)
+
+	require.NoError(t, migration.Steps(-1))
+	var hours *string
+	require.NoError(t, db.Raw(`SELECT opening_hours::text FROM places WHERE place_id = ?`, placeID).Scan(&hours).Error)
+	require.NotNil(t, hours, "the shared daily window comes back")
+	require.JSONEq(t, `[{"open_minute":480,"close_minute":600}]`, *hours,
+		"only windows open every weekday are safe for the old single daily list")
+	var oldCost int64
+	var oldDuration int
+	require.NoError(t, db.Raw(`SELECT cost, visit_duration_min FROM places WHERE place_id = ?`, placeID).Row().Scan(&oldCost, &oldDuration))
+	assert.Equal(t, int64(50000), oldCost)
+	assert.Equal(t, 45, oldDuration)
+
+	require.NoError(t, migration.Up())
+	assert.Equal(t, int64(7), countRows(t, db, `SELECT count(*) FROM place_opening_windows WHERE place_id = ? AND open_minute = 480 AND close_minute = 600`, placeID))
+	assert.Equal(t, int64(0), countRows(t, db, `SELECT count(*) FROM place_opening_windows WHERE place_id = ? AND (open_minute <> 480 OR close_minute <> 600)`, placeID))
+}
+
 func countRows(t *testing.T, db *gorm.DB, query string, args ...any) int64 {
 	t.Helper()
 	var count int64

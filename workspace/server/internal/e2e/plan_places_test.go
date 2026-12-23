@@ -186,9 +186,12 @@ func TestUC_07_0001_Extra_EnergyCapacityMealAndUnknownHoursReachTheSolver(t *tes
 	museumPlace := conditionInstancePlace(t, instance, museum)
 	assert.InDelta(t, 4, museumPlace["capacity"], 1e-9, "capacity reaches the solver")
 	var museumMET float64
-	require.NoError(t, app.DB.Raw(`SELECT met::float8 FROM activities WHERE code = '09106'`).Scan(&museumMET).Error)
-	assert.InDelta(t, (museumMET-1)*60.0, museumPlace["fatigue"], 1e-9, "60 min museum sightseeing from the table")
-	assert.InDelta(t, 60, museumPlace["duration"], 1e-9)
+	var museumMinutes int
+	require.NoError(t, app.DB.Raw(`SELECT a.met::float8, pa.minutes FROM place_activities pa
+		JOIN activities a ON a.code = pa.activity_code WHERE pa.place_id = ?`, museum).
+		Row().Scan(&museumMET, &museumMinutes))
+	assert.InDelta(t, (museumMET-1)*float64(museumMinutes), museumPlace["fatigue"], 1e-9, "museum sightseeing from the table")
+	assert.InDelta(t, float64(museumMinutes), museumPlace["duration"], 1e-9)
 
 	meal := conditionInstancePlace(t, instance, placeIDNamed(t, app, "Hanoi Garden Restaurant"))
 	assert.Equal(t, true, meal["recovers"])
@@ -207,7 +210,9 @@ func TestUC_07_0001_Extra_EnergyCapacityMealAndUnknownHoursReachTheSolver(t *tes
 	})
 	require.Equal(t, http.StatusOK, suggested.code(), suggested.body())
 	changed := conditionInstancePlace(t, enqueuedInstance(t, worker), museum)
-	assert.InDelta(t, (3.8-1)*15.0, changed["fatigue"], 1e-9, "changing the activity changes kcal")
+	var walkMET float64
+	require.NoError(t, app.DB.Raw(`SELECT met::float8 FROM activities WHERE code = '17190'`).Scan(&walkMET).Error)
+	assert.InDelta(t, (walkMET-1)*15.0, changed["fatigue"], 1e-9, "changing the activity changes kcal")
 	assert.InDelta(t, 15, changed["duration"], 1e-9)
 
 	worker.answerFeasible(suggestedPlan{placeIDs: []string{unknown}, visitMin: 60})
@@ -230,6 +235,8 @@ func TestUC_07_0001_Extra_EnergyCapacityMealAndUnknownHoursReachTheSolver(t *tes
 	assert.Equal(t, model.HoursUnknownNote, item.HoursNote)
 	assert.True(t, item.FeeUnknown)
 	assert.Equal(t, model.FeeUnknownNote, item.FeeNote)
+	assert.Equal(t, model.PlanTotalUnknownFeeNote, plan.Data.TotalCostNote,
+		"the plan total tells the reader it leaves out unknown fees")
 }
 
 func TestUC_07_0001_Extra_ShortlistedPreferredPlaceStaysInPool(t *testing.T) {

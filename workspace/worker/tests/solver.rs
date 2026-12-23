@@ -1162,3 +1162,20 @@ fn recovery_fatigue_must_stay_behind_its_cap_and_flag() {
     }
     assert!(Instance::load_json(&serde_json::to_string(&unknown_member).unwrap()).is_err());
 }
+
+#[test]
+fn fatigue_limit_and_normalizers_refuse_unknown_member_ids() {
+    let mut bad_limit = recovery_instance();
+    bad_limit["party"]["fatigue_limit"] = serde_json::json!({"h1": 60.0, "h9": 30.0});
+    assert!(
+        Instance::load_json(&serde_json::to_string(&bad_limit).unwrap()).is_err(),
+        "fatigue_limit keys must be member ids"
+    );
+
+    let mut bad_normalizer = recovery_instance();
+    bad_normalizer["party"]["normalizers"] = serde_json::json!({"h1": 1.0, "h9": 1.0});
+    assert!(
+        Instance::load_json(&serde_json::to_string(&bad_normalizer).unwrap()).is_err(),
+        "normalizer keys must be member ids"
+    );
+}

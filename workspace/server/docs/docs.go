@@ -6468,6 +6468,9 @@ const docTemplate = `{
                 "title": {
                     "type": "string"
                 },
+                "total_cost_note": {
+                    "type": "string"
+                },
                 "total_cost_vnd": {
                     "type": "integer"
                 }
@@ -6671,6 +6674,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "title": {
+                    "type": "string"
+                },
+                "total_cost_note": {
                     "type": "string"
                 },
                 "total_cost_vnd": {
@@ -7929,6 +7935,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "title": {
+                    "type": "string"
+                },
+                "total_cost_note": {
                     "type": "string"
                 },
                 "total_cost_vnd": {

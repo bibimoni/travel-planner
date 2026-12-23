@@ -175,6 +175,25 @@ fn checker_rejects_f7_fatigue_limit() {
 }
 
 #[test]
+fn checker_rejects_unknown_member_ids_in_party_maps() {
+    let (mut instance, output) = baseline();
+    instance["party"]["normalizers"] = json!({"ghost": 1.0});
+    let vs = violations(&instance, &output);
+    assert!(
+        has(&vs, "SCHEMA"),
+        "normalizers key must be a member id: {vs:?}"
+    );
+
+    let (mut instance, output) = baseline();
+    instance["party"]["fatigue_limit"] = json!({"ghost": 60.0});
+    let vs = violations(&instance, &output);
+    assert!(
+        has(&vs, "SCHEMA"),
+        "fatigue_limit key must be a member id: {vs:?}"
+    );
+}
+
+#[test]
 fn checker_rejects_f8_mandatory_and_incompatible() {
     let (mut instance, output) = baseline();
     let visited = first_visit_place(&output);

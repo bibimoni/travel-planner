@@ -116,10 +116,7 @@ spec:
               mountPath: /config/worker
               readOnly: true
             - name: seed-file
-              mountPath: /seed/places
-              readOnly: true
-            - name: seed-file
-              mountPath: /seed/compendium
+              mountPath: /seed
               readOnly: true
           resources:
             requests:
@@ -138,6 +135,13 @@ spec:
         - name: seed-file
           configMap:
             name: seed-file
+            items:
+              - key: places.json
+                path: places/places.json
+              - key: ai-activities.json
+                path: places/ai-activities.json
+              - key: activities.csv
+                path: compendium/activities.csv
 ---
 apiVersion: batch/v1
 kind: Job

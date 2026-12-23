@@ -54,6 +54,22 @@ impl Eval {
 
 type DayCache = std::cell::RefCell<HashMap<(usize, Vec<usize>, usize, usize), DayEval>>;
 
+/// Add one ledger increment and fail the day as soon as a member passes their limit.
+fn add_fatigue(
+    fatigue: &mut [f64],
+    limits: &[Option<f64>],
+    member: usize,
+    delta: f64,
+    feasible: &mut bool,
+) {
+    fatigue[member] += delta;
+    if let Some(limit) = limits[member]
+        && fatigue[member] > limit + EPS
+    {
+        *feasible = false;
+    }
+}
+
 pub struct Evaluator {
     pub gval: Vec<f64>, // place idx -> group value v_i^G
     mandatory: Vec<String>,
@@ -213,14 +229,14 @@ impl Evaluator {
             }
             de.travel_minutes += leg;
             de.travel_cost += inst.arc_cost(cur, idx);
-            for (mi, m) in inst.members.iter().enumerate() {
-                fatigue[mi] += inst.mode.fatigue_per_min * leg;
-                if let Some(limit) = inst.fatigue_limit[mi]
-                    && fatigue[mi] > limit + EPS
-                {
-                    de.feasible = false;
-                }
-                let _ = m;
+            for mi in 0..inst.members.len() {
+                add_fatigue(
+                    &mut fatigue,
+                    &inst.fatigue_limit,
+                    mi,
+                    inst.mode.fatigue_per_min * leg,
+                    &mut de.feasible,
+                );
             }
             let arrive = t + leg;
             // earliest feasible start inside one window with room for duration
@@ -253,12 +269,13 @@ impl Evaluator {
                 depart,
             });
             for (mi, m) in inst.members.iter().enumerate() {
-                fatigue[mi] += inst.visit_fatigue(idx, mi, &m.id);
-                if let Some(limit) = inst.fatigue_limit[mi]
-                    && fatigue[mi] > limit + EPS
-                {
-                    de.feasible = false;
-                }
+                add_fatigue(
+                    &mut fatigue,
+                    &inst.fatigue_limit,
+                    mi,
+                    inst.visit_fatigue(idx, mi, &m.id),
+                    &mut de.feasible,
+                );
             }
             t = depart;
             cur = idx;
@@ -270,13 +287,14 @@ impl Evaluator {
             }
             de.travel_minutes += leg_end;
             de.travel_cost += inst.arc_cost(cur, end_base);
-            for (mi, _m) in inst.members.iter().enumerate() {
-                fatigue[mi] += inst.mode.fatigue_per_min * leg_end;
-                if let Some(limit) = inst.fatigue_limit[mi]
-                    && fatigue[mi] > limit + EPS
-                {
-                    de.feasible = false;
-                }
+            for mi in 0..inst.members.len() {
+                add_fatigue(
+                    &mut fatigue,
+                    &inst.fatigue_limit,
+                    mi,
+                    inst.mode.fatigue_per_min * leg_end,
+                    &mut de.feasible,
+                );
             }
             let arrive_end = t + leg_end;
             de.arrive_end = arrive_end;

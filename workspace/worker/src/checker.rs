@@ -244,11 +244,19 @@ impl CheckInstance {
             members.push(mid);
         }
         let normalizers = num_map(party.get("normalizers"));
+        for member in normalizers.keys() {
+            if !members.iter().any(|m| m == member) {
+                return Err(format!("party.normalizers: unknown member {member}"));
+            }
+        }
         let fatigue_limit = match party.get("fatigue_limit") {
             None | Some(Value::Null) => HashMap::new(),
             Some(Value::Object(map)) => {
                 let mut limits = HashMap::new();
                 for (member, raw) in map {
+                    if !members.iter().any(|m| m == member) {
+                        return Err(format!("party.fatigue_limit: unknown member {member}"));
+                    }
                     let value = raw.as_f64().filter(|v| v.is_finite()).ok_or_else(|| {
                         format!("party.fatigue_limit.{member} is not a finite number")
                     })?;
