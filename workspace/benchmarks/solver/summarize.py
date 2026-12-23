@@ -95,7 +95,7 @@ def baseline_table(results: Path, title: str, pattern: str, cfg: tuple[int, int,
         return
     print(f"### {title}")
     print()
-    print("| instances | places | days | runs | mean L1 | mean L2 | mean wall | max wall | mean attempts | iteration cap | 10 s clock |")
+    print("| instances | places | days | runs | mean L1 | mean L2 | mean wall | max wall | mean attempts | final attempt at cap | final attempt cut by clock |")
     print("|---|---|---|---|---|---|---|---|---|---|---|")
     groups = defaultdict(list)
     for row in rows:
@@ -122,8 +122,8 @@ def k3_table(results: Path, title: str, pattern: str):
         return
     print(f"### {title}")
     print()
-    print("| places | days | runs | all 3 plans | shortfall | mean wall | max wall | iterations range |")
-    print("|---|---|---|---|---|---|---|---|")
+    print("| places | days | runs | all 3 plans | shortfall | mean wall | max wall | mean attempts | iterations range |")
+    print("|---|---|---|---|---|---|---|---|---|")
     groups = defaultdict(list)
     for row in rows:
         groups[(int(row["n_pois"]), int(row["days"]))].append(row)
@@ -132,9 +132,11 @@ def k3_table(results: Path, title: str, pattern: str):
         walls = [float(row["wall_ms"]) / 1000.0 for row in group]
         iters = [int(row["iterations"]) for row in group if row["iterations"] != ""]
         it_range = f"{min(iters)}-{max(iters)}" if iters else ""
+        attempts = [int(row["attempts"]) for row in group if row.get("attempts", "") != ""]
+        mean_attempts = f"{statistics.mean(attempts):.1f}" if attempts else "-"
         print(
             f"| {n} | {days} | {len(group)} | {full} | {len(group) - full} | "
-            f"{statistics.mean(walls):.3f} s | {max(walls):.3f} s | {it_range} |"
+            f"{statistics.mean(walls):.3f} s | {max(walls):.3f} s | {mean_attempts} | {it_range} |"
         )
     print()
 
@@ -173,6 +175,18 @@ def rust_vs_python(results: Path):
             f"| {size} | {len(ks)} | {rl:.9f} | {pl:.9f} | {better} / {tied} / {worse} | "
             f"{(pl - rl) / pl * 100:+.3f}% | {statistics.mean(rw):.3f}/{max(rw):.3f} s | "
             f"{statistics.mean(pw):.3f}/{max(pw):.3f} s | {statistics.mean(ri):.0f} | {statistics.mean(pi):.0f} |"
+        )
+    if keys:
+        rl = statistics.mean(float(rust[k]["l1"]) for k in keys)
+        pl = statistics.mean(float(py[k]["l1"]) for k in keys)
+        better = sum(1 for k in keys if float(rust[k]["l1"]) > float(py[k]["l1"]) + 1e-9)
+        worse = sum(1 for k in keys if float(rust[k]["l1"]) < float(py[k]["l1"]) - 1e-9)
+        tied = len(keys) - better - worse
+        print()
+        print(
+            f"All pairs: {len(keys)}, Rust mean L1 {rl:.9f}, Python mean L1 {pl:.9f}, "
+            f"Rust better / tied / worse {better} / {tied} / {worse}, "
+            f"mean (Py-Rust)/Py {(pl - rl) / pl * 100:+.3f}%."
         )
     print()
     print("`mean (Py-Rust)/Py` compares group means; positive means Rust is worse (L1 is maximised).")
