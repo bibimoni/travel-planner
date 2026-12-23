@@ -34,6 +34,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const OPEN_PACE_MS = 6_500;
 /** How long Synapse takes to answer after a start or a restart. */
 const SYNAPSE_WAIT_MS = 90_000;
+/** The app's default query staleTime (shared/lib/queryClient.ts): older lists are read again anyway. */
+const LIVE_STALE_WINDOW_MS = 60_000;
 
 const compose = (...args) =>
   execFileSync(join(workspace, 'tools/e2e-stack.sh'), args, {
@@ -475,7 +477,7 @@ async function journey(an, binh) {
     const offered = await region
       .getByRole('button', { name: 'Giữ phương án' })
       .count();
-    assert.ok(offered >= 1, 'the solver offers at least one phương án');
+    assert.ok(offered >= 2, 'the solver offers the two phương án asked for');
     const names = [firstName, 'Phố nghề'];
     for (let i = 0; i < offered; i++) {
       const name = names[i] ?? `Phương án ${i + 1}`;
@@ -502,6 +504,31 @@ async function journey(an, binh) {
       .getByRole('heading', { name: `Phương án đã giữ · ${offered}` })
       .waitFor();
     await snap(binh, 'kept-list');
+  });
+  await screen('Bình opens So sánh for the two kept phương án', async () => {
+    await binh.page.getByRole('link', { name: 'So sánh' }).click();
+    await binh.page.waitForURL(/\/compare$/);
+    const heading = binh.page.getByRole('heading', { level: 1 });
+    await heading.filter({ hasText: 'Bờ hồ' }).waitFor();
+    assert.match(
+      (await heading.textContent()) ?? '',
+      /^Bờ hồ hay Phố nghề\?$/,
+      'both plans are named by their titles, not "Phương án null"'
+    );
+    const table = binh.page.getByRole('table');
+    for (const label of ['Số ngày', 'Số điểm', 'Chi phí mỗi người'])
+      await table.getByRole('rowheader', { name: label }).waitFor();
+    assert.equal(
+      await table.getByRole('rowheader', { name: 'Hợp ý nhóm' }).count(),
+      0,
+      'Gin computes no fit'
+    );
+    assert.equal(
+      await binh.page.getByText(/null|undefined|NaN/).count(),
+      0,
+      'no empty value on the compare screen'
+    );
+    await snap(binh, 'compare');
   });
 
   const { plans: kept } = await an.call('GET', `${trip}/plans?kept=true`);
@@ -761,7 +788,10 @@ async function adjust(an, binh, chi) {
     }
   );
 
+  let seenLiveAt = 0;
   await screen('An looks at /live, with no đề xuất yet', async () => {
+    // From before the open: the cached list is younger than this measure, never older.
+    seenLiveAt = Date.now();
     await an.open(`${trip}/live`);
     await an.page
       .getByRole('button', { name: /Báo trễ|đổi kế hoạch/ })
@@ -827,8 +857,8 @@ async function adjust(an, binh, chi) {
     "Within a minute, An opens Chi's new đề xuất from the hội thoại",
     async () => {
       // Same SPA session: An's /live list is in the cache (its screen is unmounted, so the
-      // minute poll is not running), still fresh inside a minute. This step fails if /live
-      // does not read again when it opens.
+      // minute poll is not running). The age check keeps the stale-list premise honest: on
+      // the old staleTime 1m code a link opened after the minute would just read again.
       const links = an.page.getByRole('link', { name: 'Mở đề xuất' });
       await until(
         'the hội thoại shows both proposals',
@@ -836,6 +866,10 @@ async function adjust(an, binh, chi) {
         CHAT_SYNC_WAIT_MS
       );
       await snap(an, 'chat-notices');
+      assert.ok(
+        Date.now() - seenLiveAt < LIVE_STALE_WINDOW_MS,
+        'the /live list must still be inside the minute when the link opens it'
+      );
       await links.last().click();
       const card = main(an)
         .getByRole('article')
