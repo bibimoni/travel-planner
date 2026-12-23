@@ -47,13 +47,15 @@ $B --instances workspace/benchmarks/instances/large80 --method alns   --repeats 
 
 ## Ticket 01 verification and baseline (2026-12-23, final)
 
-Measured at solver commit `528f570` (HEAD `f2dcc80` adds only a test) on Apple M5 Pro
-(arm64, 24 GiB), macOS 26.4.1; every timed Rust run ran alone under `heavy.sh` from
-13:09:57 to 13:35:01 +0700 on 2026-12-23, and `pmset -g log` showed no `Sleep`/`Wake`
-in that window. The Python pilot CSV was re-imported at 10:08 +0700 from Python JSON
-outputs written 10:03-10:06 +0700 by the `python3 -m spip.solve` commands (no
-`Sleep`/`Wake` in that window); L1/L2 are identical to the earlier import, wall time and
-time-limited iteration counts differ.
+Measured at solver commits `528f570` (reference sets, original small grid, k=1 pilot and
+long baselines; run 13:09:57-13:35:01 +0700) and `e2c7096` (k=3 pilot and long
+baselines; HEAD `6a5ddb4` adds only a README correction; run 13:55:03-14:06:46 +0700)
+on Apple M5 Pro (arm64, 24 GiB), macOS 26.4.1 on 2026-12-23; every timed Rust run ran
+alone under `heavy.sh`, and `pmset -g log` showed no `Sleep`/`Wake` in either window.
+The Python pilot CSV was re-imported at 10:08 +0700 from Python JSON outputs written
+10:03-10:06 +0700 by the `python3 -m spip.solve` commands (no `Sleep`/`Wake` in that
+window); L1/L2 are identical to the earlier import, wall time and time-limited iteration
+counts differ.
 
 Reproduce the instances and tables:
 
@@ -151,19 +153,19 @@ Cases above 5%: none.
 
 | places | days | runs | all 3 plans | shortfall | mean wall | max wall | mean attempts | iterations range |
 |---|---|---|---|---|---|---|---|---|
-| 20 | 1 | 10 | 10 | 0 | 2.645 s | 3.678 s | 11.6 | 1500-1500 |
-| 20 | 2 | 10 | 10 | 0 | 4.424 s | 10.001 s | 12.0 | 180-1600 |
-| 40 | 1 | 10 | 10 | 0 | 8.944 s | 10.012 s | 8.4 | 51-1600 |
-| 40 | 2 | 10 | 10 | 0 | 10.025 s | 10.051 s | 3.7 | 76-3112 |
-| 60 | 1 | 10 | 10 | 0 | 10.031 s | 10.064 s | 4.5 | 496-2270 |
-| 60 | 2 | 10 | 10 | 0 | 10.044 s | 10.067 s | 3.0 | 625-1649 |
+| 20 | 1 | 10 | 10 | 0 | 4.081 s | 5.572 s | 11.6 | 1500-1500 |
+| 20 | 2 | 10 | 10 | 0 | 6.045 s | 10.001 s | 10.8 | 822-1600 |
+| 40 | 1 | 10 | 10 | 0 | 9.831 s | 10.050 s | 6.7 | 48-1600 |
+| 40 | 2 | 10 | 10 | 0 | 10.024 s | 10.046 s | 3.2 | 48-2721 |
+| 60 | 1 | 10 | 10 | 0 | 10.033 s | 10.073 s | 3.5 | 661-2273 |
+| 60 | 2 | 10 | 10 | 0 | 10.037 s | 10.054 s | 3.0 | 366-919 |
 
 ### Extended baseline with k=3 diverse plans (10 s)
 
 | places | days | runs | all 3 plans | shortfall | mean wall | max wall | mean attempts | iterations range |
 |---|---|---|---|---|---|---|---|---|
-| 60 | 5 | 10 | 10 | 0 | 10.043 s | 10.063 s | 3.0 | 349-1079 |
-| 60 | 7 | 10 | 10 | 0 | 10.051 s | 10.149 s | 3.0 | 328-638 |
+| 60 | 5 | 10 | 10 | 0 | 10.041 s | 10.058 s | 3.0 | 224-564 |
+| 60 | 7 | 10 | 10 | 0 | 10.041 s | 10.067 s | 3.0 | 238-344 |
 
 ### Rust vs Python on the pilot instances
 
@@ -183,17 +185,19 @@ further restarts (mean 7.7 attempts); at 40 places day 1 is 4/10 cap and 6/10 cl
 day 2 is 10/10 clock; at 60 places day 1 is 1/10 cap and 9/10 clock, day 2 and 5/7-day
 n=60 every run's final attempt is cut by the 10 s clock (mean 2-4 attempts, first plan
 plus restarts). With k=3 all 20 20-place runs return 3 plans: at 1 day all 10 final
-attempts reach the 1500 cap and the restart rule stops them (mean wall 2.645 s, mean
-attempts 11.6); at 2 days 9/10 final attempts reach the 1600 cap and one run reaches the
-10 s clock (max wall 10.001 s, mean attempts 12.0). At 40/60 places and on 5/7-day n=60
-all 10/10 runs return 3 plans; at 40 places day 1 is 3/10 cap and 7/10 clock, while day
-2 and every n=60/long k=3 run ends at the 10 s clock. The per-POI-day formula
+attempts reach the 1500 cap and the restart rule stops them (mean wall 4.081 s, mean
+attempts 11.6); at 2 days 8/10 final attempts reach the 1600 cap and 2 runs reach the
+10 s clock (max wall 10.001 s, mean attempts 10.8). At 40/60 places and on 5/7-day n=60
+all 10/10 runs return 3 plans; at 40 places day 1 is 1/10 cap and 9/10 clock, while day
+2 and every n=60/long k=3 run ends at the 10 s clock. The k=1 groups were measured at
+`528f570`; k=1 plan output was checked identical before and after `e2c7096` on the small
+and n20 instances. The per-POI-day formula
 `clamp(40*n*d, min_iterations, max_iterations)` stays below the 5000 cap for n=20 at
 1-6 days, n=40 at 1-3 days and n=60 at 1-2 days; it hits the cap from 7 days at n=20,
 4 days at n=40 and 3 days at n=60. `small_instances` +
 `small_instances_day2` have 270 exact and 270 ALNS runs (240 + 30), not 300: exact
 complete on all 270, ALNS ties 267, worst gap 0.0648% (`small_n10_d2_p2_s25`), no case
-above 5%. The original 6-instance `instances/small` grid was rerun at the measured
-commit: exact vs ALNS seeds 1-5 gives 30/30 ties, max gap 0.0000%. In the Rust vs Python
-table, better/tied/worse uses 1e-9 absolute L1 tolerance; for all 36 pairs Rust is
-better 25, tied 7, worse 4 (group-mean L1 0.802474293 vs 0.779510392).
+above 5%. The original 6-instance `instances/small` grid was rerun at `528f570`:
+exact vs ALNS seeds 1-5 gives 30/30 ties, max gap 0.0000%. In the Rust vs Python table,
+better/tied/worse uses 1e-9 absolute L1 tolerance; for all 36 pairs Rust is better 25,
+tied 7, worse 4 (group-mean L1 0.802474293 vs 0.779510392).
