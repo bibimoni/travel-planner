@@ -11,6 +11,8 @@ import (
 
 const (
 	hotelName = "khách sạn"
+	// noDestinationReason answers for a lịch trình none of whose places names its điểm đến.
+	noDestinationReason = "Các địa điểm trong lịch trình chưa có điểm đến nên không biết giá đi lại"
 	// warnedMinutes keeps the rounding of stored times out of the warnings about the hours of a day.
 	warnedMinutes = 1.0
 	// changeWarningPrefix starts every note about a change by hand, so that the next change can replace them.
@@ -26,6 +28,8 @@ func (s *adjustmentService) legChange(day model.PlanDay, item int, mode string, 
 	name := fmt.Sprintf("%s → %s", from.Name, to.Name)
 	_, priced := ways.fares[mode]
 	switch {
+	case len(ways.fares) == 0:
+		return "", noDestinationReason
 	case !priced:
 		return "", "Chưa có bảng giá " + cmp.Or(model.TravelName(mode), mode) + " ở điểm đến này"
 	case current != nil && current.Mode == mode:

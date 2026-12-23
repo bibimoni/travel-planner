@@ -226,6 +226,22 @@ func TestALegThatHadToStartAlreadyIsRefused(t *testing.T) {
 	assert.ErrorContains(t, change(2, "walk", "10:05"), "phải đi từ 10:00", "they left A five minutes ago")
 }
 
+func TestAStopWithoutDestinationDoesNotBreakTheOthers(t *testing.T) {
+	changes, party, _ := legTestChanges(t)
+	party.Places[1].DestinationID = ""
+	_, err := changes.Retravel(context.Background(), legTestPlan("walk"), party, model.AdjustmentChoice{Day: 1, Seq: 2, Mode: "car"})
+	require.NoError(t, err, "B still names the điểm đến")
+	for i := range party.Places {
+		party.Places[i].DestinationID = ""
+	}
+	_, err = changes.Retravel(context.Background(), legTestPlan("walk"), party, model.AdjustmentChoice{Day: 1, Seq: 2, Mode: "car"})
+	assert.ErrorContains(t, err, "chưa có điểm đến")
+	found, conflicts, err := changes.Ways(context.Background(), legTestPlan("walk"), party, 1, 2, at("08:00"))
+	require.NoError(t, err)
+	assert.Empty(t, found)
+	assert.Contains(t, strings.Join(conflicts, " "), "chưa có điểm đến")
+}
+
 func TestEnoughRealPricesReplaceTheAssumedFactor(t *testing.T) {
 	_, _, prices := legTestChanges(t)
 	travel := legTestDefaults()

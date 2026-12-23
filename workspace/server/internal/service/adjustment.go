@@ -150,6 +150,9 @@ func (s *adjustmentService) Ways(ctx context.Context, plan model.Plan, party Tra
 	if err != nil {
 		return nil, nil, err
 	}
+	if len(ways.fares) == 0 {
+		return nil, []string{noDestinationReason}, nil
+	}
 	used := map[string]bool{}
 	for _, leg := range allLegs(plan) {
 		used[leg.Mode] = true
@@ -234,7 +237,7 @@ func (s *adjustmentService) waysOf(ctx context.Context, plan model.Plan, party T
 	}
 	ways := tripWays{places: party.Places, roads: roads}
 	for _, stop := range allStops(plan) {
-		if place, ok := ways.place(stop.PlaceID); ok {
+		if place, ok := ways.place(stop.PlaceID); ok && place.DestinationID != "" {
 			ways.fares, err = s.fares.For(ctx, place.DestinationID, party.People)
 			return ways, err
 		}
