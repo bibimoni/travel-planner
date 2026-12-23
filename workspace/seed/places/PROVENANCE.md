@@ -397,7 +397,9 @@ Every quote and link below was read on 2026-12-23.
   https://baotanghochiminh.vn/bao-tang-ho-chi-minh-chi-nhanh-quan-khu-5.htm . The page gives
   both "số 01 đường Duy Tân" and "Số 03 Duy Tân" for the address (unresolved conflict); the
   parent site's Hà Nội hours/fees were deliberately not applied.
-- Fee remains `unknown` (the branch page states no fee).
+- Fee remains `unknown` (the branch page states no fee). The branch page lives on the
+  national museum's own site `baotanghochiminh.vn`; it is not the Hà Nội main museum's
+  hours/fee page (those were deliberately not applied).
 
 #### Chợ đêm Helio
 - Hours `17:00–22:30` daily (night market). Quote (newest article, 11/06/2019): "Chợ đêm

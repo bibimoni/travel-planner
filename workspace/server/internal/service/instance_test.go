@@ -12,6 +12,9 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
+// testWalkMET is the 17190 walking MET given to hand-built unit-test instances.
+const testWalkMET = 3.8
+
 // The instance the builder produces must be readable by the solver that will solve it:
 // these tests read it the way workspace/worker/src/solver/model.rs does (same JSON keys,
 // same day numbering), so a key rename fails here instead of in the Rust worker.
@@ -27,7 +30,7 @@ func buildTestInstance(t *testing.T, members []service.PlanMember, request model
 		Members:      members,
 		Request:      request,
 		Places:       places,
-		ActivityMETs: map[string]float64{"17190": 3.8},
+		ActivityMETs: map[string]float64{"17190": testWalkMET},
 		StartBase:    "base_1",
 		EndBaseFixed: "base_1",
 		Defaults:     defaults,
@@ -386,7 +389,7 @@ func conditionInstanceInput(places []service.Place, inferred *service.ConditionS
 	}
 	return service.InstanceInput{InstanceID: "trip-test", Members: []service.PlanMember{{UserID: "u1"}, {UserID: "u2"}},
 		Request: model.PlanRequest{Days: 2, BudgetVND: 1000000}, Places: places, Inferred: inferred,
-		ActivityMETs: map[string]float64{"17190": 3.8},
+		ActivityMETs: map[string]float64{"17190": testWalkMET},
 		StartBase:    "base_1", EndBaseFixed: "base_1", Defaults: defaults}
 }
 
@@ -495,7 +498,7 @@ func TestBuildInstanceTravelFatigueComesFromTheActivityTable(t *testing.T) {
 	instance := buildTestInstance(t, []service.PlanMember{{UserID: "u1"}},
 		model.PlanRequest{Days: 2, BudgetVND: 1000000}, seedTestPlaces())
 	modes := instance["travel"].(map[string]any)["modes"].(map[string]any)
-	assert.InDelta(t, 2.8, modes["walk"].(map[string]any)["fatigue_per_min"], 1e-9, "(3.8 MET - 1) x 60 kg / 60")
+	assert.InDelta(t, (testWalkMET-1)*model.BodyMassKG/60, modes["walk"].(map[string]any)["fatigue_per_min"], 1e-9, "walking fatigue per minute from the table MET")
 
 	defaults := testInstanceDefaults()
 	_, err := service.BuildInstance(service.InstanceInput{
@@ -514,12 +517,13 @@ func TestBuildInstanceCarriesCapacityAndMealRecovery(t *testing.T) {
 	places[3].PlaceKind = "restaurant"
 	instance := buildTestInstance(t, []service.PlanMember{{UserID: "u1"}},
 		model.PlanRequest{Days: 2, BudgetVND: 1000000}, places)
+	defaults := testInstanceDefaults()
 	converted := conditionInstancePlace(t, instance, "poi_history")
 	assert.Equal(t, float64(4), converted["capacity"], "capacity reaches the solver")
 	meal := conditionInstancePlace(t, instance, "poi_food")
 	assert.Equal(t, true, meal["recovers"])
-	assert.InDelta(t, 550.0, meal["recovery_cap"], 1e-9)
-	assert.InDelta(t, -550.0, meal["fatigue"], 1e-9, "a meal gives energy back")
+	assert.InDelta(t, float64(defaults.MealCreditKcal), meal["recovery_cap"], 1e-9)
+	assert.InDelta(t, -float64(defaults.MealCreditKcal), meal["fatigue"], 1e-9, "a meal gives energy back")
 	art := conditionInstancePlace(t, instance, "poi_art")
 	assert.NotContains(t, art, "recovers")
 	assert.InDelta(t, 46.38, art["fatigue"], 1e-9)
@@ -534,11 +538,12 @@ func TestBuildInstanceUsesWeekdayWindowsAndDaytimeForUnknownHours(t *testing.T) 
 	places[1].HoursState = model.PlaceFactPrepared
 	places[2].HoursState = model.PlaceFactUnknown
 
+	defaults := testInstanceDefaults()
 	instance, err := service.BuildInstance(service.InstanceInput{
 		InstanceID: "trip-weekdays", StartDate: time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC), // Monday
 		Members: []service.PlanMember{{UserID: "u1"}}, Request: model.PlanRequest{Days: 2, BudgetVND: 1000000},
-		Places: places, ActivityMETs: map[string]float64{"17190": 3.8},
-		StartBase: "base_1", EndBaseFixed: "base_1", Defaults: testInstanceDefaults(),
+		Places: places, ActivityMETs: map[string]float64{"17190": testWalkMET},
+		StartBase: "base_1", EndBaseFixed: "base_1", Defaults: defaults,
 	})
 	require.NoError(t, err)
 	var decoded map[string]any
@@ -548,8 +553,8 @@ func TestBuildInstanceUsesWeekdayWindowsAndDaytimeForUnknownHours(t *testing.T) 
 	assert.Equal(t, []any{[]any{480.0, 600.0}}, windows["1"], "Monday's window")
 	assert.Equal(t, []any{[]any{600.0 + 1440, 720.0 + 1440}}, windows["2"], "Tuesday's window")
 	history := conditionInstancePlace(t, decoded, "poi_history")
-	assert.Equal(t, []any{[]any{480.0, 1080.0}}, history["windows"].(map[string]any)["1"],
-		"unknown hours are planned in daytime only")
+	assert.Equal(t, []any{[]any{float64(defaults.UnknownHoursOpenMinute), float64(defaults.UnknownHoursCloseMinute)}},
+		history["windows"].(map[string]any)["1"], "unknown hours are planned in daytime only")
 }
 
 func conditionInstancePlace(t *testing.T, instance map[string]any, placeID string) map[string]any {

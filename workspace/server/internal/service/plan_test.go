@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 )
 
@@ -75,12 +76,14 @@ func TestPlaceEnergyComesFromTheCompendiumTable(t *testing.T) {
 	}
 	first, err := placeEnergy(activities, mets)
 	require.NoError(t, err)
-	assert.InDelta(t, (3.5-1)*60+(2.3-1)*30, first, 1e-9)
+	wantFirst := (mets["09106"]-1)*model.BodyMassKG/minutesPerHour*float64(activities[0].Minutes) +
+		(mets["17151"]-1)*model.BodyMassKG/minutesPerHour*float64(activities[1].Minutes)
+	assert.InDelta(t, wantFirst, first, 1e-9)
 
 	changed := []repository.PlaceActivity{{Code: "17190", Minutes: 60, Origin: "rule"}}
 	second, err := placeEnergy(changed, mets)
 	require.NoError(t, err)
-	assert.InDelta(t, (3.8-1)*60, second, 1e-9)
+	assert.InDelta(t, (mets["17190"]-1)*model.BodyMassKG/minutesPerHour*float64(changed[0].Minutes), second, 1e-9)
 	assert.NotEqual(t, first, second, "changing the activity changes the visit's kcal")
 
 	_, err = placeEnergy([]repository.PlaceActivity{{Code: "99999", Minutes: 30}}, mets)
