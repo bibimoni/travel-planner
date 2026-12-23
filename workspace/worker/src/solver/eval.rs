@@ -199,9 +199,12 @@ impl Evaluator {
             }
         }
 
-        // F3/F4: canonical earliest replay
+        // F3/F4 + F7: canonical earliest replay with the running-peak energy ledger in
+        // visiting order: leg increment, then stop increment, then the closing return leg.
+        let mut fatigue = vec![0.0_f64; inst.members.len()];
         let mut t = a_d;
         let mut cur = start_base;
+        let mut windows_ok = true;
         for &idx in seq {
             let p = &inst.places[idx];
             let leg = inst.travel_min(cur, idx, t);
@@ -210,6 +213,15 @@ impl Evaluator {
             }
             de.travel_minutes += leg;
             de.travel_cost += inst.arc_cost(cur, idx);
+            for (mi, m) in inst.members.iter().enumerate() {
+                fatigue[mi] += inst.mode.fatigue_per_min * leg;
+                if let Some(limit) = inst.fatigue_limit[mi]
+                    && fatigue[mi] > limit + EPS
+                {
+                    de.feasible = false;
+                }
+                let _ = m;
+            }
             let arrive = t + leg;
             // earliest feasible start inside one window with room for duration
             let mut best: Option<f64> = None;
@@ -229,6 +241,7 @@ impl Evaluator {
                 Some(s) => s,
                 None => {
                     de.feasible = false;
+                    windows_ok = false;
                     break;
                 }
             };
@@ -239,34 +252,36 @@ impl Evaluator {
                 start: s,
                 depart,
             });
+            for (mi, m) in inst.members.iter().enumerate() {
+                fatigue[mi] += inst.visit_fatigue(idx, mi, &m.id);
+                if let Some(limit) = inst.fatigue_limit[mi]
+                    && fatigue[mi] > limit + EPS
+                {
+                    de.feasible = false;
+                }
+            }
             t = depart;
             cur = idx;
         }
-        if de.feasible {
+        if windows_ok {
             let leg_end = inst.travel_min(cur, end_base, t);
             if inst.max_leg_minutes.is_some_and(|max| leg_end > max + EPS) {
                 de.feasible = false;
             }
             de.travel_minutes += leg_end;
             de.travel_cost += inst.arc_cost(cur, end_base);
-            let arrive_end = t + leg_end;
-            de.arrive_end = arrive_end;
-            if arrive_end > horizon_end {
-                de.feasible = false;
-            }
-        }
-
-        // F7 fatigue per member per day
-        for (mi, m) in inst.members.iter().enumerate() {
-            if let Some(limit) = inst.fatigue_limit[mi] {
-                let total: f64 = seq
-                    .iter()
-                    .map(|&idx| inst.visit_fatigue(idx, mi, &m.id))
-                    .sum::<f64>()
-                    + inst.mode.fatigue_per_min * de.travel_minutes;
-                if total > limit + EPS {
+            for (mi, _m) in inst.members.iter().enumerate() {
+                fatigue[mi] += inst.mode.fatigue_per_min * leg_end;
+                if let Some(limit) = inst.fatigue_limit[mi]
+                    && fatigue[mi] > limit + EPS
+                {
                     de.feasible = false;
                 }
+            }
+            let arrive_end = t + leg_end;
+            de.arrive_end = arrive_end;
+            if arrive_end > horizon_end + EPS {
+                de.feasible = false;
             }
         }
         de

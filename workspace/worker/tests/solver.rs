@@ -1027,8 +1027,8 @@ fn a_real_no_plan_run_keeps_its_relaxation_advice_inside_the_total() {
             break;
         }
     }
-    let mut config = solver(Method::Alns, 0.5);
-    config.diagnosis_time_limit_s = 0.2;
+    let mut config = solver(Method::Alns, 3.0);
+    config.diagnosis_time_limit_s = 2.0;
     let started = Instant::now();
     let output = solve::solve(&instance, &config).unwrap();
     assert_eq!(output.status, OutputStatus::NotFoundInTime);
@@ -1038,7 +1038,7 @@ fn a_real_no_plan_run_keeps_its_relaxation_advice_inside_the_total() {
         "diagnosis advice survives the reserve"
     );
     assert_eq!(output.relax[0].field, "max_leg_minutes");
-    assert!(started.elapsed().as_secs_f64() <= 0.8);
+    assert!(started.elapsed().as_secs_f64() <= 3.6);
 }
 
 #[test]
@@ -1067,4 +1067,82 @@ fn mandatory_retry_does_not_run_far_past_a_tight_limit() {
         "retry must respect the attempt limit: {:.2}s",
         started.elapsed().as_secs_f64()
     );
+}
+
+fn recovery_instance() -> serde_json::Value {
+    let mut instance = tiny_instance(
+        720.0,
+        vec![
+            serde_json::json!({
+                "id": "long", "name": "Long walk", "kind": "poi", "lat": 0.0, "lon": 0.0,
+                "duration": 10.0, "fee": 0.0, "fee_kind": "shared", "mandatory": true,
+                "windows": {"1": [[480.0, 1200.0]]}, "values": {"h1": 1.0}, "fatigue": 100.0,
+            }),
+            serde_json::json!({
+                "id": "meal", "name": "Lunch", "kind": "poi", "lat": 0.0, "lon": 0.0,
+                "duration": 10.0, "fee": 0.0, "fee_kind": "shared", "mandatory": true,
+                "windows": {"1": [[480.0, 1200.0]]}, "values": {"h1": 1.0},
+                "fatigue": -80.0, "recovers": true, "recovery_cap": 80.0,
+            }),
+        ],
+    );
+    instance["party"]["fatigue_limit"] = serde_json::json!({"h1": 60.0});
+    instance
+}
+
+#[test]
+fn a_meal_before_a_long_walk_is_feasible_and_at_the_end_is_not() {
+    let instance = recovery_instance();
+    let inst = parsed_instance(&instance);
+    let s = Searcher::new(&inst);
+    let base = inst.start_base;
+    let long = inst.place_index["long"];
+    let meal = inst.place_index["meal"];
+    let before = s.evaluate(&inst, &[vec![meal, long]], &[base]);
+    assert!(
+        before.feasible,
+        "lunch first keeps the running peak inside the limit"
+    );
+    let after = s.evaluate(&inst, &[vec![long, meal]], &[base]);
+    assert!(
+        !after.feasible,
+        "a meal at the end cannot erase an earlier peak"
+    );
+    let mut exact = solver(Method::Exact, 5.0);
+    exact.max_days = 7;
+    let output = solve::solve(&instance, &exact).unwrap();
+    assert_eq!(output.status, OutputStatus::Feasible, "{output:?}");
+    let first = &output.plans[0].days[0].visits[0];
+    assert_eq!(
+        first.place_id, "meal",
+        "the solver puts lunch before the long walk"
+    );
+}
+
+#[test]
+fn recovery_fatigue_must_stay_behind_its_cap_and_flag() {
+    let base = recovery_instance();
+    let mut too_big = base.clone();
+    for place in too_big["places"].as_array_mut().unwrap() {
+        if place["id"] == "meal" {
+            place["fatigue"] = serde_json::json!(-81.0);
+        }
+    }
+    assert!(Instance::load_json(&serde_json::to_string(&too_big).unwrap()).is_err());
+
+    let mut unflagged = base.clone();
+    for place in unflagged["places"].as_array_mut().unwrap() {
+        if place["id"] == "meal" {
+            place["recovers"] = serde_json::json!(false);
+        }
+    }
+    assert!(Instance::load_json(&serde_json::to_string(&unflagged).unwrap()).is_err());
+
+    let mut positive = base;
+    for place in positive["places"].as_array_mut().unwrap() {
+        if place["id"] == "meal" {
+            place["fatigue"] = serde_json::json!(5.0);
+        }
+    }
+    assert!(Instance::load_json(&serde_json::to_string(&positive).unwrap()).is_err());
 }

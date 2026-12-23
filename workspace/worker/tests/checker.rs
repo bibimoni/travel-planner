@@ -391,3 +391,74 @@ fn checker_rejects_missing_requested_found_and_end_base() {
         .remove("end_base");
     assert!(has(&violations(&instance, &output), "F2"));
 }
+
+fn recovery_instance() -> Value {
+    json!({
+        "schema": "spip-instance/1",
+        "id": "recovery", "config": {
+            "days": 1, "day_start_abs": [480.0], "day_budget": [720.0],
+            "money_budget": 1000.0, "lambda_day": 0.5, "lambda_member": 1.0,
+            "cost_weight_money": 0.002, "cost_weight_time": 0.001, "travel_mode": "walk",
+        },
+        "party": {"members": [{"id": "h1", "weight": 1.0}], "normalizers": {"h1": 1.0},
+            "fatigue_limit": {"h1": 60.0}},
+        "travel": {"modes": {"walk": {
+            "speed_kmh": 4.5, "cost_per_km": 0.0, "cost_kind": "flat", "fatigue_per_min": 0.0,
+        }}, "buckets": [[0.0, 1440.0, 1.0]]},
+        "places": [
+            {"id": "base", "name": "Base", "kind": "base", "lat": 0.0, "lon": 0.0,
+             "duration": 0.0, "fee": 0.0, "fee_kind": "flat", "values": {"h1": 0.0}},
+            {"id": "long", "name": "Long walk", "kind": "poi", "lat": 0.0, "lon": 0.0,
+             "duration": 10.0, "fee": 0.0, "fee_kind": "shared", "mandatory": true,
+             "windows": {"1": [[480.0, 1200.0]]}, "values": {"h1": 1.0}, "fatigue": 100.0},
+            {"id": "meal", "name": "Lunch", "kind": "poi", "lat": 0.0, "lon": 0.0,
+             "duration": 10.0, "fee": 0.0, "fee_kind": "shared", "mandatory": true,
+             "windows": {"1": [[480.0, 1200.0]]}, "values": {"h1": 1.0},
+             "fatigue": -80.0, "recovers": true, "recovery_cap": 80.0},
+        ],
+        "start_base": "base", "end_base_fixed": "base", "lodging_cost": {"base": 100.0},
+    })
+}
+
+#[test]
+fn checker_runs_the_energy_ledger_in_visiting_order_with_meals() {
+    let instance = recovery_instance();
+    let output =
+        serde_json::to_value(solve::solve(&instance, &solver(Method::Greedy)).unwrap()).unwrap();
+    assert!(
+        violations(&instance, &output).is_empty(),
+        "{:?}",
+        violations(&instance, &output)
+    );
+
+    let mut swapped = output.clone();
+    let visits = swapped["plans"][0]["days"][0]["visits"]
+        .as_array_mut()
+        .unwrap();
+    assert_eq!(visits[0]["place_id"], "meal", "solver put lunch first");
+    visits.swap(0, 1);
+    for (index, visit) in visits.iter_mut().enumerate() {
+        let start = 480.0 + index as f64 * 10.0;
+        visit["offset"] = json!(start - 480.0);
+        visit["arrive"] = json!(start);
+        visit["start"] = json!(start);
+        visit["depart"] = json!(start + 10.0);
+    }
+    let vs = violations(&instance, &swapped);
+    assert!(
+        has(&vs, "F7"),
+        "lunch at the end does not erase the earlier peak: {vs:?}"
+    );
+
+    let mut bad_instance = instance.clone();
+    for place in bad_instance["places"].as_array_mut().unwrap() {
+        if place["id"] == "meal" {
+            place["recovers"] = json!(false);
+        }
+    }
+    let vs = violations(&bad_instance, &output);
+    assert!(
+        has(&vs, "SCHEMA"),
+        "negative fatigue needs recovers: {vs:?}"
+    );
+}

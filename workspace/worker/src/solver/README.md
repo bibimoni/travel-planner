@@ -16,7 +16,7 @@ worker does not restate them.
 
 The solver code is the thesis author's own work, copied together with the datasets it
 solves; the data is OpenStreetMap (ODbL 1.0), and the copies of `data/PROVENANCE.md`
-and `data/NOTICE` under `workspace/seed/hoankiem/` carry that attribution.
+and `NOTICE` under `workspace/seed/places/` carry that attribution.
 
 ```text
 This repository contains information from OpenStreetMap, © OpenStreetMap

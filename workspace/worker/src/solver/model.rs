@@ -144,6 +144,10 @@ pub struct RawPlace {
     #[serde(default)]
     pub fatigue: serde_json::Value, // number or per-member map
     #[serde(default)]
+    pub recovers: bool,
+    #[serde(default)]
+    pub recovery_cap: Option<f64>,
+    #[serde(default)]
     pub category: String,
 }
 fn per_person_kind() -> String {
@@ -296,6 +300,65 @@ impl Instance {
 
 impl RawInstance {
     fn validate(self) -> Result<Instance, String> {
+        let member_ids: Vec<String> = self.party.members.iter().map(|m| m.id.clone()).collect();
+        for place in &self.places {
+            if place.recovery_cap.is_some() && !place.recovers {
+                return Err(format!(
+                    "place {}: recovery_cap requires recovers: true",
+                    place.id
+                ));
+            }
+            if place.recovers && place.recovery_cap.is_none() {
+                return Err(format!(
+                    "place {}: recovers places must declare recovery_cap",
+                    place.id
+                ));
+            }
+            if let Some(cap) = place.recovery_cap
+                && (!cap.is_finite() || cap < 0.0)
+            {
+                return Err(format!("place {}: recovery_cap must be >= 0", place.id));
+            }
+            let values: Vec<(String, f64)> = match &place.fatigue {
+                serde_json::Value::Number(n) => {
+                    let v = n.as_f64().unwrap_or(f64::NAN);
+                    member_ids.iter().map(|id| (id.clone(), v)).collect()
+                }
+                serde_json::Value::Object(map) => map
+                    .iter()
+                    .filter_map(|(id, v)| v.as_f64().map(|x| (id.clone(), x)))
+                    .collect(),
+                serde_json::Value::Null => Vec::new(),
+                _ => {
+                    return Err(format!(
+                        "place {}: fatigue must be a number or member map",
+                        place.id
+                    ));
+                }
+            };
+            for (member, value) in values {
+                if !value.is_finite() {
+                    return Err(format!(
+                        "place {}: fatigue for {member} is not finite",
+                        place.id
+                    ));
+                }
+                if place.recovers {
+                    let cap = place.recovery_cap.unwrap_or(0.0);
+                    if value < -cap || value > 0.0 {
+                        return Err(format!(
+                            "place {}: recovery fatigue for {member} must lie in [-{cap}, 0]",
+                            place.id
+                        ));
+                    }
+                } else if value < 0.0 {
+                    return Err(format!(
+                        "place {}: fatigue for {member} must be >= 0",
+                        place.id
+                    ));
+                }
+            }
+        }
         let place_index: HashMap<String, usize> = self
             .places
             .iter()

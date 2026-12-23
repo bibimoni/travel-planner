@@ -67,6 +67,8 @@ struct PlaceRec {
     incompatible_with: Vec<String>,
     values: HashMap<String, f64>,
     fatigue: Value,
+    recovers: bool,
+    recovery_cap: Option<f64>,
 }
 
 struct CheckInstance {
@@ -302,8 +304,56 @@ impl CheckInstance {
                     incompatible_with,
                     values: num_map(p.get("values")),
                     fatigue: p.get("fatigue").cloned().unwrap_or(Value::Null),
+                    recovers: p.get("recovers").and_then(Value::as_bool).unwrap_or(false),
+                    recovery_cap: p.get("recovery_cap").and_then(Value::as_f64),
                 },
             );
+        }
+        for (pid, place) in &places {
+            if place.recovery_cap.is_some() && !place.recovers {
+                return Err(format!("place {pid}: recovery_cap requires recovers: true"));
+            }
+            if place.recovers && place.recovery_cap.is_none() {
+                return Err(format!(
+                    "place {pid}: recovers places must declare recovery_cap"
+                ));
+            }
+            if let Some(cap) = place.recovery_cap
+                && (!cap.is_finite() || cap < 0.0)
+            {
+                return Err(format!("place {pid}: recovery_cap must be >= 0"));
+            }
+            let values: Vec<(String, f64)> = match &place.fatigue {
+                Value::Number(n) => {
+                    let value = n.as_f64().unwrap_or(f64::NAN);
+                    members.iter().map(|m| (m.clone(), value)).collect()
+                }
+                Value::Object(map) => map
+                    .iter()
+                    .filter_map(|(m, v)| v.as_f64().map(|x| (m.clone(), x)))
+                    .collect(),
+                Value::Null => Vec::new(),
+                _ => {
+                    return Err(format!(
+                        "place {pid}: fatigue must be a number or member map"
+                    ));
+                }
+            };
+            for (member, value) in values {
+                if !value.is_finite() {
+                    return Err(format!("place {pid}: fatigue for {member} is not finite"));
+                }
+                if place.recovers {
+                    let cap = place.recovery_cap.unwrap_or(0.0);
+                    if value < -cap || value > 0.0 {
+                        return Err(format!(
+                            "place {pid}: recovery fatigue for {member} must lie in [-{cap}, 0]"
+                        ));
+                    }
+                } else if value < 0.0 {
+                    return Err(format!("place {pid}: fatigue for {member} must be >= 0"));
+                }
+            }
         }
         let start_base = text(raw, "start_base")
             .ok_or("missing start_base")?
