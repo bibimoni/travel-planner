@@ -207,6 +207,18 @@ func allLegs(plan model.Plan) (legs []model.TravelLeg) {
 	return legs
 }
 
+const longWalkNote = "Một số chặng đi bộ dài hơn thường lệ vì ngân sách không đủ cho xe công nghệ."
+
+// longWalkNotes tells the member that the solver had to go above the usual walking limit.
+func longWalkNotes(solved SolvedPlan) []string {
+	for _, day := range solved.Days {
+		if day.ReturnTravel.Long || slices.ContainsFunc(day.Visits, func(visit SolvedVisit) bool { return visit.Travel.Long }) {
+			return []string{longWalkNote}
+		}
+	}
+	return nil
+}
+
 // noFareNote tells the member why a way of travelling is not used.
 func noFareNote(mode, destination string) string {
 	return "Chưa có bảng giá " + model.TravelName(mode) + " ở " + destination + " nên phương án không dùng cách đi này."

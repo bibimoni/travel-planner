@@ -36,6 +36,7 @@ impl Violation {
 
 #[derive(Clone)]
 struct ModeRec {
+    id: String,
     speed_kmh: f64,
     base_fare: f64,
     base_km: f64,
@@ -77,6 +78,7 @@ impl ModeRec {
         let roads = text(mode, "roads").unwrap_or(id);
         let own = mode.get("buckets").filter(|own| !own.is_null());
         Ok(ModeRec {
+            id: id.to_string(),
             speed_kmh: opt_num(mode, "speed_kmh").unwrap_or(f64::NAN),
             base_fare: price("base_fare"),
             base_km: price("base_km"),
@@ -781,9 +783,27 @@ impl CheckInstance {
                     ));
                 }
             }
+            // A plan may break the cap of walking only by saying so, and only where it does.
+            let long = mode.id == "walk"
+                && travel
+                    .and_then(|record| record.get("long"))
+                    .and_then(Value::as_bool)
+                    == Some(true);
+            if long && mode.max_minutes.is_none_or(|max| leg <= max) {
+                out.push(Violation::new(
+                    Some(plan_idx),
+                    "F3",
+                    format!(
+                        "day {day}: leg {from}->{to} {leg} is not above the cap it claims to break"
+                    ),
+                ));
+            }
             for (rule, limit) in [
                 ("max_leg_minutes", self.max_leg_minutes),
-                ("max_minutes of the mode", mode.max_minutes),
+                (
+                    "max_minutes of the mode",
+                    mode.max_minutes.filter(|_| !long),
+                ),
             ] {
                 if let Some(max) = limit
                     && leg > max + MAX_LEG_TOL

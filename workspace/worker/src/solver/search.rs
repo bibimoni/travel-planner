@@ -1054,6 +1054,8 @@ pub struct AlnsParams<'a> {
     pub seed: u64,
     pub max_iter: usize,
     pub time_limit_s: Option<f64>,
+    /// Ends the search earlier when its best plan still has a day without stops.
+    pub empty_day_time_limit_s: Option<f64>,
     pub progress: bool,
     pub initial_jitter: usize,
     pub mandatory_max_nodes: usize,
@@ -1066,6 +1068,7 @@ pub fn alns_solve_with_jitter(inst: &Instance, params: &AlnsParams<'_>) -> AlnsR
         seed,
         max_iter,
         time_limit_s,
+        empty_day_time_limit_s,
         progress,
         initial_jitter,
         mandatory_max_nodes,
@@ -1118,6 +1121,12 @@ pub fn alns_solve_with_jitter(inst: &Instance, params: &AlnsParams<'_>) -> AlnsR
 
     for it in 0..max_iter {
         if let Some(limit) = time_limit_s
+            && t_start.elapsed().as_secs_f64() > limit
+        {
+            break;
+        }
+        if let Some(limit) = empty_day_time_limit_s
+            && best_routes.iter().any(Vec::is_empty)
             && t_start.elapsed().as_secs_f64() > limit
         {
             break;

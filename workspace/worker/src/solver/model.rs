@@ -204,6 +204,8 @@ pub struct Instance {
     /// Every way of travelling some day may use; the legs of the solver name them by index.
     pub modes: Vec<Mode>,
     leg_modes: Vec<usize>,
+    /// Lets a walk take longer than its `max_minutes` where the budget does not pay a ride.
+    pub long_walks: bool,
     /// 0-based day idx -> the one mode of that day.
     day_vehicles: HashMap<usize, [usize; 1]>,
     pub start_base: usize,
@@ -212,6 +214,9 @@ pub struct Instance {
     pub night_pin_idx: HashMap<usize, usize>,
     pub lodging: Vec<f64>, // base idx -> cost/night
 }
+
+/// The mode a day falls back to when the budget pays no ride.
+const WALK: &str = "walk";
 
 /// One way of travelling with its roads.
 #[derive(Clone)]
@@ -405,10 +410,32 @@ impl Instance {
         f64::NAN
     }
 
+    /// Whether somebody who may take a ride is kept from walking as far as they can.
+    pub fn caps_walks(&self) -> bool {
+        self.leg_modes.len() > 1
+            && self.leg_modes.iter().any(|&mode| {
+                self.modes[mode].id == WALK && self.modes[mode].price.max_minutes.is_some()
+            })
+    }
+
+    /// Whether a leg is a walk above the usual limit.
+    pub fn is_long_walk(&self, mode: usize, minutes: f64) -> bool {
+        let mode = &self.modes[mode];
+        mode.id == WALK
+            && mode
+                .price
+                .max_minutes
+                .is_some_and(|max| minutes > max + EPS)
+    }
+
     /// The longest leg anybody may take this way.
     pub fn leg_limit(&self, mode: usize) -> f64 {
-        let mode = self.modes[mode].price.max_minutes;
-        mode.unwrap_or(f64::INFINITY)
+        let mode = &self.modes[mode];
+        let lifted = self.long_walks && mode.id == WALK;
+        mode.price
+            .max_minutes
+            .filter(|_| !lifted)
+            .unwrap_or(f64::INFINITY)
             .min(self.max_leg_minutes.unwrap_or(f64::INFINITY))
     }
 
@@ -630,6 +657,7 @@ impl RawInstance {
             config: self.config,
             modes,
             leg_modes,
+            long_walks: false,
             day_vehicles,
             start_base,
             end_base_fixed,

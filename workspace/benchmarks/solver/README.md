@@ -99,29 +99,34 @@ Apple M5 Pro, 24 GiB, 10 s limit. 24 = 12 pilots x 2 seeds.
 
 | pilots | plans found, walking → mixed | mean L1 (better / same / worse) | mean visits | mean travel minutes | legs by car | mean solve time |
 |---|---|---|---|---|---|---|
-| near | 24/24 → 24/24 | 0.753 → 0.862 (16 / 2 / 6) | 11.1 → 13.0 | 171.3 → 121.1 | 137/343 | 8.0 → 8.7 s |
-| far | 24/24 → 24/24 | 0.403 → 0.504 (16 / 0 / 8) | 6.2 → 8.5 | 359.6 → 127.8 | 155/227 | 4.5 → 7.0 s |
+| near | 24/24 → 24/24 | 0.753 → 0.863 (16 / 3 / 5) | 11.1 → 13.0 | 171.3 → 130.5 | 135/347 | 8.0 → 9.2 s |
+| far | 24/24 → 24/24 | 0.403 → 0.604 (18 / 2 / 4) | 6.2 → 9.8 | 359.6 → 264.5 | 143/270 | 4.5 → 7.7 s |
 
-Mixed is worse in 14 of 48 pairs, and the worst is bad: `far` `n20_d2_p2` falls from 0.789 to 0, a "found" plan without
-any stop, with both seeds. The seven pilots that were worse with seed 1 were solved again without the 30-minute cap
-(seed 1 only):
+The first version let the 30-minute cap empty whole days when the budget paid no ride; `far` `n20_d2_p2` was "found"
+without any stop. Now such a day starts a second search inside the same 10 s, in which a walk may be longer where the
+budget does not pay the ride (`long_walk_time_limit_s`). Only the pilots with an empty day can change, so only those
+(and `far` `n20_d1_p2`, as a control) were run again; the other mixed rows are from `7702baf`. Mean L1 before the fix:
+near 0.862, far 0.504.
 
-| pilot | walking only | mixed | mixed, no cap | iterations, no cap |
+| pilot (seed 1 / seed 2) | walking only | mixed before | mixed now | empty days now |
 |---|---|---|---|---|
-| near n20_d1_p2 | 1.108 | 1.106 | 1.108 | 1500 |
-| near n20_d2_p4 | 0.921 | 0.908 | 0.919 | 1600 |
-| near n60_d2_p2 | 0.963 | 0.935 | 0.947 | 18 |
-| far n20_d1_p2 | 0.404 | 0.216 | 0.697 | 1500 |
-| far n20_d2_p2 | 0.789 | 0.000 | 0.789 | 1600 |
-| far n40_d2_p2 | 0.792 | 0.550 | 0.785 | 1467 |
-| far n60_d2_p2 | 0.578 | 0.573 | 0.559 | 49 |
+| near n20_d2_p2 | 0.892 / 0.892 | 0.892 / 0.892 | 0.892 / 0.892 | 1, as when walking |
+| near n20_d2_p4 | 0.921 / 0.921 | 0.908 / 0.908 | 0.921 / 0.919 | 0 |
+| far n20_d2_p2 | 0.789 / 0.789 | 0.000 / 0.000 | 0.789 / 0.789 | 0 |
+| far n20_d2_p4 | 0.513 / 0.513 | 0.513 / 0.513 | 0.647 / 0.647 | 0 |
+| far n40_d2_p2 | 0.792 / 0.783 | 0.550 / 0.528 | 0.787 / 0.787 | 0 |
+| far n40_d2_p4 | 0.461 / 0.429 | 0.645 / 0.655 | 0.634 / 0.655 | 1 |
+| far n60_d2_p2 | 0.578 / 0.618 | 0.573 / 0.574 | 0.620 / 0.610 | 0 |
+| far n20_d1_p2 | 0.404 / 0.404 | 0.216 / 0.216 | 0.216 / 0.216 | 0 |
 
-So the cap costs the most when the budget is too small for rides. The mixed search is also slower per iteration: on the
-larger pilots the clock stops it after tens of iterations where walking only gets hundreds.
+`far` `n40_d2_p4` keeps an empty day because one full day scores higher than what the second search found, and still
+higher than walking only. `far` `n20_d1_p2` stays below walking only: its one day has stops, so the cap holds there. The
+mixed search is also slower per iteration: on the larger pilots the clock stops it after tens of iterations where walking
+only gets hundreds.
 
-Instances with one mode are untouched: `bfe20ce` and `7702baf` were run side by side on the pilots (`alns`, k=1 seeds 1
-and 2, k=3 seed 1) and all 36 rows are equal in every column but the times. The new worker took 3-6% longer in total
-(573.7 → 604.4 s, 641.6 → 659.5 s, 638.6 → 676.7 s).
+Instances with one mode are untouched: the pilots (`alns`, k=1 seeds 1 and 2, k=3 seed 1) give the same 36 rows with
+`bfe20ce`, `7702baf` and the fix, in every column but the times. `7702baf` run beside `bfe20ce` took 3-6% longer in total
+(573.7 → 604.4 s, 641.6 → 659.5 s, 638.6 → 676.7 s); the fix was run at another moment, so its times do not compare.
 
 ## Ticket 02 note (2026-12-23)
 

@@ -47,6 +47,7 @@ fn solver(method: Method, time_limit_s: f64) -> Solver {
         local_iterations: 200,
         diagnosis_time_limit_s: 2.0,
         different_plan_time_limit_s: 1.0,
+        long_walk_time_limit_s: 2.0,
         restarts_without_improvement: 5,
         time_limit_s,
         max_days: 7,
@@ -1482,6 +1483,66 @@ fn a_ride_that_the_budget_cannot_pay_is_walked() {
     assert_checker_accepts(&instance, &output);
     assert!(legs(&output).iter().all(|(_, mode)| mode == "walk"));
     assert_eq!(output.plans[0].objective.money, lodging);
+}
+
+/// One optional stop 6 km away, with a budget that pays the hotel and little more.
+fn far_stop_without_ride_money(fee: f64) -> serde_json::Value {
+    let mut instance = mixed_instance(1, 110.0);
+    keep_only(&mut instance, "far");
+    for place in instance["places"].as_array_mut().unwrap() {
+        if place["id"] == "far" {
+            place["mandatory"] = serde_json::json!(false);
+            place["fee"] = serde_json::json!(fee);
+        }
+    }
+    instance
+}
+
+#[test]
+fn a_day_the_walking_cap_would_leave_empty_gets_marked_long_walks() {
+    let instance = far_stop_without_ride_money(0.0);
+    for method in [Method::Greedy, Method::Local, Method::Alns] {
+        let output = solve::solve(&instance, &solver(method, 5.0)).unwrap();
+        assert_eq!(output.status, OutputStatus::Feasible, "{method:?}");
+        assert_checker_accepts(&instance, &output);
+        let day = &output.plans[0].days[0];
+        assert_eq!(day.visits.len(), 1, "{method:?}");
+        assert!(day.visits[0].travel.long && day.return_travel.long);
+    }
+
+    // With money for the ride nobody walks that far.
+    let mut rich = instance.clone();
+    rich["config"]["money_budget"] = serde_json::json!(1000.0);
+    let output = solve::solve(&rich, &solver(Method::Alns, 5.0)).unwrap();
+    assert!(legs(&output).iter().all(|(_, mode)| mode == "car"));
+
+    // A second day nothing is open on stays empty, and that is no reason to walk far on the first.
+    rich["config"]["days"] = serde_json::json!(2);
+    rich["config"]["day_start_abs"] = serde_json::json!([480.0, 1920.0]);
+    rich["config"]["day_budget"] = serde_json::json!([720.0, 720.0]);
+    let output = solve::solve(&rich, &solver(Method::Alns, 5.0)).unwrap();
+    assert_checker_accepts(&rich, &output);
+    assert!(output.plans[0].days.iter().any(|day| day.visits.is_empty()));
+    assert!(output.plans[0].days.iter().all(|day| {
+        !day.return_travel.long && day.visits.iter().all(|visit| !visit.travel.long)
+    }));
+}
+
+#[test]
+fn a_mixed_trip_without_any_stop_is_not_called_found() {
+    // The entrance fee alone is above what the hotel leaves.
+    let mut instance = far_stop_without_ride_money(50.0);
+    let output = solve::solve(&instance, &solver(Method::Alns, 5.0)).unwrap();
+    assert_eq!(output.status, OutputStatus::NotFoundInTime);
+    assert!(output.plans.is_empty() && output.reason.is_some());
+    assert_checker_accepts(&instance, &output);
+
+    // One way of travelling keeps the answer it always gave.
+    let config = instance["config"].as_object_mut().unwrap();
+    config.remove("leg_modes");
+    let output = solve::solve(&instance, &solver(Method::Alns, 5.0)).unwrap();
+    assert_eq!(output.status, OutputStatus::Feasible);
+    assert!(output.plans[0].days[0].visits.is_empty());
 }
 
 #[test]

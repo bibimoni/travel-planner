@@ -54,3 +54,14 @@ func TestSolvedLegsCarryTheirFaresAndTheWayBack(t *testing.T) {
 	low, high := model.Plan{Days: days}.Fares()
 	assert.Equal(t, [2]int64{126800, 199200}, [2]int64{low, high})
 }
+
+func TestAMemberReadsThatSomeWalksAreLong(t *testing.T) {
+	usual, long := SolvedLeg{Mode: "walk", Minutes: 20}, SolvedLeg{Mode: "walk", Minutes: 50, Long: true}
+	plan := func(there, back SolvedLeg) SolvedPlan {
+		return SolvedPlan{Days: []SolvedDay{{Day: 1, Visits: []SolvedVisit{{Travel: there}}, ReturnTravel: back}}}
+	}
+	assert.Empty(t, longWalkNotes(plan(usual, usual)))
+	for _, solved := range []SolvedPlan{plan(long, usual), plan(usual, long)} {
+		assert.Equal(t, []string{longWalkNote}, longWalkNotes(solved))
+	}
+}

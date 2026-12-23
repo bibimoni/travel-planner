@@ -52,6 +52,9 @@ solver:
   diagnosis_time_limit_s: 2
   # Part of the total budget kept for finding missing different plans; unused when one plan is asked.
   different_plan_time_limit_s: 1
+  # Part of the total budget kept for a search with walks above travel_modes.walk.max_minutes; used only when
+  # the budget does not pay the rides and a day would stay without stops.
+  long_walk_time_limit_s: 5
   # Restarts stop after this many consecutive attempts without a better/more diverse plan set.
   restarts_without_improvement: 5
   # Longer requests are dead-lettered (the instance builder never plans beyond a week).

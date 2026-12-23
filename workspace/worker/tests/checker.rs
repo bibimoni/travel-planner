@@ -21,6 +21,7 @@ fn solver(method: Method) -> Solver {
         local_iterations: 200,
         diagnosis_time_limit_s: 2.0,
         different_plan_time_limit_s: 1.0,
+        long_walk_time_limit_s: 2.0,
         restarts_without_improvement: 5,
         time_limit_s: 5.0,
         max_days: 7,
@@ -587,6 +588,42 @@ fn checker_rejects_a_leg_without_a_road() {
 }
 
 #[test]
+fn checker_takes_a_walk_above_the_cap_only_when_the_plan_says_so() {
+    let mut instance = recovery_instance();
+    instance["config"]["leg_modes"] = json!(["walk", "car"]);
+    instance["travel"]["modes"]["car"] = json!({"speed_kmh": 20.0, "base_fare": 25.0, "seats": 4,
+        "fatigue_per_min": 0.0});
+    instance["places"][1]["lat"] = json!(0.02);
+    let mut output =
+        serde_json::to_value(solve::solve(&instance, &solver(Method::Greedy)).unwrap()).unwrap();
+    assert_eq!(
+        output["plans"][0]["days"][0]["return_travel"]["mode"],
+        "walk"
+    );
+    let minutes = output["plans"][0]["days"][0]["return_travel"]["minutes"]
+        .as_f64()
+        .unwrap();
+    assert_eq!(violations(&instance, &output), []);
+    let mark = |output: &mut Value, long: bool| {
+        let day = &mut output["plans"][0]["days"][0];
+        day["return_travel"]["long"] = json!(long);
+        for visit in day["visits"].as_array_mut().unwrap() {
+            let above = visit["travel"]["minutes"].as_f64().unwrap() > minutes - 1.0;
+            visit["travel"]["long"] = json!(long && above);
+        }
+    };
+    let mut capped = instance.clone();
+    capped["travel"]["modes"]["walk"]["max_minutes"] = json!(minutes - 1.0);
+    assert!(has(&violations(&capped, &output), "F3"));
+    mark(&mut output, true);
+    assert_eq!(violations(&capped, &output), []);
+    // The mark must be true, and the limit the members asked for still holds.
+    assert!(has(&violations(&instance, &output), "F3"));
+    capped["party"]["max_leg_minutes"] = json!(minutes - 1.0);
+    assert!(has(&violations(&capped, &output), "F3"));
+}
+
+#[test]
 fn checker_judges_the_mode_and_the_price_of_every_leg() {
     let mut instance = recovery_instance();
     instance["config"]["leg_modes"] = json!(["walk", "car"]);
@@ -623,6 +660,10 @@ fn checker_judges_the_mode_and_the_price_of_every_leg() {
     let mut capped = instance.clone();
     capped["travel"]["modes"]["car"]["max_minutes"] = json!(5.0);
     assert!(has(&violations(&capped, &output), "F3"));
+    // Only a walk may say that it is longer than usual.
+    let mut long_ride = output.clone();
+    long_ride["plans"][0]["days"][0]["return_travel"]["long"] = json!(true);
+    assert!(has(&violations(&capped, &long_ride), "F3"));
 
     let mut own = instance.clone();
     own["config"]["day_vehicles"] = json!({"1": "walk"});

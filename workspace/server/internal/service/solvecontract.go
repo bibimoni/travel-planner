@@ -73,6 +73,8 @@ type SolvedLeg struct {
 	Mode    string  `json:"mode"`
 	Minutes float64 `json:"minutes"`
 	KM      float64 `json:"km"`
+	// Long marks a walk above the usual limit, taken because the budget does not pay a ride.
+	Long bool `json:"long,omitempty"`
 }
 
 // SolvedVisit carries absolute minutes of the instance epoch (arrive/start/depart) and

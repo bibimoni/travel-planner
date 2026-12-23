@@ -443,6 +443,7 @@ func (s *planService) apply(ctx context.Context, output SolveOutput) error {
 		notes := append([]string{}, solve.Notes...)
 		notes = append(notes, leftOutPreferredNotes(preferredIDs, built, days)...)
 		notes = append(notes, s.fares.Notes(model.Plan{Days: days})...)
+		notes = append(notes, longWalkNotes(solved)...)
 		params := repository.SavePlanParams{
 			PlanID: output.PlanID, TripID: solve.TripID, RequestID: solve.RequestID,
 			StartDate: instance.StartDate, EndDate: instance.StartDate.AddDate(0, 0, len(days)-1),

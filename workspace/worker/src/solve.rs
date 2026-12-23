@@ -24,7 +24,7 @@ use crate::solver::search::{self, Searcher};
 pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result<Output, String> {
     let started = Instant::now();
     let text = serde_json::to_string(instance_json).map_err(|e| format!("encode instance: {e}"))?;
-    let instance = Instance::load_json(&text)?;
+    let mut instance = Instance::load_json(&text)?;
     if instance.config.days > config.max_days {
         return Err(format!(
             "instance needs {} days, solver.max_days is {}",
@@ -50,11 +50,6 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         return Err("instance config.min_diversity must be between 0 and 1".into());
     }
 
-    let alns_iterations = config
-        .iterations_per_poi_day
-        .saturating_mul(instance.poi_indices().len().max(1))
-        .saturating_mul(instance.config.days.max(1))
-        .clamp(config.min_iterations, config.max_iterations);
     let overall_deadline = started + Duration::from_secs_f64(config.time_limit_s);
     let diagnosis_reserve = Duration::from_secs_f64(config.diagnosis_time_limit_s);
     // Kept free for the different-plan search below; one plan needs none.
@@ -65,6 +60,11 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
     } else {
         overall_deadline
     };
+    let long_walk_deadline = instance.caps_walks().then(|| {
+        search_deadline
+            .checked_sub(Duration::from_secs_f64(config.long_walk_time_limit_s))
+            .unwrap_or(started)
+    });
     let no_plan_deadline = overall_deadline
         .checked_sub(diagnosis_reserve)
         .unwrap_or(started);
@@ -108,8 +108,8 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
             &instance,
             config,
             attempts,
-            alns_iterations,
             slice_s,
+            long_walk_deadline,
             &[],
             min_diversity,
         );
@@ -161,8 +161,18 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
     }
 
     // Restarts use the rest of the clock until the configured stop rule.
-    while config.method != Method::Exact && no_improvement < config.restarts_without_improvement {
+    loop {
         let now = Instant::now();
+        let tried_enough = no_improvement >= config.restarts_without_improvement;
+        if !instance.long_walks
+            && has_empty_day(&plans)
+            && long_walk_deadline.is_some_and(|deadline| tried_enough || now >= deadline)
+        {
+            instance.long_walks = true;
+            no_improvement = 0;
+        } else if tried_enough || config.method == Method::Exact {
+            break;
+        }
         if now >= search_deadline {
             break;
         }
@@ -182,8 +192,8 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
             &instance,
             config,
             attempts,
-            alns_iterations,
             slice_s,
+            long_walk_deadline.filter(|_| !instance.long_walks && has_empty_day(&plans)),
             &kept,
             min_diversity,
         );
@@ -204,6 +214,26 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         } else {
             no_improvement += 1;
         }
+    }
+
+    // One way of travelling keeps the answer it always gave.
+    if instance.mixed() {
+        plans.retain(|plan| plan.days.iter().any(|day| !day.visits.is_empty()));
+    }
+    if plans.is_empty() {
+        let mut output = Output::not_found_in_time(
+            "no stop fits the budget and the time of the trip",
+            Metadata {
+                method: format!("{}-rust", method_name(config.method)),
+                seed: config.seed,
+                wall_time_s: started.elapsed().as_secs_f64(),
+                complete: None,
+                iterations: last_iterations,
+                attempts: Some(attempts),
+            },
+        );
+        output.requested = requested;
+        return Ok(certify_output(instance_json, output, None));
     }
 
     // Best plan first: the API presents plans[0] as the primary option.
@@ -241,6 +271,12 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         },
     };
     Ok(certify_output(instance_json, output, Some(min_diversity)))
+}
+
+fn has_empty_day(plans: &[Plan]) -> bool {
+    plans
+        .iter()
+        .any(|plan| plan.days.iter().any(|day| day.visits.is_empty()))
 }
 
 fn sort_best_first(plans: &mut [Plan]) {
@@ -337,8 +373,8 @@ fn run_attempt(
     instance: &Instance,
     config: &SolverConfig,
     attempt: usize,
-    alns_iterations: usize,
     time_limit_s: f64,
+    empty_day_deadline: Option<Instant>,
     kept: &[search::PlaceSet],
     min_diversity: f64,
 ) -> AttemptResult {
@@ -382,12 +418,22 @@ fn run_attempt(
             }
         }
         Method::Alns => {
+            let alns_iterations = config
+                .iterations_per_poi_day
+                .saturating_mul(instance.poi_indices().len().max(1))
+                .saturating_mul(instance.config.days.max(1))
+                .clamp(config.min_iterations, config.max_iterations);
             let result = search::alns_solve_with_jitter(
                 instance,
                 &search::AlnsParams {
                     seed,
                     max_iter: alns_iterations,
                     time_limit_s: Some(time_limit_s),
+                    empty_day_time_limit_s: empty_day_deadline.map(|deadline| {
+                        deadline
+                            .saturating_duration_since(Instant::now())
+                            .as_secs_f64()
+                    }),
                     progress: false,
                     initial_jitter: jitter,
                     mandatory_max_nodes: config.mandatory_max_nodes,
@@ -949,6 +995,7 @@ fn contract_leg(instance: &Instance, leg: &LegEval) -> Leg {
         mode: instance.modes[leg.mode].id.clone(),
         minutes: leg.minutes,
         km: leg.km,
+        long: instance.is_long_walk(leg.mode, leg.minutes),
     }
 }
 

@@ -263,8 +263,22 @@ impl Evaluator {
         } else {
             Vec::new()
         };
+        if inst.long_walks {
+            let long = |day: &DayEval| {
+                day.legs
+                    .iter()
+                    .any(|leg| inst.is_long_walk(leg.mode, leg.minutes))
+            };
+            // Without a long walk first, so that only a short budget leads to one.
+            choices.sort_by_key(long);
+            if choices.first().is_some_and(long) {
+                choices.clear();
+            }
+        }
         if choices.is_empty() {
-            choices.push(replay(&vec![modes[0]; seq.len() + 1]));
+            let mut day = replay(&vec![modes[0]; seq.len() + 1]);
+            day.feasible &= modes.len() == 1;
+            choices.push(day);
         }
         let out = Rc::new(choices);
         self.day_cache.borrow_mut().insert(key, out.clone());

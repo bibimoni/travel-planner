@@ -87,6 +87,9 @@ pub struct Leg {
     pub mode: String,
     pub minutes: f64,
     pub km: f64,
+    /// A walk above the usual `max_minutes`, taken because the budget does not pay a ride.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub long: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
