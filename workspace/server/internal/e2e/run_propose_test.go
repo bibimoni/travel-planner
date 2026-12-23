@@ -21,10 +21,10 @@ func TestUC_08_0003_Basic_PreviewThenSend(t *testing.T) {
 	require.Len(t, options, 3)
 	assert.Equal(t, []string{"Hồ 08:15-09:15", "Chùa 10:00-11:00", "Đền 11:15-12:15"}, stopsOf(options["later"].Stops))
 	assert.Equal(t, []string{"Hồ 08:15-09:15", "Đền 10:45-11:45"}, stopsOf(options["drop"].Stops))
-	assert.Equal(t, int64(-20000), options["drop"].CostDeltaVND)
+	assert.Equal(t, int64(-2*20000), options["drop"].CostDeltaVND, "two people no longer pay Chùa")
 	assert.Equal(t, []string{"Hồ 08:15-09:15", "Quán 09:30-10:15", "Đền 10:45-11:45"}, stopsOf(options["replace"].Stops))
 	assert.Equal(t, trip.place["Quán"], options["replace"].PlaceID)
-	assert.Equal(t, int64(20000), options["replace"].CostDeltaVND)
+	assert.Equal(t, int64(2*(40000-20000)), options["replace"].CostDeltaVND)
 	assert.Empty(t, openLive(t, app, trip.leader).Adjustments, "only the member who asked has seen them")
 	assertUntouched(t, app, trip)
 
