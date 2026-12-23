@@ -250,7 +250,7 @@ func TestUC_07_0004_Extra_RealPricesReplaceTheAssumedOnes(t *testing.T) {
 	assert.Greater(t, highAtTen(), 1.3)
 
 	var columns []string
-	require.NoError(t, app.DB.Raw("SELECT column_name FROM information_schema.columns WHERE table_name = 'ride_prices' ORDER BY column_name").Scan(&columns).Error)
+	require.NoError(t, app.DB.Raw("SELECT column_name FROM information_schema.columns WHERE table_name = 'ride_prices' AND table_schema = current_schema() ORDER BY column_name").Scan(&columns).Error)
 	assert.Equal(t, []string{"destination_id", "hour", "km", "mode", "price", "ride_price_id"}, columns, "neither the person nor the chuyến đi")
 	var stored int
 	require.NoError(t, app.DB.Raw("SELECT count(*) FROM ride_prices").Scan(&stored).Error)
