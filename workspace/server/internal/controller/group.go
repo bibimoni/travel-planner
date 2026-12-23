@@ -25,7 +25,7 @@ func NewGroupController(uc usecase.GroupUsecase) *GroupController { return &Grou
 //	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403		{object}	response.ErrorBody	"FORBIDDEN; ACCOUNT_LOCKED"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
-//	@Failure	409		{object}	response.ErrorBody	"TRIP_EDIT_CONFLICT; TRIP_ENDED; TRIP_ARCHIVED"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_EDIT_CONFLICT; TRIP_DATES_LOCKED; TRIP_ENDED; TRIP_ARCHIVED"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.name: REQUIRED, TOO_LONG"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security	BearerAuth
@@ -161,6 +161,9 @@ type editTripRequest struct {
 	// CoverURL removes the cover when sent empty.
 	CoverURL *string `json:"cover_url"`
 	Revision string  `json:"revision"`
+	// StartDate and EndDate are YYYY-MM-DD: both or neither.
+	StartDate string `json:"start_date"`
+	EndDate   string `json:"end_date"`
 }
 
 type changeRoleRequest struct {
@@ -182,7 +185,7 @@ func toEditTripInput(c *gin.Context) (*usecase.EditTripInput, error) {
 	}
 	return &usecase.EditTripInput{UserID: principal.UserID, TripID: c.Param(common.ParamTripID),
 		Name: req.Name, Description: req.Description,
-		CoverURL: req.CoverURL, Revision: req.Revision}, nil
+		CoverURL: req.CoverURL, Revision: req.Revision, StartDate: req.StartDate, EndDate: req.EndDate}, nil
 }
 
 func toMemberActionInput(c *gin.Context) (*usecase.MemberActionInput, error) {

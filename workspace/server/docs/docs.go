@@ -1594,7 +1594,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "NO_PENDING_RECIPIENT",
+                        "description": "NO_PENDING_RECIPIENT; LINK_NOT_REVOCABLE",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -1607,6 +1607,63 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/map/places": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "places"
+                ],
+                "summary": "List places with their coordinates",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/controller.placeResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3279,7 +3336,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_EDIT_CONFLICT; TRIP_ENDED; TRIP_ARCHIVED",
+                        "description": "TRIP_EDIT_CONFLICT; TRIP_DATES_LOCKED; TRIP_ENDED; TRIP_ARCHIVED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -4125,7 +4182,7 @@ const docTemplate = `{
                 "tags": [
                     "trips"
                 ],
-                "summary": "Create the invite link, revoking the old one",
+                "summary": "Get or renew the invite link; expires_in_days (Trưởng nhóm) moves its expiry",
                 "parameters": [
                     {
                         "type": "string",
@@ -4133,6 +4190,14 @@ const docTemplate = `{
                         "name": "trip_id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "expires_in_days: 1-30, Trưởng nhóm only; default from config",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/controller.createLinkRequest"
+                        }
                     }
                 ],
                 "responses": {
@@ -4179,7 +4244,7 @@ const docTemplate = `{
                         }
                     },
                     "422": {
-                        "description": "INVALID_INPUT",
+                        "description": "INVALID_INPUT; errors.expires_in_days: INVALID",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -5492,7 +5557,119 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/trips/{trip_id}/requirements": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "requirements"
+                ],
+                "summary": "List the members' declaration statuses",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.declarationStatusesResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/trips/{trip_id}/requirements/me": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "requirements"
+                ],
+                "summary": "Get the caller's declaration for a trip",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.declarationResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            },
             "put": {
                 "security": [
                     {
@@ -6886,6 +7063,14 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.createLinkRequest": {
+            "type": "object",
+            "properties": {
+                "expires_in_days": {
+                    "type": "integer"
+                }
+            }
+        },
         "controller.createTripRequest": {
             "type": "object",
             "required": [
@@ -7057,6 +7242,23 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.declarationStatusesResponse": {
+            "type": "object",
+            "properties": {
+                "confirmed_count": {
+                    "type": "integer"
+                },
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.memberDeclarationResponse"
+                    }
+                },
+                "my_status": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.editTripRequest": {
             "type": "object",
             "properties": {
@@ -7067,10 +7269,17 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "end_date": {
+                    "type": "string"
+                },
                 "name": {
                     "type": "string"
                 },
                 "revision": {
+                    "type": "string"
+                },
+                "start_date": {
+                    "description": "StartDate and EndDate are YYYY-MM-DD: both or neither.",
                     "type": "string"
                 }
             }
@@ -7463,6 +7672,32 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.memberDeclarationResponse": {
+            "type": "object",
+            "properties": {
+                "avatar_url": {
+                    "type": "string"
+                },
+                "declaration": {
+                    "description": "Declaration carries only the fields the caller may read.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.declarationResponse"
+                        }
+                    ]
+                },
+                "display_name": {
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status is none, draft or confirmed.",
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.memberResponse": {
             "type": "object",
             "properties": {
@@ -7597,6 +7832,50 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.placeResponse": {
+            "type": "object",
+            "properties": {
+                "base": {
+                    "description": "Base marks the lodging every plan day starts from and returns to.",
+                    "type": "boolean"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lat": {
+                    "type": "number"
+                },
+                "lon": {
+                    "type": "number"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "visit_minutes": {
+                    "type": "integer"
+                },
+                "windows": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.placeWindow"
+                    }
+                }
+            }
+        },
+        "controller.placeWindow": {
+            "type": "object",
+            "properties": {
+                "close_minute": {
+                    "type": "integer"
+                },
+                "open_minute": {
+                    "type": "integer"
+                }
+            }
+        },
         "controller.planConditionEffectResponse": {
             "type": "object",
             "properties": {
@@ -7674,6 +7953,12 @@ const docTemplate = `{
                 },
                 "est_cost_vnd": {
                     "type": "integer"
+                },
+                "lat": {
+                    "type": "number"
+                },
+                "lon": {
+                    "type": "number"
                 },
                 "place_id": {
                     "type": "string"
@@ -8873,7 +9158,7 @@ const docTemplate = `{
                 },
                 "message": {
                     "type": "string",
-                    "example": "Some fields are not valid."
+                    "example": "Một số thông tin chưa hợp lệ."
                 },
                 "success": {
                     "type": "boolean",

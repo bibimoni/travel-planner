@@ -31,7 +31,7 @@ test("real LLM 30 turns preserves the changed budget and kept !id after compacti
   config.apiUrl = gin.url;
   config.piCliPath = resolve(root, "node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js");
   config.extensionPath = resolve(root, "dist/src/gin-tools.js");
-  config.agentDir = await materializeAgentDir(resolve(root, "../config/harness"));
+  config.agentDir = await materializeAgentDir(resolve(root, "../config/harness"), config);
   config.systemPromptPath = resolve(root, "../config/harness/SYSTEM.md");
   config.compactPromptPath = resolve(root, "../config/harness/COMPACT.md");
   config.skillPaths = [];

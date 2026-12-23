@@ -36,11 +36,6 @@ func (m *mockTripService) HasConversation(ctx context.Context, conversationID st
 	return args.Bool(0), args.Error(1)
 }
 
-func (m *mockTripService) SetDates(ctx context.Context, tripID string, start, end time.Time) error {
-	args := m.Called(ctx, tripID, start, end)
-	return args.Error(0)
-}
-
 type mockMembers struct {
 	mock.Mock
 	service.MemberService

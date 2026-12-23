@@ -210,10 +210,6 @@ export function TripSidebar({
           </ul>
         )}
       </nav>
-      <p className='border-t px-4 py-3 text-xs text-muted-foreground'>
-        Mỗi chuyến đi có một nhóm và một hội thoại, được tạo cùng lúc với chuyến
-        đi.
-      </p>
     </div>
   );
 }

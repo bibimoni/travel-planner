@@ -8,17 +8,22 @@ import type {
 
 import { useState } from 'react';
 
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { SparklesIcon } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { ApiError } from '@/shared/lib/api';
+import { ROUTES } from '@/shared/constants/routes';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { ChoiceChip } from '@/shared/components/ChoiceChip';
+import { useTrip } from '@/modules/trips/services/trips.query';
 import { formatTime, formatWeekdayDate } from '@/shared/lib/format';
+import { useMapPlaces } from '@/modules/assistant-mock/useMapPlaces';
 import {
   WALKING_LABEL,
   CONSTRAINT_OPTIONS,
@@ -26,7 +31,6 @@ import {
 import {
   useMyDeclaration,
   useConfirmDeclaration,
-  useDeclarationOverview,
   useSaveDeclarationDraft,
 } from '@/modules/declarations/services/declarations.query';
 
@@ -53,6 +57,20 @@ const toInput = (d: Declaration): DeclarationDraftInput => ({
  * understood, choose what to share, then confirm or save a draft. A confirmed
  * declaration stays as it is until a new one is confirmed.
  */
+const daysBetween = (start?: null | string, end?: null | string) => {
+  if (!start) return [];
+  const days: string[] = [];
+  // Date-only strings parse as UTC, so stepping and formatting stay in UTC.
+  const day = new Date(start.slice(0, 10));
+  const last = new Date((end || start).slice(0, 10));
+  for (; day <= last; day.setUTCDate(day.getUTCDate() + 1))
+    days.push(day.toISOString().slice(0, 10));
+  return days;
+};
+
+/** A half-filled form, kept while the user picks places in Khám phá. */
+const unsaved = new Map<string, Partial<DeclarationDraftInput>>();
+
 export function DeclarationPanel({
   tripId,
   readOnly,
@@ -68,12 +86,22 @@ export function DeclarationPanel({
   onStepChange?: (s: Step) => void;
 }) {
   const mine = useMyDeclaration(tripId);
-  const overview = useDeclarationOverview(tripId);
+  const trip = useTrip(tripId);
+  const real = isGinTripId(tripId);
+  // Gin stores only place ids; their names come from the map's list.
+  const places = useMapPlaces();
   const draft = useSaveDeclarationDraft(tripId);
   const confirm = useConfirmDeclaration(tripId);
   const [ownStep, setOwnStep] = useState<Step>('form');
-  const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState<null | DeclarationDraftInput>(null);
+  const [editing, setEditing] = useState(() => unsaved.has(tripId));
+  const [form, setForm] = useState<null | Partial<DeclarationDraftInput>>(
+    () => {
+      const kept = unsaved.get(tripId) ?? null;
+      if (kept) delete kept.places;
+      unsaved.delete(tripId);
+      return kept;
+    }
+  );
   const [error, setError] = useState<null | string>(null);
   // Review needs the values just entered; opened directly by URL, show the form.
   const step: Step =
@@ -93,8 +121,9 @@ export function DeclarationPanel({
   }
 
   const saved = mine.data;
-  const dates = overview.data?.tripDates ?? [];
-  const values = form ?? toInput(saved);
+  // Days come from the trip itself: the mocked overview knows nothing about Gin trips.
+  const dates = daysBetween(trip.data?.startDate, trip.data?.endDate);
+  const values = { ...toInput(saved), ...form };
   const isConfirmed = saved.status === 'confirmed' && !editing;
 
   const patch = (p: Partial<DeclarationDraftInput>) =>
@@ -344,7 +373,7 @@ export function DeclarationPanel({
               </legend>
               {values.places.length === 0 && (
                 <p className='text-sm text-muted-foreground'>
-                  Chưa chọn địa điểm nào. Bạn sẽ chọn từ trang Khám phá.
+                  Chưa chọn địa điểm nào.
                 </p>
               )}
               <ul className='space-y-2'>
@@ -353,7 +382,10 @@ export function DeclarationPanel({
                     key={p.placeId}
                     className='flex items-center gap-2 rounded-md border p-2 text-sm'
                   >
-                    <span className='flex-1 font-semibold'>{p.name}</span>
+                    <span className='flex-1 font-semibold'>
+                      {places.data?.find(x => x.id === p.placeId)?.name ??
+                        p.name}
+                    </span>
                     <select
                       value={p.priority}
                       aria-label={`Mức ưu tiên của ${p.name}`}
@@ -390,6 +422,18 @@ export function DeclarationPanel({
                   </li>
                 ))}
               </ul>
+              <Link
+                className='mt-2 inline-block text-sm font-bold text-primary underline'
+                href={
+                  real ? `${ROUTES.EXPLORE}?trip=${tripId}` : ROUTES.EXPLORE
+                }
+                onClick={() => {
+                  // Keep what was typed; places come back from the server.
+                  if (form) unsaved.set(tripId, { ...form, places: undefined });
+                }}
+              >
+                + Chọn thêm địa điểm ở Khám phá
+              </Link>
             </fieldset>
 
             <label className='block'>

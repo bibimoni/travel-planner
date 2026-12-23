@@ -1,5 +1,5 @@
-import type { UserBrief, IsoDateTime } from '@/shared/types/domain';
 import type { ItineraryDay, ItineraryStop } from '@/modules/plans/types';
+import type { UserBrief, TripStatus, IsoDateTime } from '@/shared/types/domain';
 
 /** Per-user tracking settings (UC-08-0002). Location never leaves the device. */
 export type TrackingSettings = {
@@ -10,8 +10,9 @@ export type TrackingSettings = {
   remindMinutes: 10 | 15 | 30;
 };
 
+/** The server's defaults: saving them is how a person goes back to them. */
 export const DEFAULT_TRACKING: TrackingSettings = {
-  gps: true,
+  gps: false,
   hints: true,
   radiusM: 100,
   remindMinutes: 15,
@@ -33,6 +34,8 @@ export type Adjustment = {
   date: string;
   /** "Từ 09:00 hôm nay, 4 điểm còn lại". */
   scope: string;
+  /** False while the hội thoại has not got the message. */
+  posted?: boolean;
   author: UserBrief;
   note?: null | string;
   createdAt: IsoDateTime;
@@ -45,6 +48,16 @@ export type Adjustment = {
   appliedAt?: null | IsoDateTime;
 };
 
+/** What Gin works out again when an alternative is sent. */
+export type AdjustmentChoice = {
+  day: number;
+  seq: number;
+  planId: string;
+  placeId?: string;
+  revision: string;
+  kind: 'drop' | 'later' | 'replace';
+};
+
 /** A checked alternative for the remaining part, private to the sender (UC-08-0003 step 5). */
 export type Alternative = {
   id: string;
@@ -52,6 +65,7 @@ export type Alternative = {
   delta: string;
   detail: string;
   imageUrl: null | string;
+  choice?: AdjustmentChoice;
   changes: AdjustmentChange[];
 };
 
@@ -68,6 +82,7 @@ export type LiveTrip = {
   planTitle: string;
   /** Stops I confirmed I reached (UC-08-0001 3.1). */
   arrived: string[];
+  status: TripStatus;
   /** Index of today in `days`, or -1 when no day of the plan is today. */
   todayIndex: number;
   days: ItineraryDay[];

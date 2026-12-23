@@ -4,7 +4,7 @@ import { materializeAgentDir } from "./models.js";
 
 async function main() {
   const config = await loadConfig(process.env.HARNESS_CONFIG ?? "/config/harness/config.yaml");
-  config.agentDir = await materializeAgentDir(config.agentDir);
+  config.agentDir = await materializeAgentDir(config.agentDir, config);
   const runner = new HarnessRunner(config, takeServiceToken());
   let stopping = false;
   const stop = async () => {

@@ -12,13 +12,18 @@ import { toast } from 'sonner';
 import { LockIcon, Loader2Icon } from 'lucide-react';
 
 import { ApiError } from '@/shared/lib/api';
-import { formatVnd } from '@/shared/lib/format';
 import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
+import {
+  useKeepPlan,
+  useDeletePlan,
+  useSuggestPlans,
+  useSuggestionParams,
+} from '@/modules/plans/services/plans.query';
 import {
   Dialog,
   DialogTitle,
@@ -27,13 +32,6 @@ import {
   DialogContent,
   DialogDescription,
 } from '@/shared/components/ui/dialog';
-import {
-  useKeepPlan,
-  useDeletePlan,
-  useFinalizePlan,
-  useSuggestPlans,
-  useSuggestionParams,
-} from '@/modules/plans/services/plans.query';
 
 const STATUS = {
   confirmed: 'Đã xác nhận',
@@ -406,65 +404,6 @@ export function DeletePlanDialog({
         Phương án rời danh sách đã giữ. Các nhắc tới phương án này trong tin
         nhắn cũ sẽ hiển thị là “phương án không còn”.
       </p>
-      {error && <FormAlert className='mt-3'>{error}</FormAlert>}
-    </ConfirmDialog>
-  );
-}
-
-/** UC-07-0006: only Trưởng nhóm; the plan is re-checked and becomes the effective itinerary. */
-export function FinalizePlanDialog({
-  plan,
-  tripId,
-  onDone,
-  onClose,
-}: {
-  tripId: string;
-  onClose: () => void;
-  onDone?: () => void;
-  plan: null | KeptPlan;
-}) {
-  const fin = useFinalizePlan(tripId);
-  const [error, setError] = useState<null | string>(null);
-  return (
-    <ConfirmDialog
-      open={!!plan}
-      pending={fin.isPending}
-      confirmLabel='Chốt phương án'
-      title={`Chốt Phương án ${plan?.label}?`}
-      onOpenChange={o => {
-        if (!o) {
-          onClose();
-          setError(null);
-        }
-      }}
-      onConfirm={() =>
-        fin.mutate(plan!.id, {
-          onError: e => setError(ApiError.from(e).message),
-          onSuccess: () => {
-            toast.success('Đã chốt phương án. Cả nhóm nhận được thông báo.');
-            onClose();
-            onDone?.();
-          },
-        })
-      }
-    >
-      {plan && (
-        <>
-          <p>
-            <strong>{plan.title}</strong>
-          </p>
-          <p className='tnum'>
-            {plan.dayCount} ngày · {plan.stopCount} điểm · {plan.walkingKm} km
-            đi bộ · ~{formatVnd(plan.costPerPerson)}/người · hợp ý{' '}
-            {plan.fitScore}%
-          </p>
-          <p>
-            Phương án được kiểm tra lại theo dữ liệu hiện tại, rồi trở thành
-            lịch trình đang áp dụng. Chuyến đi chuyển sang “Chưa bắt đầu”. Các
-            phương án khác vẫn được giữ.
-          </p>
-        </>
-      )}
       {error && <FormAlert className='mt-3'>{error}</FormAlert>}
     </ConfirmDialog>
   );

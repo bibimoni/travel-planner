@@ -6,6 +6,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
 func toolEvents(t *testing.T, turn *answerTurn, id, name, args, result string) {
@@ -51,6 +53,17 @@ func TestModelsOwnQuestionStaysPending(t *testing.T) {
 
 	assert.JSONEq(t, own, string(turn.find("a1").Args))
 	assert.Equal(t, "a1", turn.pendingQuestion)
+}
+
+func TestStoredNumericOptionCanBeSkipped(t *testing.T) {
+	request := model.SystemRequest{ToolCalls: []model.StoredToolCall{{
+		ID: "q", Name: "ask_user",
+		Args: json.RawMessage(`{"questions":[{"id":"choice","prompt":"Chọn một","type":"choice","options":[{"value":1,"label":"Một"}]}]}`),
+	}}}
+
+	completed, err := skippedQuestion(request, "q")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"choice"}, completed.result.Skipped)
 }
 
 func TestModelRelayCannotReplaceGinsForm(t *testing.T) {

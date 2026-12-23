@@ -20,6 +20,19 @@ type PlaceService interface {
 	Operating(ctx context.Context) ([]Place, error)
 	// ClosedIn lists the places a phương án visits that have stopped operating.
 	ClosedIn(ctx context.Context, plan model.Plan) ([]PlaceChoice, error)
+	// Markers lists the places a map can pin, marking the lodging base plans start from.
+	Markers(ctx context.Context) ([]PlaceMarker, error)
+}
+
+type PlaceMarker struct {
+	ID           string
+	Name         string
+	Category     string
+	Lat          float64
+	Lon          float64
+	Base         bool
+	VisitMinutes int
+	Windows      []repository.PlaceWindow
 }
 
 type placeService struct {
@@ -63,4 +76,17 @@ func (s *placeService) ClosedIn(ctx context.Context, plan model.Plan) ([]PlaceCh
 		closed = append(closed, PlaceChoice{ID: row.PlaceID, Name: row.Name})
 	}
 	return closed, nil
+}
+
+func (s *placeService) Markers(ctx context.Context) ([]PlaceMarker, error) {
+	rows, err := s.places.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	markers := make([]PlaceMarker, 0, len(rows))
+	for _, row := range rows {
+		markers = append(markers, PlaceMarker{ID: row.PlaceID, Name: row.Name, Category: row.Category, Lat: row.Lat, Lon: row.Lon, Base: row.IsBase,
+			VisitMinutes: row.VisitMinutes, Windows: row.Windows})
+	}
+	return markers, nil
 }

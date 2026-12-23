@@ -118,6 +118,8 @@ export type SystemRequestList = {
 export type PlanItem = {
   day: number;
   seq: number;
+  lat: number;
+  lon: number;
   placeId: string;
   arriveAt: string;
   departAt: string;
@@ -146,10 +148,37 @@ export type Plan = {
   totalCostVnd: number;
   keptAt?: null | string;
   status: 'kept' | 'suggested';
+  /** Places that stopped operating; only the plan detail lists them. */
+  invalidPlaces?: { name: string; placeId: string }[];
 };
 
 export type SuggestPlanInput = {
   days: number;
+  avoid?: string[];
   budgetVnd: number;
+  planCount?: number;
   startDate?: string;
+  /** Place ids, on top of what the members declared. */
+  mustVisit?: string[];
+};
+
+/** The first plan, and every plan found when several were asked for. */
+export type SuggestedPlans = Plan & {
+  plans?: Plan[];
+  found?: number;
+  requested?: number;
+};
+
+export type AssistantSuggestions = { plans: Plan[]; answer: string };
+
+export type MapPlace = {
+  id: string;
+  lat: number;
+  lon: number;
+  name: string;
+  /** The lodging every plan day starts from and returns to. */
+  base?: boolean;
+  category?: string;
+  visitMinutes?: number;
+  windows?: { openMinute: number; closeMinute: number }[];
 };

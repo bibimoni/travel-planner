@@ -63,8 +63,8 @@ type InviteRepository interface {
 	PendingInvitees(ctx context.Context, groupID string) (map[string]bool, error)
 	// CreateDirect writes one lời mời for those who are neither members nor already pending.
 	CreateDirect(ctx context.Context, p CreateInviteParams, invitees []model.Person) (model.InviteResult, error)
-	// CreateLink revokes the group's live link and stores a new one.
-	CreateLink(ctx context.Context, p CreateInviteParams) (string, error)
+	// SetLink stores the group's first link or renews an expired one; move changes a live one's expiry.
+	SetLink(ctx context.Context, p CreateInviteParams, move bool) (string, error)
 	Get(ctx context.Context, inviteID string) (model.Invitation, error)
 	ByToken(ctx context.Context, token string) (model.Invitation, error)
 	// ListOpen returns the live lời mời of a group: the link, and direct ones someone has not answered.
@@ -201,19 +201,33 @@ func (r *inviteRepository) CreateDirect(ctx context.Context, p CreateInviteParam
 	return result, nil
 }
 
-func (r *inviteRepository) CreateLink(ctx context.Context, p CreateInviteParams) (string, error) {
+func (r *inviteRepository) SetLink(ctx context.Context, p CreateInviteParams, move bool) (string, error) {
 	var id string
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := openGroup(tx, p.GroupID); err != nil {
 			return err
 		}
-		err := tx.Table("invitations").Where("group_id = ? AND type = 'link' AND status = 'active'", p.GroupID).
-			Update("status", inviteRevoked).Error
+		var rows []invitationRow
+		err := tx.Where("group_id = ? AND type = 'link' AND status = 'active'", p.GroupID).Find(&rows).Error
 		if err != nil {
-			return fmt.Errorf("revoke old link: %w", err)
+			return fmt.Errorf("find link: %w", err)
 		}
-		id, err = insertInvite(tx, p, model.InviteLink)
-		return err
+		if len(rows) == 0 {
+			id, err = insertInvite(tx, p, model.InviteLink)
+			return err
+		}
+		id = rows[0].InviteID
+		changes := map[string]any{"expires_at": p.ExpiresAt}
+		if !rows[0].ExpiresAt.After(time.Now()) {
+			// An expired link stays dead: the row gets a new token.
+			changes["token"] = p.Token
+		} else if !move {
+			return nil
+		}
+		if err := tx.Table("invitations").Where("invite_id = ?", id).Updates(changes).Error; err != nil {
+			return fmt.Errorf("renew link: %w", err)
+		}
+		return nil
 	})
 	return id, err
 }
@@ -344,6 +358,9 @@ func (r *inviteRepository) Revoke(ctx context.Context, inviteID string) ([]strin
 		if err != nil {
 			return err
 		}
+		if row.Type == model.InviteLink {
+			return model.ErrLinkNotRevocable
+		}
 		if err := liveInvite(row); err != nil {
 			return err
 		}
@@ -352,8 +369,7 @@ func (r *inviteRepository) Revoke(ctx context.Context, inviteID string) ([]strin
 		if err != nil {
 			return fmt.Errorf("list pending recipients: %w", err)
 		}
-		// A link has no recipients to wait for; it can always be taken back while it works.
-		if row.Type == model.InviteDirect && len(pending) == 0 {
+		if len(pending) == 0 {
 			return model.ErrNoPendingRecipient
 		}
 		return tx.Table("invitations").Where("invite_id = ?", inviteID).Update("status", inviteRevoked).Error

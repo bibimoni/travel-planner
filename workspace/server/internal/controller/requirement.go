@@ -125,19 +125,92 @@ type declarationResponse struct {
 }
 
 func writeDeclaration(c *gin.Context, out *usecase.DeclarationOutput) {
-	requirement := out.Requirement
+	response.OK(c, presentDeclaration(out.Requirement))
+}
+
+func presentDeclaration(requirement model.PersonalRequirement) declarationResponse {
 	dates := make([]declarationDateResponse, 0, len(requirement.Dates))
 	for _, span := range requirement.Dates {
 		dates = append(dates, declarationDateResponse{
 			StartDate: span.StartDate.Format(time.DateOnly), EndDate: span.EndDate.Format(time.DateOnly),
 		})
 	}
-	response.OK(c, declarationResponse{
+	return declarationResponse{
 		UserID: requirement.UserID, TripID: requirement.TripID, Dates: dates, BudgetMax: requirement.BudgetMax,
 		Constraints: requirement.Constraints, Condition: requirement.Condition,
 		RequiredPlaceIDs: requirement.RequiredPlaceIDs, PreferredPlaceIDs: requirement.PreferredPlaceIDs,
 		SharedFields: requirement.SharedFields, PlaceTypes: requirement.PlaceTypes, Activities: requirement.Activities,
 		Avoid: requirement.Avoid, TravelPace: requirement.TravelPace, Status: requirement.Status,
 		ConfirmedAt: requirement.ConfirmedAt,
-	})
+	}
+}
+
+// GetDeclaration reads the caller's declaration of UC-05-0008.
+//
+//	@Summary	Get the caller's declaration for a trip
+//	@Tags		requirements
+//	@Produce	json
+//	@Param		trip_id	path		string	true	"Trip id (UUID)"
+//	@Success	200		{object}	response.OKBody{data=declarationResponse}
+//	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
+//	@Security	BearerAuth
+//	@Router		/api/v1/trips/{trip_id}/requirements/me [get]
+func (rc *RequirementController) GetDeclaration() gin.HandlerFunc {
+	return Invoke(toGetTripInput, rc.uc.GetDeclaration, writeDeclaration)
+}
+
+// DeclarationStatuses lists who has declared, for UC-05-0008.
+//
+//	@Summary	List the members' declaration statuses
+//	@Tags		requirements
+//	@Produce	json
+//	@Param		trip_id	path		string	true	"Trip id (UUID)"
+//	@Success	200		{object}	response.OKBody{data=declarationStatusesResponse}
+//	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
+//	@Security	BearerAuth
+//	@Router		/api/v1/trips/{trip_id}/requirements [get]
+func (rc *RequirementController) DeclarationStatuses() gin.HandlerFunc {
+	return Invoke(toGetTripInput, rc.uc.DeclarationStatuses, writeDeclarationStatuses)
+}
+
+type memberDeclarationResponse struct {
+	UserID      string `json:"user_id"`
+	DisplayName string `json:"display_name"`
+	AvatarURL   string `json:"avatar_url,omitempty"`
+	// Status is none, draft or confirmed.
+	Status string `json:"status"`
+	// Declaration carries only the fields the caller may read.
+	Declaration *declarationResponse `json:"declaration,omitempty"`
+}
+
+type declarationStatusesResponse struct {
+	MyStatus       string                      `json:"my_status"`
+	ConfirmedCount int                         `json:"confirmed_count"`
+	Members        []memberDeclarationResponse `json:"members"`
+}
+
+func writeDeclarationStatuses(c *gin.Context, out *usecase.DeclarationStatusOutput) {
+	body := declarationStatusesResponse{MyStatus: "none", Members: make([]memberDeclarationResponse, 0, len(out.Members))}
+	for _, m := range out.Members {
+		status := string(m.Status)
+		if status == "" {
+			status = "none"
+		}
+		if m.Status == model.RequirementConfirmed {
+			body.ConfirmedCount++
+		}
+		if m.Member.UserID == out.UserID {
+			body.MyStatus = status
+		}
+		entry := memberDeclarationResponse{UserID: m.Member.UserID,
+			DisplayName: m.Member.DisplayName, AvatarURL: m.Member.AvatarURL, Status: status}
+		if m.Requirement != nil {
+			declaration := presentDeclaration(*m.Requirement)
+			entry.Declaration = &declaration
+		}
+		body.Members = append(body.Members, entry)
+	}
+	response.OK(c, body)
 }

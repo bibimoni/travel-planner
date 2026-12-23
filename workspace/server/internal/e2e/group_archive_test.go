@@ -71,5 +71,5 @@ func TestUC_03_0006_Extra_EndTellsEveryMemberAndFreezesTheTrip(t *testing.T) {
 	expect(t, call(t, app, leader, http.MethodPost, "/trips/"+trip.ID+"/end", nil), http.StatusConflict, "TRIP_ENDED")
 	expect(t, call(t, app, leader, http.MethodPatch, "/trips/"+trip.ID, map[string]any{"name": "x"}), http.StatusConflict, "TRIP_ENDED")
 	expect(t, removeMember(t, app, leader, trip.ID, member), http.StatusConflict, "TRIP_ENDED")
-	expect(t, call(t, app, leader, http.MethodPost, "/trips/"+trip.ID+"/invite-link", nil), http.StatusConflict, "TRIP_ENDED")
+	expect(t, call(t, app, leader, http.MethodPost, "/trips/"+trip.ID+"/invite-link", linkDays(7)), http.StatusConflict, "TRIP_ENDED")
 }

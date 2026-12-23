@@ -1,3 +1,4 @@
+import type { Paginated } from '@/shared/types/api';
 import type { UserBrief, GroupRole } from '@/shared/types/domain';
 import type {
   Trip,
@@ -13,57 +14,97 @@ import type {
 } from '@/modules/trips/types';
 
 import { api } from '@/shared/lib/api';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { ENDPOINTS } from '@/shared/constants/endpoints';
+import { ginStatuses } from '@/modules/declarations/services/declarations.gin';
+
+import { ginInvitesApi } from './invites.gin';
 
 export type TripListFilter = { q?: string; status?: 'ended' | 'active' };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Gin's trip: only name, description and status exist so far (first slice). */
 type WireTrip = {
   id: string;
   name: string;
   status: string;
+  role?: GroupRole;
   endDate?: string;
+  /** Sent by the list only. */
   createdAt: string;
   coverUrl?: string;
+  archived?: boolean;
   startDate?: string;
+  scheduleId?: string;
   description?: string;
+  members?: {
+    userId: string;
+    role: GroupRole;
+    joinedAt: string;
+    avatarUrl?: string;
+    displayName: string;
+  }[];
 };
+
+const toMember = (
+  row: NonNullable<WireTrip['members']>[number]
+): TripMember => ({
+  role: row.role,
+  declaration: 'none',
+  joinedAt: row.joinedAt,
+  user: {
+    id: row.userId,
+    avatarUrl: row.avatarUrl,
+    username: row.displayName,
+    fullName: row.displayName,
+  },
+});
 
 const toTrip = (trip: WireTrip, me?: UserBrief): Trip => ({
   id: trip.id,
   location: '',
   name: trip.name,
-  archived: false,
-  myRole: 'leader',
   hasUnread: false,
   keptPlanCount: 0,
   confirmedCount: 0,
   myDeclaration: 'none',
-  members: me ? [me] : [],
+  myRole: trip.role ?? 'leader',
   endDate: trip.endDate ?? null,
   lastActivityAt: trip.createdAt,
   coverUrl: trip.coverUrl ?? null,
+  archived: trip.archived ?? false,
   startDate: trip.startDate ?? null,
+  scheduleId: trip.scheduleId ?? null,
   description: trip.description ?? '',
+  members: trip.members?.map(row => toMember(row).user) ?? (me ? [me] : []),
   status: (trip.status === 'in_progress'
     ? 'ongoing'
     : trip.status) as Trip['status'],
 });
 
+const withDeclarations = async (tripId: string, trip: Trip): Promise<Trip> => {
+  const statuses = await ginStatuses(tripId);
+  return {
+    ...trip,
+    myDeclaration: statuses.myStatus,
+    confirmedCount: statuses.confirmedCount,
+  };
+};
+
+/** UUIDs come from Gin; other ids are demo trips that only exist in the mocks. */
+const getTrip = async (tripId: string): Promise<Trip> =>
+  isGinTripId(tripId)
+    ? withDeclarations(
+        tripId,
+        toTrip(await api.get<WireTrip>(ENDPOINTS.TRIPS.DETAIL(tripId)))
+      )
+    : api.get<Trip>(ENDPOINTS.TRIPS.DETAIL(tripId));
+
 export const tripsApi = {
+  get: (tripId: string) => getTrip(tripId),
   leave: (tripId: string) => api.post<null>(ENDPOINTS.TRIPS.LEAVE(tripId)),
   archive: (tripId: string) => api.post<Trip>(ENDPOINTS.TRIPS.ARCHIVE(tripId)),
-  quickCreate: (idea: string) =>
-    api.post<Trip>(ENDPOINTS.TRIPS.QUICK, { idea }),
-  list: (params: TripListFilter = {}) =>
-    api.getPage<TripSummary>(ENDPOINTS.TRIPS.LIST, { params }),
-  /** UUIDs come from Gin; other ids are demo trips that only exist in the mocks. */
-  get: async (tripId: string) =>
-    UUID.test(tripId)
-      ? toTrip(await api.get<WireTrip>(ENDPOINTS.TRIPS.DETAIL(tripId)))
-      : api.get<Trip>(ENDPOINTS.TRIPS.DETAIL(tripId)),
+  quickCreate: async (idea: string) =>
+    toTrip(await api.post<WireTrip>(ENDPOINTS.TRIPS.QUICK, { idea })),
   /** Gin stores the name, description, dates and invitees; invitees and cover URL. */
   create: async (input: CreateTripInput) => {
     const { name, endDate, coverUrl, startDate, inviteeIds, description } =
@@ -81,39 +122,105 @@ export const tripsApi = {
   },
   /** Gin edits name, description and cover only; an empty cover removes it. */
   update: async (tripId: string, input: TripInfoInput) => {
-    if (!UUID.test(tripId))
+    if (!isGinTripId(tripId))
       return api.patch<Trip>(ENDPOINTS.TRIPS.DETAIL(tripId), input);
-    const { name, coverUrl, description } = input;
+    const { name, endDate, coverUrl, startDate, description } = input;
     return toTrip(
       await api.patch<WireTrip>(ENDPOINTS.TRIPS.DETAIL(tripId), {
         name,
         description,
         coverUrl: coverUrl ?? '',
+        endDate: endDate || undefined,
+        startDate: startDate || undefined,
       })
     );
   },
+  /** Gin lists the caller's trips unpaged; each row is filled from the trip's own detail. */
+  list: async (
+    filter: TripListFilter = {}
+  ): Promise<Paginated<TripSummary>> => {
+    const rows = await api.query<WireTrip[]>(ENDPOINTS.TRIPS.LIST, {
+      q: filter.q ?? '',
+    });
+    const all = await Promise.all(
+      rows.map(async row => ({
+        ...(await getTrip(row.id)),
+        myRole: row.role ?? 'member',
+        archived: row.archived ?? false,
+      }))
+    );
+    const items = all.filter(
+      trip =>
+        !filter.status ||
+        (filter.status === 'ended') ===
+          (trip.status === 'ended' || trip.archived)
+    );
+    return {
+      items,
+      meta: {
+        page: 1,
+        totalPage: 1,
+        total: items.length,
+        pageSize: items.length,
+      },
+    };
+  },
 
-  members: (tripId: string) =>
-    api.get<TripMember[]>(ENDPOINTS.TRIPS.MEMBERS(tripId)),
   removeMember: (tripId: string, userId: string) =>
     api.delete(ENDPOINTS.TRIPS.MEMBER(tripId, userId)),
-  changeRole: (tripId: string, userId: string, role: GroupRole) =>
-    api.patch<TripMember>(ENDPOINTS.TRIPS.MEMBER(tripId, userId), { role }),
+  changeRole: (tripId: string, userId: string, role: GroupRole) => {
+    if (!isGinTripId(tripId))
+      return api.patch<TripMember>(ENDPOINTS.TRIPS.MEMBER(tripId, userId), {
+        role,
+      });
+    // Gin hands the leader role over on its own route.
+    return role === 'leader'
+      ? api.post(`/trips/${tripId}/leader`, { userId })
+      : api.post(`/trips/${tripId}/members/${userId}/role`, { role });
+  },
+  members: async (tripId: string): Promise<TripMember[]> => {
+    if (!isGinTripId(tripId))
+      return api.get<TripMember[]>(ENDPOINTS.TRIPS.MEMBERS(tripId));
+    // Gin keeps the declaration status with the requirements, not the members.
+    const [trip, statuses] = await Promise.all([
+      api.get<WireTrip>(ENDPOINTS.TRIPS.DETAIL(tripId)),
+      ginStatuses(tripId),
+    ]);
+    const byUser = new Map(statuses.members.map(m => [m.userId, m.status]));
+    return (trip.members ?? []).map(row => ({
+      ...toMember(row),
+      declaration: byUser.get(row.userId) ?? 'none',
+    }));
+  },
 
-  contacts: (q: string) =>
-    api.get<Contact[]>(ENDPOINTS.USERS.CONTACTS, { params: { q } }),
   inviteLink: (tripId: string) =>
-    api.get<null | InviteLink>(ENDPOINTS.TRIPS.INVITE_LINK(tripId)),
-  createInviteLink: (tripId: string) =>
-    api.post<InviteLink>(ENDPOINTS.TRIPS.INVITE_LINK(tripId)),
+    isGinTripId(tripId)
+      ? ginInvitesApi.link(tripId)
+      : api.get<null | InviteLink>(ENDPOINTS.TRIPS.INVITE_LINK(tripId)),
   invitations: (tripId: string) =>
-    api.get<PendingInvitation[]>(ENDPOINTS.TRIPS.INVITATIONS(tripId)),
+    isGinTripId(tripId)
+      ? ginInvitesApi.invitations(tripId)
+      : api.get<PendingInvitation[]>(ENDPOINTS.TRIPS.INVITATIONS(tripId)),
+  contacts: (q: string, tripId?: string) =>
+    tripId && isGinTripId(tripId)
+      ? ginInvitesApi.friends(tripId)
+      : api.get<Contact[]>(ENDPOINTS.USERS.CONTACTS, { params: { q } }),
   revokeInvitation: (tripId: string, invitationId: string) =>
-    api.delete(ENDPOINTS.TRIPS.INVITATION(tripId, invitationId)),
+    isGinTripId(tripId)
+      ? ginInvitesApi.revoke(invitationId)
+      : api.delete(ENDPOINTS.TRIPS.INVITATION(tripId, invitationId)),
   invite: (tripId: string, userIds: string[]) =>
-    api.post<InviteResult>(ENDPOINTS.TRIPS.INVITATIONS(tripId), {
-      userIds,
-    }),
+    isGinTripId(tripId)
+      ? ginInvitesApi.invite(tripId, userIds)
+      : api.post<InviteResult>(ENDPOINTS.TRIPS.INVITATIONS(tripId), {
+          userIds,
+        }),
+  createInviteLink: (tripId: string, expiresInDays?: number) =>
+    isGinTripId(tripId)
+      ? ginInvitesApi.createLink(tripId, expiresInDays)
+      : api.post<InviteLink>(ENDPOINTS.TRIPS.INVITE_LINK(tripId), {
+          expiresInDays,
+        }),
 
   ledgerSummary: (tripId: string) =>
     api.get<LedgerSummary>(ENDPOINTS.TRIPS.LEDGER_SUMMARY(tripId)),

@@ -3,7 +3,6 @@ import { setupWorker } from 'msw/browser';
 
 import { resetDb } from './db';
 import { REAL_API_PATHS } from './realApi';
-import { chatHandlers } from './handlers/chat';
 import { planHandlers } from './handlers/plans';
 import { userHandlers } from './handlers/users';
 import { tripHandlers } from './handlers/trips';
@@ -28,7 +27,6 @@ export const worker = setupWorker(
   ...tripHandlers,
   ...invitationHandlers,
   ...declarationHandlers,
-  ...chatHandlers,
   ...planHandlers,
   ...communityHandlers,
   ...trackingHandlers,

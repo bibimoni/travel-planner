@@ -1,7 +1,9 @@
 import type { Trip } from '@/modules/trips/types';
+import type { ItineraryStop } from '@/modules/plans/types';
 import type {
   LiveTrip,
   Adjustment,
+  Alternative,
   AdjustmentReason,
   TrackingSettings,
   AlternativesResult,
@@ -10,19 +12,33 @@ import type {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { api, http } from '@/shared/lib/api';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { ENDPOINTS } from '@/shared/constants/endpoints';
+import { useCurrentUser } from '@/modules/auth/services/auth.query';
+
+import {
+  toLive,
+  markArrived,
+  readArrived,
+  type WireLive,
+  toAlternatives,
+  type WireAlternatives,
+} from './tracking.gin';
+
+type Report = { note?: string; reason: AdjustmentReason };
 
 export const liveKey = (tripId: string) => ['trips', tripId, 'live'] as const;
 
 export const trackingApi = {
   end: (tripId: string) => api.post<Trip>(ENDPOINTS.TRIPS.END(tripId)),
-  live: (tripId: string) => api.get<LiveTrip>(ENDPOINTS.TRIPS.LIVE(tripId)),
+  settings: () => api.get<TrackingSettings>(ENDPOINTS.USERS.TRACKING_SETTINGS),
+  apply: (tripId: string, adjId: string) =>
+    api.post(ENDPOINTS.TRIPS.ADJUSTMENT_APPLY(tripId, adjId)),
   saveSettings: (s: TrackingSettings) =>
     api.put<TrackingSettings>(ENDPOINTS.USERS.TRACKING_SETTINGS, s),
-  arrived: (tripId: string, stopId: string) =>
-    api.post<string[]>(ENDPOINTS.TRIPS.ARRIVALS(tripId), { stopId }),
-  apply: (tripId: string, adjId: string) =>
-    api.post<Adjustment>(ENDPOINTS.TRIPS.ADJUSTMENT_APPLY(tripId, adjId)),
+  /** Only Gin answers this: the mocks always post. */
+  postAgain: (tripId: string, adjId: string) =>
+    api.post(ENDPOINTS.TRIPS.ADJUSTMENT_POST(tripId, adjId)),
   /** UC-08-0005: the server builds the iCalendar file. */
   ics: async (tripId: string) =>
     (
@@ -30,28 +46,64 @@ export const trackingApi = {
         responseType: 'text',
       })
     ).data,
+  arrived: async (tripId: string, userId: string, stopId: string) =>
+    isGinTripId(tripId)
+      ? markArrived(userId, tripId, stopId)
+      : api.post<string[]>(ENDPOINTS.TRIPS.ARRIVALS(tripId), { stopId }),
   propose: (
     tripId: string,
-    input: { note?: string; alternativeId: string; reason: AdjustmentReason }
-  ) => api.post<Adjustment>(ENDPOINTS.TRIPS.ADJUSTMENTS(tripId), input),
-  alternatives: (
-    tripId: string,
-    input: { note?: string; stopId: string; reason: AdjustmentReason }
+    { alternative, ...report }: Report & { alternative: Alternative }
   ) =>
-    api.post<AlternativesResult>(
-      ENDPOINTS.TRIPS.ADJUSTMENT_ALTERNATIVES(tripId),
-      input
+    api.post<Pick<Adjustment, 'posted'>>(
+      ENDPOINTS.TRIPS.ADJUSTMENTS(tripId),
+      alternative.choice
+        ? { ...alternative.choice, ...report }
+        : { alternativeId: alternative.id, ...report }
     ),
+  live: async (tripId: string, userId: string): Promise<LiveTrip> => {
+    const path = ENDPOINTS.TRIPS.LIVE(tripId);
+    if (isGinTripId(tripId))
+      return toLive(await api.get<WireLive>(path), readArrived(userId, tripId));
+    // Settings belong to the person, so Gin has them for demo trips too.
+    const [live, settings] = await Promise.all([
+      api.get<LiveTrip>(path),
+      trackingApi.settings(),
+    ]);
+    return { ...live, settings };
+  },
+  alternatives: async (
+    tripId: string,
+    {
+      stop,
+      planId,
+      ...report
+    }: Report & { planId: string; stop: ItineraryStop }
+  ) => {
+    const path = ENDPOINTS.TRIPS.ADJUSTMENT_ALTERNATIVES(tripId);
+    return isGinTripId(tripId)
+      ? toAlternatives(
+          await api.query<WireAlternatives>(path, {
+            planId,
+            day: stop.day,
+            seq: stop.order,
+          })
+        )
+      : api.post<AlternativesResult>(path, { stopId: stop.id, ...report });
+  },
 };
 
 /** Refreshes every minute so early/late follows the clock (UC-08-0001 step 4). */
-export const useLiveTrip = (tripId: string) =>
-  useQuery({
+export const useLiveTrip = (tripId: string) => {
+  const { id } = useCurrentUser();
+  return useQuery({
     retry: false,
+    // A đề xuất may be waiting right after the last look, so opening /live reads it again.
+    staleTime: 0,
     refetchInterval: 60_000,
     queryKey: liveKey(tripId),
-    queryFn: () => trackingApi.live(tripId),
+    queryFn: () => trackingApi.live(tripId, id),
   });
+};
 
 const inline = { skipErrorToast: true };
 
@@ -67,37 +119,43 @@ export const useSaveTracking = (tripId: string) =>
     mutationFn: trackingApi.saveSettings,
   });
 
-export const useMarkArrived = (tripId: string) =>
-  useMutation({
+export const useMarkArrived = (tripId: string) => {
+  const { id } = useCurrentUser();
+  return useMutation({
     onSuccess: useRefresh(tripId),
-    mutationFn: (stopId: string) => trackingApi.arrived(tripId, stopId),
+    mutationFn: (stopId: string) => trackingApi.arrived(tripId, id, stopId),
   });
+};
 
 export const useAlternatives = (tripId: string) =>
   useMutation({
     meta: inline,
-    mutationFn: (input: {
-      note?: string;
-      stopId: string;
-      reason: AdjustmentReason;
-    }) => trackingApi.alternatives(tripId, input),
+    // A preview saves nothing; a refusal means the lịch trình moved under the dialog.
+    onError: useRefresh(tripId),
+    mutationFn: (input: Parameters<typeof trackingApi.alternatives>[1]) =>
+      trackingApi.alternatives(tripId, input),
   });
 
+// A refusal usually means that someone else changed the lịch trình first, so these read it again either way.
 export const useProposeAdjustment = (tripId: string) =>
   useMutation({
     meta: inline,
-    onSuccess: useRefresh(tripId),
-    mutationFn: (input: {
-      note?: string;
-      alternativeId: string;
-      reason: AdjustmentReason;
-    }) => trackingApi.propose(tripId, input),
+    onSettled: useRefresh(tripId),
+    mutationFn: (input: Parameters<typeof trackingApi.propose>[1]) =>
+      trackingApi.propose(tripId, input),
+  });
+
+export const usePostAdjustment = (tripId: string) =>
+  useMutation({
+    meta: inline,
+    onSettled: useRefresh(tripId),
+    mutationFn: (adjId: string) => trackingApi.postAgain(tripId, adjId),
   });
 
 export const useApplyAdjustment = (tripId: string) =>
   useMutation({
     meta: inline,
-    onSuccess: useRefresh(tripId),
+    onSettled: useRefresh(tripId),
     mutationFn: (adjId: string) => trackingApi.apply(tripId, adjId),
   });
 
@@ -106,7 +164,7 @@ export const useEndTrip = (tripId: string) => {
   return useMutation({
     meta: inline,
     mutationFn: () => trackingApi.end(tripId),
-    onSuccess: () => {
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['trips'] });
       qc.invalidateQueries({ queryKey: ['home'] });
     },
