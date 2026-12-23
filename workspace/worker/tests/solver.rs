@@ -2,12 +2,12 @@
 //! verdict (`solver/eval.rs`), which is the worker's gate; `dump_reference_output` writes
 //! the same plan for the research branch's Python checker when someone wants that audit.
 
-use std::collections::HashMap;
-use std::time::Instant;
+use std::collections::{BTreeSet, HashSet};
+use std::time::{Duration, Instant};
 
 use harmotrek_worker::checker;
 use harmotrek_worker::config::{Method, Solver};
-use harmotrek_worker::contract::{Objective, OutputStatus, Plan, PlanDay, Visit};
+use harmotrek_worker::contract::OutputStatus;
 use harmotrek_worker::diversity;
 use harmotrek_worker::solve;
 use harmotrek_worker::solver::eval::Eval;
@@ -46,6 +46,7 @@ fn solver(method: Method, time_limit_s: f64) -> Solver {
         iterations_per_poi_day: 40,
         local_iterations: 200,
         diagnosis_time_limit_s: 2.0,
+        different_plan_time_limit_s: 1.0,
         restarts_without_improvement: 5,
         time_limit_s,
         max_days: 7,
@@ -228,97 +229,94 @@ fn parsed_instance(value: &serde_json::Value) -> Instance {
 const SMALL_N6_K1_L1: f64 = 1.509_834_477_592_654_9;
 const SMALL_N6_K1_L2: f64 = 139.503_473_458_377_73;
 
-fn plan_from_route(inst: &Instance, route: &[usize]) -> Plan {
-    Plan {
-        days: vec![PlanDay {
-            day: 1,
-            start_base: inst.places[inst.start_base].id.clone(),
-            end_base: inst.places[inst.end_base_fixed.unwrap_or(inst.start_base)]
-                .id
-                .clone(),
-            visits: route
-                .iter()
-                .map(|&idx| Visit {
-                    place_id: inst.places[idx].id.clone(),
-                    offset: 0.0,
-                    arrive: 0.0,
-                    start: 0.0,
-                    depart: 0.0,
-                })
-                .collect(),
-        }],
-        objective: Objective {
-            l1: 0.0,
-            l2: 0.0,
-            mu: 0.0,
-            nu: 0.0,
-            money: 0.0,
-            travel_minutes: 0.0,
-            money_unit_vnd: 1000,
-        },
-    }
-}
-
-fn enumerate_one_day_routes(
+/// Walks every order of every selection over the days and keeps each feasible set of places.
+fn enumerate_sets(
     inst: &Instance,
     s: &Searcher,
     bases: &[usize],
-    pois: &[usize],
-    route: &mut Vec<usize>,
-    plans: &mut HashMap<Vec<String>, Plan>,
+    routes: &mut Vec<Vec<usize>>,
+    sets: &mut HashSet<BTreeSet<usize>>,
 ) {
-    if !route.is_empty() {
-        let eval = s.evaluate(inst, std::slice::from_ref(route), bases);
-        if eval.feasible {
-            let mut key: Vec<String> = route
-                .iter()
-                .map(|&idx| inst.places[idx].id.clone())
-                .collect();
-            key.sort();
-            plans
-                .entry(key)
-                .or_insert_with(|| plan_from_route(inst, route));
-        }
+    if s.evaluate(inst, routes, bases).feasible {
+        sets.insert(routes.iter().flatten().copied().collect());
     }
-    for &p in pois {
-        if route.contains(&p) {
-            continue;
-        }
-        route.push(p);
-        enumerate_one_day_routes(inst, s, bases, pois, route, plans);
-        route.pop();
-    }
-}
-
-/// Full enumeration of the one-day assignment sets, deduplicated by visited places.
-fn feasible_one_day_plans(value: &serde_json::Value) -> Vec<Plan> {
-    let inst = parsed_instance(value);
-    assert_eq!(inst.config.days, 1, "helper is for one-day instances");
-    let s = Searcher::new(&inst);
-    let bases = vec![inst.end_base_fixed.unwrap_or(inst.start_base)];
-    let pois = inst.poi_indices();
-    let mut plans = HashMap::new();
-    let mut route = Vec::new();
-    enumerate_one_day_routes(&inst, &s, &bases, &pois, &mut route, &mut plans);
-    plans.into_values().collect()
-}
-
-fn has_diverse_triple(plans: &[Plan], floor: f64) -> bool {
-    for i in 0..plans.len() {
-        for j in i + 1..plans.len() {
-            if diversity::jaccard_distance(&plans[i], &plans[j]) < floor - 1e-9 {
+    let last = routes
+        .iter()
+        .rposition(|route| !route.is_empty())
+        .unwrap_or(0);
+    for day in last..routes.len() {
+        for p in inst.poi_indices() {
+            if routes.iter().flatten().any(|&visited| visited == p) {
                 continue;
             }
-            for k in j + 1..plans.len() {
-                if diversity::jaccard_distance(&plans[i], &plans[k]) >= floor - 1e-9
-                    && diversity::jaccard_distance(&plans[j], &plans[k]) >= floor - 1e-9
-                {
-                    return true;
-                }
-            }
+            routes[day].push(p);
+            enumerate_sets(inst, s, bases, routes, sets);
+            routes[day].pop();
         }
     }
-    false
+}
+
+/// Every set of places some feasible plan visits, for a trip with one fixed base.
+fn feasible_place_sets(value: &serde_json::Value) -> Vec<HashSet<String>> {
+    let inst = parsed_instance(value);
+    let bases = vec![inst.end_base_fixed.unwrap_or(inst.start_base); inst.config.days];
+    let mut sets = HashSet::new();
+    enumerate_sets(
+        &inst,
+        &Searcher::new(&inst),
+        &bases,
+        &mut vec![Vec::new(); inst.config.days],
+        &mut sets,
+    );
+    sets.iter()
+        .map(|set| set.iter().map(|&p| inst.places[p].id.clone()).collect())
+        .collect()
+}
+
+/// The F9 rule written out again, so the solver's own code does not judge itself.
+fn sets_differ(a: &HashSet<String>, b: &HashSet<String>, floor: f64) -> bool {
+    let only_a = a.iter().filter(|place| !b.contains(*place)).count();
+    let only_b = b.iter().filter(|place| !a.contains(*place)).count();
+    let all = b.len() + only_a;
+    only_a > 0 && only_b > 0 && (only_a + only_b) as f64 / all as f64 >= floor - 1e-9
+}
+
+fn place_sets(output: &harmotrek_worker::contract::Output) -> Vec<HashSet<String>> {
+    output
+        .plans
+        .iter()
+        .map(|plan| {
+            diversity::place_set(plan)
+                .into_iter()
+                .map(String::from)
+                .collect()
+        })
+        .collect()
+}
+
+/// A shipped small trip with its day cut short, so that not every reachable place fits.
+fn short_day_instance(day_budget: f64) -> serde_json::Value {
+    let text = include_str!("../../benchmarks/instances/small/small_n6_d1_p2_s1.json");
+    let mut instance: serde_json::Value = serde_json::from_str(text).unwrap();
+    instance["config"]["day_budget"] = serde_json::json!([day_budget]);
+    instance
+}
+
+/// Asks for three plans and compares the answer with every feasible set of places.
+fn assert_no_different_plan_is_missed(value: &serde_json::Value, floor: f64, config: &Solver) {
+    let mut value = value.clone();
+    value["config"]["k_alternatives"] = serde_json::json!(3);
+    value["config"]["min_diversity"] = serde_json::json!(floor);
+    let output = solve::solve(&value, config).unwrap();
+    assert_eq!(output.status, OutputStatus::Feasible);
+    assert_checker_accepts(&value, &output);
+    let kept = place_sets(&output);
+    if kept.len() < 3 {
+        let missed = feasible_place_sets(&value)
+            .into_iter()
+            .find(|set| kept.iter().all(|other| sets_differ(set, other, floor)));
+        assert_eq!(missed, None, "{} at floor {floor}: {kept:?}", value["id"]);
+    }
 }
 
 fn longest_leg_minutes(instance: &Instance, eval: &Eval) -> f64 {
@@ -594,13 +592,19 @@ fn a_static_contradiction_does_not_claim_exact_completeness() {
 
 #[test]
 fn k_three_finds_three_diverse_plans_when_enumeration_shows_three_exist() {
-    let text = include_str!("../../benchmarks/instances/small/small_n6_d1_p2_s1.json");
-    let mut instance: serde_json::Value = serde_json::from_str(text).unwrap();
-    let plans = feasible_one_day_plans(&instance);
+    let mut instance = short_day_instance(200.0);
+    let sets = feasible_place_sets(&instance);
     assert!(
-        has_diverse_triple(&plans, 0.05),
+        sets.iter().enumerate().any(|(i, a)| {
+            sets[i + 1..].iter().enumerate().any(|(j, b)| {
+                sets_differ(a, b, 0.05)
+                    && sets[i + j + 2..]
+                        .iter()
+                        .any(|c| sets_differ(a, c, 0.05) && sets_differ(b, c, 0.05))
+            })
+        }),
         "enumeration must show 3 plans at floor 0.05 (got {} distinct feasible sets)",
-        plans.len()
+        sets.len()
     );
     instance["config"]["k_alternatives"] = serde_json::json!(3);
     instance["config"]["min_diversity"] = serde_json::json!(0.05);
@@ -618,8 +622,11 @@ fn k_three_finds_three_diverse_plans_when_enumeration_shows_three_exist() {
     assert!(output.diversity_satisfied);
     assert!(diversity::min_pairwise_distance(&output.plans) >= 0.05 - 1e-9);
     assert_checker_accepts(&instance, &output);
+    let mut one = instance.clone();
+    one["config"]["k_alternatives"] = serde_json::json!(1);
+    let single = solve::solve(&one, &config).unwrap();
     assert!(
-        output.plans[0].objective.l1 >= SMALL_N6_K1_L1 - 1e-9,
+        output.plans[0].objective.l1 >= single.plans[0].objective.l1 - 1e-9,
         "best plan quality must not drop below the k=1 answer: {}",
         output.plans[0].objective.l1
     );
@@ -645,9 +652,8 @@ fn k_more_than_one_returns_only_the_plans_that_exist_and_stops_well_before_the_l
         720.0,
         vec![tiny_place("A", 60.0, 0.0), tiny_place("B", 60.0, 0.0)],
     );
-    let plans = feasible_one_day_plans(&instance);
     assert_eq!(
-        plans.len(),
+        feasible_place_sets(&instance).len(),
         1,
         "enumeration shows one distinct feasible assignment set"
     );
@@ -703,72 +709,155 @@ fn k_one_keeps_the_same_plan_for_a_fixed_seed_when_the_clock_does_not_cut_it() {
     assert_checker_accepts(&instance, &output);
 }
 
+fn optional_place(id: &str, duration: f64, value: f64) -> serde_json::Value {
+    let mut place = tiny_place(id, duration, 0.0);
+    place["mandatory"] = serde_json::json!(false);
+    place["values"] = serde_json::json!({"h1": value});
+    place
+}
+
 #[test]
-fn alns_returns_both_the_diverse_plan_and_the_better_overall_eval() {
-    let mut optional = tiny_place("Optional", 60.0, 0.0);
-    optional["mandatory"] = serde_json::json!(false);
-    let instance = tiny_instance(720.0, vec![tiny_place("Required", 60.0, 0.0), optional]);
-    let parsed = parsed_instance(&instance);
-    let kept_plan = plan_from_route(
-        &parsed,
-        &[
-            parsed.place_index["Required"],
-            parsed.place_index["Optional"],
+fn a_plan_is_not_offered_again_minus_one_stop() {
+    let instance = tiny_instance(
+        720.0,
+        vec![
+            tiny_place("Required", 60.0, 0.0),
+            optional_place("Optional", 60.0, 1.0),
         ],
     );
-    let kept = vec![diversity::assignment_pairs(&kept_plan)];
-    let result = search::alns_solve_with_jitter(
-        &parsed,
-        &search::AlnsParams {
-            seed: 1,
-            max_iter: 1500,
-            time_limit_s: Some(1.0),
-            progress: false,
-            initial_jitter: 0,
-            mandatory_max_nodes: 2000,
-            kept: &kept,
-            min_diversity: 0.5,
-        },
+    let mut config = solver(Method::Alns, 10.0);
+    config.restarts_without_improvement = 1;
+    assert_no_different_plan_is_missed(&instance, 0.05, &config);
+    let mut asked = instance;
+    asked["config"]["k_alternatives"] = serde_json::json!(3);
+    let output = solve::solve(&asked, &config).unwrap();
+    assert_eq!((output.requested, output.found), (3, 1));
+    assert!(!output.diversity_satisfied);
+}
+
+#[test]
+fn an_exchange_repair_never_makes_is_still_offered() {
+    // A and B fill the day; C only fits when one of them leaves, and it is worth less, so
+    // every repair goes back to A and B.
+    let instance = tiny_instance(
+        120.0,
+        vec![
+            optional_place("A", 60.0, 5.0),
+            optional_place("B", 60.0, 5.0),
+            optional_place("C", 60.0, 0.1),
+        ],
     );
-    assert!(result.eval.feasible);
-    let diverse_visits: Vec<&str> = result.eval.days[0]
-        .visits
-        .iter()
-        .map(|visit| parsed.places[visit.place].id.as_str())
-        .collect();
-    assert_eq!(diverse_visits, vec!["Required"]);
-    let overall = result
-        .overall_eval
-        .as_ref()
-        .expect("the better overall plan must be returned beside the diverse one");
-    assert!(overall.feasible);
+    for method in [Method::Alns, Method::Greedy, Method::Local] {
+        let mut asked = instance.clone();
+        asked["config"]["k_alternatives"] = serde_json::json!(3);
+        asked["config"]["min_diversity"] = serde_json::json!(0.05);
+        let output = solve::solve(&asked, &solver(method, 10.0)).unwrap();
+        assert_eq!(output.found, 3, "{method:?}");
+        assert!(output.diversity_satisfied);
+        assert_checker_accepts(&asked, &output);
+        assert_eq!(
+            place_sets(&output)[0],
+            HashSet::from(["A".to_string(), "B".to_string()]),
+            "the best plan stays first"
+        );
+    }
+}
+
+#[test]
+fn required_places_are_shared_by_every_plan() {
+    let instance = tiny_instance(
+        120.0,
+        vec![
+            tiny_place("Required", 60.0, 0.0),
+            optional_place("A", 60.0, 1.0),
+            optional_place("B", 60.0, 1.0),
+            optional_place("C", 60.0, 1.0),
+        ],
+    );
+    let mut asked = instance.clone();
+    asked["config"]["k_alternatives"] = serde_json::json!(3);
+    asked["config"]["min_diversity"] = serde_json::json!(0.05);
+    let output = solve::solve(&asked, &solver(Method::Alns, 10.0)).unwrap();
+    assert_eq!(output.found, 3);
     assert!(
-        overall.l1 > result.eval.l1 + 1e-9,
-        "overall {} vs diverse {}",
-        overall.l1,
-        result.eval.l1
+        place_sets(&output)
+            .iter()
+            .all(|set| set.len() == 2 && set.contains("Required"))
     );
 }
 
 #[test]
-fn a_diverse_plan_is_found_by_leaving_out_an_optional_stop() {
-    let mut optional = tiny_place("Optional", 60.0, 0.0);
-    optional["mandatory"] = serde_json::json!(false);
-    let mut instance = tiny_instance(720.0, vec![tiny_place("Required", 60.0, 0.0), optional]);
+fn the_same_places_on_swapped_days_are_one_plan() {
+    let mut instance = tiny_instance(
+        60.0,
+        vec![
+            optional_place("A", 60.0, 1.0),
+            optional_place("B", 60.0, 1.0),
+        ],
+    );
+    instance["config"]["days"] = serde_json::json!(2);
+    instance["config"]["day_start_abs"] = serde_json::json!([480.0, 1920.0]);
+    instance["config"]["day_budget"] = serde_json::json!([60.0, 60.0]);
+    for place in &mut instance["places"].as_array_mut().unwrap()[1..] {
+        place["windows"] = serde_json::json!({"1": [[480.0, 1200.0]], "2": [[1920.0, 2640.0]]});
+    }
     instance["config"]["k_alternatives"] = serde_json::json!(2);
-    instance["config"]["min_diversity"] = serde_json::json!(0.5);
     let output = solve::solve(&instance, &solver(Method::Alns, 10.0)).unwrap();
-    assert_eq!(output.status, OutputStatus::Feasible);
-    assert_eq!(output.plans.len(), 2);
-    assert!(output.diversity_satisfied);
-    assert!(diversity::min_pairwise_distance(&output.plans) >= 0.5 - 1e-9);
-    let second: Vec<&str> = output.plans[1].days[0]
-        .visits
-        .iter()
-        .map(|visit| visit.place_id.as_str())
-        .collect();
-    assert_eq!(second, vec!["Required"]);
-    assert_checker_accepts(&instance, &output);
+    assert_eq!((output.requested, output.found), (2, 1));
+    assert_eq!(place_sets(&output)[0].len(), 2);
+}
+
+#[test]
+fn no_different_plan_is_missed_on_enumerated_trips() {
+    let mut config = solver(Method::Alns, 10.0);
+    config.restarts_without_improvement = 1;
+    for text in [
+        include_str!("../../benchmarks/instances/small/small_n6_d1_p2_s1.json"),
+        include_str!("../../benchmarks/instances/small/small_n6_d2_p2_s1.json"),
+    ] {
+        let instance: serde_json::Value = serde_json::from_str(text).unwrap();
+        assert_no_different_plan_is_missed(&instance, 0.05, &config);
+    }
+    for day_budget in [120.0, 160.0, 200.0, 240.0] {
+        for floor in [0.0, 0.05, 0.5, 0.8, 1.0] {
+            assert_no_different_plan_is_missed(&short_day_instance(day_budget), floor, &config);
+        }
+    }
+}
+
+#[test]
+fn an_exchange_that_needs_a_rest_stop_is_not_missed() {
+    // Climb alone passes the energy limit; it only fits after Lunch.
+    let mut climb = optional_place("Climb", 60.0, 0.1);
+    climb["fatigue"] = serde_json::json!(12.0);
+    let mut lunch = optional_place("Lunch", 30.0, 0.5);
+    lunch["recovers"] = serde_json::json!(true);
+    lunch["recovery_cap"] = serde_json::json!(5.0);
+    lunch["fatigue"] = serde_json::json!(-5.0);
+    let mut start = tiny_place("Start", 30.0, 0.0);
+    start["fatigue"] = serde_json::json!(5.0);
+    let mut instance = tiny_instance(
+        120.0,
+        vec![start, lunch, climb, optional_place("A", 60.0, 5.0)],
+    );
+    instance["party"]["fatigue_limit"] = serde_json::json!({"h1": 13.0});
+    let parsed = parsed_instance(&instance);
+    let place = |id: &str| parsed.place_index[id];
+    let kept = HashSet::from([place("Start"), place("Lunch"), place("A")]);
+    let found = search::find_different(
+        &parsed,
+        &[kept],
+        0.05,
+        1,
+        2000,
+        Instant::now() + Duration::from_secs(5),
+    )
+    .expect("Start, Lunch, Climb is a different plan");
+    let visited: HashSet<usize> = found.days[0].visits.iter().map(|v| v.place).collect();
+    assert_eq!(
+        visited,
+        HashSet::from([place("Start"), place("Lunch"), place("Climb")])
+    );
 }
 
 /// Writes the worker's own contract output so Gin's `service.SolveOutput` can be tested

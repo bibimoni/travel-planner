@@ -20,6 +20,7 @@ fn solver(method: Method) -> Solver {
         iterations_per_poi_day: 40,
         local_iterations: 200,
         diagnosis_time_limit_s: 2.0,
+        different_plan_time_limit_s: 1.0,
         restarts_without_improvement: 5,
         time_limit_s: 5.0,
         max_days: 7,
@@ -266,6 +267,55 @@ fn checker_rejects_f9_diversity() {
     output["diversity_satisfied"] = json!(true);
     let vs = violations(&instance, &output);
     assert!(has(&vs, "F9"), "{vs:?}");
+}
+
+/// Two plans of the baseline trip; `edit` turns the copy into the second one.
+fn f9_details(edit: impl FnOnce(&mut Value)) -> Vec<String> {
+    let (instance, mut output) = baseline();
+    let mut second = output["plans"][0].clone();
+    edit(&mut second["days"]);
+    output["plans"].as_array_mut().unwrap().push(second);
+    output["requested"] = json!(2);
+    output["found"] = json!(2);
+    output["diversity_satisfied"] = json!(true);
+    violations(&instance, &output)
+        .into_iter()
+        .filter(|v| v.constraint == "F9")
+        .map(|v| v.detail)
+        .collect()
+}
+
+#[test]
+fn checker_compares_plans_by_the_places_they_visit() {
+    // Only F9 is read here: the edited copies break other rules on purpose.
+    let moved_to_day_two = f9_details(|days| {
+        let mut next = days[0].clone();
+        next["day"] = json!(2);
+        days[0]["visits"] = json!([]);
+        days.as_array_mut().unwrap().push(next);
+    });
+    assert_eq!(moved_to_day_two.len(), 1, "{moved_to_day_two:?}");
+    let one_stop_less = f9_details(|days| {
+        days[0]["visits"].as_array_mut().unwrap().pop();
+    });
+    assert_eq!(one_stop_less.len(), 1, "{one_stop_less:?}");
+    let (instance, output) = baseline();
+    let used: Vec<&str> = output["plans"][0]["days"][0]["visits"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v["place_id"].as_str().unwrap())
+        .collect();
+    let unused = instance["places"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|p| p["kind"] == "poi")
+        .find(|p| !used.contains(&p["id"].as_str().unwrap()))
+        .expect("the trip leaves a place out")["id"]
+        .clone();
+    let exchanged = f9_details(|days| days[0]["visits"][0]["place_id"] = unused);
+    assert!(exchanged.is_empty(), "{exchanged:?}");
 }
 
 #[test]

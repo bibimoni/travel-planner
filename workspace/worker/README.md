@@ -32,7 +32,7 @@ like the Go suite) and `go run .` in `scripts/smoke` for one real job end to end
 | `solver.method` | `alns` | `alns` (anytime) or `greedy` (deterministic) |
 | `solver.seed` | `1` | solver RNG seed; the same instance and seed give the same plan |
 | `solver.k` | `1` | fallback plan count for a legacy instance without `config.k_alternatives` |
-| `solver.min_diversity` | `0.05` | fallback F9 floor for an instance without `config.min_diversity`; Gin reads this file and sends the value |
+| `solver.min_diversity` | `0.05` | fallback floor of the F9 distance between two plans' places for an instance without `config.min_diversity`; Gin reads this file and sends the value |
 | `solver.diversity_top_jitter` | `3` | greedy insertion fan-out used by later alternatives/retries |
 | `solver.mandatory_max_nodes` | `2000` | node budget for retrying required-place insertion when the first pass fails |
 | `solver.min_iterations` | `1500` | ALNS iteration floor |
@@ -40,6 +40,7 @@ like the Go suite) and `go run .` in `scripts/smoke` for one real job end to end
 | `solver.iterations_per_poi_day` | `40` | ALNS iteration budget per POI-day |
 | `solver.local_iterations` | `200` | hill-climbing rounds for the local baseline |
 | `solver.diagnosis_time_limit_s` | `2` | wall-clock cap for no-plan relaxation diagnosis inside the total budget |
+| `solver.different_plan_time_limit_s` | `1` | part of `time_limit_s` kept for finding missing different plans; unused when one plan is asked |
 | `solver.restarts_without_improvement` | `5` | stop restarts after this many attempts without a better/more diverse plan set |
 | `solver.time_limit_s` | `10` | wall-clock budget for the whole sequential-K job, shared by alternatives/retries |
 | `solver.max_days` | `7` | longer instances are dead-lettered |
@@ -123,9 +124,16 @@ One list entry of `plan:solve:results`, JSON:
   emitted plan from the raw instance and output JSON without calling the solver evaluator. A
   rejected plan is logged and never published.
 - Feasibility is the evaluator's verdict (`src/solver/eval.rs`, SPEC_CORE §4 F1–F8):
-  a plan is emitted only when it passes. Sequential alternatives additionally pass F9 in
-  `src/diversity.rs`: Jaccard distance is computed over `(place_id, day)` pairs, and every
-  pair must clear `min_diversity`. Failure to fill the request returns the plans found with
+  a plan is emitted only when it passes. Alternatives additionally pass F9 in
+  `src/diversity.rs`: two plans are different when the Jaccard distance of their sets of
+  places is at least `min_diversity` and each visits a place the other does not. The day, the
+  order and the base do not count, so swapped days or one stop less is the same plan.
+  `checker.rs` applies the same rule in its own code.
+- After the restarts, `search::find_different` looks for each further plan directly: it forces
+  in places the earlier plans lack and fills the rest without rebuilding one of them. The
+  better of that plan and the restarts' plan is kept. A trip whose places all fit in one plan
+  has nothing left to force in, so it answers with one plan and does not wait for the clock.
+  Plans that only cut stops from the best plan are never offered. Failure to fill the request returns the plans found with
   `diversity_satisfied: false`; `no_feasible_plan` is reserved for zero plans.
 
 ## Feasibility and delivery guarantees
@@ -151,7 +159,7 @@ One list entry of `plan:solve:results`, JSON:
 | `src/contract.rs` | job in, output out |
 | `src/queue.rs` | BLMOVE queue, lease, recovery, dead-letter, result list |
 | `src/solve.rs` | instance → sequential-K solver → contract output |
-| `src/diversity.rs` | F9 assignment pairs, Jaccard distance and pairwise floor |
+| `src/diversity.rs` | F9 place sets, Jaccard distance and the rule for two different plans |
 | `src/checker.rs` | independent replay checker (F1–F9 + objective), ported from `spip/checker.py` |
 | `src/config.rs` | `config/worker/config.yaml` |
 | `tests/solver.rs` | seed instance feasible within the time limit, unsolvable and infeasible cases |

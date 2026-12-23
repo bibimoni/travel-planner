@@ -2,10 +2,10 @@
 //! spip/alns.py (Ropke & Pisinger 2006 template; SPEC_CORE §6).
 //! Deterministic under a single integer seed via an internal SplitMix64 PRNG.
 
-use crate::diversity::{self, AssignmentPairs};
+use crate::diversity;
 use crate::solver::eval::{Eval, Evaluator};
 use crate::solver::model::Instance;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::time::{Duration, Instant};
 
 // --------------------------------------------------------------------- PRNG
@@ -50,12 +50,22 @@ type RegretHit = (f64, Vec<Vec<usize>>, Eval);
 type RegretChoice = ((f64, f64, f64), RegretHit);
 type RepairCandidate = (f64, usize, Vec<Vec<usize>>, Eval, f64);
 
+/// Places one plan visits, as indices into `Instance::places`.
+pub type PlaceSet = HashSet<usize>;
+
+fn route_places(routes: &[Vec<usize>]) -> PlaceSet {
+    routes.iter().flatten().copied().collect()
+}
+
 pub struct Searcher {
     pub ev: Evaluator,
     pub poi_idx: Vec<usize>,
     pub n_days: usize,
     /// per-place fee contribution
     fee_eff: Vec<f64>,
+    /// plans an insertion must not grow into (F9); empty means no restriction
+    kept: Vec<PlaceSet>,
+    min_diversity: f64,
 }
 
 impl Searcher {
@@ -73,7 +83,29 @@ impl Searcher {
                     _ => p.fee,
                 })
                 .collect(),
+            kept: Vec::new(),
+            min_diversity: 0.0,
         }
+    }
+
+    fn away_from(inst: &Instance, kept: &[PlaceSet], min_diversity: f64) -> Self {
+        Searcher {
+            kept: kept.to_vec(),
+            min_diversity,
+            ..Searcher::new(inst)
+        }
+    }
+
+    /// Only a place of a kept plan can bring the routes closer to that plan.
+    fn stays_different(&self, routes: &[Vec<usize>], p: usize) -> bool {
+        self.kept
+            .iter()
+            .filter(|kept| kept.contains(&p))
+            .all(|kept| {
+                let mut places = route_places(routes);
+                places.insert(p);
+                diversity::different(&places, kept, self.min_diversity)
+            })
     }
 
     pub fn empty_plan(&self, inst: &Instance) -> (Vec<Vec<usize>>, Vec<usize>) {
@@ -102,7 +134,12 @@ impl Searcher {
         eb: &'a [usize],
         p: usize,
     ) -> impl Iterator<Item = (usize, usize, Vec<Vec<usize>>, Eval)> + 'a {
-        (0..self.n_days).flat_map(move |d| {
+        let days = if self.stays_different(routes, p) {
+            self.n_days
+        } else {
+            0
+        };
+        (0..days).flat_map(move |d| {
             let seq = &routes[d];
             (0..=seq.len()).filter_map(move |pos| {
                 let mut nr: Vec<Vec<usize>> = routes.to_vec();
@@ -519,34 +556,117 @@ fn greedy_solve_inner(
         }
     }
 
+    let (routes, timed_out) = fill_profitable(
+        &s,
+        inst,
+        routes,
+        &end_bases,
+        Some((&mut rng, top_jitter)),
+        cut_deadline,
+    );
+    let ev = s.evaluate(inst, &routes, &end_bases);
+    (routes, end_bases, ev, timed_out)
+}
+
+/// Adds optional stops by regret until none raises L1; true when the deadline cut it.
+fn fill_profitable(
+    s: &Searcher,
+    inst: &Instance,
+    mut routes: Vec<Vec<usize>>,
+    end_bases: &[usize],
+    mut jitter: Option<(&mut Rng, usize)>,
+    deadline: Option<Instant>,
+) -> (Vec<Vec<usize>>, bool) {
     loop {
-        if greedy_timed_out(cut_deadline) {
-            let ev = s.evaluate(inst, &routes, &end_bases);
-            return (routes, end_bases, ev, true);
+        if greedy_timed_out(deadline) {
+            return (routes, true);
         }
         let remaining = s.unvisited(&routes);
-        if remaining.is_empty() {
-            break;
-        }
-        match s.regret_insertion(
-            inst,
-            &routes,
-            &end_bases,
-            &remaining,
-            2,
-            Some((&mut rng, top_jitter)),
-        ) {
-            None => break,
-            Some((d_l1, nr, _ev)) => {
-                if d_l1 <= 1e-12 {
-                    break;
-                }
-                routes = nr;
-            }
+        let jitter = jitter.as_mut().map(|(rng, top)| (&mut **rng, *top));
+        match s.regret_insertion(inst, &routes, end_bases, &remaining, 2, jitter) {
+            Some((d_l1, nr, _ev)) if d_l1 > 1e-12 => routes = nr,
+            _ => return (routes, false),
         }
     }
-    let ev = s.evaluate(inst, &routes, &end_bases);
-    (routes, end_bases, ev, false)
+}
+
+/// The best plan found that F9 calls different from every kept plan, or `None`.
+///
+/// Repair re-adds every profitable stop, so on a small trip ALNS keeps returning to the kept
+/// places. This walks the other way: from the required places alone it adds places a kept
+/// plan lacks until the set is different from all of them, then fills up without growing
+/// back into one. Every different plan contains such a set, so none is missed as long as
+/// leaving out a stop that is not a rest keeps a plan feasible and no limit cuts the walk.
+pub fn find_different(
+    inst: &Instance,
+    kept: &[PlaceSet],
+    min_diversity: f64,
+    seed: u64,
+    mandatory_max_nodes: usize,
+    deadline: Instant,
+) -> Option<Eval> {
+    let s = Searcher::new(inst);
+    let away = Searcher::away_from(inst, kept, min_diversity);
+    let mut rng = Rng::new(seed);
+    let required: BTreeSet<usize> = s
+        .poi_idx
+        .iter()
+        .copied()
+        .filter(|&i| inst.places[i].mandatory)
+        .collect();
+    let mut by_value = s.poi_idx.clone();
+    by_value.sort_by(|&a, &b| s.ev.gval[a].total_cmp(&s.ev.gval[b]));
+    let mut seen = HashSet::from([required.clone()]);
+    let mut queue = VecDeque::from([required]);
+    let mut best: Option<Eval> = None;
+    while let Some(forced) = queue.pop_back() {
+        if Instant::now() >= deadline {
+            break;
+        }
+        let order: Vec<usize> = forced.iter().copied().collect();
+        let (routes, bases) = s.empty_plan(inst);
+        let mut ctx = RetryCtx {
+            rng: &mut rng,
+            deadline: Some(deadline),
+        };
+        let mut budget = mandatory_max_nodes;
+        let Some((routes, bases)) =
+            insert_mandatory_retry(&s, inst, &order, routes, bases, &mut budget, &mut ctx)
+        else {
+            // It may still fit after a rest stop; tried last, because most sets never fit.
+            for &p in s.poi_idx.iter().filter(|&&p| inst.places[p].recovers) {
+                let mut rested = forced.clone();
+                if rested.insert(p) && seen.insert(rested.clone()) {
+                    queue.push_front(rested);
+                }
+            }
+            continue;
+        };
+        let places: PlaceSet = forced.iter().copied().collect();
+        if let Some(close) = kept
+            .iter()
+            .find(|kept| !diversity::different(&places, kept, min_diversity))
+        {
+            // Pushed by rising value, so the most valuable place is tried first.
+            for &p in &by_value {
+                if close.contains(&p) || forced.contains(&p) {
+                    continue;
+                }
+                let mut next = forced.clone();
+                next.insert(p);
+                if seen.insert(next.clone()) {
+                    queue.push_back(next);
+                }
+            }
+            continue;
+        }
+        let (routes, _) = fill_profitable(&away, inst, routes, &bases, None, Some(deadline));
+        let eval = away.evaluate(inst, &routes, &bases);
+        if eval.feasible && best.as_ref().is_none_or(|b| eval.better_than(b)) {
+            best = Some(eval);
+        }
+    }
+    best
 }
 
 // --------------------------------------------------------------------- ALNS
@@ -917,16 +1037,10 @@ pub struct AlnsResult {
     pub iterations: usize,
 }
 
-fn route_pairs(inst: &Instance, routes: &[Vec<usize>]) -> AssignmentPairs {
-    routes
-        .iter()
-        .enumerate()
-        .flat_map(|(day, seq)| {
-            let day = day as u32 + 1;
-            seq.iter()
-                .map(move |&idx| (inst.places[idx].id.clone(), day))
-        })
-        .collect()
+fn is_different(routes: &[Vec<usize>], kept: &[PlaceSet], min_diversity: f64) -> bool {
+    let places = route_places(routes);
+    kept.iter()
+        .all(|kept| diversity::different(&places, kept, min_diversity))
 }
 
 #[derive(Clone, Copy)]
@@ -937,7 +1051,7 @@ pub struct AlnsParams<'a> {
     pub progress: bool,
     pub initial_jitter: usize,
     pub mandatory_max_nodes: usize,
-    pub kept: &'a [AssignmentPairs],
+    pub kept: &'a [PlaceSet],
     pub min_diversity: f64,
 }
 
@@ -977,11 +1091,8 @@ pub fn alns_solve_with_jitter(inst: &Instance, params: &AlnsParams<'_>) -> AlnsR
     let mut best_bases = end_bases.clone();
     let track_diverse = !kept.is_empty();
     let mut diverse_best: Option<(Vec<Vec<usize>>, Vec<usize>, Eval)> = None;
-    if track_diverse && cur_ev.feasible {
-        let pairs = route_pairs(inst, &cur_routes);
-        if diversity::is_diverse_from(&pairs, kept, min_diversity) {
-            diverse_best = Some((cur_routes.clone(), cur_bases.clone(), cur_ev.clone()));
-        }
+    if track_diverse && cur_ev.feasible && is_different(&cur_routes, kept, min_diversity) {
+        diverse_best = Some((cur_routes.clone(), cur_bases.clone(), cur_ev.clone()));
     }
 
     let destroy_ops = active_destroy_ops(inst);
@@ -1047,11 +1158,9 @@ pub fn alns_solve_with_jitter(inst: &Instance, params: &AlnsParams<'_>) -> AlnsR
                 && diverse_best
                     .as_ref()
                     .is_none_or(|(_, _, ev)| cand_ev.better_than(ev))
+                && is_different(&cand_routes, kept, min_diversity)
             {
-                let pairs = route_pairs(inst, &cand_routes);
-                if diversity::is_diverse_from(&pairs, kept, min_diversity) {
-                    diverse_best = Some((cand_routes.clone(), cand_bases.clone(), cand_ev.clone()));
-                }
+                diverse_best = Some((cand_routes.clone(), cand_bases.clone(), cand_ev.clone()));
             }
             let mut accepted_worse = false;
             if improves_cur {
@@ -1097,34 +1206,6 @@ pub fn alns_solve_with_jitter(inst: &Instance, params: &AlnsParams<'_>) -> AlnsR
         let ev = s.evaluate(inst, &diverse_routes, &diverse_bases);
         if ev.feasible {
             selected = Some((diverse_routes, diverse_bases, ev));
-        }
-    }
-    // Repair re-adds every profitable optional stop; when no strict-feasible diverse
-    // solution was found, leave one optional stop out of the best construction.
-    if track_diverse && selected.is_none() {
-        for day in 0..best_routes.len() {
-            for pos in (0..best_routes[day].len()).rev() {
-                if inst.places[best_routes[day][pos]].mandatory {
-                    continue;
-                }
-                let mut trial = best_routes.clone();
-                trial[day].remove(pos);
-                let ev = s.evaluate_partial(inst, &trial, &best_bases);
-                if !ev.feasible {
-                    continue;
-                }
-                let pairs = route_pairs(inst, &trial);
-                if diversity::is_diverse_from(&pairs, kept, min_diversity)
-                    && selected
-                        .as_ref()
-                        .is_none_or(|(_, _, best)| ev.better_than(best))
-                {
-                    let strict = s.evaluate(inst, &trial, &best_bases);
-                    if strict.feasible {
-                        selected = Some((trial, best_bases.clone(), strict));
-                    }
-                }
-            }
         }
     }
     if let Some((diverse_routes, diverse_bases, diverse_ev)) = selected {

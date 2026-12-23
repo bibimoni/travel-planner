@@ -56,6 +56,8 @@ pub struct Solver {
     pub time_limit_s: f64,
     /// Wall-clock cap for the no-plan relaxation diagnosis inside the total budget.
     pub diagnosis_time_limit_s: f64,
+    /// Part of the total budget kept for finding missing different plans (only when k > 1).
+    pub different_plan_time_limit_s: f64,
     /// Stop restarting after this many attempts in a row without improving the plan set.
     pub restarts_without_improvement: usize,
     pub max_days: usize,
@@ -117,6 +119,7 @@ impl Default for Solver {
             local_iterations: 200,
             time_limit_s: 10.0,
             diagnosis_time_limit_s: 2.0,
+            different_plan_time_limit_s: 1.0,
             restarts_without_improvement: 5,
             max_days: 7,
             money_unit_vnd: 1000,
@@ -163,6 +166,15 @@ impl Config {
         {
             return Err(
                 "solver.diagnosis_time_limit_s must be positive, finite and smaller than solver.time_limit_s"
+                    .into(),
+            );
+        }
+        if !self.solver.different_plan_time_limit_s.is_finite()
+            || self.solver.different_plan_time_limit_s <= 0.0
+            || self.solver.different_plan_time_limit_s >= self.solver.time_limit_s
+        {
+            return Err(
+                "solver.different_plan_time_limit_s must be positive, finite and smaller than solver.time_limit_s"
                     .into(),
             );
         }
@@ -237,6 +249,16 @@ mod tests {
         config.solver.diagnosis_time_limit_s = 10.0;
         assert!(config.validate().unwrap_err().contains("smaller than"));
         config.solver.diagnosis_time_limit_s = 2.0;
+        for bad in [0.0, f64::NAN, 10.0] {
+            config.solver.different_plan_time_limit_s = bad;
+            assert!(
+                config
+                    .validate()
+                    .unwrap_err()
+                    .contains("different_plan_time_limit_s")
+            );
+        }
+        config.solver.different_plan_time_limit_s = 1.0;
         config.solver.time_limit_s = f64::INFINITY;
         assert!(config.validate().unwrap_err().contains("time_limit_s"));
         config.solver.time_limit_s = 10.0;

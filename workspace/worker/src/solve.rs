@@ -54,6 +54,14 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         .clamp(config.min_iterations, config.max_iterations);
     let overall_deadline = started + Duration::from_secs_f64(config.time_limit_s);
     let diagnosis_reserve = Duration::from_secs_f64(config.diagnosis_time_limit_s);
+    // Kept free for the different-plan search below; one plan needs none.
+    let search_deadline = if requested > 1 {
+        overall_deadline
+            .checked_sub(Duration::from_secs_f64(config.different_plan_time_limit_s))
+            .unwrap_or(started)
+    } else {
+        overall_deadline
+    };
     let no_plan_deadline = overall_deadline
         .checked_sub(diagnosis_reserve)
         .unwrap_or(started);
@@ -152,20 +160,18 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
     // Restarts use the rest of the clock until the configured stop rule.
     while config.method != Method::Exact && no_improvement < config.restarts_without_improvement {
         let now = Instant::now();
-        if now >= overall_deadline {
+        if now >= search_deadline {
             break;
         }
         let missing = requested.saturating_sub(plans.len());
-        let remaining_s = overall_deadline
-            .saturating_duration_since(now)
-            .as_secs_f64();
+        let remaining_s = search_deadline.saturating_duration_since(now).as_secs_f64();
         let slice_s = if missing > 0 {
             remaining_s / missing as f64
         } else {
             remaining_s
         };
-        let kept: Vec<diversity::AssignmentPairs> = if missing > 0 {
-            plans.iter().map(diversity::assignment_pairs).collect()
+        let kept = if missing > 0 {
+            place_indices(&instance, &plans)
         } else {
             Vec::new()
         };
@@ -198,15 +204,18 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
     }
 
     // Best plan first: the API presents plans[0] as the primary option.
-    plans.sort_by(|a, b| {
-        if plan_better(a, b) {
-            std::cmp::Ordering::Less
-        } else if plan_better(b, a) {
-            std::cmp::Ordering::Greater
-        } else {
-            std::cmp::Ordering::Equal
-        }
-    });
+    sort_best_first(&mut plans);
+    if requested > 1 {
+        plans = pick_alternatives(
+            &instance,
+            config,
+            plans,
+            requested,
+            min_diversity,
+            overall_deadline,
+        );
+        sort_best_first(&mut plans);
+    }
     let found = plans.len();
     let output = Output {
         schema: "harmotrek-solve-output/1".into(),
@@ -229,6 +238,73 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         },
     };
     Ok(certify_output(instance_json, output, Some(min_diversity)))
+}
+
+fn sort_best_first(plans: &mut [Plan]) {
+    plans.sort_by(|a, b| {
+        if plan_better(a, b) {
+            std::cmp::Ordering::Less
+        } else if plan_better(b, a) {
+            std::cmp::Ordering::Greater
+        } else {
+            std::cmp::Ordering::Equal
+        }
+    });
+}
+
+/// Keeps the best plan and fills each other place with the better of the restarts' next plan
+/// and a direct search for a different one.
+fn pick_alternatives(
+    instance: &Instance,
+    config: &SolverConfig,
+    plans: Vec<Plan>,
+    requested: usize,
+    min_diversity: f64,
+    deadline: Instant,
+) -> Vec<Plan> {
+    let mut picked = plans[..1].to_vec();
+    while picked.len() < requested {
+        let now = Instant::now();
+        let missing = (requested - picked.len()) as u32;
+        let searched = search::find_different(
+            instance,
+            &place_indices(instance, &picked),
+            min_diversity,
+            config.seed,
+            config.mandatory_max_nodes,
+            now + deadline.saturating_duration_since(now) / missing,
+        )
+        .map(|eval| build_plan(instance, &eval, config.money_unit_vnd));
+        let restarted = plans.iter().find(|plan| {
+            picked
+                .iter()
+                .all(|kept| diversity::pair_diverse(plan, kept, min_diversity))
+        });
+        match (searched, restarted) {
+            (Some(a), Some(b)) => picked.push(if plan_better(&a, b) { a } else { b.clone() }),
+            (Some(a), None) => picked.push(a),
+            (None, Some(b)) => picked.push(b.clone()),
+            (None, None) => break,
+        }
+    }
+    // A better second plan must not cost the third when the clock cut the search.
+    if picked.len() < plans.len() {
+        plans
+    } else {
+        picked
+    }
+}
+
+fn place_indices(instance: &Instance, plans: &[Plan]) -> Vec<search::PlaceSet> {
+    plans
+        .iter()
+        .map(|plan| {
+            diversity::place_set(plan)
+                .into_iter()
+                .map(|id| instance.place_index[id])
+                .collect()
+        })
+        .collect()
 }
 
 fn attempt_slice_s(attempt: usize, requested: usize, remaining_s: f64) -> f64 {
@@ -260,7 +336,7 @@ fn run_attempt(
     attempt: usize,
     alns_iterations: usize,
     time_limit_s: f64,
-    kept: &[diversity::AssignmentPairs],
+    kept: &[search::PlaceSet],
     min_diversity: f64,
 ) -> AttemptResult {
     let seed = attempt_seed(config, attempt);
@@ -905,20 +981,13 @@ mod tests {
         let text = include_str!("../../benchmarks/instances/small/small_n6_d1_p2_s1.json");
         let mut instance: serde_json::Value = serde_json::from_str(text).unwrap();
         instance["config"]["k_alternatives"] = serde_json::json!(2);
+        // A short day leaves places out, so two different plans exist.
+        instance["config"]["day_budget"] = serde_json::json!([200.0]);
         let mut config = crate::config::Config::default().solver;
         config.method = Method::Greedy;
         config.time_limit_s = 5.0;
-        let output = solve(&instance, &config).unwrap();
-        assert_eq!(output.status, OutputStatus::Feasible);
-        let mut two = output.clone();
-        while two.plans.len() < 2 {
-            let copy = two.plans[0].clone();
-            two.plans.push(copy);
-        }
-        two.plans.truncate(2);
-        two.requested = 2;
-        two.found = 2;
-        two.diversity_satisfied = true;
+        let two = solve(&instance, &config).unwrap();
+        assert_eq!(two.plans.len(), 2, "the trip has two different plans");
         let checked = certify_output(&instance, two.clone(), Some(0.0));
         assert_eq!(
             checked.plans.len(),
@@ -1084,7 +1153,7 @@ mod tests {
         };
         let better = make(0.9, &["a", "b"]);
         let worst = make(0.5, &["c", "d"]);
-        let candidate = make(1.0, &["a", "b", "e"]);
+        let candidate = make(1.0, &["a", "e"]);
         let mut plans = vec![better, worst];
         assert!(accept_candidate(&mut plans, candidate, 2, 0.05));
         let l1s: Vec<f64> = plans.iter().map(|p| p.objective.l1).collect();

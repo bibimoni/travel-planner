@@ -933,8 +933,8 @@ fn check_plan(
     plan_idx: usize,
     plan: &Value,
     out: &mut Vec<Violation>,
-) -> HashSet<(String, usize)> {
-    let mut pair_set = HashSet::new();
+) -> HashSet<String> {
+    let mut visited_places = HashSet::new();
     let mut drecs: Vec<&Value> = plan
         .get("days")
         .and_then(Value::as_array)
@@ -1000,20 +1000,18 @@ fn check_plan(
         travel_total += day_result.travel_min;
         per_day_u.push(day_result.utility);
         has_value_days.push(day_result.has_value);
-        if let Some(day) = r.get("day").and_then(Value::as_u64) {
-            for v in r
-                .get("visits")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
+        for v in r
+            .get("visits")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            if let Some(pid) = v
+                .get("place_id")
+                .or_else(|| v.get("place"))
+                .and_then(Value::as_str)
             {
-                if let Some(pid) = v
-                    .get("place_id")
-                    .or_else(|| v.get("place"))
-                    .and_then(Value::as_str)
-                {
-                    pair_set.insert((pid.to_string(), day as usize));
-                }
+                visited_places.insert(pid.to_string());
             }
         }
     }
@@ -1122,7 +1120,7 @@ fn check_plan(
             ));
         }
     }
-    pair_set
+    visited_places
 }
 
 fn validate_relax_fields(output: &Value, allow_constraint: bool, out: &mut Vec<Violation>) {
@@ -1379,21 +1377,26 @@ pub fn check_output_with_floor(
             format!("diversity_satisfied=true but found={found} != requested={requested}"),
         ));
     }
-    let mut pair_sets = Vec::new();
+    let mut place_sets = Vec::new();
     for (idx, plan) in plans.iter().enumerate() {
-        pair_sets.push(check_plan(&inst, idx, plan, &mut out));
+        place_sets.push(check_plan(&inst, idx, plan, &mut out));
     }
-    if pair_sets.len() > 1 {
-        for i in 0..pair_sets.len() {
-            for j in (i + 1)..pair_sets.len() {
-                let a = &pair_sets[i];
-                let b = &pair_sets[j];
-                let union = a.union(b).count();
-                let dist = if union == 0 {
-                    0.0
-                } else {
-                    1.0 - a.intersection(b).count() as f64 / union as f64
-                };
+    if place_sets.len() > 1 {
+        for i in 0..place_sets.len() {
+            for j in (i + 1)..place_sets.len() {
+                let a = &place_sets[i];
+                let b = &place_sets[j];
+                let only_a = a.difference(b).count();
+                let only_b = b.difference(a).count();
+                if only_a == 0 || only_b == 0 {
+                    out.push(Violation::new(
+                        Some(j),
+                        "F9",
+                        format!("plans {i} and {j} do not each visit a place the other lacks"),
+                    ));
+                    continue;
+                }
+                let dist = (only_a + only_b) as f64 / (a.len() + only_b) as f64;
                 if dist < inst.min_diversity - F9_TOL {
                     out.push(Violation::new(
                         Some(j),
