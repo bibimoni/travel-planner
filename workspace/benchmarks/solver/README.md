@@ -27,7 +27,7 @@ $B --instances workspace/benchmarks/instances/small --method exact   --repeats 1
 # --iterations-per-poi-day N --seed-from-name --alternatives N --min-diversity F
 ```
 
-The CSV columns are `method,instance,n_pois,days,party,seed,repeat,wall_ms,inprocess_ms,status,complete,plans,l1,l2,iterations,attempts,plan_l1s,min_distance` (iterations in the last attempt, total solver attempts/restarts, the L1 of every plan separated by `;`, and the smallest F9 distance between two plans).
+The CSV columns are `method,instance,n_pois,days,party,seed,repeat,wall_ms,inprocess_ms,status,complete,plans,l1,l2,iterations,attempts,plan_l1s,min_distance,travel_minutes,places` (iterations in the last attempt, total solver attempts/restarts, the L1 of every plan separated by `;`, the smallest F9 distance between two plans, and the travel minutes of the first plan and the places of every plan).
 Wall time is measured around the full `solve::solve` call; in-process time comes from the
 worker metadata. Run one process per instance/method/repeat from a quiet machine.
 
@@ -44,6 +44,42 @@ $B --instances workspace/benchmarks/instances/large80 --method greedy --repeats 
 $B --instances workspace/benchmarks/instances/large80 --method local  --repeats 3 --time-limit 3600 --out workspace/benchmarks/results/solver-large80-local.csv
 $B --instances workspace/benchmarks/instances/large80 --method alns   --repeats 3 --time-limit 3600 --out workspace/benchmarks/results/solver-large80-alns.csv
 ```
+
+## Hourly factors: how much do they matter? (ticket 04, 2026-12-24, commit `0d58a45`)
+
+The factors of motorbike and car in `config/api/config.yaml` are our assumption, so the pilots were solved with the
+factors as configured (`base`), without any rush hour (`low`) and with twice the extra time (`high`). Road = straight
+line x 1.66 (the median detour on the research branch's data), 25 km/h without traffic: both assumed too. Walking is
+flat now; the pilots keep their old profile (`walk-old`), `walk-flat` is the same trip without it.
+
+```bash
+python3 workspace/benchmarks/instances/hourly_sensitivity.py build /tmp/hourly
+# for each variant folder and seeds 1 and 2; walk-old is workspace/benchmarks/instances/pilot itself
+$B --instances /tmp/hourly/car-low --method alns --seed 1 --time-limit 3600 --restarts-without-improvement 1 --out /tmp/hourly-csv/car-low-s1.csv
+python3 workspace/benchmarks/instances/hourly_sensitivity.py compare /tmp/hourly-csv
+```
+
+No run was cut by the clock, so up to four ran at the same time. `-s*` is the better of the two seeds. The rows that
+compare seed 1 with seed 2 change nothing but the seed: they are the noise to hold the others against.
+
+| from | to | same places | mean share of places changed (max) | mean L1 change (worst) | mean travel minutes |
+|---|---|---|---|---|---|
+| `walk-old-s1` | `walk-old-s2` | 3/12 | 30.3% (57.1%) | +0.40% (-1.62%) | 123.8 → 117.2 |
+| `walk-old-s*` | `walk-flat-s*` | 3/12 | 26.3% (55.6%) | +1.46% (-2.98%) | 117.8 → 109.8 |
+| `motorbike-base-s1` | `motorbike-base-s2` | 3/12 | 23.7% (57.1%) | -0.03% (-2.31%) | 41.7 → 45.5 |
+| `motorbike-base-s*` | `motorbike-low-s*` | 3/12 | 24.3% (46.2%) | -0.05% (-2.62%) | 45.2 → 38.3 |
+| `motorbike-base-s*` | `motorbike-high-s*` | 4/12 | 26.1% (68.8%) | -0.35% (-3.50%) | 45.2 → 50.9 |
+| `car-base-s1` | `car-base-s2` | 3/12 | 26.5% (53.3%) | +1.18% (-0.96%) | 51.1 → 52.6 |
+| `car-base-s*` | `car-low-s*` | 4/12 | 24.4% (45.0%) | +0.06% (-3.65%) | 51.7 → 39.9 |
+| `car-base-s*` | `car-high-s*` | 3/12 | 26.7% (53.3%) | -0.71% (-2.96%) | 51.7 → 67.8 |
+
+- Which places are chosen changes no more than between two seeds (24-27% either way), and mean L1 moves by less than 1%.
+- What changes is the time on the road, so the arrival times a member reads: car -23% / +31%, motorbike -15% / +13%.
+- The pilots lie within Hoàn Kiếm, where a leg takes a few minutes. Longer legs will feel the factors more; not measured.
+
+**Old plans are unchanged.** The solver before this work (`ccae40f`) and after it gave the same rows on all 12 pilots
+for k=1 seeds 1 and 2 and k=3 seed 1 (same options as above): 36 of 36 equal in every column but the wall time,
+including the places in visiting order. The CSV has two new last columns for this, `travel_minutes` and `places`.
 
 ## Ticket 02 note (2026-12-23)
 
