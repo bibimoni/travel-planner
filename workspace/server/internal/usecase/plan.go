@@ -36,6 +36,7 @@ type (
 		PlanCount       *int
 		BudgetVND       int64
 		MaxLegMinutes   *float64
+		HotelPlaceID    string
 		StartDate       string
 		MustVisit       []string
 		Avoid           []string
@@ -139,14 +140,14 @@ func (u *planUsecase) Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanO
 	}
 	request, err := model.NewPlanRequest(model.PlanRequest{
 		Days: days, PlanCount: planCount, BudgetVND: in.BudgetVND, MaxLegMinutes: in.MaxLegMinutes,
-		MustVisit: in.MustVisit, Avoid: in.Avoid,
+		HotelPlaceID: in.HotelPlaceID, MustVisit: in.MustVisit, Avoid: in.Avoid,
 	}, u.maxDays, u.maxPlanCount)
 	if err != nil {
 		return nil, err
 	}
 	plans, err := u.plans.Suggest(ctx, service.SuggestParams{
 		TripID: trip.ID, RequestID: in.RequestID, Request: request, StartDate: startDate,
-		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
+		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors, HotelPlaceID: in.HotelPlaceID,
 	})
 	if err != nil {
 		return nil, err

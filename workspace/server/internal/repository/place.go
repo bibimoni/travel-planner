@@ -5,43 +5,66 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"gorm.io/gorm"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
-// PlaceWindow is one opening span of a place, in minutes after midnight; it is the same
-// shape `places.opening_hours` holds (seed.Span), spelled here so this layer stays on model.
+// PlaceWindow is one opening span of a place, in minutes after midnight.
 type PlaceWindow struct {
 	OpenMinute  int `json:"open_minute"`
 	CloseMinute int `json:"close_minute"`
 }
 
-// PlaceRow is one seeded ĐỊA ĐIỂM as the instance builder reads it.
-type PlaceRow struct {
-	PlaceID      string
-	RefID        string
-	Name         string
-	Category     string
-	Lat          float64
-	Lon          float64
-	CostVND      int64
-	VisitMinutes int
-	FeeKind      string
-	IsBase       bool
-	Windows      []PlaceWindow
-	OSMTagMap    map[string]any
+// PlaceActivity is one activity of a place from the Compendium table, with its minutes and origin.
+type PlaceActivity struct {
+	Code         string
+	Minutes      int
+	Origin       string
+	NearestMatch bool
 }
 
-// PlaceRepository reads the places a suggestion may use.
+// PlaceRow is one stored ĐỊA ĐIỂM as the instance builder reads it.
+type PlaceRow struct {
+	PlaceID        string
+	RefID          string
+	Name           string
+	Category       string
+	Kind           string
+	DestinationID  string
+	Province       string
+	Lat            float64
+	Lon            float64
+	CostVND        int64
+	FeeState       string
+	FeeSource      string
+	FeeCheckedOn   *time.Time
+	VisitMinutes   int
+	FeeKind        string
+	IsBase         bool
+	Capacity       *int
+	HoursState     string
+	HoursSource    string
+	HoursCheckedOn *time.Time
+	WeekdayWindows [model.DaysPerWeek][]PlaceWindow
+	Activities     []PlaceActivity
+	OSMTagMap      map[string]any
+}
+
+// PlaceRepository reads the places and destinations a suggestion may use.
 type PlaceRepository interface {
-	// List returns every active, verified place, base first.
+	// List returns every active place not held back, base first, name order.
 	List(ctx context.Context) ([]PlaceRow, error)
 	// Closed returns those of the given places that stopped operating.
 	Closed(ctx context.Context, placeIDs []string) ([]PlaceRow, error)
-	// Base returns the place whose ref id is the trip's lodging base.
-	Base(ctx context.Context, refID string) (PlaceRow, error)
+	// DestinationByID returns one điểm đến by id.
+	DestinationByID(ctx context.Context, id string) (model.Destination, error)
+	// DestinationByName returns one điểm đến by its display name.
+	DestinationByName(ctx context.Context, name string) (model.Destination, error)
+	// ActivityMETs returns every stored Compendium activity's MET by code.
+	ActivityMETs(ctx context.Context) (map[string]float64, error)
 }
 
 type placeRepository struct {
@@ -53,23 +76,34 @@ func NewPlaceRepository(db *gorm.DB) PlaceRepository {
 }
 
 type placeReadRow struct {
-	PlaceID          string  `gorm:"column:place_id"`
-	RefID            string  `gorm:"column:ref_id"`
-	Name             string  `gorm:"column:name"`
-	Category         *string `gorm:"column:category"`
-	Lat              float64 `gorm:"column:lat"`
-	Lon              float64 `gorm:"column:lon"`
-	Cost             *int64  `gorm:"column:cost"`
-	VisitDurationMin *int    `gorm:"column:visit_duration_min"`
-	OSMTags          []byte  `gorm:"column:osm_tags"`
-	OpeningHours     []byte  `gorm:"column:opening_hours"`
+	PlaceID        string     `gorm:"column:place_id"`
+	RefID          string     `gorm:"column:ref_id"`
+	Name           string     `gorm:"column:name"`
+	Category       *string    `gorm:"column:category"`
+	Kind           *string    `gorm:"column:kind"`
+	DestinationID  *string    `gorm:"column:destination_id"`
+	Province       *string    `gorm:"column:province"`
+	Lat            float64    `gorm:"column:lat"`
+	Lon            float64    `gorm:"column:lon"`
+	Cost           *int64     `gorm:"column:cost"`
+	FeeState       string     `gorm:"column:fee_state"`
+	FeeSource      *string    `gorm:"column:fee_source"`
+	FeeCheckedOn   *time.Time `gorm:"column:fee_checked_on"`
+	OSMTags        []byte     `gorm:"column:osm_tags"`
+	IsBase         bool       `gorm:"column:is_base"`
+	Capacity       *int       `gorm:"column:capacity"`
+	HoursState     string     `gorm:"column:hours_state"`
+	HoursSource    *string    `gorm:"column:hours_source"`
+	HoursCheckedOn *time.Time `gorm:"column:hours_checked_on"`
 }
 
-const placeColumns = `place_id, ref_id, name, category, ST_Y(location::geometry) AS lat,
-	ST_X(location::geometry) AS lon, cost, visit_duration_min, osm_tags, opening_hours`
+const placeColumns = `place_id, ref_id, name, category, kind, destination_id, province,
+	ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lon, cost,
+	fee_state, fee_source, fee_checked_on, osm_tags, is_base, capacity,
+	hours_state, hours_source, hours_checked_on`
 
 func (r *placeRepository) List(ctx context.Context) ([]PlaceRow, error) {
-	return r.find(ctx, "operating_status = 'active'")
+	return r.find(ctx, "operating_status = 'active' AND held_back = false")
 }
 
 func (r *placeRepository) Closed(ctx context.Context, placeIDs []string) ([]PlaceRow, error) {
@@ -79,13 +113,25 @@ func (r *placeRepository) Closed(ctx context.Context, placeIDs []string) ([]Plac
 func (r *placeRepository) find(ctx context.Context, condition string, args ...any) ([]PlaceRow, error) {
 	var rows []placeReadRow
 	err := r.db.WithContext(ctx).Table("places").Select(placeColumns).
-		Where(condition, args...).Order("name").Find(&rows).Error
+		Where(condition, args...).Order("is_base DESC").Order("name").Find(&rows).Error
 	if err != nil {
 		return nil, fmt.Errorf("list places: %w", err)
 	}
+	ids := make([]string, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.PlaceID)
+	}
+	activities, err := r.activitiesOf(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	windows, err := r.windowsOf(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
 	places := make([]PlaceRow, 0, len(rows))
 	for _, row := range rows {
-		place, err := row.toModel()
+		place, err := row.toModel(activities[row.PlaceID], windows[row.PlaceID])
 		if err != nil {
 			return nil, err
 		}
@@ -94,50 +140,151 @@ func (r *placeRepository) find(ctx context.Context, condition string, args ...an
 	return places, nil
 }
 
-func (r *placeRepository) Base(ctx context.Context, refID string) (PlaceRow, error) {
-	var row placeReadRow
-	err := r.db.WithContext(ctx).Table("places").Select(placeColumns).
-		Where("ref_id = ? AND operating_status = 'active'", refID).Take(&row).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return PlaceRow{}, fmt.Errorf("base place %s: %w", refID, model.ErrNotFound)
+func (r *placeRepository) activitiesOf(ctx context.Context, placeIDs []string) (map[string][]PlaceActivity, error) {
+	out := map[string][]PlaceActivity{}
+	if len(placeIDs) == 0 {
+		return out, nil
 	}
-	if err != nil {
-		return PlaceRow{}, fmt.Errorf("read base place: %w", err)
+	var rows []struct {
+		PlaceID      string `gorm:"column:place_id"`
+		Code         string `gorm:"column:activity_code"`
+		Minutes      int    `gorm:"column:minutes"`
+		Origin       string `gorm:"column:origin"`
+		NearestMatch bool   `gorm:"column:nearest_match"`
 	}
-	return row.toModel()
+	if err := r.db.WithContext(ctx).Table("place_activities").
+		Select("place_id, activity_code, minutes, origin, nearest_match").
+		Where("place_id IN ?", placeIDs).Order("place_id, activity_code").Find(&rows).Error; err != nil {
+		return nil, fmt.Errorf("read place activities: %w", err)
+	}
+	for _, row := range rows {
+		out[row.PlaceID] = append(out[row.PlaceID], PlaceActivity{
+			Code: row.Code, Minutes: row.Minutes, Origin: row.Origin, NearestMatch: row.NearestMatch,
+		})
+	}
+	return out, nil
 }
 
-func (r placeReadRow) toModel() (PlaceRow, error) {
-	place := PlaceRow{PlaceID: r.PlaceID, RefID: r.RefID, Name: r.Name, Lat: r.Lat, Lon: r.Lon}
+func (r *placeRepository) windowsOf(ctx context.Context, placeIDs []string) (map[string][model.DaysPerWeek][]PlaceWindow, error) {
+	out := map[string][model.DaysPerWeek][]PlaceWindow{}
+	if len(placeIDs) == 0 {
+		return out, nil
+	}
+	var rows []struct {
+		PlaceID     string `gorm:"column:place_id"`
+		Weekday     int    `gorm:"column:weekday"`
+		OpenMinute  int    `gorm:"column:open_minute"`
+		CloseMinute int    `gorm:"column:close_minute"`
+	}
+	if err := r.db.WithContext(ctx).Table("place_opening_windows").
+		Select("place_id, weekday, open_minute, close_minute").
+		Where("place_id IN ?", placeIDs).Order("place_id, weekday, open_minute, close_minute").Find(&rows).Error; err != nil {
+		return nil, fmt.Errorf("read place opening windows: %w", err)
+	}
+	for _, row := range rows {
+		if row.Weekday < 0 || row.Weekday >= model.DaysPerWeek {
+			continue
+		}
+		windows := out[row.PlaceID]
+		windows[row.Weekday] = append(windows[row.Weekday], PlaceWindow{OpenMinute: row.OpenMinute, CloseMinute: row.CloseMinute})
+		out[row.PlaceID] = windows
+	}
+	return out, nil
+}
+
+func (r placeReadRow) toModel(activities []PlaceActivity, windows [model.DaysPerWeek][]PlaceWindow) (PlaceRow, error) {
+	place := PlaceRow{
+		PlaceID: r.PlaceID, RefID: r.RefID, Name: r.Name, Lat: r.Lat, Lon: r.Lon,
+		FeeState: r.FeeState, HoursState: r.HoursState, IsBase: r.IsBase, Capacity: r.Capacity,
+		OSMTagMap: map[string]any{}, Activities: activities, WeekdayWindows: windows,
+	}
+	if place.FeeState == "" {
+		place.FeeState = model.PlaceFactUnknown
+	}
+	if place.HoursState == "" {
+		place.HoursState = model.PlaceFactUnknown
+	}
 	if r.Category != nil {
 		place.Category = *r.Category
 	}
+	if r.Kind != nil {
+		place.Kind = *r.Kind
+	}
+	if r.DestinationID != nil {
+		place.DestinationID = *r.DestinationID
+	}
+	if r.Province != nil {
+		place.Province = *r.Province
+	}
+	if r.FeeSource != nil {
+		place.FeeSource = *r.FeeSource
+	}
+	if r.HoursSource != nil {
+		place.HoursSource = *r.HoursSource
+	}
+	place.FeeCheckedOn, place.HoursCheckedOn = r.FeeCheckedOn, r.HoursCheckedOn
 	if r.Cost != nil {
 		place.CostVND = *r.Cost
 	}
-	if r.VisitDurationMin != nil {
-		place.VisitMinutes = *r.VisitDurationMin
+	for _, activity := range activities {
+		place.VisitMinutes += activity.Minutes
 	}
 	if len(r.OSMTags) > 0 {
-		tags := map[string]any{}
-		if err := json.Unmarshal(r.OSMTags, &tags); err != nil {
+		if err := json.Unmarshal(r.OSMTags, &place.OSMTagMap); err != nil {
 			return PlaceRow{}, fmt.Errorf("read osm tags of %s: %w", r.Name, err)
 		}
-		place.OSMTagMap = tags
-		place.IsBase, _ = tags["is_base"].(bool)
-		place.FeeKind, _ = tags["fee_kind"].(string)
-	} else {
-		place.OSMTagMap = map[string]any{}
+		place.FeeKind, _ = place.OSMTagMap["fee_kind"].(string)
 	}
 	if place.FeeKind == "" {
 		place.FeeKind = "per_person"
 	}
-	if len(r.OpeningHours) > 0 {
-		if err := json.Unmarshal(r.OpeningHours, &place.Windows); err != nil {
-			return PlaceRow{}, fmt.Errorf("read opening hours of %s: %w", r.Name, err)
-		}
-	}
 	return place, nil
+}
+
+func (r *placeRepository) DestinationByID(ctx context.Context, id string) (model.Destination, error) {
+	return r.destination(ctx, "destination_id = ?", id)
+}
+
+func (r *placeRepository) DestinationByName(ctx context.Context, name string) (model.Destination, error) {
+	return r.destination(ctx, "name = ?", name)
+}
+
+func (r *placeRepository) destination(ctx context.Context, condition string, args ...any) (model.Destination, error) {
+	var row struct {
+		DestinationID string  `gorm:"column:destination_id"`
+		Name          string  `gorm:"column:name"`
+		Province      string  `gorm:"column:province"`
+		HotelPlaceID  *string `gorm:"column:hotel_place_id"`
+	}
+	err := r.db.WithContext(ctx).Table("destinations").
+		Select("destination_id, name, province, hotel_place_id").
+		Where(condition, args...).Take(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return model.Destination{}, model.ErrNotFound
+	}
+	if err != nil {
+		return model.Destination{}, fmt.Errorf("read destination: %w", err)
+	}
+	dest := model.Destination{ID: row.DestinationID, Name: row.Name, Province: row.Province}
+	if row.HotelPlaceID != nil {
+		dest.HotelPlaceID = *row.HotelPlaceID
+	}
+	return dest, nil
+}
+
+func (r *placeRepository) ActivityMETs(ctx context.Context) (map[string]float64, error) {
+	var rows []struct {
+		Code string  `gorm:"column:code"`
+		MET  float64 `gorm:"column:met"`
+	}
+	if err := r.db.WithContext(ctx).Table("activities").Select("code, met::float8 AS met").Find(&rows).Error; err != nil {
+		return nil, fmt.Errorf("read activities: %w", err)
+	}
+	mets := make(map[string]float64, len(rows))
+	for _, row := range rows {
+		mets[row.Code] = row.MET
+	}
+	return mets, nil
 }
 
 // PreferenceRepository reads each member's YÊU CẦU CÁ NHÂN for a trip, falling back to

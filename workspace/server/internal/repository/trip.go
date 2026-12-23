@@ -24,6 +24,7 @@ type CreateTripParams struct {
 	StartDate      time.Time
 	EndDate        time.Time
 	CoverURL       string
+	DestinationID  string
 }
 
 // TripRepository reads and writes the chuyến đi and its planned dates.
@@ -74,7 +75,7 @@ func (r *tripRepository) Create(ctx context.Context, p CreateTripParams) (model.
 			return fmt.Errorf("insert conversation: %w", mapErr(err))
 		}
 		trip := tripRow{GroupID: group.GroupID, Name: p.Name, Description: nullable(p.Description),
-			CoverURL: nullable(p.CoverURL)}
+			CoverURL: nullable(p.CoverURL), DestinationID: nullable(p.DestinationID)}
 		if !p.StartDate.IsZero() {
 			trip.StartDate, trip.EndDate = &p.StartDate, &p.EndDate
 		}

@@ -1,4 +1,4 @@
-package seed_test
+package config_test
 
 import (
 	"os"
@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/bibimoni/travel-planner/workspace/server/internal/seed"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 )
 
 const workerConfig = "../../../config/worker/config.yaml"
@@ -18,7 +18,7 @@ const workerConfig = "../../../config/worker/config.yaml"
 func TestSeedMoneyUnitComesFromTheShippedWorkerConfig(t *testing.T) {
 	path, err := filepath.Abs(workerConfig)
 	require.NoError(t, err)
-	unit, err := seed.MoneyUnitVND(path)
+	unit, err := config.MoneyUnitVND(path)
 	require.NoError(t, err)
 	assert.Equal(t, int64(1000), unit, "config/worker/config.yaml solver.money_unit_vnd")
 }
@@ -60,7 +60,7 @@ solver:
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			unit, err := seed.MoneyUnitVND(writeConfig(t, tc.document))
+			unit, err := config.MoneyUnitVND(writeConfig(t, tc.document))
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, unit)
 		})
@@ -83,7 +83,7 @@ func TestSeedMoneyUnitRejectsAnUnusableValue(t *testing.T) {
 		{name: "invalid yaml", document: "solver: [unclosed\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			unit, err := seed.MoneyUnitVND(writeConfig(t, tc.document))
+			unit, err := config.MoneyUnitVND(writeConfig(t, tc.document))
 			require.Error(t, err)
 			assert.Zero(t, unit)
 		})
@@ -91,7 +91,7 @@ func TestSeedMoneyUnitRejectsAnUnusableValue(t *testing.T) {
 }
 
 func TestSeedMoneyUnitRejectsAMissingFile(t *testing.T) {
-	unit, err := seed.MoneyUnitVND(filepath.Join(t.TempDir(), "absent.yaml"))
+	unit, err := config.MoneyUnitVND(filepath.Join(t.TempDir(), "absent.yaml"))
 	require.Error(t, err)
 	assert.Zero(t, unit)
 }

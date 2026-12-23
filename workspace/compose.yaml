@@ -10,7 +10,7 @@
 # image as a plain container. The OpenShell provisioner creates the sandbox on `up`.
 #
 # The Rust worker solves planning jobs; its replica count is the worker count.
-# The seed job loads the Hoàn Kiếm places once per `up` (idempotent).
+# The seed job loads the Compendium activity table and the three-city place catalog once per `up` (idempotent).
 
 name: harmotrek
 
@@ -143,13 +143,14 @@ services:
     # The money unit comes from the worker's config, so both convert fees the same way.
     entrypoint: ["/api-seed"]
     command: ["-config", "/config/api/config.yaml",
-              "-worker-config", "/config/worker/config.yaml",
-              "-file", "/seed/hoankiem/pilot_hoankiem_n60_d2_p4.json"]
+              "-data", "/seed/places",
+              "-activities", "/seed/compendium/activities.csv",
+              "-apply"]
     volumes:
       - ./config/api:/config/api:ro
       - ./config/harness:/config/harness:ro
       - ./config/worker:/config/worker:ro
-      - ./seed/hoankiem:/seed/hoankiem:ro
+      - ./seed:/seed:ro
     environment:
       HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
       HARMOTREK_REDIS__URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
@@ -192,12 +193,12 @@ services:
     image: harmotrek/api:local
     entrypoint: ["/api-backfill-embeddings"]
     command: ["-config", "/config/api/config.yaml",
-              "-worker-config", "/config/worker/config.yaml",
-              "-file", "/seed/hoankiem/pilot_hoankiem_n60_d2_p4.json"]
+              "-data", "/seed/places",
+              "-activities", "/seed/compendium/activities.csv"]
     volumes:
       - ./config/api:/config/api:ro
       - ./config/worker:/config/worker:ro
-      - ./seed/hoankiem:/seed/hoankiem:ro
+      - ./seed:/seed:ro
     environment:
       HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
       HARMOTREK_REDIS__URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0

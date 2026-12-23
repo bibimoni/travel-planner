@@ -210,7 +210,7 @@ func TestUC_07_0004_Basic_ViewAPlanDayByDay(t *testing.T) {
 	app, _, worker := newPlanApp(t)
 	leader := seedRequestUser(t, app, "view-leader", "Ngân")
 	member := addTripMember(t, app, leader, "view-member", "Phong")
-	worker.answerFeasible()
+	worker.answerFeasible(suggestedPlan{placeIDs: []string{placeIDNamed(t, app, "Đoan Môn")}, visitMin: 60})
 
 	plan := planToKeep(t, app, leader).Data
 	require.Equal(t, http.StatusOK, keepPlanRaw(t, app, leader, plan.ID, nil).Code)

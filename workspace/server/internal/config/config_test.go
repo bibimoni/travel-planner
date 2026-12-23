@@ -41,8 +41,12 @@ plans:
   defaults:
     candidate_size: 60
     travel_mode: walk
-    start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820
+    default_destination: Hà Nội
     lodging_vnd: 300000
+    meal_credit_kcal: 550
+    unknown_hours_open_minute: 480
+    unknown_hours_close_minute: 1080
+    category_variety_share: 0.25
   worker_config_path: ../../../config/worker/config.yaml
 embedding:
   base_url: http://embedding/v1

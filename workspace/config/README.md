@@ -49,7 +49,7 @@ worker ◄── redis (plan:solve:queue) ──► redis (plan:solve:results) �
 mailpit (giao diện thư phát triển) ◄── 127.0.0.1:8025
 synapse ──► postgres (synapse, collation C)
 migrate (chạy một lần) ──► postgres: áp dụng workspace/server/migrations bằng golang-migrate
-seed (chạy một lần) ──► postgres: nạp 61 địa điểm Hoàn Kiếm từ workspace/seed/hoankiem/ (lặp lại không sinh dòng mới)
+seed (chạy một lần) ──► postgres: nạp bảng hoạt động Compendium và 3 điểm đến (Hà Nội, TP.HCM, Đà Nẵng) từ workspace/seed/ (lặp lại không sinh dòng mới)
 
 alloy ──► loki       log của mọi container (loki.source.docker)
       └─► prometheus chỉ số đo: cAdvisor, postgres, redis, synapse, seaweedfs (remote_write)
@@ -69,7 +69,7 @@ grafana ◄── loki, prometheus (datasource provision sẵn)
 | openshell-gateway + openshell-init + openshell-provision | `quay.io/ai-openshell/gateway:0.1.12` (CLI provisioner: `docker/openshell/`) | `config/openshell/`; provisioner tạo sandbox cho `docker compose up -d` |
 | harness (chỉ profile `dev`) | build từ `workspace/harness`, cùng image với sandbox Pi 1.10.0 | `config/harness/`; poller outbound, không mở cổng |
 | worker | build từ `worker` (`rust:1.95-slim-trixie` → `debian:trixie-slim`), `deploy.replicas` = số worker | `config/worker/config.yaml` |
-| seed | `harmotrek/api:local`, chạy `/api-seed` một lần | `config/worker/config.yaml` (`solver.money_unit_vnd`) và `workspace/seed/hoankiem/` |
+| seed | `harmotrek/api:local`, chạy `/api-seed` một lần | `config/worker/config.yaml` (`solver.money_unit_vnd`) và `workspace/seed/` (`places/`, `compendium/`) |
 | seaweedfs | `chrislusf/seaweedfs:4.57` | `config/seaweedfs/start.sh` |
 | alloy | `grafana/alloy:v1.22.1` | `config/alloy/config.alloy` |
 | loki | `grafana/loki:3.7.11` | `config/loki/loki.yaml` |

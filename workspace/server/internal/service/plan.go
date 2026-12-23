@@ -3,9 +3,11 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -42,6 +44,8 @@ type SuggestParams struct {
 	StartDate       time.Time
 	Inferred        *ConditionSet
 	ExternalFactors map[string]any
+	// HotelPlaceID is the base the member chose for the trip; empty uses the điểm đến's hotel.
+	HotelPlaceID string
 }
 
 // SolvedOutput is one collected result with how many times Gin already tried it.
@@ -124,11 +128,23 @@ func NewPlanService(
 }
 
 func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Plan, error) {
+	trip, err := s.trips.GetByID(ctx, in.TripID)
+	if err != nil {
+		return nil, err
+	}
 	members, err := s.preferences.ForTrip(ctx, in.TripID)
 	if err != nil {
 		return nil, err
 	}
-	places, startBase, err := s.placesFor(ctx)
+	rows, err := s.places.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	mets, err := s.places.ActivityMETs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	destination, baseID, err := s.resolveBase(ctx, trip, rows, in.HotelPlaceID)
 	if err != nil {
 		return nil, err
 	}
@@ -141,28 +157,54 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 			required[placeID] = true
 		}
 	}
-	places = limitCandidatePlaces(places, startBase, s.config.Defaults.CandidateSize, required)
-	placeIDs := make([]string, 0, len(places))
-	for _, place := range places {
-		placeIDs = append(placeIDs, place.PlaceID)
+	inDestination := make([]repository.PlaceRow, 0, len(rows))
+	for _, row := range rows {
+		if row.IsBase {
+			if row.PlaceID == baseID {
+				inDestination = append(inDestination, row)
+			}
+			continue
+		}
+		if row.DestinationID == destination.ID || required[row.PlaceID] {
+			inDestination = append(inDestination, row)
+		}
 	}
-	rows, err := s.scores.ScoreCandidates(ctx, in.TripID, placeIDs,
+	scoreIDs := make([]string, 0, len(inDestination))
+	for _, row := range inDestination {
+		if !row.IsBase {
+			scoreIDs = append(scoreIDs, row.PlaceID)
+		}
+	}
+	rowsScores, err := s.scores.ScoreCandidates(ctx, in.TripID, scoreIDs,
 		s.config.EmbeddingModel, s.config.Defaults.ValueWeights.Similarity)
 	if err != nil {
 		return nil, err
 	}
 	scores := make(map[string]map[string]float64, len(members))
-	for _, row := range rows {
+	for _, row := range rowsScores {
 		if scores[row.UserID] == nil {
 			scores[row.UserID] = map[string]float64{}
 		}
 		scores[row.UserID][row.PlaceID] = row.Score
 	}
+	groupScores := make(map[string]float64, len(scoreIDs))
+	if len(members) > 0 {
+		for _, row := range rowsScores {
+			groupScores[row.PlaceID] += row.Score / float64(len(members))
+		}
+	}
+	servicePlaces, err := placesFromRows(inDestination, mets)
+	if err != nil {
+		return nil, err
+	}
+	selected := pickCandidatePlaces(servicePlaces, required, groupScores,
+		s.config.Defaults.CandidateSize, s.config.Defaults.CategoryVarietyShare)
 	planID := uuid.NewString()
 	instance, err := BuildInstance(InstanceInput{
 		InstanceID: planID, StartDate: in.StartDate, Members: asPlanMembers(members),
-		Request: in.Request, Places: places, Scores: scores, Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
-		StartBase: startBase, EndBaseFixed: startBase, Defaults: s.config.Defaults,
+		Request: in.Request, Places: selected, Scores: scores, ActivityMETs: mets,
+		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
+		StartBase: baseID, EndBaseFixed: baseID, Defaults: s.config.Defaults,
 	})
 	if err != nil {
 		return nil, err
@@ -341,6 +383,8 @@ func (s *planService) placesByName(ctx context.Context, days []model.PlanDay) er
 				continue
 			}
 			item.PlaceName, item.Category, item.EstCostVND = place.Name, place.Category, place.CostVND
+			item.HoursUnknown = place.HoursState == model.PlaceFactUnknown
+			item.FeeUnknown = place.FeeState == model.PlaceFactUnknown
 		}
 	}
 	return nil
@@ -514,79 +558,193 @@ func vndOf(objective SolvedObjective) int64 {
 	return int64(math.Round(objective.Money * float64(objective.MoneyUnitVND)))
 }
 
-// limitCandidatePlaces keeps every required place even when that exceeds the ordinary cap.
-func limitCandidatePlaces(places []Place, startBase string, limit int, required map[string]bool) []Place {
-	if limit <= 0 {
-		return places
+// resolveBase picks the trip's điểm đến and its hotel: a member's chosen hotel wins, else
+// the destination's hotel.
+func (s *planService) resolveBase(ctx context.Context, trip model.Trip, rows []repository.PlaceRow, hotelPlaceID string) (model.Destination, string, error) {
+	var destination model.Destination
+	var err error
+	switch {
+	case hotelPlaceID != "":
+		hotel, ok := findBase(rows, hotelPlaceID)
+		if !ok {
+			return model.Destination{}, "", model.InvalidFields{"hotel_place_id": model.RuleInvalid}
+		}
+		destination, err = s.places.DestinationByID(ctx, hotel.DestinationID)
+		if err != nil {
+			return model.Destination{}, "", err
+		}
+		if trip.DestinationID != "" && trip.DestinationID != destination.ID {
+			return model.Destination{}, "", model.InvalidFields{"hotel_place_id": model.RuleInvalid}
+		}
+		return destination, hotel.PlaceID, nil
+	case trip.DestinationID != "":
+		destination, err = s.places.DestinationByID(ctx, trip.DestinationID)
+	default:
+		destination, err = s.places.DestinationByName(ctx, s.config.Defaults.DefaultDestination)
 	}
-	pois := 0
-	for _, place := range places {
-		if place.Kind != "base" {
-			pois++
+	if err != nil {
+		if errors.Is(err, model.ErrNotFound) {
+			return model.Destination{}, "", noFeasible("chuyến đi chưa có điểm đến hợp lệ")
+		}
+		return model.Destination{}, "", err
+	}
+	if destination.HotelPlaceID == "" {
+		return model.Destination{}, "", noFeasible("điểm đến %s chưa có khách sạn", destination.Name)
+	}
+	if _, ok := findBase(rows, destination.HotelPlaceID); !ok {
+		return model.Destination{}, "", noFeasible("khách sạn của điểm đến %s chưa sẵn sàng", destination.Name)
+	}
+	return destination, destination.HotelPlaceID, nil
+}
+
+func findBase(rows []repository.PlaceRow, placeID string) (repository.PlaceRow, bool) {
+	for _, row := range rows {
+		if row.PlaceID == placeID && row.IsBase {
+			return row, true
 		}
 	}
-	if pois <= limit {
-		return places
-	}
-	selected := make([]Place, 0, limit+1)
-	included := make(map[string]bool, limit+1)
+	return repository.PlaceRow{}, false
+}
+
+// pickCandidatePlaces keeps the base and every required place, fills part of the cap by
+// the nhóm's preference score, then spreads the rest across categories so one category
+// cannot take the whole pool.
+func pickCandidatePlaces(places []Place, required map[string]bool, scores map[string]float64, limit int, varietyShare float64) []Place {
+	var base []Place
+	pois := make([]Place, 0, len(places))
 	for _, place := range places {
-		if place.Kind != "base" && place.PlaceID != startBase && !required[place.PlaceID] {
+		if place.Kind == "base" {
+			base = append(base, place)
 			continue
 		}
+		pois = append(pois, place)
+	}
+	if limit <= 0 || len(pois) <= limit {
+		return places
+	}
+	selected := make([]Place, 0, limit+len(base))
+	selectedIDs := map[string]bool{}
+	for _, place := range pois {
+		if required[place.PlaceID] {
+			selected = append(selected, place)
+			selectedIDs[place.PlaceID] = true
+		}
+	}
+	rest := make([]Place, 0, len(pois))
+	for _, place := range pois {
+		if !selectedIDs[place.PlaceID] {
+			rest = append(rest, place)
+		}
+	}
+	sort.SliceStable(rest, func(i, j int) bool {
+		if scores[rest[i].PlaceID] != scores[rest[j].PlaceID] {
+			return scores[rest[i].PlaceID] > scores[rest[j].PlaceID]
+		}
+		if rest[i].Name != rest[j].Name {
+			return rest[i].Name < rest[j].Name
+		}
+		return rest[i].PlaceID < rest[j].PlaceID
+	})
+	slots := max(0, limit-len(selected))
+	pure := int(float64(slots) * (1 - varietyShare))
+	pure = min(pure, slots)
+	for _, place := range rest[:min(pure, len(rest))] {
 		selected = append(selected, place)
-		included[place.PlaceID] = true
+		selectedIDs[place.PlaceID] = true
 	}
-	kept := 0
-	for _, place := range selected {
-		if place.Kind != "base" {
-			kept++
-		}
-	}
-	for _, place := range places {
-		if included[place.PlaceID] || place.Kind == "base" {
+	byCategory := map[string][]Place{}
+	categories := []string{}
+	for _, place := range rest {
+		if selectedIDs[place.PlaceID] {
 			continue
 		}
-		if kept >= limit {
+		if _, seen := byCategory[place.Category]; !seen {
+			categories = append(categories, place.Category)
+		}
+		byCategory[place.Category] = append(byCategory[place.Category], place)
+	}
+	sort.SliceStable(categories, func(i, j int) bool {
+		first, second := byCategory[categories[i]][0], byCategory[categories[j]][0]
+		if scores[first.PlaceID] != scores[second.PlaceID] {
+			return scores[first.PlaceID] > scores[second.PlaceID]
+		}
+		return categories[i] < categories[j]
+	})
+	for len(selected) < limit {
+		added := false
+		for _, category := range categories {
+			if len(selected) >= limit {
+				break
+			}
+			queue := byCategory[category]
+			for len(queue) > 0 && selectedIDs[queue[0].PlaceID] {
+				queue = queue[1:]
+			}
+			byCategory[category] = queue
+			if len(queue) == 0 {
+				continue
+			}
+			selected = append(selected, queue[0])
+			selectedIDs[queue[0].PlaceID] = true
+			byCategory[category] = queue[1:]
+			added = true
+		}
+		if !added {
 			break
 		}
-		selected = append(selected, place)
-		included[place.PlaceID] = true
-		kept++
 	}
-	return selected
+	sort.SliceStable(selected, func(i, j int) bool {
+		if selected[i].Name != selected[j].Name {
+			return selected[i].Name < selected[j].Name
+		}
+		return selected[i].PlaceID < selected[j].PlaceID
+	})
+	return append(base, selected...)
 }
 
-// placesFor reads the seeded places and the trip's base, the one place that is lodging.
-func (s *planService) placesFor(ctx context.Context) ([]Place, string, error) {
-	base, err := s.places.Base(ctx, s.config.Defaults.StartBaseRefID)
-	if err != nil {
-		return nil, "", err
-	}
-	rows, err := s.places.List(ctx)
-	if err != nil {
-		return nil, "", err
-	}
-	return placesFromRows(rows), base.PlaceID, nil
-}
-
-func placesFromRows(rows []repository.PlaceRow) []Place {
+// placesFromRows turns repository rows into builder places; with METs it works out each
+// place's kcal from its activities now, never storing the value.
+func placesFromRows(rows []repository.PlaceRow, mets map[string]float64) ([]Place, error) {
 	places := make([]Place, 0, len(rows))
 	for _, row := range rows {
 		place := Place{
 			PlaceID: row.PlaceID, RefID: row.RefID, Name: row.Name, Category: row.Category,
-			Kind: "poi", Lat: row.Lat, Lon: row.Lon, CostVND: row.CostVND,
-			VisitMinutes: row.VisitMinutes, FeeKind: row.FeeKind, OSMTags: row.OSMTagMap,
+			Kind: "poi", PlaceKind: row.Kind, DestinationID: row.DestinationID,
+			Lat: row.Lat, Lon: row.Lon, CostVND: row.CostVND,
+			VisitMinutes: row.VisitMinutes, FeeKind: row.FeeKind, FeeState: row.FeeState,
+			HoursState: row.HoursState, Capacity: row.Capacity, OSMTags: row.OSMTagMap,
 		}
 		if row.IsBase {
 			place.Kind = "base"
 		}
-		for _, window := range row.Windows {
-			place.Windows = append(place.Windows, Window{Open: window.OpenMinute, Close: window.CloseMinute})
+		for weekday := 0; weekday < model.DaysPerWeek; weekday++ {
+			for _, window := range row.WeekdayWindows[weekday] {
+				place.WeekdayWindows[weekday] = append(place.WeekdayWindows[weekday],
+					Window{Open: window.OpenMinute, Close: window.CloseMinute})
+			}
+		}
+		if mets != nil {
+			fatigue, err := placeEnergy(row.Activities, mets)
+			if err != nil {
+				return nil, fmt.Errorf("place %s: %w", row.Name, err)
+			}
+			place.Fatigue = fatigue
 		}
 		places = append(places, place)
 	}
-	return places
+	return places, nil
+}
+
+func placeEnergy(activities []repository.PlaceActivity, mets map[string]float64) (float64, error) {
+	total := 0.0
+	for _, activity := range activities {
+		met, ok := mets[activity.Code]
+		if !ok {
+			return 0, fmt.Errorf("activity code %q is not in the Compendium table", activity.Code)
+		}
+		total += (met - 1) * model.BodyMassKG / minutesPerHour * float64(activity.Minutes)
+	}
+	return total, nil
 }
 
 func asPlanMembers(members []model.PlanMember) []PlanMember {

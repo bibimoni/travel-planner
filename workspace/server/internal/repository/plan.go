@@ -477,21 +477,23 @@ func (r *planRepository) fillDays(ctx context.Context, plans []model.Plan, stops
 		ids = append(ids, plan.ID)
 	}
 	var items []struct {
-		ItineraryID string     `gorm:"column:itinerary_id"`
-		DayNo       int        `gorm:"column:day_no"`
-		SeqNo       int        `gorm:"column:seq_no"`
-		PlaceID     string     `gorm:"column:place_id"`
-		PlaceName   string     `gorm:"column:name"`
-		Category    *string    `gorm:"column:category"`
-		ArriveAt    *time.Time `gorm:"column:arrive_at"`
-		DepartAt    *time.Time `gorm:"column:depart_at"`
-		EstCost     *int64     `gorm:"column:est_cost"`
-		Lat         float64    `gorm:"column:lat"`
-		Lon         float64    `gorm:"column:lon"`
-		Contact     *string    `gorm:"column:contact"`
+		ItineraryID  string     `gorm:"column:itinerary_id"`
+		DayNo        int        `gorm:"column:day_no"`
+		SeqNo        int        `gorm:"column:seq_no"`
+		PlaceID      string     `gorm:"column:place_id"`
+		PlaceName    string     `gorm:"column:name"`
+		Category     *string    `gorm:"column:category"`
+		ArriveAt     *time.Time `gorm:"column:arrive_at"`
+		DepartAt     *time.Time `gorm:"column:depart_at"`
+		EstCost      *int64     `gorm:"column:est_cost"`
+		Lat          float64    `gorm:"column:lat"`
+		Lon          float64    `gorm:"column:lon"`
+		Contact      *string    `gorm:"column:contact"`
+		HoursUnknown bool       `gorm:"column:hours_unknown"`
+		FeeUnknown   bool       `gorm:"column:fee_unknown"`
 	}
 	err := r.db.WithContext(ctx).Table("itinerary_items").
-		Select("itinerary_items.itinerary_id, itinerary_items.day_no, itinerary_items.seq_no, itinerary_items.place_id, places.name, places.category, itinerary_items.arrive_at, itinerary_items.depart_at, itinerary_items.est_cost, ST_Y(places.location::geometry) AS lat, ST_X(places.location::geometry) AS lon, places.contact").
+		Select("itinerary_items.itinerary_id, itinerary_items.day_no, itinerary_items.seq_no, itinerary_items.place_id, places.name, places.category, itinerary_items.arrive_at, itinerary_items.depart_at, itinerary_items.est_cost, ST_Y(places.location::geometry) AS lat, ST_X(places.location::geometry) AS lon, places.contact, places.hours_state = 'unknown' AS hours_unknown, places.fee_state = 'unknown' AS fee_unknown").
 		Joins("JOIN places ON places.place_id = itinerary_items.place_id").
 		Where("itinerary_items.itinerary_id IN ? AND "+stops, ids).
 		Order("itinerary_items.itinerary_id").Order("itinerary_items.day_no").Order("itinerary_items.seq_no").
@@ -503,7 +505,7 @@ func (r *planRepository) fillDays(ctx context.Context, plans []model.Plan, stops
 	for _, item := range items {
 		entry := model.ItineraryItem{
 			DayNo: item.DayNo, SeqNo: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName,
-			Lat: item.Lat, Lon: item.Lon,
+			Lat: item.Lat, Lon: item.Lon, HoursUnknown: item.HoursUnknown, FeeUnknown: item.FeeUnknown,
 		}
 		if item.Contact != nil {
 			entry.Phone = *item.Contact

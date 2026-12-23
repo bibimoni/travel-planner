@@ -63,6 +63,7 @@ func (s *tripService) Create(ctx context.Context, draft model.TripDraft, creator
 		CreatorID:      creatorID,
 		StartDate:      draft.StartDate,
 		EndDate:        draft.EndDate,
+		DestinationID:  draft.DestinationID,
 	})
 }
 

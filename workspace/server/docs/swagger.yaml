@@ -377,6 +377,9 @@ definitions:
         type: string
       description:
         type: string
+      destination_id:
+        description: DestinationID optionally names the điểm đến the trip stays in.
+        type: string
       end_date:
         type: string
       invitee_ids:
@@ -889,6 +892,14 @@ definitions:
         type: string
       est_cost_vnd:
         type: integer
+      fee_note:
+        type: string
+      fee_unknown:
+        type: boolean
+      hours_note:
+        type: string
+      hours_unknown:
+        type: boolean
       place_id:
         type: string
       place_name:
@@ -1204,6 +1215,8 @@ definitions:
         type: string
       description:
         type: string
+      destination_id:
+        type: string
       end_date:
         type: string
       existing:
@@ -1325,6 +1338,8 @@ definitions:
         type: integer
       days:
         type: integer
+      hotel_place_id:
+        type: string
       max_leg_minutes:
         type: number
       must_visit:
@@ -1447,6 +1462,8 @@ definitions:
         type: string
       description:
         type: string
+      destination_id:
+        type: string
       end_date:
         type: string
       group_id:
@@ -1485,6 +1502,8 @@ definitions:
         type: string
       description:
         type: string
+      destination_id:
+        type: string
       end_date:
         type: string
       group_id:
@@ -1516,6 +1535,8 @@ definitions:
       created_at:
         type: string
       description:
+        type: string
+      destination_id:
         type: string
       end_date:
         type: string

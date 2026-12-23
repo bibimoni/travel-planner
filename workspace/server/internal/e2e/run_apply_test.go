@@ -76,7 +76,7 @@ func TestUC_08_0004_Exception_NoLongerValid(t *testing.T) {
 	t.Run("its opening hours changed", func(t *testing.T) {
 		app, trip := startRunning(t)
 		proposal := propose(t, app, trip.member, 2, "later")
-		require.NoError(t, app.DB.Exec(`UPDATE places SET opening_hours = '[{"open_minute":420,"close_minute":700}]' WHERE place_id = ?`, trip.place["Đền"]).Error)
+		setPlaceHours(t, app, trip.place["Đền"], [2]int{420, 700})
 		refused(t, app, trip, proposal, "Đền không mở cửa")
 	})
 	t.Run("the moment has passed", func(t *testing.T) {

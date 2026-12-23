@@ -305,9 +305,13 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 	if inferred == nil {
 		inferred = input.ConfirmedInferred
 	}
+	servicePlaces, err := placesFromRows(rows, nil)
+	if err != nil {
+		return PlanParameters{}, err
+	}
 	resolved, err := resolveConditions(conditionInput{
 		inferred: inferred, externalFactors: input.ExternalFactors, members: memberNames,
-		required: requiredIDs, places: placesFromRows(rows), limits: s.conditions, tagRules: s.tagRules,
+		required: requiredIDs, places: servicePlaces, limits: s.conditions, tagRules: s.tagRules,
 	})
 	if err != nil {
 		return PlanParameters{}, err

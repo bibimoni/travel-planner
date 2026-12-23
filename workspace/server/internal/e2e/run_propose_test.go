@@ -84,8 +84,9 @@ func TestUC_08_0003_Exception_NothingFits(t *testing.T) {
 		app, trip := startRunning(t)
 		// Quán is gone and Đền closes at 11:45; nobody can walk from Hồ to a Đền 5 km away in time without Chùa between.
 		require.NoError(t, app.DB.Exec("UPDATE places SET operating_status = 'closed' WHERE place_id = ?", trip.place["Quán"]).Error)
-		require.NoError(t, app.DB.Exec(`UPDATE places SET opening_hours = '[{"open_minute":420,"close_minute":705}]',
-			location = ST_SetSRID(ST_MakePoint(105.85, 21.1), 4326)::geography WHERE place_id = ?`, trip.place["Đền"]).Error)
+		require.NoError(t, app.DB.Exec(`UPDATE places SET location = ST_SetSRID(ST_MakePoint(105.85, 21.1), 4326)::geography
+			WHERE place_id = ?`, trip.place["Đền"]).Error)
+		setPlaceHours(t, app, trip.place["Đền"], [2]int{420, 705})
 		require.NoError(t, app.DB.Exec(`UPDATE itinerary_items SET arrive_at = arrive_at - interval '1 hour', depart_at = depart_at - interval '1 hour'
 			WHERE itinerary_id = ? AND seq_no = 3`, trip.planID).Error)
 		require.NoError(t, app.DB.Exec(`UPDATE itinerary_items SET depart_at = arrive_at + interval '10 minutes' WHERE itinerary_id = ? AND seq_no = 2`, trip.planID).Error)
@@ -103,12 +104,12 @@ func TestUC_08_0003_Exception_NothingFits(t *testing.T) {
 func TestUC_08_0003_Exception_WorkingItOutFails(t *testing.T) {
 	app, trip := startRunning(t)
 	option := offered(t, app, trip.member, trip.planID, 2)["drop"]
-	require.NoError(t, app.DB.Exec("ALTER TABLE places RENAME COLUMN opening_hours TO gone").Error)
+	require.NoError(t, app.DB.Exec("ALTER TABLE places RENAME COLUMN hours_state TO gone").Error)
 
 	expect(t, previewStop(t, app, trip.member, trip.planID, 2), http.StatusInternalServerError, "INTERNAL_ERROR")
 	expect(t, send(t, app, trip.member, trip.planID, option, ""), http.StatusInternalServerError, "INTERNAL_ERROR")
 
-	require.NoError(t, app.DB.Exec("ALTER TABLE places RENAME COLUMN gone TO opening_hours").Error)
+	require.NoError(t, app.DB.Exec("ALTER TABLE places RENAME COLUMN gone TO hours_state").Error)
 	failWrites(t, app, "adjustments", "INSERT")
 	expect(t, send(t, app, trip.member, trip.planID, option, ""), http.StatusInternalServerError, "INTERNAL_ERROR")
 
@@ -253,7 +254,7 @@ func TestUC_08_0003_Extra_AStopThatHasBegun(t *testing.T) {
 	assert.Equal(t, []string{"Hồ 08:15-09:15", "Quán 10:30-11:15", "Đền 11:19-12:19"}, stopsOf(replaced.Stops), "Đền waits for a longer Quán")
 	require.Len(t, replaced.Changes, 2)
 	assert.Equal(t, []string{"replace", "later"}, []string{replaced.Changes[0].Kind, replaced.Changes[1].Kind})
-	require.NoError(t, app.DB.Exec("UPDATE places SET visit_duration_min = 10 WHERE place_id = ?", trip.place["Quán"]).Error)
+	setPlaceVisitMinutes(t, app, trip.place["Quán"], 10)
 	assert.Equal(t, []string{"Hồ 08:15-09:15", "Quán 10:30-10:40", "Đền 10:45-11:45"}, stopsOf(offered(t, app, trip.member, trip.planID, 2)["replace"].Stops))
 }
 
@@ -271,8 +272,7 @@ func TestUC_08_0003_Extra_OpenLongEnoughForTheVisit(t *testing.T) {
 	app, trip := startRunning(t)
 	opensAt := func(minute int) {
 		t.Helper()
-		require.NoError(t, app.DB.Exec(`UPDATE places SET opening_hours = jsonb_build_array(jsonb_build_object('open_minute', ?::int, 'close_minute', 1320))
-			WHERE place_id = ?`, minute, trip.place["Đền"]).Error)
+		setPlaceHours(t, app, trip.place["Đền"], [2]int{minute, 1320})
 	}
 	// Later, Đền is visited 11:15-12:15 and needs its 60 minutes.
 	opensAt(11*60 + 45)

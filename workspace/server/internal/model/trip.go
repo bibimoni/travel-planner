@@ -36,8 +36,10 @@ type Trip struct {
 	EndDate   time.Time
 	// ScheduleID is the phương án the chuyến đi follows, empty until one is chốt.
 	ScheduleID string
-	CreatedAt  time.Time
-	ArchivedAt *time.Time
+	// DestinationID is the điểm đến the trip stays in, empty until chosen.
+	DestinationID string
+	CreatedAt     time.Time
+	ArchivedAt    *time.Time
 }
 
 // Revision changes with the editable fields, so an edit based on stale text can be refused (UC-03-0001).
@@ -66,9 +68,10 @@ const MaxTripNameLen = 200
 
 // TripDraft is a validated request to create a trip.
 type TripDraft struct {
-	Name        string
-	Description string
-	CoverURL    string
+	Name          string
+	Description   string
+	CoverURL      string
+	DestinationID string
 	// StartDate and EndDate are zero when the creator chose no days yet.
 	StartDate time.Time
 	EndDate   time.Time

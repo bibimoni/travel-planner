@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
@@ -27,6 +29,8 @@ type (
 		CoverURL    string
 		StartDate   string
 		EndDate     string
+		// DestinationID optionally names the điểm đến the trip stays in.
+		DestinationID string
 		// InviteeIDs are the people picked in the form (UC-05-0002 3.1, 3.2).
 		InviteeIDs []string
 	}
@@ -83,13 +87,18 @@ type tripUsecase struct {
 	invites       service.InviteService
 	notifications service.NotificationService
 	covers        service.CoverService
+	places        service.PlaceService
 	settleTimeout time.Duration
 }
 
 func NewTripUsecase(trips service.TripService, members service.MemberService, chat service.MatrixService,
-	invites service.InviteService, notifications service.NotificationService, covers service.CoverService, settleTimeout time.Duration) TripUsecase {
-	return &tripUsecase{trips: trips, members: members, chat: chat, invites: invites, notifications: notifications,
+	invites service.InviteService, notifications service.NotificationService, covers service.CoverService, settleTimeout time.Duration, places ...service.PlaceService) TripUsecase {
+	uc := &tripUsecase{trips: trips, members: members, chat: chat, invites: invites, notifications: notifications,
 		covers: covers, settleTimeout: settleTimeout}
+	if len(places) > 0 {
+		uc.places = places[0]
+	}
+	return uc
 }
 
 // CreateTrip (UC-05-0002) validates first, then creates the group's Matrix room, then stores the
@@ -107,6 +116,21 @@ func (u *tripUsecase) CreateTrip(ctx context.Context, in *CreateTripInput) (*Tri
 		return nil, model.InvalidFields{"cover_url": model.RuleNotAllowed}
 	}
 	draft.CoverURL = in.CoverURL
+	if in.DestinationID != "" {
+		if u.places == nil {
+			return nil, model.InvalidFields{"destination_id": model.RuleInvalid}
+		}
+		if _, err := uuid.Parse(in.DestinationID); err != nil {
+			return nil, model.InvalidFields{"destination_id": model.RuleInvalid}
+		}
+		if _, err := u.places.Destination(ctx, in.DestinationID); err != nil {
+			if errors.Is(err, model.ErrNotFound) {
+				return nil, model.InvalidFields{"destination_id": model.RuleInvalid}
+			}
+			return nil, err
+		}
+		draft.DestinationID = in.DestinationID
+	}
 	var invitees []model.Person
 	if len(in.InviteeIDs) > 0 {
 		// Checked before anything is written, so a bad pick leaves no half-made trip.

@@ -1,0 +1,3691 @@
+{
+ "schema": "harmotrek-places/1",
+ "provenance": {
+  "source": "OpenStreetMap via Overpass API; research branch curated dataset data/datasets/vn500",
+  "snapshot": "2026-09-23T17:52:55Z",
+  "license": "ODbL 1.0",
+  "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "prepared_facts": "official venue sites read by the implementer on 2026-12-23; state prepared, not confirmed",
+  "destinations": {
+   "Hanoi (core)": "Hà Nội",
+   "Ho Chi Minh City": "TP. Hồ Chí Minh",
+   "Da Nang": "Đà Nẵng"
+  }
+ },
+ "destinations": [
+  {
+   "name": "Hà Nội",
+   "province": "Hà Nội",
+   "hotel_osm_id": "node/1000087537"
+  },
+  {
+   "name": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "hotel_osm_id": "way/39598491"
+  },
+  {
+   "name": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "hotel_osm_id": "node/12175129739"
+  }
+ ],
+ "places": [
+  {
+   "osm_id": "way/696389268",
+   "name": "Đoan Môn",
+   "lat": 21.0352574,
+   "lon": 105.8402519,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q20025612",
+   "wikipedia": "vi:Đoan Môn",
+   "website": "",
+   "hours": {
+    "state": "prepared",
+    "source": "https://hoangthanhthanglong.vn/",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "tue": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "fri": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "sat": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "prepared",
+    "amount_vnd": 100000,
+    "source": "https://hoangthanhthanglong.vn/gia-ve-tham-quan-hoang-thanh-thang-long/",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/704153616",
+   "name": "Bắc Bộ Phủ",
+   "lat": 21.0266205,
+   "lon": 105.8552836,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q10743330",
+   "wikipedia": "vi:Nhà khách Chính phủ",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/9566542",
+   "name": "Cầu Thê Húc",
+   "lat": 21.0307694,
+   "lon": 105.8527822,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q10752403",
+   "wikipedia": "vi:Cầu Thê Húc",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/37933050",
+   "name": "Nhà hát Lớn",
+   "lat": 21.0241925,
+   "lon": 105.8578253,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q1186043",
+   "wikipedia": "vi:Nhà hát Lớn Hà Nội",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/37629570",
+   "name": "Phủ Chủ Tịch",
+   "lat": 21.0393019,
+   "lon": 105.8344412,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q864758",
+   "wikipedia": "vi:Phủ Chủ tịch",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/697326496",
+   "name": "Chùa Một Cột",
+   "lat": 21.0358556,
+   "lon": 105.8336144,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q1186292",
+   "wikipedia": "vi:Chùa Một Cột",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1219991538",
+   "name": "Tháp Hòa Phong",
+   "lat": 21.0263362,
+   "lon": 105.853313,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q10825843",
+   "wikipedia": "vi:Tháp Hòa Phong",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/698018249",
+   "name": "Nhà thờ Cửa Bắc",
+   "lat": 21.0414535,
+   "lon": 105.8405062,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q1088224",
+   "wikipedia": "en:Cửa Bắc Church",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1247135450",
+   "name": "Phố đường tàu Hà Nội",
+   "lat": 21.0299738,
+   "lon": 105.8431281,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q85788921",
+   "wikipedia": "en:Hanoi Train Street",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/37625751",
+   "name": "Lăng Chủ tịch Hồ Chí Minh",
+   "lat": 21.0367617,
+   "lon": 105.8346919,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q874234",
+   "wikipedia": "vi:Lăng Chủ tịch Hồ Chí Minh",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/292907018",
+   "name": "Đường sắt Hà Nội - Đồng Đăng",
+   "lat": 21.0387814,
+   "lon": 105.8471531,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q10841016",
+   "wikipedia": "vi:Đường sắt Hà Nội – Đồng Đăng",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/704153620",
+   "name": "Tòa nhà trung tâm Bưu điện Hà Nội",
+   "lat": 21.0265056,
+   "lon": 105.8537259,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q113457479",
+   "wikipedia": "vi:Bưu điện Hà Nội",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/228075195",
+   "name": "Cung Văn hóa Lao động Hữu nghị Việt Xô",
+   "lat": 21.0222159,
+   "lon": 105.8442347,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q10751146",
+   "wikipedia": "vi:Cung Văn hóa Lao động Hữu nghị Việt Xô",
+   "website": "https://cungvanhoalaodonghuunghivietxo.vn/",
+   "hours": {
+    "state": "unknown",
+    "source": "https://cungvanhoalaodonghuunghivietxo.vn/",
+    "checked_on": "2026-12-23"
+   },
+   "fee": {
+    "state": "unknown",
+    "source": "https://cungvanhoalaodonghuunghivietxo.vn/",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/700853373",
+   "name": "Nhà hát Hồng Hà",
+   "lat": 21.0315239,
+   "lon": 105.8472386,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "theatre",
+   "wikidata": "Q10800832",
+   "wikipedia": "vi:Nhà hát Hồng Hà",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1118112027",
+   "name": "Nhà hát Nhạc, Vũ kịch Việt Nam",
+   "lat": 21.0304243,
+   "lon": 105.823137,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "theatre",
+   "wikidata": "Q65167914",
+   "wikipedia": "vi:Nhà hát Nhạc Vũ Kịch Việt Nam",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1118494921",
+   "name": "Chùa Hà",
+   "lat": 21.0371267,
+   "lon": 105.7951905,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q10748428",
+   "wikipedia": "vi:Chùa Hà",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1446303895",
+   "name": "Chùa Sét",
+   "lat": 20.9831007,
+   "lon": 105.8463474,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q10748531",
+   "wikipedia": "vi:Chùa Sét",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/941901613",
+   "name": "Phủ Tây Hồ",
+   "lat": 21.0555556,
+   "lon": 105.8197192,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q10807217",
+   "wikipedia": "vi:Phủ Tây Hồ",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/28912942",
+   "name": "Nhà thờ Lớn",
+   "lat": 21.0286594,
+   "lon": 105.8488512,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q1923783",
+   "wikipedia": "vi:Nhà thờ Lớn Hà Nội",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/700840711",
+   "name": "Đền Bạch Mã",
+   "lat": 21.0359129,
+   "lon": 105.850991,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q10841667",
+   "wikipedia": "vi:Đền Bạch Mã",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1323789771",
+   "name": "Chùa Nga My",
+   "lat": 20.9908482,
+   "lon": 105.8519972,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q10748486",
+   "wikipedia": "vi:Chùa Nga My",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/178995262",
+   "name": "Đền Ngọc Sơn",
+   "lat": 21.0307296,
+   "lon": 105.8523763,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q3517494",
+   "wikipedia": "vi:Đền Ngọc Sơn",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/704134588",
+   "name": "Chùa Quán Sứ",
+   "lat": 21.024453,
+   "lon": 105.8454153,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q7273080",
+   "wikipedia": "en:Quán Sứ Pagoda",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/947089943",
+   "name": "Đền Kim Liên",
+   "lat": 21.0106784,
+   "lon": 105.8381736,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q10840590",
+   "wikipedia": "vi:Đền Kim Liên",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1481550721",
+   "name": "Đền Voi Phục",
+   "lat": 21.0300784,
+   "lon": 105.8050665,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q10841709",
+   "wikipedia": "vi:Đền Voi Phục",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/207178320",
+   "name": "Đền Quán Thánh",
+   "lat": 21.0430301,
+   "lon": 105.836588,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q5370148",
+   "wikipedia": "vi:Đền Quán Thánh",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/220302249",
+   "name": "Chùa Trấn Quốc",
+   "lat": 21.0478999,
+   "lon": 105.8367599,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q864770",
+   "wikipedia": "vi:Chùa Trấn Quốc",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1239425732",
+   "name": "Chùa Chân Tiên",
+   "lat": 21.0141222,
+   "lon": 105.8495463,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q10748395",
+   "wikipedia": "vi:Chùa Chân Tiên (Hà Nội)",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1323789772",
+   "name": "Đình Hoàng Mai",
+   "lat": 20.990485,
+   "lon": 105.8525888,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q10840586",
+   "wikipedia": "vi:Đình Hoàng Mai",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1140667038",
+   "name": "Chùa Phúc Khánh",
+   "lat": 21.004447,
+   "lon": 105.8211559,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q10748505",
+   "wikipedia": "vi:Chùa Phúc Khánh",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1452566130",
+   "name": "Nhà thờ Giáo xứ Kẻ Sét",
+   "lat": 20.9877224,
+   "lon": 105.843058,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q61130926",
+   "wikipedia": "vi:Nhà thờ Kẻ Sét",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/340128580",
+   "name": "Nhà tù Hỏa Lò",
+   "lat": 21.0253763,
+   "lon": 105.8464274,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "Q1359941",
+   "wikipedia": "en:Hỏa Lò Prison",
+   "website": "",
+   "hours": {
+    "state": "prepared",
+    "source": "https://hoalo.vn/Contact",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "tue": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "fri": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "sat": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "prepared",
+    "amount_vnd": 50000,
+    "source": "https://hoalo.vn/Home/Ve",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/208255133",
+   "name": "Bảo tàng Hà Nội",
+   "lat": 21.010013,
+   "lon": 105.786309,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "Q1835176",
+   "wikipedia": "vi:Bảo tàng Hà Nội",
+   "website": "https://baotanghanoi.com.vn/",
+   "hours": {
+    "state": "prepared",
+    "source": "https://baotanghanoi.com.vn/",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [],
+     "tue": [
+      [
+       "09:00",
+       "17:00"
+      ]
+     ],
+     "wed": [
+      [
+       "09:00",
+       "17:00"
+      ]
+     ],
+     "thu": [
+      [
+       "09:00",
+       "17:00"
+      ]
+     ],
+     "fri": [
+      [
+       "09:00",
+       "17:00"
+      ]
+     ],
+     "sat": [
+      [
+       "09:00",
+       "17:00"
+      ]
+     ],
+     "sun": [
+      [
+       "09:00",
+       "17:00"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "prepared",
+    "amount_vnd": 50000,
+    "source": "https://baotanghanoi.com.vn/",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/37629143",
+   "name": "Bảo tàng Hồ Chí Minh",
+   "lat": 21.0356178,
+   "lon": 105.8326247,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "Q1055897",
+   "wikipedia": "vi:Bảo tàng Hồ Chí Minh",
+   "website": "https://baotanghochiminh.vn/",
+   "hours": {
+    "state": "prepared",
+    "source": "https://baotanghochiminh.vn/gio-mo-cua.htm",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [],
+     "tue": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "16:30"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "16:30"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "16:30"
+      ]
+     ],
+     "fri": [],
+     "sat": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "16:30"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "16:30"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "prepared",
+    "amount_vnd": 40000,
+    "source": "https://baotanghochiminh.vn/thong-tin-ve-tham-quan.htm",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "node/445345255",
+   "name": "Nhà 48 phố Hàng Ngang",
+   "lat": 21.0343278,
+   "lon": 105.8504388,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "Q10800786",
+   "wikipedia": "vi:Nhà 48 Hàng Ngang",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/704147278",
+   "name": "Bảo tàng Phụ nữ Việt Nam",
+   "lat": 21.0234022,
+   "lon": 105.8516031,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "Q10743287",
+   "wikipedia": "en:Vietnamese Women's Museum",
+   "website": "https://www.baotangphunu.org.vn/",
+   "hours": {
+    "state": "prepared",
+    "source": "https://baotangphunu.org.vn/tham-quan/",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "tue": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "fri": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "sat": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "unknown",
+    "source": "https://baotangphunu.org.vn/tham-quan/",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/1019050231",
+   "name": "Bảo tàng Chiến thắng B52",
+   "lat": 21.0355531,
+   "lon": 105.8260825,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "Q10743280",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/339936730",
+   "name": "Bảo tàng Dân tộc học Việt Nam",
+   "lat": 21.0403941,
+   "lon": 105.7988369,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "Q1048345",
+   "wikipedia": "vi:Bảo tàng Dân tộc học Việt Nam",
+   "website": "https://www.vme.org.vn/",
+   "hours": {
+    "state": "unknown",
+    "source": "https://www.vme.org.vn/",
+    "checked_on": "2026-12-23"
+   },
+   "fee": {
+    "state": "unknown",
+    "source": "https://www.vme.org.vn/",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/1148571536",
+   "name": "Bảo tàng Lịch sử Quân sự Việt Nam",
+   "lat": 21.0115766,
+   "lon": 105.754666,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "Q1048785",
+   "wikipedia": "vi:Bảo tàng Lịch sử Quân sự Việt Nam",
+   "website": "https://btlsqsvn.mod.gov.vn/",
+   "hours": {
+    "state": "unknown",
+    "source": "https://btlsqsvn.mod.gov.vn/",
+    "checked_on": "2026-12-23"
+   },
+   "fee": {
+    "state": "unknown",
+    "source": "https://btlsqsvn.mod.gov.vn/",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/1219524639",
+   "name": "Bảo tàng Phòng không - Không quân",
+   "lat": 20.999274,
+   "lon": 105.8292331,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "Q7928536",
+   "wikipedia": "vi:Bảo tàng Phòng không - Không quân (Việt Nam)",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/37933256",
+   "name": "Bảo tàng Lịch sử Quốc gia Việt Nam",
+   "lat": 21.0242432,
+   "lon": 105.8597158,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "Q5370414",
+   "wikipedia": "vi:Bảo tàng Lịch sử Việt Nam",
+   "website": "",
+   "hours": {
+    "state": "prepared",
+    "source": "https://baotanglichsu.vn/vi/Articles/3107/gio-mo-cua",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [],
+     "tue": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ],
+     "fri": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ],
+     "sat": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "prepared",
+    "amount_vnd": 40000,
+    "source": "https://baotanglichsu.vn/vi/Articles/3108/ve-va-le-phi",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/37933258",
+   "name": "Bảo tàng Lịch sử Quốc gia Việt Nam",
+   "lat": 21.0253311,
+   "lon": 105.8586174,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "Q5370340",
+   "wikipedia": "vi:Bảo tàng Cách mạng Việt Nam",
+   "website": "",
+   "hours": {
+    "state": "prepared",
+    "source": "https://baotanglichsu.vn/vi/Articles/3107/gio-mo-cua",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [],
+     "tue": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ],
+     "fri": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ],
+     "sat": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "prepared",
+    "amount_vnd": 40000,
+    "source": "https://baotanglichsu.vn/vi/Articles/3108/ve-va-le-phi",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/178995269",
+   "name": "Tháp Rùa",
+   "lat": 21.027873,
+   "lon": 105.8522929,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "history",
+   "kind": "monument",
+   "wikidata": "Q1134533",
+   "wikipedia": "vi:Tháp Rùa",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/5857310193",
+   "name": "Tháp Bút",
+   "lat": 21.0306387,
+   "lon": 105.8533875,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "art",
+   "kind": "artwork",
+   "wikidata": "Q10825830",
+   "wikipedia": "vi:Tháp Bút",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/185540946",
+   "name": "Công viên Lê-nin",
+   "lat": 21.0317824,
+   "lon": 105.8395837,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "leisure",
+   "kind": "park",
+   "wikidata": "Q10752053",
+   "wikipedia": "vi:Công viên Lê Nin",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/208188482",
+   "name": "Công viên Hòa Bình",
+   "lat": 21.0654087,
+   "lon": 105.7872988,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "leisure",
+   "kind": "park",
+   "wikidata": "Q10752048",
+   "wikipedia": "vi:Công viên Hòa Bình",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/879841441",
+   "name": "Vườn hoa Diên Hồng",
+   "lat": 21.0264805,
+   "lon": 105.8560132,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "leisure",
+   "kind": "park",
+   "wikidata": "Q10834022",
+   "wikipedia": "vi:Vườn hoa Diên Hồng",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/37933849",
+   "name": "Công viên Thống Nhất",
+   "lat": 21.0125082,
+   "lon": 105.8445252,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "leisure",
+   "kind": "park",
+   "wikidata": "Q10752058",
+   "wikipedia": "vi:Công viên Thống Nhất",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1103182086",
+   "name": "Công viên Võ Thị Sáu",
+   "lat": 21.0055401,
+   "lon": 105.8570519,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "leisure",
+   "kind": "park",
+   "wikidata": "Q10752060",
+   "wikipedia": "vi:Công viên Tuổi Trẻ",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/38137267",
+   "name": "Công viên Indira Gandhi",
+   "lat": 21.0188015,
+   "lon": 105.8140975,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "leisure",
+   "kind": "park",
+   "wikidata": "Q10752050",
+   "wikipedia": "vi:Công viên Indira Gandhi",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/207178319",
+   "name": "Vườn bách thảo Hà Nội",
+   "lat": 21.0401442,
+   "lon": 105.831275,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "leisure",
+   "kind": "garden",
+   "wikidata": "Q9010921",
+   "wikipedia": "vi:Vườn bách thảo Hà Nội",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/6821491086",
+   "name": "Hanoi Garden Restaurant",
+   "lat": 21.0316631,
+   "lon": 105.8483497,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "leisure",
+   "kind": "restaurant",
+   "wikidata": "Q5649321",
+   "wikipedia": "en:Hanoi Garden",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/11034652835",
+   "name": "José Martí",
+   "lat": 21.0215133,
+   "lon": 105.8577557,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "art",
+   "kind": "artwork",
+   "wikidata": "",
+   "wikipedia": "José Martí",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/11681012714",
+   "name": "Bảo tàng Tố Hữu",
+   "lat": 21.0398614,
+   "lon": 105.7938659,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1316353973",
+   "name": "Bảo tàng Vũ Khí",
+   "lat": 21.0675686,
+   "lon": 105.8813225,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/286297477",
+   "name": "Cầu Mống",
+   "lat": 10.768069,
+   "lon": 106.7036691,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q16481264",
+   "wikipedia": "en:Mong Bridge",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/39598493",
+   "name": "Dinh Độc Lập",
+   "lat": 10.777017,
+   "lon": 106.6954031,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q933384",
+   "wikipedia": "vi:Dinh Độc Lập",
+   "website": "https://dinhdoclap.gov.vn",
+   "hours": {
+    "state": "prepared",
+    "source": "https://dinhdoclap.gov.vn/gio-tham-quan/",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "tue": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "wed": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "thu": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "fri": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "sat": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "sun": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "prepared",
+    "amount_vnd": 80000,
+    "source": "https://dinhdoclap.gov.vn/gio-tham-quan/",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/39514795",
+   "name": "Chợ Bến Thành",
+   "lat": 10.7725707,
+   "lon": 106.6980174,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q3232879",
+   "wikipedia": "en:Bến Thành Market",
+   "website": "https://benthanhmarket.vn/",
+   "hours": {
+    "state": "unknown",
+    "source": "https://benthanhmarket.vn/",
+    "checked_on": "2026-12-23"
+   },
+   "fee": {
+    "state": "unknown",
+    "source": "https://benthanhmarket.vn/",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/801710792",
+   "name": "Nhà hát Thành phố",
+   "lat": 10.7767109,
+   "lon": 106.7032186,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q1949129",
+   "wikipedia": "vi:Nhà hát Sài Gòn",
+   "website": "https://saigonconcert.com/",
+   "hours": {
+    "state": "unknown",
+    "source": "https://saigonconcert.com/",
+    "checked_on": "2026-12-23"
+   },
+   "fee": {
+    "state": "unknown",
+    "source": "https://saigonconcert.com/",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/801950766",
+   "name": "Nhà thờ Đức Bà Sài Gòn",
+   "lat": 10.779771,
+   "lon": 106.6990579,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q428129",
+   "wikipedia": "vi:Nhà thờ chính tòa Đức Bà Sài Gòn",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/39514793",
+   "name": "Bưu điện Trung tâm Sài Gòn",
+   "lat": 10.7799812,
+   "lon": 106.7000211,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q2227270",
+   "wikipedia": "en:Saigon Central Post Office",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/341504305",
+   "name": "Trụ sở Ủy ban nhân dân Thành phố Hồ Chí Minh",
+   "lat": 10.7765959,
+   "lon": 106.7009554,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q2227195",
+   "wikipedia": "vi:Trụ sở Ủy ban Nhân dân Thành phố Hồ Chí Minh",
+   "website": "https://vpub.hochiminhcity.gov.vn/",
+   "hours": {
+    "state": "unknown",
+    "source": "https://vpub.hochiminhcity.gov.vn/",
+    "checked_on": "2026-12-23"
+   },
+   "fee": {
+    "state": "unknown",
+    "source": "https://vpub.hochiminhcity.gov.vn/",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/585932824",
+   "name": "Chùa Ấn Quang",
+   "lat": 10.7658337,
+   "lon": 106.6716779,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q482355",
+   "wikipedia": "en:Ấn Quang Temple",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1221686026",
+   "name": "Chùa Giác Lâm",
+   "lat": 10.7780295,
+   "lon": 106.6492296,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q3360457",
+   "wikipedia": "en:Giác Lâm Pagoda",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/503561771",
+   "name": "Chùa Linh Phước",
+   "lat": 10.8822888,
+   "lon": 106.7669351,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q10748461",
+   "wikipedia": "en:Linh Phước Temple",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1272651080",
+   "name": "Chùa Ngọc Hoàng",
+   "lat": 10.7915281,
+   "lon": 106.6976869,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q6121304",
+   "wikipedia": "en:Jade Emperor Pagoda",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/60118189",
+   "name": "Nhà thờ Tân Định",
+   "lat": 10.7883494,
+   "lon": 106.6906577,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q7682043",
+   "wikipedia": "vi:Nhà thờ Tân Định",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/263505858",
+   "name": "Đền thờ Vua Hùng",
+   "lat": 10.7872423,
+   "lon": 106.7057087,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q10841729",
+   "wikipedia": "vi:Đền thờ Vua Hùng (Thảo Cầm Viên)",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/494789249",
+   "name": "Chùa Vĩnh Nghiêm",
+   "lat": 10.7903631,
+   "lon": 106.6822945,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q7932538",
+   "wikipedia": "en:Vĩnh Nghiêm Pagoda",
+   "website": "https://www.vinhnghiemvn.com/",
+   "hours": {
+    "state": "prepared",
+    "source": "https://www.vinhnghiemvn.com/",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "07:00",
+       "21:00"
+      ]
+     ],
+     "tue": [
+      [
+       "07:00",
+       "21:00"
+      ]
+     ],
+     "wed": [
+      [
+       "07:00",
+       "21:00"
+      ]
+     ],
+     "thu": [
+      [
+       "07:00",
+       "21:00"
+      ]
+     ],
+     "fri": [
+      [
+       "07:00",
+       "21:00"
+      ]
+     ],
+     "sat": [
+      [
+       "07:00",
+       "21:00"
+      ]
+     ],
+     "sun": [
+      [
+       "07:00",
+       "21:00"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "prepared",
+    "amount_vnd": 0,
+    "source": "https://www.vinhnghiemvn.com/",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/907280822",
+   "name": "Nhà thờ Huyện Sỹ",
+   "lat": 10.768614,
+   "lon": 106.688957,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q10800886",
+   "wikipedia": "vi:Nhà thờ Huyện Sỹ",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/187949849",
+   "name": "Đền Sri Mariamman",
+   "lat": 10.772286,
+   "lon": 106.6955579,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q4448947",
+   "wikipedia": "en:Mariamman Temple, Ho Chi Minh City",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/3230436393",
+   "name": "Nam Thiên Nhất Trụ",
+   "lat": 10.8434585,
+   "lon": 106.7627867,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "Q10748482",
+   "wikipedia": "vi:Chùa Nam Thiên Nhất Trụ",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/9587486349",
+   "name": "Chùa Phụng Sơn",
+   "lat": 10.7664477,
+   "lon": 106.6983992,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "",
+   "wikipedia": "vi:Chùa Phụng Sơn",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/802157397",
+   "name": "Masjid Al Rahim",
+   "lat": 10.7699913,
+   "lon": 106.701295,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "",
+   "wikipedia": "en:Al Rahim Mosque",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/666569008",
+   "name": "Hội quán Nhị Phủ",
+   "lat": 10.751397,
+   "lon": 106.6572598,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "",
+   "wikipedia": "vi:Hội quán Nhị Phủ",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/669863010",
+   "name": "Hội quán Phước An",
+   "lat": 10.7549991,
+   "lon": 106.658867,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "",
+   "wikipedia": "vi:Hội quán Phước An",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/420287578",
+   "name": "Hội quán Nghĩa Nhuận",
+   "lat": 10.7493723,
+   "lon": 106.6543875,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "",
+   "wikipedia": "vi:Hội quán Nghĩa Nhuận",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/807297567",
+   "name": "Hội quán Quảng Triệu",
+   "lat": 10.7652137,
+   "lon": 106.6990129,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "place_of_worship",
+   "wikidata": "",
+   "wikipedia": "vi:Hội quán Quảng Triệu (Thành phố Hồ Chí Minh)",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/6045634869",
+   "name": "Voi",
+   "lat": 10.7886498,
+   "lon": 106.7071674,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/12505622803",
+   "name": "Cầu",
+   "lat": 10.8295205,
+   "lon": 106.8037086,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/12505622901",
+   "name": "fpt",
+   "lat": 10.8355736,
+   "lon": 106.8082511,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/6045633961",
+   "name": "Cá sấu",
+   "lat": 10.7862562,
+   "lon": 106.7084761,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/12505625301",
+   "name": "Sámung",
+   "lat": 10.8284276,
+   "lon": 106.802193,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/13437582047",
+   "name": "Phở Bình",
+   "lat": 10.790891,
+   "lon": 106.6870771,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/5118605121",
+   "name": "Snow Town",
+   "lat": 10.7739837,
+   "lon": 106.762328,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/6788701449",
+   "name": "vòng xoay",
+   "lat": 10.8394731,
+   "lon": 106.8108201,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/808022726",
+   "name": "Bảo tàng Hồ Chí Minh",
+   "lat": 10.7682509,
+   "lon": 106.7068074,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "Q10743440",
+   "wikipedia": "en:Dragon House (Ho Chi Minh City)",
+   "website": "",
+   "hours": {
+    "state": "prepared",
+    "source": "https://baotanghochiminh.vn/gio-mo-cua.htm",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [],
+     "tue": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "16:30"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "16:30"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "16:30"
+      ]
+     ],
+     "fri": [],
+     "sat": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "16:30"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "16:30"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "prepared",
+    "amount_vnd": 40000,
+    "source": "https://baotanghochiminh.vn/thong-tin-ve-tham-quan.htm",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/186249226",
+   "name": "Bảo tàng Chứng tích Chiến tranh",
+   "lat": 10.7793793,
+   "lon": 106.6921923,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "Q703871",
+   "wikipedia": "en:War Remnants Museum",
+   "website": "https://www.baotangchungtichchientranh.vn/contact.html",
+   "hours": {
+    "state": "unknown",
+    "source": "https://www.baotangchungtichchientranh.vn/",
+    "checked_on": "2026-12-23"
+   },
+   "fee": {
+    "state": "unknown",
+    "source": "https://www.baotangchungtichchientranh.vn/",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/802157425",
+   "name": "Bảo tàng Mỹ thuật Thành phố Hồ Chí Minh",
+   "lat": 10.769646,
+   "lon": 106.6992468,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "Q2756351",
+   "wikipedia": "en:Ho Chi Minh City Museum of Fine Arts",
+   "website": "http://baotangmythuattphcm.com.vn",
+   "hours": {
+    "state": "prepared",
+    "source": "http://baotangmythuattphcm.com.vn/dat-ve",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "tue": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "fri": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "sat": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "prepared",
+    "amount_vnd": 30000,
+    "source": "http://baotangmythuattphcm.com.vn/dat-ve",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/376923094",
+   "name": "Bảo tàng Lực lượng Vũ trang miền Đông Nam Bộ",
+   "lat": 10.7993714,
+   "lon": 106.6659894,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "Q18207723",
+   "wikipedia": "en:Southeastern Armed Forces Museum Military Zone 7",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/14159026501",
+   "name": "Tượng Thánh Mátthêu Lê Văn Gẫm (1813-1847)",
+   "lat": 10.7686927,
+   "lon": 106.6892257,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "history",
+   "kind": "memorial",
+   "wikidata": "Q11771424",
+   "wikipedia": "vi:Mátthêu Lê Văn Gẫm",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/500888743",
+   "name": "Công viên Tao Đàn",
+   "lat": 10.7747886,
+   "lon": 106.6930859,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "leisure",
+   "kind": "park",
+   "wikidata": "Q10752055",
+   "wikipedia": "en:Tao Đàn Park",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/165491103",
+   "name": "Công viên Chi Lăng",
+   "lat": 10.7777958,
+   "lon": 106.701581,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "leisure",
+   "kind": "park",
+   "wikidata": "Q66439466",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/32735082",
+   "name": "Công viên Lê Văn Tám",
+   "lat": 10.7882407,
+   "lon": 106.6937572,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "leisure",
+   "kind": "park",
+   "wikidata": "Q10752054",
+   "wikipedia": "en:Lê Văn Tám Park",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/32735038",
+   "name": "Thảo Cầm Viên Sài Gòn",
+   "lat": 10.7878079,
+   "lon": 106.7064568,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "leisure",
+   "kind": "park",
+   "wikidata": "Q3162430",
+   "wikipedia": "vi:Thảo Cầm Viên Sài Gòn",
+   "website": "https://www.saigonzoo.net/",
+   "hours": {
+    "state": "prepared",
+    "source": "https://www.saigonzoo.net/p/bang-gia-ve-hp14.html",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "07:00",
+       "18:30"
+      ]
+     ],
+     "tue": [
+      [
+       "07:00",
+       "18:30"
+      ]
+     ],
+     "wed": [
+      [
+       "07:00",
+       "18:30"
+      ]
+     ],
+     "thu": [
+      [
+       "07:00",
+       "18:30"
+      ]
+     ],
+     "fri": [
+      [
+       "07:00",
+       "18:30"
+      ]
+     ],
+     "sat": [
+      [
+       "07:00",
+       "18:30"
+      ]
+     ],
+     "sun": [
+      [
+       "07:00",
+       "18:30"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "prepared",
+    "amount_vnd": 60000,
+    "source": "https://www.saigonzoo.net/ve-tham-quan",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/472074784",
+   "name": "Công viên Bến Bạch Đằng",
+   "lat": 10.7722799,
+   "lon": 106.7064892,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "leisure",
+   "kind": "park",
+   "wikidata": "Q32226383",
+   "wikipedia": "vi:Bến Bạch Đằng",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1056572948",
+   "name": "Công viên Bến Bạch Đằng",
+   "lat": 10.7782279,
+   "lon": 106.7076346,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "leisure",
+   "kind": "park",
+   "wikidata": "Q32226383",
+   "wikipedia": "vi:Bến Bạch Đằng",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/187895181",
+   "name": "Công viên Bách Tùng Diệp",
+   "lat": 10.7764963,
+   "lon": 106.6991978,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "leisure",
+   "kind": "park",
+   "wikidata": "Q66423823",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/13088431570",
+   "name": "Luu Bar",
+   "lat": 10.7900546,
+   "lon": 106.7121723,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "leisure",
+   "kind": "bar",
+   "wikidata": "Q141263070",
+   "wikipedia": "",
+   "website": "https://luubar.com/",
+   "hours": {
+    "state": "unknown",
+    "source": "https://luubar.com/",
+    "checked_on": "2026-12-23"
+   },
+   "fee": {
+    "state": "unknown",
+    "source": "https://luubar.com/",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/197995330",
+   "name": "Bảo tàng Không quân phía Nam",
+   "lat": 10.805192,
+   "lon": 106.6606383,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "en:Vietnam People's Air Force Museum, Ho Chi Minh City",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/9696470992",
+   "name": "Tượng đài Tôn Đức Thắng",
+   "lat": 10.7319675,
+   "lon": 106.699523,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "art",
+   "kind": "artwork",
+   "wikidata": "",
+   "wikipedia": "en:Ton Duc Thang",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/164922736",
+   "name": "Công viên Hòa Bình",
+   "lat": 10.7605682,
+   "lon": 106.673803,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "leisure",
+   "kind": "park",
+   "wikidata": "",
+   "wikipedia": "vi:Công viên Hòa Bình",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/5382283921",
+   "name": "Tanaka Tei",
+   "lat": 10.8007878,
+   "lon": 106.6434633,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/2297794195",
+   "name": "Bảo Tàng TMA",
+   "lat": 10.8558846,
+   "lon": 106.6314853,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1518107504",
+   "name": "Bót Dây Thép",
+   "lat": 10.8443318,
+   "lon": 106.7934593,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/4110078089",
+   "name": "Bảo Tàng FITO",
+   "lat": 10.7762825,
+   "lon": 106.6719677,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "https://fitomuseum.com.vn/",
+   "hours": {
+    "state": "prepared",
+    "source": "https://fitomuseum.com.vn/",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "08:30",
+       "17:00"
+      ]
+     ],
+     "tue": [
+      [
+       "08:30",
+       "17:00"
+      ]
+     ],
+     "wed": [
+      [
+       "08:30",
+       "17:00"
+      ]
+     ],
+     "thu": [
+      [
+       "08:30",
+       "17:00"
+      ]
+     ],
+     "fri": [
+      [
+       "08:30",
+       "17:00"
+      ]
+     ],
+     "sat": [
+      [
+       "08:30",
+       "17:00"
+      ]
+     ],
+     "sun": [
+      [
+       "08:30",
+       "17:00"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "prepared",
+    "amount_vnd": 180000,
+    "source": "https://fitomuseum.com.vn/",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "node/11343699081",
+   "name": "CBES Mini Museum",
+   "lat": 10.7925945,
+   "lon": 106.7718011,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/1001114513",
+   "name": "Bảo Tàng Địa Chất",
+   "lat": 10.7849957,
+   "lon": 106.7076753,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/4623073689",
+   "name": "Pháo đài Bình Đông",
+   "lat": 10.7290793,
+   "lon": 106.6409841,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/238166771",
+   "name": "Bảo tàng Không quân",
+   "lat": 10.8026404,
+   "lon": 106.6493626,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/694831926",
+   "name": "Cầu Rồng",
+   "lat": 16.0611683,
+   "lon": 108.2278981,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "Q5305270",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/11161070775",
+   "name": "Dragon's Head",
+   "lat": 16.0612476,
+   "lon": 108.2296554,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "en:Dragon_Bridge_(Da_Nang)",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/204790989",
+   "name": "Chợ Cồn",
+   "lat": 16.0681703,
+   "lon": 108.2145338,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/1758586662",
+   "name": "Thuỷ Sơn",
+   "lat": 16.0043044,
+   "lon": 108.263527,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/10603622205",
+   "name": "Pont main",
+   "lat": 16.0520775,
+   "lon": 108.2156357,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/12815941401",
+   "name": "7 wonders",
+   "lat": 16.0988101,
+   "lon": 108.2244144,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/5072875821",
+   "name": "Love Bridge",
+   "lat": 16.0513135,
+   "lon": 108.2309046,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/8041992686",
+   "name": "Sunken Ship",
+   "lat": 16.1440025,
+   "lon": 108.2304513,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/11934169470",
+   "name": "Queen Cobra",
+   "lat": 16.0432987,
+   "lon": 108.22599,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/5273998822",
+   "name": "Cầu Tiên Sơn",
+   "lat": 16.0352694,
+   "lon": 108.2352722,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/5281444722",
+   "name": "Basket Boats",
+   "lat": 16.1020467,
+   "lon": 108.2602185,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/6528451001",
+   "name": "Cây đa Đò Xu",
+   "lat": 16.0276784,
+   "lon": 108.2218873,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/7276380289",
+   "name": "Cầu Sông Hàn",
+   "lat": 16.0721398,
+   "lon": 108.2268106,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/11359603957",
+   "name": "Chùa Nam Sơn",
+   "lat": 15.9987986,
+   "lon": 108.2051036,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/7301996085",
+   "name": "Chợ đêm Helio",
+   "lat": 16.0370944,
+   "lon": 108.2248186,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/11161070774",
+   "name": "Dragon's Tail",
+   "lat": 16.06108,
+   "lon": 108.2248167,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/11628670169",
+   "name": "Covered rocks",
+   "lat": 16.1186467,
+   "lon": 108.1307991,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/11628679569",
+   "name": "fishing boats",
+   "lat": 16.1172763,
+   "lon": 108.1319496,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "culture",
+   "kind": "attraction",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/302872188",
+   "name": "Bảo tàng Nghệ thuật Điêu khắc Chăm Đà Nẵng",
+   "lat": 16.0601964,
+   "lon": 108.223168,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "Q6940790",
+   "wikipedia": "vi:Bảo tàng Nghệ thuật điêu khắc Chăm Đà Nẵng",
+   "website": "",
+   "hours": {
+    "state": "prepared",
+    "source": "https://chammuseum.vn/ve-tham-quan/",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "07:00",
+       "17:00"
+      ]
+     ],
+     "tue": [
+      [
+       "07:00",
+       "17:00"
+      ]
+     ],
+     "wed": [
+      [
+       "07:00",
+       "17:00"
+      ]
+     ],
+     "thu": [
+      [
+       "07:00",
+       "17:00"
+      ]
+     ],
+     "fri": [
+      [
+       "07:00",
+       "17:00"
+      ]
+     ],
+     "sat": [
+      [
+       "07:00",
+       "17:00"
+      ]
+     ],
+     "sun": [
+      [
+       "07:00",
+       "17:00"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "prepared",
+    "amount_vnd": 60000,
+    "source": "https://chammuseum.vn/ve-tham-quan/",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/1368599361",
+   "name": "Bảo tàng Đà Nẵng",
+   "lat": 16.0748319,
+   "lon": 108.2239805,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "prepared",
+    "source": "https://www.baotangdanang.vn/bao-tang-da-nang-1",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "tue": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "fri": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "sat": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "prepared",
+    "amount_vnd": 50000,
+    "source": "https://danang.gov.vn/vi/w/bao-tang-da-nang-ap-dung-gia-ve-tham-quan-moi-tu-ngay-3-7-2025",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "way/118691767",
+   "name": "Bảo tàng Quân khu 5",
+   "lat": 16.0478741,
+   "lon": 108.2173603,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/303341669",
+   "name": "Bảo tàng Hồ Chí Minh",
+   "lat": 16.0464824,
+   "lon": 108.2182471,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "prepared",
+    "source": "https://baotanghochiminh.vn/gio-mo-cua.htm",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [],
+     "tue": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "16:30"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "16:30"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "16:30"
+      ]
+     ],
+     "fri": [],
+     "sat": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "16:30"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "16:30"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "prepared",
+    "amount_vnd": 40000,
+    "source": "https://baotanghochiminh.vn/thong-tin-ve-tham-quan.htm",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "node/8474743417",
+   "name": "Bảo tàng Phật giáo",
+   "lat": 15.9994308,
+   "lon": 108.2545831,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/1474583779",
+   "name": "Nhà Trưng bày Hoàng Sa",
+   "lat": 16.0934685,
+   "lon": 108.2512057,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "https://nhatrungbayhoangsa.danang.gov.vn/",
+   "hours": {
+    "state": "unknown",
+    "source": "https://nhatrungbayhoangsa.danang.gov.vn/chi-tiet-tin-tuc?d=895&c=4",
+    "checked_on": "2026-12-23"
+   },
+   "fee": {
+    "state": "unknown",
+    "source": "https://nhatrungbayhoangsa.danang.gov.vn/chi-tiet-tin-tuc?d=895&c=4",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "node/12622064034",
+   "name": "Marble Mountains Museum",
+   "lat": 16.003907,
+   "lon": 108.2660314,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/9653941217",
+   "name": "Dinh Dong Museum and Café",
+   "lat": 16.1012126,
+   "lon": 108.2755096,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/759913076",
+   "name": "Bảo tàng Mỹ thuật Đà Nẵng",
+   "lat": 16.0713741,
+   "lon": 108.2176831,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "https://dnfam.vn/",
+   "hours": {
+    "state": "prepared",
+    "source": "https://www.baotangdanang.vn/danh-cho-du-khach/thong-tin-can-biet",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "tue": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "fri": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "sat": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ]
+    }
+   },
+   "fee": {
+    "state": "unknown",
+    "source": "https://www.baotangdanang.vn/thong-bao-gia-ve-tham-quan",
+    "checked_on": "2026-12-23"
+   }
+  },
+  {
+   "osm_id": "node/5817580453",
+   "name": "Art in Paradise Da Nang 3D Museum",
+   "lat": 16.0953807,
+   "lon": 108.2430769,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "history",
+   "kind": "museum",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/11555496744",
+   "name": "Tượng Mẹ Nhu",
+   "lat": 16.0652606,
+   "lon": 108.1833538,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "history",
+   "kind": "monument",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "way/554812139",
+   "name": "Tượng Bồ Câu",
+   "lat": 16.0823325,
+   "lon": 108.2231946,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "history",
+   "kind": "monument",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/4706189591",
+   "name": "To Quoc Ghi Cong",
+   "lat": 16.023789,
+   "lon": 108.2477299,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "history",
+   "kind": "monument",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  },
+  {
+   "osm_id": "node/14130293535",
+   "name": "Tượng đài Dũng sĩ Điện Ngọc",
+   "lat": 15.9555651,
+   "lon": 108.2555759,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "category": "history",
+   "kind": "monument",
+   "wikidata": "",
+   "wikipedia": "",
+   "website": "",
+   "hours": {
+    "state": "unknown"
+   },
+   "fee": {
+    "state": "unknown"
+   }
+  }
+ ],
+ "hotels": [
+  {
+   "osm_id": "node/1000087537",
+   "name": "Vanmieu Hotel",
+   "lat": 21.0266394,
+   "lon": 105.8370864,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "kind": "hotel"
+  },
+  {
+   "osm_id": "way/39598491",
+   "name": "Khách sạn Sofitel Plaza Saigon",
+   "lat": 10.7839813,
+   "lon": 106.7026056,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "kind": "hotel"
+  },
+  {
+   "osm_id": "node/12175129739",
+   "name": "Phu An",
+   "lat": 16.0576787,
+   "lon": 108.2222689,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "kind": "hotel"
+  }
+ ]
+}

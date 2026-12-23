@@ -173,6 +173,7 @@ type suggestPlanRequest struct {
 	PlanCount     *int     `json:"plan_count"`
 	BudgetVND     int64    `json:"budget_vnd"`
 	MaxLegMinutes *float64 `json:"max_leg_minutes"`
+	HotelPlaceID  string   `json:"hotel_place_id"`
 	StartDate     string   `json:"start_date"`
 	MustVisit     []string `json:"must_visit"`
 	Avoid         []string `json:"avoid"`
@@ -205,7 +206,8 @@ func toSuggestPlanInput(c *gin.Context) (*usecase.SuggestPlanInput, error) {
 	return &usecase.SuggestPlanInput{
 		UserID: principal.UserID, TripID: c.Param(common.ParamTripID),
 		Days: req.Days, PlanCount: req.PlanCount, BudgetVND: req.BudgetVND, MaxLegMinutes: req.MaxLegMinutes,
-		StartDate: req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid,
+		HotelPlaceID: req.HotelPlaceID,
+		StartDate:    req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid,
 	}, nil
 }
 
@@ -375,14 +377,18 @@ func writePlanParameters(c *gin.Context, out *usecase.PlanParametersOutput) {
 }
 
 type planItemResponse struct {
-	Day        int       `json:"day"`
-	Seq        int       `json:"seq"`
-	PlaceID    string    `json:"place_id"`
-	PlaceName  string    `json:"place_name"`
-	Category   string    `json:"category,omitempty"`
-	ArriveAt   time.Time `json:"arrive_at"`
-	DepartAt   time.Time `json:"depart_at"`
-	EstCostVND int64     `json:"est_cost_vnd"`
+	Day          int       `json:"day"`
+	Seq          int       `json:"seq"`
+	PlaceID      string    `json:"place_id"`
+	PlaceName    string    `json:"place_name"`
+	Category     string    `json:"category,omitempty"`
+	ArriveAt     time.Time `json:"arrive_at"`
+	DepartAt     time.Time `json:"depart_at"`
+	EstCostVND   int64     `json:"est_cost_vnd"`
+	HoursUnknown bool      `json:"hours_unknown,omitempty"`
+	HoursNote    string    `json:"hours_note,omitempty"`
+	FeeUnknown   bool      `json:"fee_unknown,omitempty"`
+	FeeNote      string    `json:"fee_note,omitempty"`
 }
 
 type planDayResponse struct {
@@ -457,11 +463,18 @@ func presentPlan(plan model.Plan) planResponse {
 func presentStops(stops []model.ItineraryItem) []planItemResponse {
 	presented := make([]planItemResponse, 0, len(stops))
 	for _, item := range stops {
-		presented = append(presented, planItemResponse{
+		entry := planItemResponse{
 			Day: item.DayNo, Seq: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName,
 			Category: item.Category, ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock),
-			EstCostVND: item.EstCostVND,
-		})
+			EstCostVND: item.EstCostVND, HoursUnknown: item.HoursUnknown, FeeUnknown: item.FeeUnknown,
+		}
+		if item.HoursUnknown {
+			entry.HoursNote = model.HoursUnknownNote
+		}
+		if item.FeeUnknown {
+			entry.FeeNote = model.FeeUnknownNote
+		}
+		presented = append(presented, entry)
 	}
 	return presented
 }

@@ -45,6 +45,15 @@ $B --instances workspace/benchmarks/instances/large80 --method local  --repeats 
 $B --instances workspace/benchmarks/instances/large80 --method alns   --repeats 3 --time-limit 3600 --out workspace/benchmarks/results/solver-large80-alns.csv
 ```
 
+## Ticket 02 note (2026-12-23)
+
+The solver evaluator and independent checker now run the F7 energy ledger as a running peak
+in visiting order, with `recovers` meal stops (signed fatigue bounded by `recovery_cap`).
+Every benchmark instance in `workspace/benchmarks/instances/` and `small_reference/` has
+only non-negative visit fatigue and no `recovers` stop, so its running peak equals the old
+day total; the ticket 01 baseline tables above stay valid and no new baseline was recorded.
+The worker tests pin the same seed-1 small plan (`k_one_keeps_the_same_plan...`).
+
 ## Ticket 01 verification and baseline (2026-12-23, final)
 
 Measured at solver commits `528f570` (reference sets, original small grid, k=1 pilot and

@@ -225,7 +225,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength,
 	})
 
-	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, chatSvc, inviteSvc, notificationSvc, coverSvc, cfg.Matrix.RequestTimeout)
+	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, chatSvc, inviteSvc, notificationSvc, coverSvc, cfg.Matrix.RequestTimeout, placeSvc)
 	groupUC := usecase.NewGroupUsecase(tripSvc, memberSvc, chatSvc, notificationSvc, coverSvc)
 	inviteUC := usecase.NewInviteUsecase(tripSvc, inviteSvc, memberSvc, friendSvc, userSvc, chatSvc, notificationSvc,
 		usecase.InviteUsecaseConfig{SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength, SettleTimeout: cfg.Matrix.RequestTimeout})
@@ -345,8 +345,7 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 	modes := make(map[string]service.TravelMode, len(defaults.TravelModes))
 	for name, mode := range defaults.TravelModes {
 		modes[name] = service.TravelMode{
-			SpeedKMH: mode.SpeedKMH, CostPerKM: mode.CostPerKM,
-			CostKind: mode.CostKind, FatiguePerMinute: mode.FatiguePerMinute,
+			SpeedKMH: mode.SpeedKMH, CostPerKM: mode.CostPerKM, CostKind: mode.CostKind,
 		}
 	}
 	tagRules := make([]service.PlaceTagRule, 0, len(defaults.PlaceTags))
@@ -365,8 +364,9 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 		MoneyUnitVND: cfg.Plans.WorkerMoneyUnitVND, MinDiversity: cfg.Plans.WorkerMinDiversity,
 		LambdaDay: defaults.LambdaDay, LambdaMember: defaults.LambdaMember,
 		CostWeightMoney: defaults.CostWeightMoney, CostWeightTime: defaults.CostWeightTime,
-		TravelMode: defaults.TravelMode, Modes: modes, Buckets: defaults.Buckets,
-		PaceFatigueLimit: defaults.PaceFatigueLimit, NeutralFatigueLimit: defaults.NeutralFatigueLimit,
+		TravelMode: defaults.TravelMode, Modes: modes, ModeActivityCodes: defaults.TravelActivityCodes,
+		Buckets: defaults.Buckets, PaceFatigueLimit: defaults.PaceFatigueLimit,
+		NeutralFatigueLimit: defaults.NeutralFatigueLimit,
 		ValueWeights: service.ValueWeights{
 			Base: defaults.ValueWeights.Base, Similarity: defaults.ValueWeights.Similarity,
 			PreferredFactor: defaults.ValueWeights.PreferredFactor,
@@ -374,7 +374,10 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 		PlaceTagRules: tagRules,
 		Conditions: service.ConditionLimits{Effects: effectBounds, MinFatigueFactor: cfg.Plans.Conditions.MinFatigueFactor,
 			MaxExcludedShare: cfg.Plans.Conditions.MaxExcludedShare},
-		StartBaseRefID: defaults.StartBaseRefID, LodgingVND: defaults.LodgingVND,
+		LodgingVND: defaults.LodgingVND, DefaultDestination: defaults.DefaultDestination,
+		MealKinds: defaults.MealKinds, MealCreditKcal: defaults.MealCreditKcal,
+		UnknownHoursOpenMinute: defaults.UnknownHoursOpenMinute, UnknownHoursCloseMinute: defaults.UnknownHoursClose,
+		CategoryVarietyShare: defaults.CategoryVarietyShare,
 	}
 }
 

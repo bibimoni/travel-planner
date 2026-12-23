@@ -183,7 +183,13 @@ plans:
     cost_weight_money: 0.002
     cost_weight_time: 0.001
     travel_modes:
-      walk: {speed_kmh: 4.5, cost_per_km: 0.0, cost_kind: flat, fatigue_per_min: 2.8}
+      walk: {speed_kmh: 4.5, cost_per_km: 0.0, cost_kind: flat}
+    # Compendium activity code per way of travelling; fatigue_per_min is MET-1 at 60 kg, never written here.
+    travel_activity_codes:
+      walk: "17190"
+      motorbike: "16030"
+      car_passenger: "16015"
+      bus_train: "16016"
     buckets:                  # [from, to, factor] over [0, 1440), the seed's rush-hour profile
       - [0, 510, 1.25]
       - [510, 570, 1.0]
@@ -220,12 +226,43 @@ plans:
         osm_tags:
           natural: [water]
           waterway: [river, canal]
-    # The seed's one lodging place and what a night there costs.
-    start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820   # OSM node/335641430, the seed's base hotel
+    # Trip without a chosen điểm đến plans in this one; destinations and hotels come from the seed.
+    default_destination: "Hà Nội"
     lodging_vnd: 300000
+    # A meal gives energy back; the credit is our assumption, not a Compendium value.
+    meal_kinds: [restaurant, cafe]
+    meal_credit_kcal: 550.0
+    # A place with unknown hours may be planned in daytime only.
+    unknown_hours_open_minute: 480
+    unknown_hours_close_minute: 1080
+    # Share of the candidate pool filled across categories before pure score order.
+    category_variety_share: 0.25
   # The Rust worker's config file: solver.money_unit_vnd and solver.min_diversity are read
   # from there and never copied into this file. k_alternatives comes from each request.
   worker_config_path: /config/worker/config.yaml
+
+# Place catalog import: rules pick Compendium activity codes from a place's kind, category or OSM tags.
+# Places whose kind is not matched here must have an AI pick in workspace/seed/places/ai-activities.json.
+places:
+  activity_rules:
+    - kinds: [museum]
+      activities: [{code: "09106", minutes: 60, nearest_match: true}]
+    - kinds: [place_of_worship]
+      activities: [{code: "09106", minutes: 45, nearest_match: true}]
+    - kinds: [park, garden]
+      activities: [{code: "17190", minutes: 40, nearest_match: false}]
+    - kinds: [theatre]
+      activities: [{code: "07025", minutes: 90, nearest_match: true}]
+    - kinds: [artwork]
+      activities: [{code: "17151", minutes: 20, nearest_match: true}]
+    - kinds: [monument, memorial]
+      activities: [{code: "09106", minutes: 30, nearest_match: true}]
+    - kinds: [ruins, castle, archaeological_site]
+      activities: [{code: "17190", minutes: 60, nearest_match: false}]
+    - kinds: [restaurant, cafe]
+      activities: [{code: "13030", minutes: 45, nearest_match: true}]
+    - kinds: [bar]
+      activities: [{code: "09100", minutes: 45, nearest_match: true}]
 
 # Pre-computed tags and vectors; no embedding or interpretation runs in a suggestion request.
 embedding:

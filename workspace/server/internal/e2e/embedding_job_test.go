@@ -168,15 +168,20 @@ func TestEmbeddingJobWritesEveryApplicableSourceAfterCommit(t *testing.T) {
 	assert.JSONEq(t, `{"outdoor":0.8,"water":0.35}`, requirement.Tags)
 	assertEmbeddingDimension(t, app, "personal_requirements", "user_id = ? AND trip_id = ?", member.id, member.tripID)
 
-	state, err := seeddata.Read("../../../seed/hoankiem/pilot_hoankiem_n60_d2_p4.json", 1000)
-	require.NoError(t, err)
-	one := seeddata.State{Places: state.Places[:1]}
+	full, _ := readSeed(t)
+	oneIndex := 0
+	for index, place := range full.Places {
+		if !place.HeldBack && place.Category != "leisure" && place.Kind == "museum" {
+			oneIndex = index
+			break
+		}
+	}
+	one := singlePlaceState(full, oneIndex)
 	afterCommit := func(_ context.Context, placeID string) {
 		require.NoError(t, app.Embeddings.EnqueuePlace(context.Background(), placeID))
 	}
-	changed, err := seeddata.NewImporter(app.DB, afterCommit).Import(context.Background(), one)
-	require.NoError(t, err)
-	assert.Equal(t, 1, changed)
+	report := importSeed(t, app, one, true, afterCommit)
+	require.Len(t, report.Added, 1)
 	drainEmbeddings(t, app)
 	var placeID string
 	require.NoError(t, app.DB.Raw("SELECT place_id FROM places WHERE ref_id = ?", one.Places[0].RefID).Scan(&placeID).Error)
@@ -187,9 +192,8 @@ func TestEmbeddingJobWritesEveryApplicableSourceAfterCommit(t *testing.T) {
 	revised.Places[0].Name += " — bản sửa"
 	revised.Places[0].Category = "leisure"
 	revised.Places[0].OSMTags = map[string]string{"wheelchair": "no"}
-	changed, err = seeddata.NewImporter(app.DB, afterCommit).Import(context.Background(), revised)
-	require.NoError(t, err)
-	assert.Equal(t, 1, changed)
+	report = importSeed(t, app, revised, true, afterCommit)
+	require.Len(t, report.Changed, 1)
 	drainEmbeddings(t, app)
 	var placeModel, placeTags string
 	require.NoError(t, app.DB.Raw("SELECT embedding_model, tags::text FROM places WHERE place_id = ?", placeID).
@@ -211,18 +215,16 @@ func TestEmbeddingJobWritesEveryApplicableSourceAfterCommit(t *testing.T) {
 func TestEmbeddingJobRetriesThenDeadLetters(t *testing.T) {
 	fake := newFakeEmbeddingServices(t)
 	app := newTestApp(t, useFakeEmbeddingServices(fake))
-	state, err := seeddata.Read("../../../seed/hoankiem/pilot_hoankiem_n60_d2_p4.json", 1000)
-	require.NoError(t, err)
-	one := seeddata.State{Places: state.Places[:1]}
+	full, _ := readSeed(t)
+	one := singlePlaceState(full, 0)
 	afterCommit := func(_ context.Context, placeID string) {
 		require.NoError(t, app.Embeddings.EnqueuePlace(context.Background(), placeID))
 	}
-	_, err = seeddata.NewImporter(app.DB, afterCommit).Import(context.Background(), one)
-	require.NoError(t, err)
+	importSeed(t, app, one, true, afterCommit)
 	fake.failEmbeddings.Store(true)
 
 	for attempt := 1; attempt <= 3; attempt++ {
-		err = app.EmbeddingJobs.Step(context.Background())
+		err := app.EmbeddingJobs.Step(context.Background())
 		require.Error(t, err, "attempt %d", attempt)
 		assert.ErrorContains(t, err, "embeddings")
 		pending, pendingErr := app.EmbeddingRedis.Pending(context.Background())
@@ -269,11 +271,9 @@ func TestEmbeddingModelChangeReembedsStaleRows(t *testing.T) {
 func TestBackfillEmbeddingsCoversEverySeedPlace(t *testing.T) {
 	fake := newFakeEmbeddingServices(t)
 	app := newTestApp(t, useFakeEmbeddingServices(fake))
-	state, err := seeddata.Read("../../../seed/hoankiem/pilot_hoankiem_n60_d2_p4.json", 1000)
-	require.NoError(t, err)
-	require.Len(t, state.Places, 61)
-	_, err = seeddata.NewImporter(app.DB).Import(context.Background(), state)
-	require.NoError(t, err)
+	state, _ := readSeed(t)
+	importSeed(t, app, state, true)
+	totalPlaces := len(state.Places) + len(state.Hotels)
 
 	require.NoError(t, app.EmbeddingJobs.Backfill(context.Background()))
 	var total, embedded, currentModel int64
@@ -281,14 +281,14 @@ func TestBackfillEmbeddingsCoversEverySeedPlace(t *testing.T) {
 		count(*) FILTER (WHERE embedding IS NOT NULL),
 		count(*) FILTER (WHERE embedding_model = 'test-bge-v1') FROM places`).
 		Row().Scan(&total, &embedded, &currentModel))
-	assert.Equal(t, int64(61), total)
+	assert.Equal(t, int64(totalPlaces), total)
 	assert.Equal(t, total, embedded)
 	assert.Equal(t, total, currentModel)
 	pending, err := app.EmbeddingRedis.Pending(context.Background())
 	require.NoError(t, err)
 	assert.Zero(t, pending)
 	calls, interpretations := fake.counts()
-	assert.Equal(t, 61, calls)
+	assert.Equal(t, totalPlaces, calls)
 	assert.Zero(t, interpretations)
 }
 

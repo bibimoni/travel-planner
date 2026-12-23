@@ -22,6 +22,8 @@ import (
 
 const solverInstanceSchema = "spip-instance/1"
 
+const minutesPerHour = 60.0
+
 // Where the solver's member values come from when a member is only known by their
 // account: the seed's own archetype weights, so a member without a yêu cầu cá nhân still
 // gets a sane plan.
@@ -83,41 +85,46 @@ type solverMode struct {
 }
 
 type solverPlace struct {
-	ID        string              `json:"id"`
-	Name      string              `json:"name"`
-	Kind      string              `json:"kind"`
-	Lat       float64             `json:"lat"`
-	Lon       float64             `json:"lon"`
-	Duration  float64             `json:"duration"`
-	Fee       float64             `json:"fee"`
-	FeeKind   string              `json:"fee_kind"`
-	Windows   map[string][][2]int `json:"windows"`
-	Capacity  *int                `json:"capacity,omitempty"`
-	Mandatory bool                `json:"mandatory"`
-	Values    map[string]float64  `json:"values"`
-	Fatigue   float64             `json:"fatigue"`
-	Category  string              `json:"category"`
-	Tags      []string            `json:"tags"`
+	ID          string              `json:"id"`
+	Name        string              `json:"name"`
+	Kind        string              `json:"kind"`
+	Lat         float64             `json:"lat"`
+	Lon         float64             `json:"lon"`
+	Duration    float64             `json:"duration"`
+	Fee         float64             `json:"fee"`
+	FeeKind     string              `json:"fee_kind"`
+	Windows     map[string][][2]int `json:"windows"`
+	Capacity    *int                `json:"capacity,omitempty"`
+	Mandatory   bool                `json:"mandatory"`
+	Values      map[string]float64  `json:"values"`
+	Fatigue     float64             `json:"fatigue"`
+	Recovers    bool                `json:"recovers,omitempty"`
+	RecoveryCap *float64            `json:"recovery_cap,omitempty"`
+	Category    string              `json:"category"`
+	Tags        []string            `json:"tags"`
 }
 
-// Place is one ĐỊA ĐIỂM the builder may put in an instance: a seeded place, its daily
-// opening schedule and the price in đồng.
+// Place is one ĐỊA ĐIỂM the builder may put in an instance: its real data, weekday opening
+// windows and the energy worked out when the plan is made.
 type Place struct {
-	PlaceID      string
-	RefID        string
-	Name         string
-	Category     string
-	Kind         string // "poi" or "base"
-	Lat          float64
-	Lon          float64
-	CostVND      int64
-	VisitMinutes int
-	FeeKind      string
-	// Windows are the place's opening windows in minutes after midnight, one daily schedule.
-	Windows  []Window
-	Fatigue  float64
-	Capacity *int
-	OSMTags  map[string]any
+	PlaceID        string
+	RefID          string
+	Name           string
+	Category       string
+	Kind           string // "poi" or "base"
+	PlaceKind      string // OSM kind: museum, place_of_worship, attraction, restaurant, ...
+	DestinationID  string
+	Lat            float64
+	Lon            float64
+	CostVND        int64
+	VisitMinutes   int
+	FeeKind        string
+	FeeState       string
+	HoursState     string
+	WeekdayWindows [model.DaysPerWeek][]Window
+	Fatigue        float64
+	Capacity       *int
+	OSMTags        map[string]any
 }
 
 // Window is one opening span of a place, in minutes after the day's midnight.
@@ -126,12 +133,11 @@ type Window struct {
 	Close int
 }
 
-// TravelMode is one way of getting around, as the solver and the seed data define it.
+// TravelMode is one way of getting around; its fatigue comes from its Compendium activity code.
 type TravelMode struct {
-	SpeedKMH         float64
-	CostPerKM        float64
-	CostKind         string
-	FatiguePerMinute float64
+	SpeedKMH  float64
+	CostPerKM float64
+	CostKind  string
 }
 
 // ValueWeights are the per-member value weights (config, never in code).
@@ -153,27 +159,31 @@ type InstanceDefaults struct {
 	// CandidateSize caps ordinary POIs; the base and required places are always retained.
 	CandidateSize int
 	// Days caps a suggestion; 0 falls back to model.MaxPlanDays.
-	Days                int
-	DayStartMinute      int
-	DayEndMinute        int
-	MoneyUnitVND        int64
-	MinDiversity        float64
-	LambdaDay           float64
-	LambdaMember        float64
-	CostWeightMoney     float64
-	CostWeightTime      float64
-	TravelMode          string
-	Modes               map[string]TravelMode
-	Buckets             [][3]float64
-	PaceFatigueLimit    map[string]float64
-	NeutralFatigueLimit float64
-	ValueWeights        ValueWeights
-	PlaceTagRules       []PlaceTagRule
-	Conditions          ConditionLimits
-	// LodgingVND is what a night at the trip's base costs.
-	LodgingVND int64
-	// StartBaseRefID is the ref id of the seed's one lodging place.
-	StartBaseRefID string
+	Days                    int
+	DayStartMinute          int
+	DayEndMinute            int
+	MoneyUnitVND            int64
+	MinDiversity            float64
+	LambdaDay               float64
+	LambdaMember            float64
+	CostWeightMoney         float64
+	CostWeightTime          float64
+	TravelMode              string
+	Modes                   map[string]TravelMode
+	ModeActivityCodes       map[string]string
+	Buckets                 [][3]float64
+	PaceFatigueLimit        map[string]float64
+	NeutralFatigueLimit     float64
+	ValueWeights            ValueWeights
+	PlaceTagRules           []PlaceTagRule
+	Conditions              ConditionLimits
+	LodgingVND              int64
+	DefaultDestination      string
+	MealKinds               []string
+	MealCreditKcal          float64
+	UnknownHoursOpenMinute  int
+	UnknownHoursCloseMinute int
+	CategoryVarietyShare    float64
 }
 
 // InstanceInput is everything one suggestion is built from.
@@ -185,7 +195,9 @@ type InstanceInput struct {
 	Request   model.PlanRequest
 	Places    []Place
 	// Scores is keyed by member id, then place id; absent pairs stay neutral.
-	Scores          map[string]map[string]float64
+	Scores map[string]map[string]float64
+	// ActivityMETs is the stored Compendium table, keyed by its five-digit code.
+	ActivityMETs    map[string]float64
 	Inferred        *ConditionSet
 	ExternalFactors map[string]any
 	StartBase       string
@@ -259,23 +271,38 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	for _, place := range in.Request.Avoid {
 		excluded[place] = true
 	}
-	places := make([]Place, 0, len(in.Places))
+	places := make([]selectedPlace, 0, len(in.Places))
 	visited := 0
 	for _, place := range in.Places {
-		for _, avoid := range conditions.avoidHours {
-			if place.Kind != "base" && tagsMatch(avoid.tags, derivePlaceTags(place, in.Defaults.PlaceTagRules)) {
-				place.Windows = cutWindows(place.Windows, avoid.from, avoid.to)
-			}
-		}
-		if place.Kind != "base" && (len(place.Windows) == 0 || excluded[place.PlaceID]) {
+		if place.Kind == "base" {
+			places = append(places, selectedPlace{place: place})
 			continue
 		}
-		if place.Kind != "base" {
-			visited++
+		if excluded[place.PlaceID] {
+			continue
 		}
-		places = append(places, place)
+		placeTags := derivePlaceTags(place, in.Defaults.PlaceTagRules)
+		windows := make([][]Window, days+1)
+		anyOpen := false
+		for day := 1; day <= days; day++ {
+			dayWindows := in.Defaults.placeDayWindows(place, tripWeekday(in.StartDate, day))
+			for _, avoid := range conditions.avoidHours {
+				if tagsMatch(avoid.tags, placeTags) {
+					dayWindows = cutWindows(dayWindows, avoid.from, avoid.to)
+				}
+			}
+			windows[day] = dayWindows
+			if len(dayWindows) > 0 {
+				anyOpen = true
+			}
+		}
+		if !anyOpen {
+			continue
+		}
+		visited++
+		places = append(places, selectedPlace{place: place, windows: windows})
 	}
-	if !slices.ContainsFunc(places, func(place Place) bool { return place.PlaceID == in.StartBase }) {
+	if !slices.ContainsFunc(places, func(selected selectedPlace) bool { return selected.place.PlaceID == in.StartBase }) {
 		return nil, noFeasible("chuyến đi chưa có điểm xuất phát")
 	}
 	if visited == 0 {
@@ -320,9 +347,14 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		instance.Config.DayBudget = append(instance.Config.DayBudget, float64(length))
 	}
 	for name, travel := range in.Defaults.Modes {
+		code := in.Defaults.ModeActivityCodes[name]
+		met, ok := in.ActivityMETs[code]
+		if !ok || met <= 0 {
+			return nil, fmt.Errorf("travel mode %s uses activity code %q which is not in the Compendium table", name, code)
+		}
 		instance.Travel.Modes[name] = solverMode{
 			SpeedKMH: travel.SpeedKMH, CostPerKM: travel.CostPerKM,
-			CostKind: travel.CostKind, FatiguePerMin: travel.FatiguePerMinute,
+			CostKind: travel.CostKind, FatiguePerMin: (met - 1) * model.BodyMassKG / minutesPerHour,
 		}
 	}
 	instance.LodgingCost[in.StartBase] = float64(in.Defaults.LodgingVND) / unit
@@ -350,17 +382,27 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	// A member's satisfaction is normalized by their own top values, so the normalizer is
 	// computed after every place's value for them is known.
 	topPerMember := map[string]float64{}
-	for _, place := range places {
+	for _, selected := range places {
+		place := selected.place
+		fatigue := place.Fatigue
+		recovers := false
+		var recoveryCap *float64
+		if place.Kind != "base" && slices.Contains(in.Defaults.MealKinds, place.PlaceKind) {
+			credit := in.Defaults.MealCreditKcal
+			fatigue = -credit
+			recovers = true
+			recoveryCap = &credit
+		}
 		converted := solverPlace{
 			ID: place.PlaceID, Name: place.Name, Kind: place.Kind, Lat: place.Lat, Lon: place.Lon,
 			Duration: float64(place.VisitMinutes), Fee: float64(place.CostVND) / unit,
 			FeeKind: place.FeeKind, Capacity: place.Capacity,
 			Mandatory: mustVisit[place.PlaceID],
-			Values:    map[string]float64{}, Fatigue: place.Fatigue, Category: place.Category,
-			Tags: derivePlaceTags(place, in.Defaults.PlaceTagRules),
+			Values:    map[string]float64{}, Fatigue: fatigue, Recovers: recovers, RecoveryCap: recoveryCap,
+			Category: place.Category, Tags: derivePlaceTags(place, in.Defaults.PlaceTagRules),
 		}
 		if place.Kind != "base" {
-			converted.Windows = dailyWindows(place.Windows, days, open)
+			converted.Windows = tripWindows(selected.windows, days, in.Defaults.DayStartMinute, in.Defaults.DayEndMinute)
 		}
 		for _, member := range in.Members {
 			score := neutralMemberValue
@@ -445,26 +487,53 @@ func (d InstanceDefaults) fatigueLimit(pace string) float64 {
 	return d.NeutralFatigueLimit
 }
 
-// dailyWindows shifts the place's single daily schedule onto every day of the trip: the
-// solver numbers each day's minutes from the whole-trip epoch.
-func dailyWindows(windows []Window, days, dayStart int) map[string][][2]int {
-	byDay := make(map[string][][2]int, days)
+type selectedPlace struct {
+	place   Place
+	windows [][]Window // day 1..days, in minutes after that day's midnight
+}
+
+func tripWeekday(start time.Time, day int) int {
+	if start.IsZero() {
+		return (day - 1) % model.DaysPerWeek
+	}
+	return model.WeekdayIndex(int(start.AddDate(0, 0, day-1).Weekday()))
+}
+
+// placeDayWindows is the place's opening windows on one weekday; unknown hours become a
+// daytime-only window from config so the plan never assumes a venue is open at night.
+func (d InstanceDefaults) placeDayWindows(place Place, weekday int) []Window {
+	if place.HoursState == model.PlaceFactUnknown {
+		return []Window{{Open: d.UnknownHoursOpenMinute, Close: d.UnknownHoursCloseMinute}}
+	}
+	if weekday < 0 || weekday >= model.DaysPerWeek {
+		return nil
+	}
+	return append([]Window(nil), place.WeekdayWindows[weekday]...)
+}
+
+// tripWindows shifts each day's clock windows onto the solver's whole-trip epoch, clamped
+// to the trip's own day horizon.
+func tripWindows(byDay [][]Window, days, dayStart, dayEnd int) map[string][][2]int {
+	out := make(map[string][][2]int, days)
 	for day := 1; day <= days; day++ {
+		if day >= len(byDay) {
+			continue
+		}
 		shift := (day - 1) * 1440
-		spans := make([][2]int, 0, len(windows))
-		for _, window := range windows {
-			span := [2]int{window.Open + shift, window.Close + shift}
-			// A window that closes before the day starts can never be used on that day.
-			if span[1] <= dayStart+shift {
+		spans := make([][2]int, 0, len(byDay[day]))
+		for _, window := range byDay[day] {
+			open := max(window.Open, dayStart)
+			close := min(window.Close, dayEnd)
+			if open >= close {
 				continue
 			}
-			spans = append(spans, span)
+			spans = append(spans, [2]int{open + shift, close + shift})
 		}
 		if len(spans) > 0 {
-			byDay[strconv.Itoa(day)] = spans
+			out[strconv.Itoa(day)] = spans
 		}
 	}
-	return byDay
+	return out
 }
 
 // noFeasible is the solver's own vocabulary for "this input has no plan". The client gets

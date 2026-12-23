@@ -20,6 +20,12 @@ const ItineraryTypePlan = "plan"
 // MaxPlanNameLen bounds the optional name a member gives a kept phương án.
 const MaxPlanNameLen = 120
 
+// HoursUnknownNote and FeeUnknownNote are what a member reads when a place has no real value.
+const (
+	HoursUnknownNote = "chưa rõ giờ mở cửa"
+	FeeUnknownNote   = "chưa rõ"
+)
+
 // MaxPlanDays is the longest chuyến đi the instance builder plans; the worker
 // dead-letters a longer instance, so the two limits are the same report rule.
 const MaxPlanDays = 7
@@ -31,6 +37,8 @@ type PlanRequest struct {
 	PlanCount     int
 	BudgetVND     int64
 	MaxLegMinutes *float64
+	// HotelPlaceID is the base hotel the member chose for this suggestion; empty uses the điểm đến's hotel.
+	HotelPlaceID string
 	// MustVisit places are mandatory for the whole nhóm; Avoid place ids are removed from
 	// the instance. Personal avoid keyword lists never remove a place from the nhóm.
 	MustVisit []string
@@ -68,17 +76,19 @@ type PlanMember struct {
 // ItineraryItem is one stop of a phương án, with the times converted to the trip's own
 // dates in Asia/Ho_Chi_Minh.
 type ItineraryItem struct {
-	DayNo      int
-	SeqNo      int
-	PlaceID    string
-	PlaceName  string
-	Category   string
-	ArriveAt   time.Time
-	DepartAt   time.Time
-	EstCostVND int64
-	Lat        float64
-	Lon        float64
-	Phone      string
+	DayNo        int
+	SeqNo        int
+	PlaceID      string
+	PlaceName    string
+	Category     string
+	ArriveAt     time.Time
+	DepartAt     time.Time
+	EstCostVND   int64
+	Lat          float64
+	Lon          float64
+	Phone        string
+	HoursUnknown bool
+	FeeUnknown   bool
 }
 
 // PlanDay is one day of a phương án in display order.
@@ -145,6 +155,6 @@ func NewPlanRequest(raw PlanRequest, maxDays, maxPlanCount int) (PlanRequest, er
 	}
 	return PlanRequest{
 		Days: raw.Days, PlanCount: raw.PlanCount, BudgetVND: raw.BudgetVND, MaxLegMinutes: raw.MaxLegMinutes,
-		MustVisit: raw.MustVisit, Avoid: raw.Avoid,
+		HotelPlaceID: raw.HotelPlaceID, MustVisit: raw.MustVisit, Avoid: raw.Avoid,
 	}, nil
 }

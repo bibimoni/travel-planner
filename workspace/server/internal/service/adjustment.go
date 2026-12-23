@@ -194,7 +194,7 @@ func (s *adjustmentService) build(plan model.Plan, places []Place, choice model.
 		if position.item > 0 {
 			replaced.ArriveAt = latest(replaced.ArriveAt, s.reach(stops[position.item-1], replaced))
 		}
-		replaced.ArriveAt = whenOpen(place, replaced.ArriveAt.In(tripLocation))
+		replaced.ArriveAt = whenOpen(place, replaced.ArriveAt.In(tripLocation), s.config.Travel)
 		replaced.DepartAt = replaced.ArriveAt.Add(time.Duration(place.VisitMinutes) * time.Minute)
 		stops[position.item] = replaced
 		chosen.Summary = fmt.Sprintf("Thay %s bằng %s (%s)", stopLabel(stop), place.Name, clock(replaced.ArriveAt))
@@ -234,7 +234,7 @@ func (s *adjustmentService) conflict(current, changed model.Plan, places []Place
 	for i, stop := range after {
 		kept := indexIn(before, stop)
 		if kept < 0 {
-			if conflict := visitConflict(changed, stop, places, now); conflict != "" {
+			if conflict := s.visitConflict(changed, stop, places, now); conflict != "" {
 				return conflict
 			}
 		}
@@ -253,7 +253,7 @@ func (s *adjustmentService) conflict(current, changed model.Plan, places []Place
 }
 
 // visitConflict judges one new or moved stop by itself.
-func visitConflict(plan model.Plan, stop model.ItineraryItem, places []Place, now time.Time) string {
+func (s *adjustmentService) visitConflict(plan model.Plan, stop model.ItineraryItem, places []Place, now time.Time) string {
 	index := slices.IndexFunc(places, func(place Place) bool { return place.PlaceID == stop.PlaceID })
 	arrive := stop.ArriveAt.In(tripLocation)
 	switch {
@@ -267,7 +267,7 @@ func visitConflict(plan model.Plan, stop model.ItineraryItem, places []Place, no
 	midnight := time.Date(arrive.Year(), arrive.Month(), arrive.Day(), 0, 0, 0, 0, tripLocation)
 	visit := min(time.Duration(places[index].VisitMinutes)*time.Minute, stop.DepartAt.Sub(arrive))
 	// As for the solver, one may arrive early and wait, but the whole visit is between opening and closing.
-	if slices.ContainsFunc(places[index].Windows, func(window Window) bool {
+	if slices.ContainsFunc(placeWindowsOn(places[index], model.WeekdayIndex(int(arrive.Weekday())), s.config.Travel), func(window Window) bool {
 		begin := latest(arrive, midnight.Add(time.Duration(window.Open)*time.Minute))
 		return !begin.Add(visit).After(stop.DepartAt) && !stop.DepartAt.After(midnight.Add(time.Duration(window.Close)*time.Minute))
 	}) {
@@ -276,10 +276,22 @@ func visitConflict(plan model.Plan, stop model.ItineraryItem, places []Place, no
 	return fmt.Sprintf("%s không mở cửa từ %s đến %s", stop.PlaceName, clock(arrive), clock(stop.DepartAt))
 }
 
+// placeWindowsOn is the place's opening windows on one weekday; unknown hours use the
+// configured daytime window, as the solver does.
+func placeWindowsOn(place Place, weekday int, defaults InstanceDefaults) []Window {
+	if place.HoursState == model.PlaceFactUnknown {
+		return []Window{{Open: defaults.UnknownHoursOpenMinute, Close: defaults.UnknownHoursCloseMinute}}
+	}
+	if weekday < 0 || weekday >= model.DaysPerWeek {
+		return nil
+	}
+	return place.WeekdayWindows[weekday]
+}
+
 // whenOpen moves an arrival to the first opening that still leaves time for the whole visit.
-func whenOpen(place Place, arrive time.Time) time.Time {
+func whenOpen(place Place, arrive time.Time, defaults InstanceDefaults) time.Time {
 	from, best := minuteOfDay(arrive), math.Inf(1)
-	for _, window := range place.Windows {
+	for _, window := range placeWindowsOn(place, model.WeekdayIndex(int(arrive.Weekday())), defaults) {
 		start := max(from, float64(window.Open))
 		if start+float64(place.VisitMinutes) <= float64(window.Close) {
 			best = min(best, start)

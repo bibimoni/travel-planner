@@ -126,9 +126,9 @@ func TestUC_05_0010_Basic_ViewMergedPlanParameters(t *testing.T) {
 	member := addTripMember(t, app, leader, "parameters-member", "Bình")
 	draft := addTripMember(t, app, leader, "parameters-draft", "Chi")
 	profileOnly := addTripMember(t, app, leader, "parameters-profile", "Dung")
-	requiredLeader := placeIDNamed(t, app, "0 km")
-	requiredMember := placeIDNamed(t, app, "Nhà hát Hồ Gươm")
-	preferredLeader := placeIDNamed(t, app, "Mural")
+	requiredLeader := placeIDNamed(t, app, "Đoan Môn")
+	requiredMember := placeIDNamed(t, app, "Nhà hát Lớn")
+	preferredLeader := placeIDNamed(t, app, "Tháp Bút")
 
 	putPreferences(t, app, leader.token, map[string]any{
 		"free_text": "Sở thích cũ của trưởng nhóm", "place_types": []string{"museum"}, "travel_pace": "fast",

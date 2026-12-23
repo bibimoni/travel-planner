@@ -13,18 +13,14 @@ import (
 )
 
 func main() {
-	file := flag.String("file", "/seed/hoankiem/pilot_hoankiem_n60_d2_p4.json", "seed instance JSON")
-	workerConfig := flag.String("worker-config", "/config/worker/config.yaml", "worker config holding solver.money_unit_vnd")
+	dataDir := flag.String("data", "/seed/places", "place data directory (places.json and ai-activities.json)")
+	activitiesPath := flag.String("activities", "/seed/compendium/activities.csv", "2024 Adult Compendium CSV")
 	configPath := flag.String("config", "/config/api/config.yaml", "Gin API config file")
 	flag.Parse()
 
 	cfg, err := config.Load(*configPath, "missing.env")
 	if err != nil {
 		log.Fatalf("config: %v", err)
-	}
-	moneyUnitVND, err := seed.MoneyUnitVND(*workerConfig)
-	if err != nil {
-		log.Fatalf("money unit: %v", err)
 	}
 	ctx := context.Background()
 	db, err := database.NewPostgres(ctx, cfg.Database.URL, cfg.Database.SlowQueryThreshold, database.PoolConfig{
@@ -45,11 +41,17 @@ func main() {
 	}
 	defer redisClient.Close()
 
-	state, err := seed.Read(*file, moneyUnitVND)
+	state, err := seed.Read(*dataDir)
 	if err != nil {
-		log.Fatalf("read seed: %v", err)
+		log.Fatalf("read place data: %v", err)
 	}
-	changed, err := seed.NewImporter(db).Import(ctx, state)
+	activities, err := seed.ReadActivities(*activitiesPath)
+	if err != nil {
+		log.Fatalf("read activity table: %v", err)
+	}
+	report, err := seed.NewImporter(db).Import(ctx, state, activities, seed.ImportOptions{
+		Apply: true, ActivityRules: cfg.Places.ActivityRules,
+	})
 	if err != nil {
 		log.Fatalf("import seed: %v", err)
 	}
@@ -57,5 +59,5 @@ func main() {
 	if err := jobs.Backfill(ctx); err != nil {
 		log.Fatalf("backfill embeddings: %v", err)
 	}
-	log.Printf("embedding backfill complete: %d seed places read, %d rows changed", len(state.Places), changed)
+	log.Printf("embedding backfill complete: %d places added, %d changed", len(report.Added), len(report.Changed))
 }

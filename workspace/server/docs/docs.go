@@ -6899,6 +6899,10 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "destination_id": {
+                    "description": "DestinationID optionally names the điểm đến the trip stays in.",
+                    "type": "string"
+                },
                 "end_date": {
                     "type": "string"
                 },
@@ -7675,6 +7679,18 @@ const docTemplate = `{
                 "est_cost_vnd": {
                     "type": "integer"
                 },
+                "fee_note": {
+                    "type": "string"
+                },
+                "fee_unknown": {
+                    "type": "boolean"
+                },
+                "hours_note": {
+                    "type": "string"
+                },
+                "hours_unknown": {
+                    "type": "boolean"
+                },
                 "place_id": {
                     "type": "string"
                 },
@@ -8142,6 +8158,9 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "destination_id": {
+                    "type": "string"
+                },
                 "end_date": {
                     "type": "string"
                 },
@@ -8323,6 +8342,9 @@ const docTemplate = `{
                 "days": {
                     "type": "integer"
                 },
+                "hotel_place_id": {
+                    "type": "string"
+                },
                 "max_leg_minutes": {
                     "type": "number"
                 },
@@ -8503,6 +8525,9 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "destination_id": {
+                    "type": "string"
+                },
                 "end_date": {
                     "type": "string"
                 },
@@ -8558,6 +8583,9 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "destination_id": {
+                    "type": "string"
+                },
                 "end_date": {
                     "type": "string"
                 },
@@ -8602,6 +8630,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "description": {
+                    "type": "string"
+                },
+                "destination_id": {
                     "type": "string"
                 },
                 "end_date": {

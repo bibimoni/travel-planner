@@ -206,6 +206,8 @@ type createTripRequest struct {
 	// StartDate and EndDate are YYYY-MM-DD; send both or neither.
 	StartDate *string `json:"start_date"`
 	EndDate   *string `json:"end_date"`
+	// DestinationID optionally names the điểm đến the trip stays in.
+	DestinationID string `json:"destination_id"`
 }
 
 func toCreateTripInput(c *gin.Context) (*usecase.CreateTripInput, error) {
@@ -219,7 +221,7 @@ func toCreateTripInput(c *gin.Context) (*usecase.CreateTripInput, error) {
 	}
 	return &usecase.CreateTripInput{CreatorID: principal.UserID, Name: req.Name, Description: req.Description,
 		InviteeIDs: req.InviteeIDs, CoverURL: req.CoverURL,
-		StartDate: deref(req.StartDate), EndDate: deref(req.EndDate)}, nil
+		StartDate: deref(req.StartDate), EndDate: deref(req.EndDate), DestinationID: req.DestinationID}, nil
 }
 
 func toGetTripInput(c *gin.Context) (*usecase.GetTripInput, error) {
@@ -245,7 +247,8 @@ type tripResponse struct {
 	StartDate      string    `json:"start_date,omitempty"`
 	EndDate        string    `json:"end_date,omitempty"`
 	// ScheduleID is the phương án the trip follows, absent until one is chốt.
-	ScheduleID string `json:"schedule_id,omitempty"`
+	ScheduleID    string `json:"schedule_id,omitempty"`
+	DestinationID string `json:"destination_id,omitempty"`
 	// Revision is sent back with an edit so a newer change is not overwritten.
 	Revision string `json:"revision"`
 }
@@ -275,6 +278,7 @@ func presentTrip(t model.Trip) tripResponse {
 		Name: t.Name, Description: t.Description, CoverURL: t.CoverURL, Status: string(t.Status), CreatedAt: t.CreatedAt,
 		Archived: t.ArchivedAt != nil, Revision: t.Revision(),
 		StartDate: day(t.StartDate), EndDate: day(t.EndDate), ScheduleID: t.ScheduleID,
+		DestinationID: t.DestinationID,
 	}
 }
 

@@ -3,6 +3,7 @@ package service_test
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -26,6 +27,7 @@ func buildTestInstance(t *testing.T, members []service.PlanMember, request model
 		Members:      members,
 		Request:      request,
 		Places:       places,
+		ActivityMETs: map[string]float64{"17190": 3.8},
 		StartBase:    "base_1",
 		EndBaseFixed: "base_1",
 		Defaults:     defaults,
@@ -41,44 +43,59 @@ func testInstanceDefaults() service.InstanceDefaults {
 		Days: 2, DayStartMinute: 8 * 60, DayEndMinute: 20 * 60,
 		MoneyUnitVND: 1000, LambdaDay: 0.5, LambdaMember: 1.0,
 		CostWeightMoney: 0.002, CostWeightTime: 0.001,
-		TravelMode: "walk",
+		TravelMode:        "walk",
+		ModeActivityCodes: map[string]string{"walk": "17190"},
 		Modes: map[string]service.TravelMode{
-			"walk": {SpeedKMH: 4.5, CostPerKM: 0, CostKind: "flat", FatiguePerMinute: 2.8},
+			"walk": {SpeedKMH: 4.5, CostPerKM: 0, CostKind: "flat"},
 		},
 		Buckets: [][3]float64{{0, 510, 1.25}, {510, 570, 1.0}, {570, 960, 1.15}, {960, 1200, 1.0}, {1200, 1440, 1.05}},
 		// The seed archetypes: a comfortable walker carries the p2 burden, a fast one less.
 		PaceFatigueLimit: map[string]float64{
 			"relaxed": 710.4, "normal": 1031.8, "fast": 1571.6,
 		},
-		NeutralFatigueLimit: 1031.8,
-		ValueWeights:        service.ValueWeights{Base: 1.0, PreferredFactor: 1.5},
-		LodgingVND:          300000, // the seed's one night at the base hotel
+		NeutralFatigueLimit:     1031.8,
+		ValueWeights:            service.ValueWeights{Base: 1.0, PreferredFactor: 1.5},
+		LodgingVND:              300000, // the seed's one night at the base hotel
+		DefaultDestination:      "Hà Nội",
+		MealKinds:               []string{"restaurant", "cafe"},
+		MealCreditKcal:          550,
+		UnknownHoursOpenMinute:  480,
+		UnknownHoursCloseMinute: 1080,
+		CategoryVarietyShare:    0.25,
 	}
 }
 
-// seedTestPlaces is a small slice of the Hoàn Kiếm seed: a base, two pois with the
-// seed's categories, and the synthetic fields the builder reads.
+func everyTestDay(window service.Window) [7][]service.Window {
+	var out [7][]service.Window
+	for day := range out {
+		out[day] = []service.Window{window}
+	}
+	return out
+}
+
+// seedTestPlaces is a small hand-built catalog slice: a base, three pois with weekdays,
+// fees and energy worked out from the activity table.
 func seedTestPlaces() []service.Place {
 	return []service.Place{
 		{
 			PlaceID: "base_1", RefID: "osm:node/1", Name: "Khách sạn", Category: "base", Kind: "base",
 			Lat: 21.0340, Lon: 105.8471, CostVND: 300000, VisitMinutes: 60, FeeKind: "shared",
-			Windows: []service.Window{{Open: 480, Close: 1200}},
+			WeekdayWindows: everyTestDay(service.Window{Open: 480, Close: 1200}),
 		},
 		{
 			PlaceID: "poi_art", RefID: "osm:node/2", Name: "Mural", Category: "art", Kind: "poi",
 			Lat: 21.0369, Lon: 105.8539, CostVND: 40740, VisitMinutes: 38, FeeKind: "per_person",
-			Windows: []service.Window{{Open: 611, Close: 1244}}, Fatigue: 46.38,
+			WeekdayWindows: everyTestDay(service.Window{Open: 611, Close: 1244}), Fatigue: 46.38,
 		},
 		{
 			PlaceID: "poi_history", RefID: "osm:node/3", Name: "Đền Ngọc Sơn", Category: "history", Kind: "poi",
 			Lat: 21.0308, Lon: 105.8524, CostVND: 30000, VisitMinutes: 60, FeeKind: "per_person",
-			Windows: []service.Window{{Open: 480, Close: 1140}}, Fatigue: 78.59,
+			WeekdayWindows: everyTestDay(service.Window{Open: 480, Close: 1140}), Fatigue: 78.59,
 		},
 		{
 			PlaceID: "poi_food", RefID: "osm:node/4", Name: "Bún chả", Category: "leisure", Kind: "poi",
-			Lat: 21.0320, Lon: 105.8500, CostVND: 45000, VisitMinutes: 45, FeeKind: "per_person",
-			Windows: []service.Window{{Open: 660, Close: 840}}, Fatigue: 30.0,
+			Lat: 21.0320, Lon: 105.8500, CostVND: 45000, VisitMinutes: 45, FeeKind: "per_person", PlaceKind: "restaurant",
+			WeekdayWindows: everyTestDay(service.Window{Open: 660, Close: 840}), Fatigue: 30.0,
 		},
 	}
 }
@@ -250,9 +267,9 @@ func TestBuildInstanceRepeatsWindowsOnEveryTripDay(t *testing.T) {
 		windows[place["id"].(string)] = byDay
 	}
 	require.Contains(t, windows, "poi_art")
-	// The seed window 611..1244 on day 1; day 2 is the same clock time one day later.
-	assert.Equal(t, [][]float64{{611, 1244}}, windows["poi_art"]["1"])
-	assert.Equal(t, [][]float64{{611 + 1440, 1244 + 1440}}, windows["poi_art"]["2"])
+	// The window is clamped to the trip's day horizon; day 2 is the same clock time one day later.
+	assert.Equal(t, [][]float64{{611, 1200}}, windows["poi_art"]["1"])
+	assert.Equal(t, [][]float64{{611 + 1440, 1200 + 1440}}, windows["poi_art"]["2"])
 	assert.NotContains(t, windows, "poi_closed", "a place with no open window is not offered")
 }
 
@@ -369,7 +386,8 @@ func conditionInstanceInput(places []service.Place, inferred *service.ConditionS
 	}
 	return service.InstanceInput{InstanceID: "trip-test", Members: []service.PlanMember{{UserID: "u1"}, {UserID: "u2"}},
 		Request: model.PlanRequest{Days: 2, BudgetVND: 1000000}, Places: places, Inferred: inferred,
-		StartBase: "base_1", EndBaseFixed: "base_1", Defaults: defaults}
+		ActivityMETs: map[string]float64{"17190": 3.8},
+		StartBase:    "base_1", EndBaseFixed: "base_1", Defaults: defaults}
 }
 
 func buildConditionInstance(t *testing.T, places []service.Place, inferred *service.ConditionSet) map[string]any {
@@ -442,7 +460,7 @@ func TestBuildInstanceClampsConditionProductBeforePreferredFactor(t *testing.T) 
 
 func TestBuildInstanceAvoidHoursCanCloseAPlaceAndRejectsUnknownKind(t *testing.T) {
 	places := seedTestPlaces()
-	places[1].Windows = []service.Window{{Open: 660, Close: 960}}
+	places[1].WeekdayWindows = everyTestDay(service.Window{Open: 660, Close: 960})
 	inferred := &service.ConditionSet{Members: []service.ConditionMember{{Member: "u1", Conditions: []service.MemberCondition{{
 		Quote: "chịu nóng kém", Effects: []service.ConditionEffect{{Kind: "avoid_hours",
 			Match: &service.ConditionMatch{TagsAny: []string{"outdoor"}}, Hours: []int{11, 16}}},
@@ -471,4 +489,77 @@ func TestBuildInstanceRejectsPlaceMatchOnMemberWideEffects(t *testing.T) {
 		require.Len(t, validation.Issues, 1, kind)
 		assert.Equal(t, "MATCH_NOT_SUPPORTED", validation.Issues[0].Rule, kind)
 	}
+}
+
+func TestBuildInstanceTravelFatigueComesFromTheActivityTable(t *testing.T) {
+	instance := buildTestInstance(t, []service.PlanMember{{UserID: "u1"}},
+		model.PlanRequest{Days: 2, BudgetVND: 1000000}, seedTestPlaces())
+	modes := instance["travel"].(map[string]any)["modes"].(map[string]any)
+	assert.InDelta(t, 2.8, modes["walk"].(map[string]any)["fatigue_per_min"], 1e-9, "(3.8 MET - 1) x 60 kg / 60")
+
+	defaults := testInstanceDefaults()
+	_, err := service.BuildInstance(service.InstanceInput{
+		InstanceID: "trip-test", Members: []service.PlanMember{{UserID: "u1"}},
+		Request: model.PlanRequest{Days: 2, BudgetVND: 1000000}, Places: seedTestPlaces(),
+		ActivityMETs: map[string]float64{}, StartBase: "base_1", EndBaseFixed: "base_1", Defaults: defaults,
+	})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "17190")
+}
+
+func TestBuildInstanceCarriesCapacityAndMealRecovery(t *testing.T) {
+	places := seedTestPlaces()
+	capacity := 4
+	places[2].Capacity = &capacity
+	places[3].PlaceKind = "restaurant"
+	instance := buildTestInstance(t, []service.PlanMember{{UserID: "u1"}},
+		model.PlanRequest{Days: 2, BudgetVND: 1000000}, places)
+	converted := conditionInstancePlace(t, instance, "poi_history")
+	assert.Equal(t, float64(4), converted["capacity"], "capacity reaches the solver")
+	meal := conditionInstancePlace(t, instance, "poi_food")
+	assert.Equal(t, true, meal["recovers"])
+	assert.InDelta(t, 550.0, meal["recovery_cap"], 1e-9)
+	assert.InDelta(t, -550.0, meal["fatigue"], 1e-9, "a meal gives energy back")
+	art := conditionInstancePlace(t, instance, "poi_art")
+	assert.NotContains(t, art, "recovers")
+	assert.InDelta(t, 46.38, art["fatigue"], 1e-9)
+}
+
+func TestBuildInstanceUsesWeekdayWindowsAndDaytimeForUnknownHours(t *testing.T) {
+	places := seedTestPlaces()
+	var weekdayWindows [7][]service.Window
+	weekdayWindows[0] = []service.Window{{Open: 480, Close: 600}} // Monday
+	weekdayWindows[1] = []service.Window{{Open: 600, Close: 720}} // Tuesday
+	places[1].WeekdayWindows = weekdayWindows
+	places[1].HoursState = model.PlaceFactPrepared
+	places[2].HoursState = model.PlaceFactUnknown
+
+	instance, err := service.BuildInstance(service.InstanceInput{
+		InstanceID: "trip-weekdays", StartDate: time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC), // Monday
+		Members: []service.PlanMember{{UserID: "u1"}}, Request: model.PlanRequest{Days: 2, BudgetVND: 1000000},
+		Places: places, ActivityMETs: map[string]float64{"17190": 3.8},
+		StartBase: "base_1", EndBaseFixed: "base_1", Defaults: testInstanceDefaults(),
+	})
+	require.NoError(t, err)
+	var decoded map[string]any
+	require.NoError(t, json.Unmarshal(instance, &decoded))
+	art := conditionInstancePlace(t, decoded, "poi_art")
+	windows := art["windows"].(map[string]any)
+	assert.Equal(t, []any{[]any{480.0, 600.0}}, windows["1"], "Monday's window")
+	assert.Equal(t, []any{[]any{600.0 + 1440, 720.0 + 1440}}, windows["2"], "Tuesday's window")
+	history := conditionInstancePlace(t, decoded, "poi_history")
+	assert.Equal(t, []any{[]any{480.0, 1080.0}}, history["windows"].(map[string]any)["1"],
+		"unknown hours are planned in daytime only")
+}
+
+func conditionInstancePlace(t *testing.T, instance map[string]any, placeID string) map[string]any {
+	t.Helper()
+	for _, raw := range instance["places"].([]any) {
+		place := raw.(map[string]any)
+		if place["id"] == placeID {
+			return place
+		}
+	}
+	t.Fatalf("place %s is absent from the instance", placeID)
+	return nil
 }

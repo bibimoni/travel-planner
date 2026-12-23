@@ -1,16 +1,15 @@
-// Command seed loads the Hoàn Kiếm places into `places` (idempotent by OSM id).
+// Command seed imports the place catalog: the Compendium activity table, the three-city
+// OpenStreetMap place set with its destinations and hotels.
 //
-//	go run ./cmd/seed -file /seed/hoankiem/pilot_hoankiem_n60_d2_p4.json
+//	/api-seed -config /config/api/config.yaml -data /seed/places -activities /seed/compendium/activities.csv -apply
 //
-// Compose runs it as the one-shot `seed` job after `migrate`. The money unit comes from
-// the worker's own config (`solver.money_unit_vnd`), so the seed and the solver cannot
-// disagree about what a fee means. The data is OpenStreetMap (ODbL 1.0); provenance
-// travels with the file in workspace/seed/hoankiem/.
+// Without -apply it only lists what it would add, change, remove, hold back or load.
 package main
 
 import (
 	"context"
 	"flag"
+	"fmt"
 	"log"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/app"
@@ -20,18 +19,23 @@ import (
 )
 
 func main() {
-	file := flag.String("file", "/seed/hoankiem/pilot_hoankiem_n60_d2_p4.json", "seed instance JSON")
-	workerConfig := flag.String("worker-config", "/config/worker/config.yaml", "worker config holding solver.money_unit_vnd")
+	dataDir := flag.String("data", "/seed/places", "place data directory (places.json and ai-activities.json)")
+	activitiesPath := flag.String("activities", "/seed/compendium/activities.csv", "2024 Adult Compendium CSV")
 	configPath := flag.String("config", "/config/api/config.yaml", "Gin API config file (for the database URL)")
+	apply := flag.Bool("apply", false, "write the changes; without it the import only previews")
 	flag.Parse()
 
 	cfg, err := config.Load(*configPath, "missing.env")
 	if err != nil {
 		log.Fatalf("config: %v", err)
 	}
-	moneyUnitVND, err := seed.MoneyUnitVND(*workerConfig)
+	state, err := seed.Read(*dataDir)
 	if err != nil {
-		log.Fatalf("money unit: %v", err)
+		log.Fatalf("read place data: %v", err)
+	}
+	activities, err := seed.ReadActivities(*activitiesPath)
+	if err != nil {
+		log.Fatalf("read activity table: %v", err)
 	}
 	ctx := context.Background()
 	db, err := database.NewPostgres(ctx, cfg.Database.URL, cfg.Database.SlowQueryThreshold, database.PoolConfig{
@@ -41,25 +45,52 @@ func main() {
 	if err != nil {
 		log.Fatalf("database: %v", err)
 	}
-	redisClient, err := database.NewRedis(ctx, cfg.Redis.URL)
-	if err != nil {
-		log.Fatalf("redis: %v", err)
-	}
-	defer redisClient.Close()
-	_, embeddings := app.NewEmbeddingJobs(cfg, db, redisClient)
-	state, err := seed.Read(*file, moneyUnitVND)
-	if err != nil {
-		log.Fatalf("read seed: %v", err)
-	}
-	afterCommit := func(hookCtx context.Context, placeID string) {
-		if err := embeddings.EnqueuePlace(hookCtx, placeID); err != nil {
-			log.Printf("enqueue place %s embedding: %v", placeID, err)
+	var afterCommit []func(context.Context, string)
+	if *apply {
+		redisClient, err := database.NewRedis(ctx, cfg.Redis.URL)
+		if err != nil {
+			log.Fatalf("redis: %v", err)
 		}
+		defer redisClient.Close()
+		_, embeddings := app.NewEmbeddingJobs(cfg, db, redisClient)
+		afterCommit = append(afterCommit, func(hookCtx context.Context, placeID string) {
+			if err := embeddings.EnqueuePlace(hookCtx, placeID); err != nil {
+				log.Printf("enqueue place %s embedding: %v", placeID, err)
+			}
+		})
 	}
-	changed, err := seed.NewImporter(db, afterCommit).Import(ctx, state)
+	report, err := seed.NewImporter(db, afterCommit...).Import(ctx, state, activities, seed.ImportOptions{
+		Apply: *apply, ActivityRules: cfg.Places.ActivityRules,
+	})
 	if err != nil {
 		log.Fatalf("import: %v", err)
 	}
-	log.Printf("seed %s: %d places read, %d rows written, money unit %d VND",
-		state.InstanceID, len(state.Places), changed, moneyUnitVND)
+	printReport(report)
+}
+
+func printReport(report seed.Report) {
+	verb := map[bool]string{true: "done", false: "would"}[report.Applied]
+	if report.ActivitiesLoaded > 0 {
+		fmt.Printf("activities: %s load %d rows from the Compendium\n", verb, report.ActivitiesLoaded)
+	}
+	for _, line := range []struct {
+		label string
+		names []string
+	}{
+		{"add", report.Added}, {"change", report.Changed}, {"remove", report.Removed}, {"hold back", report.HeldBack},
+	} {
+		for _, name := range line.names {
+			fmt.Printf("%s %s: %s\n", verb, line.label, name)
+		}
+	}
+	for _, name := range report.MissingActivities {
+		fmt.Printf("no activity: %s\n", name)
+	}
+	if report.Applied {
+		log.Printf("seed applied: %d added, %d changed, %d removed, %d held back, %d without activity",
+			len(report.Added), len(report.Changed), len(report.Removed), len(report.HeldBack), len(report.MissingActivities))
+	} else {
+		log.Printf("seed preview: %d would add, %d change, %d remove, %d hold back, %d without activity (pass -apply to write)",
+			len(report.Added), len(report.Changed), len(report.Removed), len(report.HeldBack), len(report.MissingActivities))
+	}
 }

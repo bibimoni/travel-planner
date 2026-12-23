@@ -20,6 +20,10 @@ type PlaceService interface {
 	Operating(ctx context.Context) ([]Place, error)
 	// ClosedIn lists the places a phương án visits that have stopped operating.
 	ClosedIn(ctx context.Context, plan model.Plan) ([]PlaceChoice, error)
+	// Destination finds one điểm đến by id.
+	Destination(ctx context.Context, id string) (model.Destination, error)
+	// DestinationByName finds one điểm đến by display name.
+	DestinationByName(ctx context.Context, name string) (model.Destination, error)
 }
 
 type placeService struct {
@@ -46,7 +50,18 @@ func (s *placeService) Choices(ctx context.Context) ([]PlaceChoice, error) {
 
 func (s *placeService) Operating(ctx context.Context) ([]Place, error) {
 	rows, err := s.places.List(ctx)
-	return placesFromRows(rows), err
+	if err != nil {
+		return nil, err
+	}
+	return placesFromRows(rows, nil)
+}
+
+func (s *placeService) Destination(ctx context.Context, id string) (model.Destination, error) {
+	return s.places.DestinationByID(ctx, id)
+}
+
+func (s *placeService) DestinationByName(ctx context.Context, name string) (model.Destination, error) {
+	return s.places.DestinationByName(ctx, name)
 }
 
 func (s *placeService) ClosedIn(ctx context.Context, plan model.Plan) ([]PlaceChoice, error) {

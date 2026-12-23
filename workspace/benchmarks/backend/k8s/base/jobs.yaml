@@ -100,10 +100,11 @@ spec:
           args:
             - -config
             - /config/api/config.yaml
-            - -worker-config
-            - /config/worker/config.yaml
-            - -file
-            - /seed/hoankiem/pilot_hoankiem_n60_d2_p4.json
+            - -data
+            - /seed/places
+            - -activities
+            - /seed/compendium/activities.csv
+            - -apply
           envFrom:
             - secretRef:
                 name: bench-secrets
@@ -115,7 +116,10 @@ spec:
               mountPath: /config/worker
               readOnly: true
             - name: seed-file
-              mountPath: /seed/hoankiem
+              mountPath: /seed/places
+              readOnly: true
+            - name: seed-file
+              mountPath: /seed/compendium
               readOnly: true
           resources:
             requests:

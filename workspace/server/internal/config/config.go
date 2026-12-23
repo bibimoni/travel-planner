@@ -47,6 +47,7 @@ type Config struct {
 	Requests      Requests      `koanf:"requests"`
 	Trips         Trips         `koanf:"trips"`
 	Plans         Plans         `koanf:"plans"`
+	Places        Places        `koanf:"places"`
 	Embedding     Embedding     `koanf:"embedding"`
 	Harness       Harness       `koanf:"harness"`
 	Agent         Agent         `koanf:"agent"`
@@ -248,29 +249,52 @@ type PlanQueue struct {
 }
 
 type PlanDefaults struct {
-	CandidateSize       int                       `koanf:"candidate_size"`
-	TravelMode          string                    `koanf:"travel_mode"`
-	DayStartMinute      int                       `koanf:"day_start_minute"`
-	DayEndMinute        int                       `koanf:"day_end_minute"`
-	LambdaDay           float64                   `koanf:"lambda_day"`
-	LambdaMember        float64                   `koanf:"lambda_member"`
-	CostWeightMoney     float64                   `koanf:"cost_weight_money"`
-	CostWeightTime      float64                   `koanf:"cost_weight_time"`
-	TravelModes         map[string]PlanTravelMode `koanf:"travel_modes"`
-	Buckets             [][3]float64              `koanf:"buckets"`
-	PaceFatigueLimit    map[string]float64        `koanf:"pace_fatigue_limit"`
-	NeutralFatigueLimit float64                   `koanf:"neutral_fatigue_limit"`
-	ValueWeights        PlanValueWeights          `koanf:"value_weights"`
-	PlaceTags           []PlanPlaceTagRule        `koanf:"place_tags"`
-	StartBaseRefID      string                    `koanf:"start_base_ref_id"`
-	LodgingVND          int64                     `koanf:"lodging_vnd"`
+	CandidateSize          int                       `koanf:"candidate_size"`
+	TravelMode             string                    `koanf:"travel_mode"`
+	DayStartMinute         int                       `koanf:"day_start_minute"`
+	DayEndMinute           int                       `koanf:"day_end_minute"`
+	LambdaDay              float64                   `koanf:"lambda_day"`
+	LambdaMember           float64                   `koanf:"lambda_member"`
+	CostWeightMoney        float64                   `koanf:"cost_weight_money"`
+	CostWeightTime         float64                   `koanf:"cost_weight_time"`
+	TravelModes            map[string]PlanTravelMode `koanf:"travel_modes"`
+	TravelActivityCodes    map[string]string         `koanf:"travel_activity_codes"`
+	Buckets                [][3]float64              `koanf:"buckets"`
+	PaceFatigueLimit       map[string]float64        `koanf:"pace_fatigue_limit"`
+	NeutralFatigueLimit    float64                   `koanf:"neutral_fatigue_limit"`
+	ValueWeights           PlanValueWeights          `koanf:"value_weights"`
+	PlaceTags              []PlanPlaceTagRule        `koanf:"place_tags"`
+	DefaultDestination     string                    `koanf:"default_destination"`
+	LodgingVND             int64                     `koanf:"lodging_vnd"`
+	MealKinds              []string                  `koanf:"meal_kinds"`
+	MealCreditKcal         float64                   `koanf:"meal_credit_kcal"`
+	UnknownHoursOpenMinute int                       `koanf:"unknown_hours_open_minute"`
+	UnknownHoursClose      int                       `koanf:"unknown_hours_close_minute"`
+	CategoryVarietyShare   float64                   `koanf:"category_variety_share"`
 }
 
 type PlanTravelMode struct {
-	SpeedKMH         float64 `koanf:"speed_kmh"`
-	CostPerKM        float64 `koanf:"cost_per_km"`
-	CostKind         string  `koanf:"cost_kind"`
-	FatiguePerMinute float64 `koanf:"fatigue_per_min"`
+	SpeedKMH  float64 `koanf:"speed_kmh"`
+	CostPerKM float64 `koanf:"cost_per_km"`
+	CostKind  string  `koanf:"cost_kind"`
+}
+
+// Places holds the catalog import's rules: which Compendium activities a kind, category or OSM tag picks.
+type Places struct {
+	ActivityRules []PlaceActivityRule `koanf:"activity_rules"`
+}
+
+type PlaceActivityRule struct {
+	Categories []string              `koanf:"categories"`
+	Kinds      []string              `koanf:"kinds"`
+	OSMTags    map[string][]string   `koanf:"osm_tags"`
+	Activities []PlaceActivityChoice `koanf:"activities"`
+}
+
+type PlaceActivityChoice struct {
+	Code         string `koanf:"code"`
+	Minutes      int    `koanf:"minutes"`
+	NearestMatch bool   `koanf:"nearest_match"`
 }
 
 type PlanValueWeights struct {
@@ -605,6 +629,35 @@ func (c Config) validate() error {
 	if c.Embedding.Queue.BatchSize > c.Embedding.Queue.Capacity {
 		errs = append(errs, errors.New("embedding.queue.batch_size must not exceed embedding.queue.capacity"))
 	}
+	if c.Plans.Defaults.UnknownHoursOpenMinute < 0 || c.Plans.Defaults.UnknownHoursClose > 1440 ||
+		c.Plans.Defaults.UnknownHoursOpenMinute >= c.Plans.Defaults.UnknownHoursClose {
+		errs = append(errs, errors.New("plans.defaults.unknown_hours_open_minute/close_minute must satisfy 0 <= open < close <= 1440"))
+	}
+	if c.Plans.Defaults.MealCreditKcal <= 0 {
+		errs = append(errs, errors.New("plans.defaults.meal_credit_kcal must be positive"))
+	}
+	if c.Plans.Defaults.CategoryVarietyShare < 0 || c.Plans.Defaults.CategoryVarietyShare > 1 {
+		errs = append(errs, errors.New("plans.defaults.category_variety_share must be between 0 and 1"))
+	}
+	for mode := range c.Plans.Defaults.TravelModes {
+		code := c.Plans.Defaults.TravelActivityCodes[mode]
+		if len(code) != 5 || strings.Trim(code, "0123456789") != "" {
+			errs = append(errs, fmt.Errorf("plans.defaults.travel_activity_codes.%s must be a five-digit Compendium code", mode))
+		}
+	}
+	for index, rule := range c.Places.ActivityRules {
+		if len(rule.Activities) == 0 {
+			errs = append(errs, fmt.Errorf("places.activity_rules[%d] has no activities", index))
+		}
+		for choiceIndex, choice := range rule.Activities {
+			if len(choice.Code) != 5 || strings.Trim(choice.Code, "0123456789") != "" {
+				errs = append(errs, fmt.Errorf("places.activity_rules[%d].activities[%d].code must be a five-digit Compendium code", index, choiceIndex))
+			}
+			if choice.Minutes <= 0 {
+				errs = append(errs, fmt.Errorf("places.activity_rules[%d].activities[%d].minutes must be positive", index, choiceIndex))
+			}
+		}
+	}
 	if c.Embedding.Queue.VisibilityTimeout > 0 && c.Embedding.Queue.VisibilityTimeout <= c.Embedding.RequestTimeout+c.Embedding.Interpreter.Timeout {
 		errs = append(errs, errors.New("embedding.queue.visibility_timeout must exceed embedding.request_timeout + embedding.interpreter.timeout"))
 	}
@@ -617,17 +670,17 @@ func (c Config) validate() error {
 	for name, value := range map[string]string{
 		"plans.queue.name": c.Plans.Queue.Name, "plans.queue.results_name": c.Plans.Queue.ResultsName,
 		"plans.queue.processing_name": c.Plans.Queue.ProcessingName, "plans.queue.dead_name": c.Plans.Queue.DeadName,
-		"plans.defaults.travel_mode":       c.Plans.Defaults.TravelMode,
-		"plans.defaults.start_base_ref_id": c.Plans.Defaults.StartBaseRefID,
-		"plans.worker_config_path":         c.Plans.WorkerConfigPath,
-		"harness.config_path":              c.Harness.ConfigPath,
-		"embedding.base_url":               c.Embedding.BaseURL,
-		"embedding.model":                  c.Embedding.Model,
-		"embedding.interpreter.base_url":   c.Embedding.Interpreter.BaseURL,
-		"embedding.interpreter.model":      c.Embedding.Interpreter.Model,
-		"embedding.queue.name":             c.Embedding.Queue.Name,
-		"embedding.queue.processing_name":  c.Embedding.Queue.ProcessingName,
-		"embedding.queue.dead_name":        c.Embedding.Queue.DeadName,
+		"plans.defaults.travel_mode":         c.Plans.Defaults.TravelMode,
+		"plans.defaults.default_destination": c.Plans.Defaults.DefaultDestination,
+		"plans.worker_config_path":           c.Plans.WorkerConfigPath,
+		"harness.config_path":                c.Harness.ConfigPath,
+		"embedding.base_url":                 c.Embedding.BaseURL,
+		"embedding.model":                    c.Embedding.Model,
+		"embedding.interpreter.base_url":     c.Embedding.Interpreter.BaseURL,
+		"embedding.interpreter.model":        c.Embedding.Interpreter.Model,
+		"embedding.queue.name":               c.Embedding.Queue.Name,
+		"embedding.queue.processing_name":    c.Embedding.Queue.ProcessingName,
+		"embedding.queue.dead_name":          c.Embedding.Queue.DeadName,
 	} {
 		if strings.TrimSpace(value) == "" {
 			errs = append(errs, fmt.Errorf("%s is empty", name))
