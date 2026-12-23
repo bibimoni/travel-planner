@@ -35,7 +35,6 @@ solver:
   # F9 Jaccard floor; Gin reads this same file and writes it into each instance.
   min_diversity: 0.05
   # Fresh-seed attempts per alternative and greedy fan-out used to escape near-duplicates.
-  diversity_max_attempts: 8
   diversity_top_jitter: 3
   # Node budget for retrying required-place insertion when the first pass fails.
   mandatory_max_nodes: 2000

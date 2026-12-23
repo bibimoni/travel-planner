@@ -13,7 +13,6 @@ fn solver(method: Method) -> Solver {
         seed: 1,
         k: 1,
         min_diversity: 0.0,
-        diversity_max_attempts: 8,
         diversity_top_jitter: 3,
         mandatory_max_nodes: 2000,
         min_iterations: 1500,

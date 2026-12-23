@@ -81,6 +81,7 @@ for seed in 1 2 3 4 5; do
   $B --instances workspace/benchmarks/results/long_pilot --method alns --seed $seed --repeats 1 --time-limit 10 --alternatives 3 --min-diversity 0.05 --out workspace/benchmarks/results/solver-long-k3-alns-s${seed}.csv
 done
 # Python pilots: seeds 1-3, 10 s each, then import_python_results.py to python-pilot-alns.csv
+# PY points at the extracted research checkout (branch LLM-research; not in this repo)
 PY=/private/tmp/claude-501/s/433479719522/scratchpad/realism/python-ref
 mkdir -p /tmp/realism01-python
 for seed in 1 2 3; do

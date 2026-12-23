@@ -44,7 +44,6 @@ pub struct Solver {
     pub seed: u64,
     pub k: usize,
     pub min_diversity: f64,
-    pub diversity_max_attempts: usize,
     pub diversity_top_jitter: usize,
     /// Node budget for retrying required-place insertion when one pass fails.
     pub mandatory_max_nodes: usize,
@@ -110,7 +109,6 @@ impl Default for Solver {
             seed: 1,
             k: 1,
             min_diversity: 0.0,
-            diversity_max_attempts: 8,
             diversity_top_jitter: 3,
             mandatory_max_nodes: 2000,
             min_iterations: 1500,
@@ -153,11 +151,8 @@ impl Config {
         {
             return Err("solver.min_diversity must be between 0 and 1".into());
         }
-        if self.solver.diversity_max_attempts == 0 || self.solver.diversity_top_jitter == 0 {
-            return Err(
-                "solver.diversity_max_attempts and solver.diversity_top_jitter must be positive"
-                    .into(),
-            );
+        if self.solver.diversity_top_jitter == 0 {
+            return Err("solver.diversity_top_jitter must be positive".into());
         }
         if !self.solver.time_limit_s.is_finite() || self.solver.time_limit_s <= 0.0 {
             return Err("solver.time_limit_s must be a positive finite number".into());
@@ -274,12 +269,12 @@ mod tests {
                 .contains("solver.min_diversity")
         );
         config.solver.min_diversity = 0.5;
-        config.solver.diversity_max_attempts = 0;
+        config.solver.diversity_top_jitter = 0;
         assert!(
             config
                 .validate()
                 .unwrap_err()
-                .contains("solver.diversity_max_attempts")
+                .contains("solver.diversity_top_jitter")
         );
     }
 }

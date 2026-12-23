@@ -49,6 +49,16 @@ func TestNotFoundOutcomeFallbackAndNoCause(t *testing.T) {
 }
 
 func TestInfeasibleOutcomeDoesNotClaimAnUnprovenMinimum(t *testing.T) {
+	timeTo := int64(3)
+	timeOutcome := infeasibleOutcome(SolveOutput{
+		Constraint: &[]string{"time"}[0],
+		Relax:      []model.PlanRelaxation{{Field: "days", To: &timeTo}},
+	}, "")
+	timeMessage := model.NoFeasiblePlan(timeOutcome.Detail).Message
+	timeWant := "Không lập được phương án: Có thể thử với 3 ngày cho các địa điểm bắt buộc."
+	if timeMessage != timeWant {
+		t.Fatalf("member reads %q, want %q", timeMessage, timeWant)
+	}
 	to := int64(620000)
 	outcome := infeasibleOutcome(SolveOutput{
 		Constraint: &[]string{"budget"}[0],

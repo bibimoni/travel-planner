@@ -33,7 +33,6 @@ like the Go suite) and `go run .` in `scripts/smoke` for one real job end to end
 | `solver.seed` | `1` | solver RNG seed; the same instance and seed give the same plan |
 | `solver.k` | `1` | fallback plan count for a legacy instance without `config.k_alternatives` |
 | `solver.min_diversity` | `0.05` | fallback F9 floor for an instance without `config.min_diversity`; Gin reads this file and sends the value |
-| `solver.diversity_max_attempts` | `8` | fresh-seed attempts per alternative before honestly returning a shortfall |
 | `solver.diversity_top_jitter` | `3` | greedy insertion fan-out used by later alternatives/retries |
 | `solver.mandatory_max_nodes` | `2000` | node budget for retrying required-place insertion when the first pass fails |
 | `solver.min_iterations` | `1500` | ALNS iteration floor |

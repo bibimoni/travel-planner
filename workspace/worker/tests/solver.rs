@@ -38,7 +38,6 @@ fn solver(method: Method, time_limit_s: f64) -> Solver {
         seed: 1,
         k: 1,
         min_diversity: 0.0,
-        diversity_max_attempts: 8,
         diversity_top_jitter: 3,
         mandatory_max_nodes: 2000,
         min_iterations: 1500,
@@ -508,7 +507,17 @@ fn k_more_than_one_stops_restarting_after_one_plan_exists() {
     let started = Instant::now();
     let output = solve::solve(&instance, &config).unwrap();
     assert_eq!(output.status, OutputStatus::Feasible);
-    assert!(!output.plans.is_empty());
+    assert_eq!(
+        output.plans.len(),
+        1,
+        "this small case has one diverse plan"
+    );
+    let attempts = output.metadata.attempts.unwrap_or(0);
+    assert!(attempts > 1);
+    assert!(
+        attempts <= 1 + config.restarts_without_improvement,
+        "stop rule caps restarts after the first plan: {attempts}"
+    );
     assert!(
         started.elapsed().as_secs_f64() < 3.0,
         "small trip with fewer distinct plans must not burn the whole limit"
@@ -783,4 +792,32 @@ fn a_real_no_plan_run_keeps_its_relaxation_advice_inside_the_total() {
     );
     assert_eq!(output.relax[0].field, "max_leg_minutes");
     assert!(started.elapsed().as_secs_f64() <= 0.8);
+}
+
+#[test]
+fn mandatory_retry_does_not_run_far_past_a_tight_limit() {
+    let mut instance = seed_instance();
+    let mut marked = 0;
+    for place in instance["places"].as_array_mut().unwrap() {
+        if place["kind"] == "poi" && marked < 20 {
+            place["mandatory"] = serde_json::json!(true);
+            place["duration"] = serde_json::json!(45.0);
+            place["fee"] = serde_json::json!(0.0);
+            marked += 1;
+        }
+    }
+    let mut config = solver(Method::Alns, 0.05);
+    config.diagnosis_time_limit_s = 0.01;
+    config.mandatory_max_nodes = 2000;
+    let started = Instant::now();
+    let output = solve::solve(&instance, &config).unwrap();
+    assert!(
+        output.status != OutputStatus::Feasible,
+        "20 tight required stops do not fit two days"
+    );
+    assert!(
+        started.elapsed().as_secs_f64() < 0.5,
+        "retry must respect the attempt limit: {:.2}s",
+        started.elapsed().as_secs_f64()
+    );
 }

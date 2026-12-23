@@ -309,17 +309,17 @@ fn accept_candidate(
             return true;
         }
     }
-    let mut order: Vec<(f64, usize)> = plans
-        .iter()
-        .enumerate()
-        .map(|(index, plan)| (diversity::jaccard_distance(plan, &candidate), index))
-        .collect();
-    order.sort_by(|a, b| {
-        a.0.partial_cmp(&b.0)
-            .unwrap_or(std::cmp::Ordering::Equal)
-            .then(a.1.cmp(&b.1))
+    let mut order: Vec<usize> = (0..plans.len()).collect();
+    order.sort_by(|&a, &b| {
+        if plan_better(&plans[a], &plans[b]) {
+            std::cmp::Ordering::Greater
+        } else if plan_better(&plans[b], &plans[a]) {
+            std::cmp::Ordering::Less
+        } else {
+            a.cmp(&b)
+        }
     });
-    for (_, index) in order {
+    for index in order {
         if !plan_better(&candidate, &plans[index]) {
             continue;
         }
@@ -968,25 +968,55 @@ mod tests {
                 money_unit_vnd: 1000,
             },
         };
-        let a = make(0.5, &["a", "b"]);
-        let b = make(0.6, &["c", "d"]);
-        let similar_better = make(0.7, &["a", "b", "c"]);
+        // Candidate beats both, but keeping the best (a) breaks F9 against it; the
+        // resembled plan (a) must be replaced, not thrown away.
+        let a = make(0.9, &["a", "b"]);
+        let b = make(0.5, &["c", "d"]);
+        let candidate = make(1.0, &["a", "b", "c"]);
         let mut plans = vec![a, b];
-        assert!(accept_candidate(&mut plans, similar_better, 2, 0.5));
+        assert!(accept_candidate(&mut plans, candidate, 2, 0.5));
         assert_eq!(plans.len(), 2);
+        assert!(plans.iter().any(|p| (p.objective.l1 - 1.0).abs() < 1e-9));
+        assert!(plans.iter().any(|p| (p.objective.l1 - 0.5).abs() < 1e-9));
+    }
+
+    #[test]
+    fn a_better_candidate_replaces_the_worst_plan_when_diversity_allows() {
+        let make = |l1: f64, places: &[&str]| Plan {
+            days: vec![PlanDay {
+                day: 1,
+                start_base: "base".into(),
+                end_base: "base".into(),
+                visits: places
+                    .iter()
+                    .map(|id| Visit {
+                        place_id: (*id).into(),
+                        offset: 0.0,
+                        arrive: 0.0,
+                        start: 0.0,
+                        depart: 60.0,
+                    })
+                    .collect(),
+            }],
+            objective: Objective {
+                l1,
+                l2: 10.0,
+                mu: 0.0,
+                nu: 0.0,
+                money: 0.0,
+                travel_minutes: 0.0,
+                money_unit_vnd: 1000,
+            },
+        };
+        let better = make(0.9, &["a", "b"]);
+        let worst = make(0.5, &["c", "d"]);
+        let candidate = make(1.0, &["a", "b", "e"]);
+        let mut plans = vec![better, worst];
+        assert!(accept_candidate(&mut plans, candidate, 2, 0.05));
+        let l1s: Vec<f64> = plans.iter().map(|p| p.objective.l1).collect();
         assert!(
-            plans
-                .iter()
-                .any(|plan| plan.days[0].visits.iter().any(|v| v.place_id == "a"))
-        );
-        assert!(
-            plans
-                .iter()
-                .any(|plan| plan.days[0].visits.iter().any(|v| v.place_id == "c"))
-        );
-        assert_eq!(
-            plans.iter().map(|p| p.objective.l1).fold(0.0_f64, f64::max),
-            0.7
+            l1s.contains(&1.0) && l1s.contains(&0.9),
+            "worst kept: {l1s:?}"
         );
     }
 }

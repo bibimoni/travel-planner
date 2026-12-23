@@ -156,7 +156,9 @@ fn main() {
         || config.restarts_without_improvement == 0
         || config.min_iterations > config.max_iterations
     {
-        eprintln!("iteration bounds must be positive with min-iterations <= max-iterations");
+        eprintln!(
+            "iteration and restart bounds must be positive with min-iterations <= max-iterations"
+        );
         std::process::exit(2);
     }
     if alternatives == Some(0) {
