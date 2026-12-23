@@ -6672,6 +6672,10 @@ const docTemplate = `{
                 "found": {
                     "type": "integer"
                 },
+                "found_note": {
+                    "description": "FoundNote is the sentence a member reads when fewer plans than requested exist.",
+                    "type": "string"
+                },
                 "input": {
                     "$ref": "#/definitions/controller.agentReadyInputResponse"
                 },
@@ -8002,6 +8006,10 @@ const docTemplate = `{
                 },
                 "found": {
                     "type": "integer"
+                },
+                "found_note": {
+                    "description": "FoundNote is the sentence a member reads when fewer plans than requested exist.",
+                    "type": "string"
                 },
                 "id": {
                     "type": "string"

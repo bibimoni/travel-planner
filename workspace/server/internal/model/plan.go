@@ -26,6 +26,8 @@ const (
 	FeeUnknownNote   = "chưa rõ"
 	// PlanTotalUnknownFeeNote tells a member the total leaves an unknown stop fee out.
 	PlanTotalUnknownFeeNote = "chưa gồm phí chưa rõ"
+	// PlanShortfallNote takes the found and the requested count; it never claims that no other plan exists.
+	PlanShortfallNote = "Tìm được %d/%d phương án: hệ thống chưa tìm thêm được phương án nào ghé địa điểm khác với điều kiện hiện tại. Để có thêm lựa chọn, bạn có thể thử tăng ngân sách, thêm ngày, hoặc bớt địa điểm bắt buộc và địa điểm cần tránh."
 )
 
 // MaxPlanDays is the longest chuyến đi the instance builder plans; the worker

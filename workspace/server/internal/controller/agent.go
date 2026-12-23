@@ -171,8 +171,10 @@ type agentSuggestResponse struct {
 	Requested     int                         `json:"requested,omitempty"`
 	Found         int                         `json:"found,omitempty"`
 	// A pointer keeps the shortfall's false visible while other outcomes omit it.
-	DiversitySatisfied *bool               `json:"diversity_satisfied,omitempty"`
-	Plans              []agentPlanResponse `json:"plans,omitempty"`
+	DiversitySatisfied *bool `json:"diversity_satisfied,omitempty"`
+	// FoundNote is the sentence a member reads when fewer plans than requested exist.
+	FoundNote string              `json:"found_note,omitempty"`
+	Plans     []agentPlanResponse `json:"plans,omitempty"`
 }
 
 type agentPlanResponse struct {
@@ -220,6 +222,7 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 		presented.Days = plan.Days
 		presented.Requested, presented.Found = out.Requested, out.Found
 		presented.DiversitySatisfied = &out.DiversitySatisfied
+		presented.FoundNote = planFoundNote(out.Requested, out.Found)
 		for _, alternative := range out.Plans {
 			plan := presentPlan(alternative)
 			presented.Plans = append(presented.Plans, agentPlanResponse{

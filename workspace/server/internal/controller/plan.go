@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -416,8 +417,10 @@ type planResponse struct {
 	Requested     int               `json:"requested,omitempty"`
 	Found         int               `json:"found,omitempty"`
 	// A pointer keeps the shortfall's false visible while non-suggest responses omit it.
-	DiversitySatisfied *bool          `json:"diversity_satisfied,omitempty"`
-	Plans              []planResponse `json:"plans,omitempty"`
+	DiversitySatisfied *bool `json:"diversity_satisfied,omitempty"`
+	// FoundNote is the sentence a member reads when fewer plans than requested exist.
+	FoundNote string         `json:"found_note,omitempty"`
+	Plans     []planResponse `json:"plans,omitempty"`
 	// InvalidPlaces stop this plan from being chốt; only the plan detail lists them.
 	InvalidPlaces []planPlaceResponse `json:"invalid_places,omitempty"`
 }
@@ -475,6 +478,13 @@ func planTotalCostNote(plan model.Plan) string {
 	return ""
 }
 
+func planFoundNote(requested, found int) string {
+	if found >= requested {
+		return ""
+	}
+	return fmt.Sprintf(model.PlanShortfallNote, found, requested)
+}
+
 func presentStops(stops []model.ItineraryItem) []planItemResponse {
 	presented := make([]planItemResponse, 0, len(stops))
 	for _, item := range stops {
@@ -502,6 +512,7 @@ func writePlan(c *gin.Context, out *usecase.PlanOutput) {
 	if len(out.Plans) > 0 {
 		presented.Requested, presented.Found = out.Requested, out.Found
 		presented.DiversitySatisfied = &out.DiversitySatisfied
+		presented.FoundNote = planFoundNote(out.Requested, out.Found)
 		for _, plan := range out.Plans {
 			presented.Plans = append(presented.Plans, presentPlan(plan))
 		}

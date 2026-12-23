@@ -347,6 +347,7 @@ func TestUC_07_0001_Alternative_ThreePlansUseOneSolveJob(t *testing.T) {
 	assert.Equal(t, 3, outcome.Requested)
 	assert.Equal(t, 3, outcome.Found)
 	assert.True(t, outcome.DiversitySatisfied)
+	assert.Empty(t, outcome.FoundNote, "nothing to explain when every asked plan is there")
 	require.Len(t, outcome.Plans, 3)
 	assert.NotEqual(t, outcome.Plans[0].PlanID, outcome.Plans[1].PlanID)
 	assert.NotEqual(t, outcome.Plans[1].PlanID, outcome.Plans[2].PlanID)
@@ -454,6 +455,13 @@ func TestUC_07_0001_Alternative_DiversityShortfallIsReported(t *testing.T) {
 	var stored int64
 	require.NoError(t, app.DB.Raw("SELECT count(*) FROM itinerary_plans WHERE trip_id = ?", member.tripID).Scan(&stored).Error)
 	assert.Equal(t, int64(2), stored)
+	assert.Contains(t, outcome.FoundNote, "Tìm được 2/3 phương án")
+
+	direct := suggestByButton(t, app, member, map[string]any{
+		"days": 2, "plan_count": 3, "budget_vnd": 900000, "start_date": "2026-12-20",
+	})
+	require.Equal(t, http.StatusOK, direct.code())
+	assert.Contains(t, direct.recorder.Body.String(), "Tìm được 2/3 phương án", "the button gets the same sentence")
 }
 
 // TestUC_07_0001_Extra_BaseIsNotMandatory reproduces the real solver blocker: the hotel is
