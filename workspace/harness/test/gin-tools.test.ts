@@ -146,6 +146,14 @@ test("suggest_itinerary takes a shortlist and a part of a plan, but no times or 
   assert.deepEqual(Object.keys(properties).filter((name) => /arrive|depart|price|cost|time/.test(name)), []);
 });
 
+test("suggest_itinerary takes the limits for the rest of a running trip", () => {
+  const tools = new Map<string, any>();
+  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  const { rest, lighter, max_stops_per_day, day_start, pace } = tools.get("suggest_itinerary").parameters.properties;
+  assert.deepEqual([rest.type, lighter.type, max_stops_per_day.type, day_start.type], ["boolean", "boolean", "integer", "string"]);
+  assert.deepEqual(pace.anyOf.map((value: any) => value.const), ["relaxed", "normal", "fast"]);
+});
+
 test("suggest_itinerary knows the ways of travelling Gin accepts", () => {
   const tools = new Map<string, any>();
   ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
