@@ -71,31 +71,47 @@ def reference_table(results: Path):
     print()
 
 
-def cap_for(n: int, days: int) -> int:
-    return max(1500, min(5000, 40 * n * days))
+def read_iteration_config() -> tuple[int, int, int]:
+    path = Path(__file__).resolve().parents[2] / "config" / "worker" / "config.yaml"
+    text = path.read_text()
+    values = {}
+    for key in ("min_iterations", "max_iterations", "iterations_per_poi_day"):
+        match = re.search(rf"^\s*{key}:\s*(\d+)\s*$", text, re.MULTILINE)
+        if not match:
+            raise SystemExit(f"missing solver.{key} in {path}")
+        values[key] = int(match.group(1))
+    return values["min_iterations"], values["max_iterations"], values["iterations_per_poi_day"]
 
 
-def baseline_table(results: Path, title: str, pattern: str):
+def cap_for(n: int, days: int, cfg: tuple[int, int, int]) -> int:
+    low, high, per_day = cfg
+    return max(low, min(high, per_day * n * days))
+
+
+def baseline_table(results: Path, title: str, pattern: str, cfg: tuple[int, int, int]):
     rows = load_seed_files(str(results / pattern))
     if not rows:
+        print(f"### {title}\n\n(no rows for `{pattern}`)\n")
         return
     print(f"### {title}")
     print()
-    print("| instances | places | days | runs | mean L1 | mean L2 | mean wall | max wall | iteration cap | 10 s clock |")
-    print("|---|---|---|---|---|---|---|---|---|---|")
+    print("| instances | places | days | runs | mean L1 | mean L2 | mean wall | max wall | mean attempts | iteration cap | 10 s clock |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
     groups = defaultdict(list)
     for row in rows:
         groups[(int(row["n_pois"]), int(row["days"]))].append(row)
     for (n, days), group in sorted(groups.items()):
-        cap = cap_for(n, days)
+        cap = cap_for(n, days, cfg)
         self_ended = sum(1 for row in group if int(row["iterations"]) >= cap)
         timed = len(group) - self_ended
         walls = [float(row["wall_ms"]) / 1000.0 for row in group]
+        attempts = [int(row["attempts"]) for row in group if row.get("attempts", "") != ""]
+        mean_attempts = f"{statistics.mean(attempts):.1f}" if attempts else "-"
         print(
             f"| {len({r['instance'] for r in group})} | {n} | {days} | {len(group)} | "
             f"{statistics.mean(float(r['l1']) for r in group):.9f} | "
             f"{statistics.mean(float(r['l2']) for r in group):.6f} | "
-            f"{statistics.mean(walls):.3f} s | {max(walls):.3f} s | {self_ended} | {timed} |"
+            f"{statistics.mean(walls):.3f} s | {max(walls):.3f} s | {mean_attempts} | {self_ended} | {timed} |"
         )
     print()
 
@@ -126,6 +142,8 @@ def k3_table(results: Path, title: str, pattern: str):
 def rust_vs_python(results: Path):
     python = read_csv(results / "python-pilot-alns.csv")
     if not python:
+        print("### Rust vs Python on the pilot instances\n")
+        print("`python-pilot-alns.csv` missing: run `import_python_results.py`.\n")
         return
     rust = {}
     for path in sorted(glob.glob(str(results / "solver-baseline-alns-s*.csv"))):
@@ -136,7 +154,7 @@ def rust_vs_python(results: Path):
     keys = sorted(set(rust) & set(py))
     print("### Rust vs Python on the pilot instances")
     print()
-    print("| places | pairs | Rust mean L1 | Python mean L1 | Rust better / worse | mean (Py-Rust)/Py | Rust wall mean/max | Python wall mean/max | Rust iters | Python iters |")
+    print("| places | pairs | Rust mean L1 | Python mean L1 | Rust better / tied / worse | mean (Py-Rust)/Py | Rust wall mean/max | Python wall mean/max | Rust iters | Python iters |")
     print("|---|---|---|---|---|---|---|---|---|---|")
     for size in (20, 40, 60):
         ks = [k for k in keys if f"_n{size}_" in k[0]]
@@ -144,26 +162,29 @@ def rust_vs_python(results: Path):
             continue
         rl = statistics.mean(float(rust[k]["l1"]) for k in ks)
         pl = statistics.mean(float(py[k]["l1"]) for k in ks)
-        wins = sum(1 for k in ks if float(rust[k]["l1"]) >= float(py[k]["l1"]) - 1e-9)
+        better = sum(1 for k in ks if float(rust[k]["l1"]) > float(py[k]["l1"]) + 1e-9)
+        worse = sum(1 for k in ks if float(rust[k]["l1"]) < float(py[k]["l1"]) - 1e-9)
+        tied = len(ks) - better - worse
         rw = [float(rust[k]["wall_ms"]) / 1000.0 for k in ks]
         pw = [float(py[k]["wall_ms"]) / 1000.0 for k in ks]
         ri = [int(rust[k]["iterations"]) for k in ks if rust[k]["iterations"] != ""]
         pi = [int(py[k]["iterations"]) for k in ks if py[k]["iterations"] != ""]
         print(
-            f"| {size} | {len(ks)} | {rl:.9f} | {pl:.9f} | {wins} / {len(ks) - wins} | "
+            f"| {size} | {len(ks)} | {rl:.9f} | {pl:.9f} | {better} / {tied} / {worse} | "
             f"{(pl - rl) / pl * 100:+.3f}% | {statistics.mean(rw):.3f}/{max(rw):.3f} s | "
             f"{statistics.mean(pw):.3f}/{max(pw):.3f} s | {statistics.mean(ri):.0f} | {statistics.mean(pi):.0f} |"
         )
     print()
-    print("Positive `(Py-Rust)/Py` means Rust is worse; L1 is maximised.")
+    print("`mean (Py-Rust)/Py` compares group means; positive means Rust is worse (L1 is maximised).")
     print()
 
 
 def main() -> None:
     results = Path(sys.argv[1] if len(sys.argv) > 1 else "workspace/benchmarks/results")
+    cfg = read_iteration_config()
     reference_table(results)
-    baseline_table(results, "Production baseline (k=1, 10 s, seeds 1-5)", "solver-baseline-alns-s*.csv")
-    baseline_table(results, "Extended baseline: 5 and 7 days at 60 places (k=1, 10 s)", "solver-long-alns-s*.csv")
+    baseline_table(results, "Production baseline (k=1, 10 s, seeds 1-5)", "solver-baseline-alns-s*.csv", cfg)
+    baseline_table(results, "Extended baseline: 5 and 7 days at 60 places (k=1, 10 s)", "solver-long-alns-s*.csv", cfg)
     k3_table(results, "Production baseline with k=3 diverse plans (10 s)", "solver-k3-alns-s*.csv")
     k3_table(results, "Extended baseline with k=3 diverse plans (10 s)", "solver-long-k3-alns-s*.csv")
     rust_vs_python(results)

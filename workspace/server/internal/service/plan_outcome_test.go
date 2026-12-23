@@ -47,3 +47,17 @@ func TestNotFoundOutcomeFallbackAndNoCause(t *testing.T) {
 		t.Fatalf("message = %q", got)
 	}
 }
+
+func TestInfeasibleOutcomeDoesNotClaimAnUnprovenMinimum(t *testing.T) {
+	to := int64(620000)
+	outcome := infeasibleOutcome(SolveOutput{
+		Constraint: &[]string{"budget"}[0],
+		Relax:      []model.PlanRelaxation{{Field: "budget_vnd", To: &to}},
+	}, "")
+	if strings.Contains(outcome.Detail, "ít nhất") {
+		t.Fatalf("detail claims a minimum that was not proven: %q", outcome.Detail)
+	}
+	if !strings.Contains(outcome.Detail, "620.000") {
+		t.Fatalf("detail lacks the working budget option: %q", outcome.Detail)
+	}
+}

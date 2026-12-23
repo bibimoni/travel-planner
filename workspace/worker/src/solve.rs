@@ -84,7 +84,8 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         }
         // Near the end (still without a plan) compute the diagnosis inside the total;
         // any remaining clock then goes back to trying more seeds.
-        if plans.is_empty()
+        if attempt > 0
+            && plans.is_empty()
             && cached_diagnosis.is_none()
             && overall_deadline.saturating_duration_since(now) <= diagnosis_reserve
         {
@@ -102,10 +103,17 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
             (overall_deadline - now).as_secs_f64()
         };
         // Unused time goes to what is still missing instead of fixed slices: while
-        // plans are missing an attempt may spend an equal share of what remains; when
-        // all plans exist a restart may use the rest of the clock.
+        // plans are missing an attempt may spend an equal share of what remains, but
+        // keep the diagnosis reserve until the first diagnosis exists; when all plans
+        // exist a restart may use the rest of the clock.
+        let reserve_s = if plans.is_empty() && cached_diagnosis.is_none() {
+            diagnosis_reserve.as_secs_f64()
+        } else {
+            0.0
+        };
+        let usable_s = (remaining_s - reserve_s).max(0.0);
         let slice_s = if missing > 0 {
-            remaining_s / missing as f64
+            usable_s / missing as f64
         } else {
             remaining_s
         };
@@ -126,6 +134,7 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                     seed,
                     jitter,
                     config.mandatory_max_nodes,
+                    None,
                 );
                 (routes, bases, eval, timed_out, None)
             }
@@ -184,6 +193,7 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                                 diagnosis,
                             )
                         };
+                        output.metadata.complete = Some(stats.complete);
                         output.metadata.attempts = Some(attempts_done);
                         return Ok(certify_output(instance_json, output, None));
                     }
@@ -354,7 +364,16 @@ fn certify_output(
                 ),
             );
         }
-        let mut bad: Vec<usize> = violations.iter().filter_map(|v| v.plan).collect();
+        let intrinsic: Vec<usize> = violations
+            .iter()
+            .filter(|v| v.constraint != "F9")
+            .filter_map(|v| v.plan)
+            .collect();
+        let mut bad: Vec<usize> = if intrinsic.is_empty() {
+            violations.iter().filter_map(|v| v.plan).collect()
+        } else {
+            intrinsic
+        };
         bad.sort_unstable();
         bad.dedup();
         for index in &bad {
@@ -605,8 +624,13 @@ fn budget_relaxation(instance: &Instance, config: &SolverConfig, deadline: Insta
     }
     let mut relaxed = instance.clone();
     relaxed.config.money_budget = f64::INFINITY;
-    let (mut routes, bases, eval, timed_out) =
-        search::greedy_solve_with_jitter(&relaxed, config.seed, 0, config.mandatory_max_nodes);
+    let (mut routes, bases, eval, timed_out) = search::greedy_solve_with_jitter(
+        &relaxed,
+        config.seed,
+        0,
+        config.mandatory_max_nodes,
+        Some(deadline),
+    );
     if timed_out || !eval.feasible {
         return None;
     }
@@ -628,8 +652,13 @@ fn days_relaxation(instance: &Instance, config: &SolverConfig, deadline: Instant
         }
         let mut relaxed = instance.clone();
         extend_to_days(&mut relaxed, days);
-        let (_, _, eval, timed_out) =
-            search::greedy_solve_with_jitter(&relaxed, config.seed, 0, config.mandatory_max_nodes);
+        let (_, _, eval, timed_out) = search::greedy_solve_with_jitter(
+            &relaxed,
+            config.seed,
+            0,
+            config.mandatory_max_nodes,
+            Some(deadline),
+        );
         if !timed_out && eval.feasible {
             return Some(days as i64);
         }
@@ -677,8 +706,13 @@ fn max_leg_relaxation(
     }
     let mut relaxed = instance.clone();
     relaxed.max_leg_minutes = None;
-    let (_, _, eval, timed_out) =
-        search::greedy_solve_with_jitter(&relaxed, config.seed, 0, config.mandatory_max_nodes);
+    let (_, _, eval, timed_out) = search::greedy_solve_with_jitter(
+        &relaxed,
+        config.seed,
+        0,
+        config.mandatory_max_nodes,
+        Some(deadline),
+    );
     if timed_out || !eval.feasible {
         return None;
     }
@@ -717,8 +751,13 @@ fn must_visit_relaxation(
         }
         let mut relaxed = instance.clone();
         relaxed.places[index].mandatory = false;
-        let (_, _, eval, timed_out) =
-            search::greedy_solve_with_jitter(&relaxed, config.seed, 0, config.mandatory_max_nodes);
+        let (_, _, eval, timed_out) = search::greedy_solve_with_jitter(
+            &relaxed,
+            config.seed,
+            0,
+            config.mandatory_max_nodes,
+            Some(deadline),
+        );
         if !timed_out && eval.feasible {
             return Some(name);
         }
@@ -817,5 +856,75 @@ mod tests {
         assert_eq!(failed.status, OutputStatus::Error);
         assert!(failed.plans.is_empty());
         assert!(failed.reason.is_some());
+    }
+
+    #[test]
+    fn accept_candidate_replaces_only_with_a_better_diverse_plan() {
+        let mut plans = Vec::new();
+        let plan = |l1: f64, place: &str| Plan {
+            days: vec![PlanDay {
+                day: 1,
+                start_base: "base".into(),
+                end_base: "base".into(),
+                visits: vec![Visit {
+                    place_id: place.into(),
+                    offset: 0.0,
+                    arrive: 0.0,
+                    start: 0.0,
+                    depart: 60.0,
+                }],
+            }],
+            objective: Objective {
+                l1,
+                l2: 10.0,
+                mu: 0.0,
+                nu: 0.0,
+                money: 0.0,
+                travel_minutes: 0.0,
+                money_unit_vnd: 1000,
+            },
+        };
+        assert!(accept_candidate(&mut plans, plan(0.5, "a"), 1, 0.0));
+        assert!(!accept_candidate(&mut plans, plan(0.4, "b"), 1, 0.0));
+        assert_eq!(plans[0].objective.l1, 0.5);
+        assert!(accept_candidate(&mut plans, plan(0.6, "a"), 1, 0.5));
+        assert_eq!(plans[0].objective.l1, 0.6);
+        assert!(accept_candidate(&mut plans, plan(0.3, "c"), 2, 0.5));
+        assert_eq!(plans.len(), 2);
+        assert!(!accept_candidate(&mut plans, plan(0.2, "d"), 2, 0.5));
+        assert!(accept_candidate(&mut plans, plan(0.8, "d"), 2, 0.5));
+        assert_eq!(plans.len(), 2);
+        assert!(
+            plans
+                .iter()
+                .any(|plan| plan.days[0].visits[0].place_id == "d")
+        );
+    }
+
+    #[test]
+    fn certify_output_does_not_drop_a_good_plan_for_an_f9_pair_with_a_bad_one() {
+        let text = include_str!("../../benchmarks/instances/small/small_n6_d1_p2_s1.json");
+        let mut instance: serde_json::Value = serde_json::from_str(text).unwrap();
+        instance["config"]["k_alternatives"] = serde_json::json!(2);
+        instance["config"]["min_diversity"] = serde_json::json!(0.5);
+        let mut config = crate::config::Config::default().solver;
+        config.method = Method::Greedy;
+        config.time_limit_s = 5.0;
+        let output = solve(&instance, &config).unwrap();
+        let mut two = output.clone();
+        while two.plans.len() < 2 {
+            let copy = two.plans[0].clone();
+            two.plans.push(copy);
+        }
+        two.plans.truncate(2);
+        two.requested = 2;
+        two.found = 2;
+        two.diversity_satisfied = true;
+        let good_l1 = two.plans[1].objective.l1;
+        two.plans[0].objective.l1 += 1.0;
+        let kept = certify_output(&instance, two, Some(0.5));
+        assert_eq!(kept.status, OutputStatus::Feasible);
+        assert_eq!(kept.plans.len(), 1);
+        assert_eq!(kept.plans[0].objective.l1, good_l1);
     }
 }

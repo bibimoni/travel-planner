@@ -159,21 +159,31 @@ impl Config {
                     .into(),
             );
         }
-        if !self.solver.time_limit_s.is_finite()
-            || self.solver.time_limit_s <= 0.0
-            || !self.solver.diagnosis_time_limit_s.is_finite()
+        if !self.solver.time_limit_s.is_finite() || self.solver.time_limit_s <= 0.0 {
+            return Err("solver.time_limit_s must be a positive finite number".into());
+        }
+        if !self.solver.diagnosis_time_limit_s.is_finite()
             || self.solver.diagnosis_time_limit_s <= 0.0
-            || self.solver.max_days == 0
+            || self.solver.diagnosis_time_limit_s >= self.solver.time_limit_s
+        {
+            return Err(
+                "solver.diagnosis_time_limit_s must be positive, finite and smaller than solver.time_limit_s"
+                    .into(),
+            );
+        }
+        if self.solver.restarts_without_improvement == 0 {
+            return Err("solver.restarts_without_improvement must be positive".into());
+        }
+        if self.solver.max_days == 0
             || self.solver.mandatory_max_nodes == 0
             || self.solver.min_iterations == 0
             || self.solver.max_iterations == 0
             || self.solver.iterations_per_poi_day == 0
             || self.solver.local_iterations == 0
-            || self.solver.restarts_without_improvement == 0
             || self.solver.min_iterations > self.solver.max_iterations
         {
             return Err(
-                "solver time limits, max_days, mandatory_max_nodes and iteration bounds must be positive with min_iterations <= max_iterations"
+                "solver.max_days, mandatory_max_nodes, local_iterations and iteration bounds must be positive with min_iterations <= max_iterations"
                     .into(),
             );
         }
@@ -216,24 +226,41 @@ mod tests {
         assert!(config.validate().unwrap_err().contains("min_iterations"));
         config.solver.min_iterations = 1500;
         config.solver.diagnosis_time_limit_s = 0.0;
-        assert!(config.validate().unwrap_err().contains("time limits"));
+        assert!(
+            config
+                .validate()
+                .unwrap_err()
+                .contains("diagnosis_time_limit_s")
+        );
         config.solver.diagnosis_time_limit_s = f64::NAN;
-        assert!(config.validate().unwrap_err().contains("time limits"));
+        assert!(
+            config
+                .validate()
+                .unwrap_err()
+                .contains("diagnosis_time_limit_s")
+        );
+        config.solver.diagnosis_time_limit_s = 10.0;
+        assert!(config.validate().unwrap_err().contains("smaller than"));
         config.solver.diagnosis_time_limit_s = 2.0;
         config.solver.time_limit_s = f64::INFINITY;
-        assert!(config.validate().unwrap_err().contains("time limits"));
+        assert!(config.validate().unwrap_err().contains("time_limit_s"));
         config.solver.time_limit_s = 10.0;
         config.solver.max_iterations = 0;
-        assert!(config.validate().unwrap_err().contains("iteration"));
+        assert!(config.validate().unwrap_err().contains("iteration bounds"));
         config.solver.max_iterations = 2000;
         config.solver.iterations_per_poi_day = 0;
-        assert!(config.validate().unwrap_err().contains("iteration"));
+        assert!(config.validate().unwrap_err().contains("iteration bounds"));
         config.solver.iterations_per_poi_day = 40;
         config.solver.local_iterations = 0;
-        assert!(config.validate().unwrap_err().contains("iteration"));
+        assert!(config.validate().unwrap_err().contains("local_iterations"));
         config.solver.local_iterations = 200;
         config.solver.restarts_without_improvement = 0;
-        assert!(config.validate().unwrap_err().contains("iteration"));
+        assert!(
+            config
+                .validate()
+                .unwrap_err()
+                .contains("restarts_without_improvement")
+        );
     }
 
     #[test]

@@ -469,7 +469,7 @@ func infeasibleOutcome(output SolveOutput, fallback string) *model.InfeasiblePla
 		outcome.Detail = "Ngân sách không đủ cho các địa điểm bắt buộc."
 		for _, relax := range output.Relax {
 			if relax.Field == "budget_vnd" && relax.To != nil {
-				outcome.Detail = "Cần ít nhất " + formatVND(*relax.To) + " VND cho các địa điểm bắt buộc."
+				outcome.Detail = "Không lập được phương án khả thi. Có thể thử với ngân sách " + formatVND(*relax.To) + " VND cho các địa điểm bắt buộc."
 			}
 		}
 	case "time":
@@ -477,7 +477,7 @@ func infeasibleOutcome(output SolveOutput, fallback string) *model.InfeasiblePla
 		outcome.Detail = "Thời gian chuyến đi không đủ cho các địa điểm bắt buộc."
 		for _, relax := range output.Relax {
 			if relax.Field == "days" && relax.To != nil {
-				outcome.Detail = "Cần ít nhất " + strconv.FormatInt(*relax.To, 10) + " ngày cho các địa điểm bắt buộc."
+				outcome.Detail = "Không lập được phương án khả thi. Có thể thử với " + strconv.FormatInt(*relax.To, 10) + " ngày cho các địa điểm bắt buộc."
 			}
 		}
 	case "must_visit":

@@ -36,7 +36,7 @@ pub fn local_search_solve(
     let searcher = Searcher::new(inst);
     let started = Instant::now();
     let (mut routes, mut end_bases, _, greedy_timed_out) =
-        search::greedy_solve_with_jitter(inst, seed, start_jitter, mandatory_max_nodes);
+        search::greedy_solve_with_jitter(inst, seed, start_jitter, mandatory_max_nodes, None);
     let mut current = searcher.evaluate(inst, &routes, &end_bases);
     let mut timed_out = greedy_timed_out;
     let dn = inst.config.days;

@@ -415,22 +415,24 @@ fn restarts_are_deterministic_when_the_clock_does_not_cut_in() {
     assert_eq!(first.plans[0].objective.l1, second.plans[0].objective.l1);
     assert_eq!(first.metadata.attempts, second.metadata.attempts);
     assert_eq!(first.plans.len(), second.plans.len());
+    assert_eq!(first.plans, second.plans, "same seed gives the same plans");
     assert_checker_accepts(&instance, &first);
 }
 
 #[test]
 fn asked_alternatives_share_the_clock_and_clear_diversity() {
-    let text = include_str!("../../benchmarks/instances/small/small_n6_d1_p2_s1.json");
-    let mut instance: serde_json::Value = serde_json::from_str(text).unwrap();
-    instance["config"]["k_alternatives"] = serde_json::json!(3);
-    instance["config"]["min_diversity"] = serde_json::json!(0.0);
-    let config = solver(Method::Alns, 1.0);
+    let mut instance = seed_instance();
+    instance["config"]["k_alternatives"] = serde_json::json!(2);
+    instance["config"]["min_diversity"] = serde_json::json!(0.05);
+    let mut config = solver(Method::Alns, 5.0);
+    config.diagnosis_time_limit_s = 0.2;
     let started = Instant::now();
     let output = solve::solve(&instance, &config).unwrap();
     assert_eq!(output.status, OutputStatus::Feasible);
-    assert_eq!(output.plans.len(), 3);
+    assert_eq!(output.plans.len(), 2);
     assert!(output.diversity_satisfied);
-    assert!(started.elapsed().as_secs_f64() <= 1.3);
+    assert!(diversity::min_pairwise_distance(&output.plans) >= 0.05 - 1e-9);
+    assert!(started.elapsed().as_secs_f64() <= 5.3);
     assert_checker_accepts(&instance, &output);
 }
 
@@ -713,4 +715,28 @@ fn not_found_in_time_still_offers_a_budget_option() {
         timed.relax.is_empty(),
         "expired diagnosis deadline stops advice"
     );
+}
+
+#[test]
+fn a_real_no_plan_run_keeps_its_relaxation_advice_inside_the_total() {
+    let mut instance = seed_instance();
+    instance["party"]["max_leg_minutes"] = serde_json::json!(1.0);
+    for place in instance["places"].as_array_mut().unwrap() {
+        if place["kind"] == "poi" {
+            place["mandatory"] = serde_json::json!(true);
+            break;
+        }
+    }
+    let mut config = solver(Method::Alns, 0.5);
+    config.diagnosis_time_limit_s = 0.2;
+    let started = Instant::now();
+    let output = solve::solve(&instance, &config).unwrap();
+    assert_eq!(output.status, OutputStatus::NotFoundInTime);
+    assert!(output.plans.is_empty());
+    assert!(
+        !output.relax.is_empty(),
+        "diagnosis advice survives the reserve"
+    );
+    assert_eq!(output.relax[0].field, "max_leg_minutes");
+    assert!(started.elapsed().as_secs_f64() <= 0.8);
 }

@@ -244,6 +244,11 @@ fn main() {
                             .iterations
                             .map(|v| v.to_string())
                             .unwrap_or_default(),
+                        output
+                            .metadata
+                            .attempts
+                            .map(|v| v.to_string())
+                            .unwrap_or_default(),
                     )
                 }
                 Err(error) => {
@@ -255,6 +260,7 @@ fn main() {
                         f64::NAN,
                         f64::NAN,
                         f64::NAN,
+                        String::new(),
                         String::new(),
                     )
                 }

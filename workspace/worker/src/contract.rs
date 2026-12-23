@@ -128,10 +128,6 @@ impl Output {
         Self::without_plan(OutputStatus::NotFoundInTime, reason, metadata)
     }
 
-    pub fn error(reason: impl Into<String>, metadata: Metadata) -> Self {
-        Self::without_plan(OutputStatus::Error, reason, metadata)
-    }
-
     fn without_plan(status: OutputStatus, reason: impl Into<String>, metadata: Metadata) -> Self {
         Output {
             schema: "harmotrek-solve-output/1".into(),
