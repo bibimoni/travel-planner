@@ -499,18 +499,19 @@ func presentLeg(leg *model.TravelLeg) *travelLegResponse {
 }
 
 type planItemResponse struct {
-	Day          int       `json:"day"`
-	Seq          int       `json:"seq"`
-	PlaceID      string    `json:"place_id"`
-	PlaceName    string    `json:"place_name"`
-	Category     string    `json:"category,omitempty"`
-	ArriveAt     time.Time `json:"arrive_at"`
-	DepartAt     time.Time `json:"depart_at"`
-	EstCostVND   int64     `json:"est_cost_vnd"`
-	HoursUnknown bool      `json:"hours_unknown,omitempty"`
-	HoursNote    string    `json:"hours_note,omitempty"`
-	FeeUnknown   bool      `json:"fee_unknown,omitempty"`
-	FeeNote      string    `json:"fee_note,omitempty"`
+	Day       int       `json:"day"`
+	Seq       int       `json:"seq"`
+	PlaceID   string    `json:"place_id"`
+	PlaceName string    `json:"place_name"`
+	Category  string    `json:"category,omitempty"`
+	ArriveAt  time.Time `json:"arrive_at"`
+	DepartAt  time.Time `json:"depart_at"`
+	// EstCostVND is the fee for one person.
+	EstCostVND   int64  `json:"est_cost_vnd"`
+	HoursUnknown bool   `json:"hours_unknown,omitempty"`
+	HoursNote    string `json:"hours_note,omitempty"`
+	FeeUnknown   bool   `json:"fee_unknown,omitempty"`
+	FeeNote      string `json:"fee_note,omitempty"`
 	// Travel is the chặng that ends at this stop; absent in a lịch trình older than the ways of travelling.
 	Travel *travelLegResponse `json:"travel,omitempty"`
 }
@@ -535,10 +536,12 @@ type planResponse struct {
 	KeptAt     *time.Time `json:"kept_at,omitempty"`
 	StartDate  string     `json:"start_date"`
 	EndDate    string     `json:"end_date"`
-	// TotalCostVND counts the fares at FareHighVND.
+	// TotalCostVND is for the whole nhóm: the fees of People, the fares at FareHighVND and LodgingVND.
 	TotalCostVND  int64             `json:"total_cost_vnd"`
 	FareLowVND    int64             `json:"fare_low_vnd"`
 	FareHighVND   int64             `json:"fare_high_vnd"`
+	People        int               `json:"people"`
+	LodgingVND    int64             `json:"lodging_vnd"`
 	TotalCostNote string            `json:"total_cost_note,omitempty"`
 	Notes         []string          `json:"notes,omitempty"`
 	Days          []planDayResponse `json:"days"`
@@ -578,6 +581,7 @@ func presentPlan(plan model.Plan) planResponse {
 		ID: plan.ID, TripID: plan.TripID, RequestID: plan.RequestID, Title: plan.Title,
 		Status: string(plan.Status), KeptBy: plan.KeptBy, KeptByName: plan.KeptByName, KeptAt: plan.KeptAt,
 		TotalCostVND: plan.TotalCostVND, TotalCostNote: planTotalCostNote(plan), Notes: plan.Notes,
+		People: plan.People, LodgingVND: plan.LodgingVND,
 		Days: make([]planDayResponse, 0, len(plan.Days)),
 	}
 	presented.FareLowVND, presented.FareHighVND = plan.Fares()

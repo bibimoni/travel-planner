@@ -221,6 +221,8 @@ func toolBody(t *testing.T, fields map[string]any) string {
 func TestUC_07_0001_Alternative_OnePartIsPlannedFromAShortlist(t *testing.T) {
 	app, poller, worker := newPlanApp(t)
 	member := seedRequestUser(t, app, "plan-part", "Mai")
+	addTripMember(t, app, member, "plan-part-second", "Linh")
+	require.NoError(t, app.DB.Exec("UPDATE places SET cost = 40000 WHERE is_base = false").Error)
 	hotel := hotelOf(t, app, "Hà Nội")
 	names := []string{"Đền Ngọc Sơn", "Nhà hát Lớn", "Bảo tàng Hà Nội", "Đoan Môn", "Nhà tù Hỏa Lò", "Bảo tàng Lịch sử Quân sự Việt Nam"}
 	ids := make([]string, len(names))
@@ -305,7 +307,7 @@ func TestUC_07_0001_Alternative_OnePartIsPlannedFromAShortlist(t *testing.T) {
 	assert.Equal(t, tripDate(11), instance["provenance"].(map[string]any)["start_date"])
 	kept := int64(0)
 	for _, day := range []int{0, 2} {
-		kept += base.Days[day].Items[0].Cost + base.Days[day].Items[0].Travel.High + base.Days[day].Return.High + app.config.Plans.Defaults.LodgingVND
+		kept += base.Days[day].Items[0].Cost*2 + base.Days[day].Items[0].Travel.High + base.Days[day].Return.High + app.config.Plans.Defaults.LodgingVND
 	}
 	assert.InDelta(t, float64(3000000-kept)/1000, settings["money_budget"], 1e-6, "the kept days are paid from the same budget")
 	assert.True(t, conditionInstancePlace(t, instance, ids[5])["mandatory"].(bool))
@@ -320,6 +322,12 @@ func TestUC_07_0001_Alternative_OnePartIsPlannedFromAShortlist(t *testing.T) {
 	plan := reloadPlan(t, app, member, solved.PlanID)
 	assert.Equal(t, []string{start, tripDate(12)}, []string{plan.Data.StartDate, plan.Data.EndDate})
 	assert.Contains(t, strings.Join(plan.Data.Notes, " "), "Chỉ lập lại ngày 2")
+	whole := planByID(t, app, member, solved.PlanID)
+	replanned := whole.Days[1].Return.High + app.config.Plans.Defaults.LodgingVND
+	for _, stop := range whole.Days[1].Items {
+		replanned += stop.Cost*2 + stop.Travel.High
+	}
+	assert.Equal(t, kept+replanned, whole.Total, "the total is the kept days as the budget counted them, and the new day")
 	seen := []string{}
 	for _, day := range plan.Data.Days {
 		for _, stop := range day.Items {

@@ -87,13 +87,14 @@ type PlanMember struct {
 // ItineraryItem is one stop of a phương án, with the times converted to the trip's own
 // dates in Asia/Ho_Chi_Minh.
 type ItineraryItem struct {
-	DayNo        int
-	SeqNo        int
-	PlaceID      string
-	PlaceName    string
-	Category     string
-	ArriveAt     time.Time
-	DepartAt     time.Time
+	DayNo     int
+	SeqNo     int
+	PlaceID   string
+	PlaceName string
+	Category  string
+	ArriveAt  time.Time
+	DepartAt  time.Time
+	// EstCostVND is the fee for one person.
 	EstCostVND   int64
 	Lat          float64
 	Lon          float64
@@ -117,16 +118,19 @@ type PlanDay struct {
 // Plan is a PHƯƠNG ÁN LỊCH TRÌNH: the solver's checked plan, stored per suggestion and
 // optionally kept by a member.
 type Plan struct {
-	ID           string
-	TripID       string
-	RequestID    string
-	Title        string
-	Status       PlanStatus
-	KeptBy       string
-	KeptByName   string
-	KeptAt       *time.Time
-	StartDate    time.Time
-	EndDate      time.Time
+	ID         string
+	TripID     string
+	RequestID  string
+	Title      string
+	Status     PlanStatus
+	KeptBy     string
+	KeptByName string
+	KeptAt     *time.Time
+	StartDate  time.Time
+	EndDate    time.Time
+	// People and LodgingVND are what the plan was solved for: how many pay the fees, and the hotel for all nights.
+	People       int
+	LodgingVND   int64
 	TotalCostVND int64
 	Notes        []string
 	Days         []PlanDay
@@ -149,12 +153,14 @@ func (p Plan) Fares() (low, high int64) {
 	return low, high
 }
 
-// Cost is the total a member reads: the fees of the stops and the high end of the fares, as the budget counts them.
+// Cost is the total a member reads, for the whole nhóm as the budget counts it: the fees of every person, the high end
+// of the fares and the hotel.
 func (p Plan) Cost() int64 {
 	_, total := p.Fares()
+	total += p.LodgingVND
 	for _, day := range p.Days {
 		for _, stop := range day.Items {
-			total += stop.EstCostVND
+			total += stop.EstCostVND * int64(p.People)
 		}
 	}
 	return total

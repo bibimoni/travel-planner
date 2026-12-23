@@ -42,6 +42,8 @@ type itineraryPlanRow struct {
 	SolveDeadlineAt *time.Time       `gorm:"column:solve_deadline_at"`
 	SolveOutput     []byte           `gorm:"column:solve_output"`
 	SolveFinishedAt *time.Time       `gorm:"column:solve_finished_at"`
+	PartySize       int              `gorm:"column:party_size;default:1"`
+	LodgingCost     int64            `gorm:"column:lodging_cost"`
 }
 
 func (itineraryPlanRow) TableName() string { return "itinerary_plans" }
@@ -132,7 +134,8 @@ type SavePlanParams struct {
 	RequestID   string
 	StartDate   time.Time
 	EndDate     time.Time
-	TotalCost   int64
+	People      int
+	LodgingVND  int64
 	Instance    json.RawMessage
 	Itinerary   []model.PlanDay
 	Notes       []string
@@ -345,6 +348,7 @@ func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
 		}
 		if err := tx.Table("itinerary_plans").Where("itinerary_id = ?", p.PlanID).Updates(map[string]any{
 			"input_snapshot": p.Instance, "solve_output": p.Output, "notes": notes,
+			"party_size": p.People, "lodging_cost": p.LodgingVND,
 		}).Error; err != nil {
 			return fmt.Errorf("store plan snapshot: %w", err)
 		}
@@ -393,6 +397,7 @@ func insertAlternative(tx *gorm.DB, p SavePlanParams) error {
 		ItineraryID: p.PlanID, RefID: refID, TripID: p.TripID, RequestID: nullable(p.RequestID),
 		Status: model.PlanSuggested, Feasibility: "feasible", InputSnapshot: p.Instance, Notes: notes,
 		SolveStatus: SolveSolved, SolveOutput: p.Output, SolveFinishedAt: &finished, Title: nullable(p.Title),
+		PartySize: p.People, LodgingCost: p.LodgingVND,
 	}
 	if err := tx.Create(&plan).Error; err != nil {
 		return fmt.Errorf("insert alternative plan: %w", err)
@@ -471,7 +476,7 @@ const notFromProposal = `NOT EXISTS (SELECT 1 FROM adjustments WHERE adjustments
 
 const planColumns = `itinerary_plans.itinerary_id, itinerary_plans.trip_id, itinerary_plans.request_id,
 	itinerary_plans.kept_by, itinerary_plans.kept_at, itinerary_plans.status::text AS status,
-	itinerary_plans.title, itinerary_plans.notes, itineraries.start_date, itineraries.end_date, itineraries.created_at,
+	itinerary_plans.title, itinerary_plans.notes, itinerary_plans.party_size, itinerary_plans.lodging_cost, itineraries.start_date, itineraries.end_date, itineraries.created_at,
 	travelers.display_name AS kept_by_name`
 
 func (r *planRepository) findPlans(ctx context.Context, condition string, args ...any) ([]model.Plan, error) {
@@ -496,6 +501,8 @@ func (r *planRepository) findWithoutDays(ctx context.Context, condition string, 
 		CreatedAt   time.Time  `gorm:"column:created_at"`
 		KeptByName  *string    `gorm:"column:kept_by_name"`
 		Notes       []byte     `gorm:"column:notes"`
+		PartySize   int        `gorm:"column:party_size"`
+		LodgingCost int64      `gorm:"column:lodging_cost"`
 	}
 	err := r.db.WithContext(ctx).Table("itinerary_plans").
 		Select(planColumns).
@@ -510,7 +517,7 @@ func (r *planRepository) findWithoutDays(ctx context.Context, condition string, 
 	for _, row := range rows {
 		plan := model.Plan{
 			ID: row.ItineraryID, TripID: row.TripID, Status: model.PlanStatus(row.Status),
-			CreatedAt: row.CreatedAt,
+			CreatedAt: row.CreatedAt, People: row.PartySize, LodgingVND: row.LodgingCost,
 		}
 		if row.RequestID != nil {
 			plan.RequestID = *row.RequestID

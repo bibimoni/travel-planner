@@ -105,16 +105,17 @@ func toTripRunInput(c *gin.Context) (*usecase.TripRunInput, error) {
 }
 
 type liveStopResponse struct {
-	Seq        int       `json:"seq"`
-	PlaceID    string    `json:"place_id"`
-	PlaceName  string    `json:"place_name"`
-	Category   string    `json:"category,omitempty"`
-	Lat        float64   `json:"lat"`
-	Lon        float64   `json:"lon"`
-	Phone      string    `json:"phone,omitempty"`
-	ArriveAt   time.Time `json:"arrive_at"`
-	DepartAt   time.Time `json:"depart_at"`
-	EstCostVND int64     `json:"est_cost_vnd"`
+	Seq       int       `json:"seq"`
+	PlaceID   string    `json:"place_id"`
+	PlaceName string    `json:"place_name"`
+	Category  string    `json:"category,omitempty"`
+	Lat       float64   `json:"lat"`
+	Lon       float64   `json:"lon"`
+	Phone     string    `json:"phone,omitempty"`
+	ArriveAt  time.Time `json:"arrive_at"`
+	DepartAt  time.Time `json:"depart_at"`
+	// EstCostVND is the fee for one person.
+	EstCostVND int64 `json:"est_cost_vnd"`
 	// Travel is the chặng that ends at this stop.
 	Travel *travelLegResponse `json:"travel,omitempty"`
 }

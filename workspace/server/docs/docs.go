@@ -6888,11 +6888,17 @@ const docTemplate = `{
                 "fare_low_vnd": {
                     "type": "integer"
                 },
+                "lodging_vnd": {
+                    "type": "integer"
+                },
                 "notes": {
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
+                },
+                "people": {
+                    "type": "integer"
                 },
                 "plan_id": {
                     "type": "string"
@@ -7130,6 +7136,9 @@ const docTemplate = `{
                     "type": "object",
                     "additionalProperties": {}
                 },
+                "lodging_vnd": {
+                    "type": "integer"
+                },
                 "members": {
                     "type": "array",
                     "items": {
@@ -7153,6 +7162,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "people": {
+                    "type": "integer"
                 },
                 "plan_id": {
                     "type": "string"
@@ -8016,6 +8028,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "est_cost_vnd": {
+                    "description": "EstCostVND is the fee for one person.",
                     "type": "integer"
                 },
                 "lat": {
@@ -8304,6 +8317,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "est_cost_vnd": {
+                    "description": "EstCostVND is the fee for one person.",
                     "type": "integer"
                 },
                 "fee_note": {
@@ -8555,11 +8569,17 @@ const docTemplate = `{
                 "kept_by_name": {
                     "type": "string"
                 },
+                "lodging_vnd": {
+                    "type": "integer"
+                },
                 "notes": {
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
+                },
+                "people": {
+                    "type": "integer"
                 },
                 "plans": {
                     "type": "array",
@@ -8586,7 +8606,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "total_cost_vnd": {
-                    "description": "TotalCostVND counts the fares at FareHighVND.",
+                    "description": "TotalCostVND is for the whole nhóm: the fees of People, the fares at FareHighVND and LodgingVND.",
                     "type": "integer"
                 },
                 "trip_id": {

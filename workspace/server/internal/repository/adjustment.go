@@ -91,7 +91,7 @@ func (r *adjustmentRepository) Create(ctx context.Context, p CreateAdjustmentPar
 		if err := insertAlternative(tx, SavePlanParams{
 			PlanID: p.Plan.ID, TripID: p.TripID, Title: p.Plan.Title,
 			StartDate: p.Plan.StartDate, EndDate: p.Plan.EndDate, Itinerary: p.Plan.Days,
-			Notes: p.Plan.Notes,
+			Notes: p.Plan.Notes, People: p.Plan.People, LodgingVND: p.Plan.LodgingVND,
 		}); err != nil {
 			return err
 		}

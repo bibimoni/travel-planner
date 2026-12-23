@@ -278,11 +278,11 @@ func (u *planUsecase) ChangeTravel(ctx context.Context, in *ChangeTravelInput) (
 	if err != nil {
 		return nil, err
 	}
-	party, err := travelParty(ctx, u.members, u.places, trip)
+	places, err := u.places.Operating(ctx)
 	if err != nil {
 		return nil, err
 	}
-	changed, err := u.changes.Retravel(ctx, plan, party, model.AdjustmentChoice{Day: in.Day, Seq: in.Seq, Mode: in.Mode})
+	changed, err := u.changes.Retravel(ctx, plan, places, model.AdjustmentChoice{Day: in.Day, Seq: in.Seq, Mode: in.Mode})
 	if err != nil {
 		return nil, err
 	}
@@ -304,16 +304,6 @@ func (u *planUsecase) ReportRidePrice(ctx context.Context, in *RidePriceInput) e
 	}
 	return u.fares.Report(ctx, service.RidePrice{DestinationID: trip.DestinationID, Mode: in.Mode, KM: in.KM,
 		Hour: in.Hour, PriceVND: in.PriceVND})
-}
-
-// travelParty is who travels on a chuyến đi and where they may go.
-func travelParty(ctx context.Context, members service.MemberService, places service.PlaceService, trip model.Trip) (service.TravelParty, error) {
-	people, err := members.List(ctx, trip.GroupID)
-	if err != nil {
-		return service.TravelParty{}, err
-	}
-	operating, err := places.Operating(ctx)
-	return service.TravelParty{People: len(people), Places: operating}, err
 }
 
 // ListKept is UC-07-0002's kept list: every member of the chuyến đi sees who kept what.

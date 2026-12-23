@@ -25,14 +25,14 @@ import (
 // place elsewhere in the lịch trình that closed must not stop the nhóm from repairing its day step by step.
 type AdjustmentService interface {
 	// Alternatives lists what can be done with one stop, or why nothing can.
-	Alternatives(ctx context.Context, plan model.Plan, party TravelParty, day, seq int, now time.Time) (found []model.Alternative, conflicts []string, err error)
+	Alternatives(ctx context.Context, plan model.Plan, places []Place, day, seq int, now time.Time) (found []model.Alternative, conflicts []string, err error)
 	// Ways lists the other ways to travel to one stop, or back to the hotel for one past the last stop.
-	Ways(ctx context.Context, plan model.Plan, party TravelParty, day, seq int, now time.Time) (found []model.Alternative, conflicts []string, err error)
+	Ways(ctx context.Context, plan model.Plan, places []Place, day, seq int, now time.Time) (found []model.Alternative, conflicts []string, err error)
 	// Alternative builds and checks one choice; model.ErrAdjustmentInvalid names what conflicts.
-	Alternative(ctx context.Context, plan model.Plan, party TravelParty, choice model.AdjustmentChoice, now time.Time) (model.Alternative, error)
+	Alternative(ctx context.Context, plan model.Plan, places []Place, choice model.AdjustmentChoice, now time.Time) (model.Alternative, error)
 	// Retravel changes one chặng of a phương án nobody follows yet: what no longer fits becomes a warning, and only a
 	// way that does not exist is refused.
-	Retravel(ctx context.Context, plan model.Plan, party TravelParty, choice model.AdjustmentChoice) (model.Alternative, error)
+	Retravel(ctx context.Context, plan model.Plan, places []Place, choice model.AdjustmentChoice) (model.Alternative, error)
 	// Check judges changed against the lịch trình in force.
 	Check(ctx context.Context, current, changed model.Plan, places []Place, now time.Time) error
 	// Create stores an alternative as pending while plan is still the lịch trình in force.
@@ -55,12 +55,6 @@ type AdjustmentConfig struct {
 	// MaxPending bounds what one member has waiting, and Recent what List returns besides the pending ones.
 	MaxPending int
 	Recent     int
-}
-
-// TravelParty is who travels, and the places of the catalog they may use.
-type TravelParty struct {
-	People int
-	Places []Place
 }
 
 // tripWays is what one change is worked out from.
@@ -102,7 +96,7 @@ func NewAdjustmentNote(raw string) (string, error) {
 	return note, nil
 }
 
-func (s *adjustmentService) Alternatives(ctx context.Context, plan model.Plan, party TravelParty, day, seq int, now time.Time) ([]model.Alternative, []string, error) {
+func (s *adjustmentService) Alternatives(ctx context.Context, plan model.Plan, places []Place, day, seq int, now time.Time) ([]model.Alternative, []string, error) {
 	position, err := findStop(plan, model.AdjustmentChoice{Day: day, Seq: seq})
 	if err != nil {
 		return nil, nil, err
@@ -111,12 +105,12 @@ func (s *adjustmentService) Alternatives(ctx context.Context, plan model.Plan, p
 	if !stop.DepartAt.After(now) {
 		return nil, []string{stopLabel(stop) + " đã qua"}, nil
 	}
-	ways, err := s.waysOf(ctx, plan, party)
+	ways, err := s.waysOf(ctx, plan, places)
 	if err != nil {
 		return nil, nil, err
 	}
 	choices := []model.AdjustmentChoice{{Kind: model.AdjustLater, Day: day, Seq: seq}, {Kind: model.AdjustDrop, Day: day, Seq: seq}}
-	near := slices.DeleteFunc(slices.Clone(party.Places), func(place Place) bool { return !s.mayReplace(stop, plan, place) })
+	near := slices.DeleteFunc(slices.Clone(places), func(place Place) bool { return !s.mayReplace(stop, plan, place) })
 	slices.SortStableFunc(near, func(a, b Place) int {
 		return cmp.Compare(distanceKM(stop.Lat, stop.Lon, a.Lat, a.Lon), distanceKM(stop.Lat, stop.Lon, b.Lat, b.Lon))
 	})
@@ -145,8 +139,8 @@ func (s *adjustmentService) Alternatives(ctx context.Context, plan model.Plan, p
 	return nil, append(conflicts, fmt.Sprintf("Không có địa điểm nào trong vòng %d m thay được %s", s.config.ReplaceRadiusM, stop.PlaceName)), nil
 }
 
-func (s *adjustmentService) Ways(ctx context.Context, plan model.Plan, party TravelParty, day, seq int, now time.Time) (found []model.Alternative, conflicts []string, err error) {
-	ways, err := s.waysOf(ctx, plan, party)
+func (s *adjustmentService) Ways(ctx context.Context, plan model.Plan, places []Place, day, seq int, now time.Time) (found []model.Alternative, conflicts []string, err error) {
+	ways, err := s.waysOf(ctx, plan, places)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -178,8 +172,8 @@ func (s *adjustmentService) Ways(ctx context.Context, plan model.Plan, party Tra
 	return found, conflicts, nil
 }
 
-func (s *adjustmentService) Retravel(ctx context.Context, plan model.Plan, party TravelParty, choice model.AdjustmentChoice) (model.Alternative, error) {
-	ways, err := s.waysOf(ctx, plan, party)
+func (s *adjustmentService) Retravel(ctx context.Context, plan model.Plan, places []Place, choice model.AdjustmentChoice) (model.Alternative, error) {
+	ways, err := s.waysOf(ctx, plan, places)
 	if err != nil {
 		return model.Alternative{}, err
 	}
@@ -199,8 +193,8 @@ func (s *adjustmentService) Retravel(ctx context.Context, plan model.Plan, party
 	return chosen, nil
 }
 
-func (s *adjustmentService) Alternative(ctx context.Context, plan model.Plan, party TravelParty, choice model.AdjustmentChoice, now time.Time) (model.Alternative, error) {
-	ways, err := s.waysOf(ctx, plan, party)
+func (s *adjustmentService) Alternative(ctx context.Context, plan model.Plan, places []Place, choice model.AdjustmentChoice, now time.Time) (model.Alternative, error) {
+	ways, err := s.waysOf(ctx, plan, places)
 	if err != nil {
 		return model.Alternative{}, err
 	}
@@ -230,15 +224,15 @@ func (s *adjustmentService) roadsOf(ctx context.Context, plan model.Plan) (RoadT
 	return s.roads.Around(ctx, visited)
 }
 
-func (s *adjustmentService) waysOf(ctx context.Context, plan model.Plan, party TravelParty) (tripWays, error) {
+func (s *adjustmentService) waysOf(ctx context.Context, plan model.Plan, places []Place) (tripWays, error) {
 	roads, err := s.roadsOf(ctx, plan)
 	if err != nil {
 		return tripWays{}, err
 	}
-	ways := tripWays{places: party.Places, roads: roads}
+	ways := tripWays{places: places, roads: roads}
 	for _, stop := range allStops(plan) {
 		if place, ok := ways.place(stop.PlaceID); ok && place.DestinationID != "" {
-			ways.fares, err = s.fares.For(ctx, place.DestinationID, party.People)
+			ways.fares, err = s.fares.For(ctx, place.DestinationID, plan.People)
 			return ways, err
 		}
 	}

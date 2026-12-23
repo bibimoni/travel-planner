@@ -56,17 +56,17 @@ func legTestDefaults() InstanceDefaults {
 
 // legTestChanges is a street with the hotel, A, B and C, one after the other: 60 minutes on foot and 9 on wheels from
 // each to the next, 4.5 km.
-func legTestChanges(t *testing.T) (AdjustmentService, TravelParty, *fixedPrices) {
+func legTestChanges(t *testing.T) (AdjustmentService, []Place, *fixedPrices) {
 	t.Helper()
 	table := RoadTable{Known: true, Legs: map[RoadKey]RoadLeg{}}
-	party := TravelParty{People: 5}
+	var party []Place
 	ids := []string{"hotel", "A", "B", "C"}
 	for i, id := range ids {
 		place := Place{PlaceID: id, Name: id, DestinationID: "city", VisitMinutes: 60, Kind: "poi"}
 		for day := range place.WeekdayWindows {
 			place.WeekdayWindows[day] = []Window{{Open: 480, Close: 1000}}
 		}
-		party.Places = append(party.Places, place)
+		party = append(party, place)
 		for j, other := range ids {
 			if i != j {
 				far := float64(max(i-j, j-i))
@@ -95,7 +95,7 @@ func legTestPlan(mode string) model.Plan {
 	stop := func(seq int, id, from, to string) model.ItineraryItem {
 		return model.ItineraryItem{DayNo: 1, SeqNo: seq, PlaceID: id, PlaceName: id, ArriveAt: at(from), DepartAt: at(to), EstCostVND: 1000, Travel: leg()}
 	}
-	return model.Plan{ID: "plan", StartDate: time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC), Days: []model.PlanDay{{Day: 1, StartBase: "hotel", EndBase: "hotel",
+	return model.Plan{ID: "plan", People: 5, StartDate: time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC), Days: []model.PlanDay{{Day: 1, StartBase: "hotel", EndBase: "hotel",
 		Items:  []model.ItineraryItem{stop(1, "A", "09:00", "10:00"), stop(2, "B", "10:10", "11:10"), stop(3, "C", "11:20", "12:20")},
 		Return: leg()}}}
 }
@@ -116,7 +116,7 @@ func TestAnotherWayMovesLaterStopsAndCosts(t *testing.T) {
 	legs := walked.Plan.Days[0].Items
 	assert.Equal(t, model.TravelLeg{Mode: "walk", Minutes: 60, KM: 4.5}, *legs[1].Travel)
 	assert.EqualValues(t, 100, legs[0].Travel.FareHighVND, "a chặng that did not change keeps its fare")
-	assert.EqualValues(t, 3*1000+100+0+3*1800+3*3*1800, walked.Plan.TotalCostVND, "three motorbikes for five people")
+	assert.EqualValues(t, 5*3*1000+100+0+3*1800+3*3*1800, walked.Plan.TotalCostVND, "three motorbikes for five people")
 	assert.Equal(t, "own_motorbike", plan.Days[0].Items[1].Travel.Mode, "the plan it came from stays")
 	assert.Contains(t, strings.Join(walked.Plan.Notes, " "), "vì xe đang ở A")
 }
@@ -160,9 +160,9 @@ func TestAWayThatDoesNotExistIsRefused(t *testing.T) {
 
 func TestWhatNoLongerFitsIsAWarningBeforeTheTripAndARefusalDuringIt(t *testing.T) {
 	changes, party, _ := legTestChanges(t)
-	for i := range party.Places {
-		for day := range party.Places[i].WeekdayWindows {
-			party.Places[i].WeekdayWindows[day] = []Window{{Open: 480, Close: 750}} // 12:30
+	for i := range party {
+		for day := range party[i].WeekdayWindows {
+			party[i].WeekdayWindows[day] = []Window{{Open: 480, Close: 750}} // 12:30
 		}
 	}
 	plan := legTestPlan("car")
@@ -208,7 +208,7 @@ func TestAChangedLegOfTheHotelNeedsARoad(t *testing.T) {
 	require.NoError(t, drop(legTestPlan("own_motorbike"), 2), "the chặng of the hotel are the same as before")
 
 	// Without its hotel in the catalog a chặng from there cannot be worked out for another stop.
-	party.Places = party.Places[1:]
+	party = party[1:]
 	assert.ErrorContains(t, drop(legTestPlan("car"), 1), "khách sạn")
 	require.NoError(t, drop(legTestPlan("car"), 2))
 }
@@ -228,11 +228,11 @@ func TestALegThatHadToStartAlreadyIsRefused(t *testing.T) {
 
 func TestAStopWithoutDestinationDoesNotBreakTheOthers(t *testing.T) {
 	changes, party, _ := legTestChanges(t)
-	party.Places[1].DestinationID = ""
+	party[1].DestinationID = ""
 	_, err := changes.Retravel(context.Background(), legTestPlan("walk"), party, model.AdjustmentChoice{Day: 1, Seq: 2, Mode: "car"})
 	require.NoError(t, err, "B still names the điểm đến")
-	for i := range party.Places {
-		party.Places[i].DestinationID = ""
+	for i := range party {
+		party[i].DestinationID = ""
 	}
 	_, err = changes.Retravel(context.Background(), legTestPlan("walk"), party, model.AdjustmentChoice{Day: 1, Seq: 2, Mode: "car"})
 	assert.ErrorContains(t, err, "chưa có điểm đến")

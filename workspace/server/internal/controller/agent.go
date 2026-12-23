@@ -276,6 +276,8 @@ type agentSuggestResponse struct {
 	TotalCostVND  int64                       `json:"total_cost_vnd,omitempty"`
 	FareLowVND    int64                       `json:"fare_low_vnd,omitempty"`
 	FareHighVND   int64                       `json:"fare_high_vnd,omitempty"`
+	People        int                         `json:"people,omitempty"`
+	LodgingVND    int64                       `json:"lodging_vnd,omitempty"`
 	TotalCostNote string                      `json:"total_cost_note,omitempty"`
 	Notes         []string                    `json:"notes,omitempty"`
 	Days          []planDayResponse           `json:"days,omitempty"`
@@ -296,6 +298,8 @@ type agentPlanResponse struct {
 	TotalCostVND  int64             `json:"total_cost_vnd"`
 	FareLowVND    int64             `json:"fare_low_vnd"`
 	FareHighVND   int64             `json:"fare_high_vnd"`
+	People        int               `json:"people"`
+	LodgingVND    int64             `json:"lodging_vnd"`
 	TotalCostNote string            `json:"total_cost_note,omitempty"`
 	Notes         []string          `json:"notes,omitempty"`
 	Days          []planDayResponse `json:"days"`
@@ -328,6 +332,7 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 		presented.EndDate = plan.EndDate
 		presented.TotalCostVND = plan.TotalCostVND
 		presented.FareLowVND, presented.FareHighVND = plan.FareLowVND, plan.FareHighVND
+		presented.People, presented.LodgingVND = plan.People, plan.LodgingVND
 		presented.TotalCostNote = plan.TotalCostNote
 		presented.Notes = plan.Notes
 		presented.Days = plan.Days
@@ -338,7 +343,7 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 			plan := presentPlan(alternative)
 			presented.Plans = append(presented.Plans, agentPlanResponse{
 				PlanID: plan.ID, Title: plan.Title, StartDate: plan.StartDate, EndDate: plan.EndDate,
-				FareLowVND: plan.FareLowVND, FareHighVND: plan.FareHighVND,
+				FareLowVND: plan.FareLowVND, FareHighVND: plan.FareHighVND, People: plan.People, LodgingVND: plan.LodgingVND,
 				TotalCostVND: plan.TotalCostVND, TotalCostNote: plan.TotalCostNote, Notes: plan.Notes, Days: plan.Days,
 			})
 		}

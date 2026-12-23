@@ -23,12 +23,15 @@ type travelLeg struct {
 
 // travelPlan is a lịch trình read for its chặng; /live answers the same days.
 type travelPlan struct {
-	ID    string   `json:"id"`
-	Total int64    `json:"total_cost_vnd"`
-	Low   int64    `json:"fare_low_vnd"`
-	High  int64    `json:"fare_high_vnd"`
-	Notes []string `json:"notes"`
-	Days  []struct {
+	ID    string `json:"id"`
+	Total int64  `json:"total_cost_vnd"`
+	Low   int64  `json:"fare_low_vnd"`
+	High  int64  `json:"fare_high_vnd"`
+	// People is how many the total is for, Lodging the part of it for the hotel.
+	People  int64    `json:"people"`
+	Lodging int64    `json:"lodging_vnd"`
+	Notes   []string `json:"notes"`
+	Days    []struct {
 		Items []struct {
 			PlaceID  string     `json:"place_id"`
 			ArriveAt time.Time  `json:"arrive_at"`
@@ -88,7 +91,7 @@ func TestUC_07_0001_Extra_EveryLegHasItsWayAndFare(t *testing.T) {
 	assert.Equal(t, ride, stops[1].Travel)
 	assert.Equal(t, ride, plan.Days[0].Return)
 	assert.Equal(t, [2]int64{2 * ride.Low, 2 * ride.High}, [2]int64{plan.Low, plan.High})
-	assert.Equal(t, stops[0].Cost+stops[1].Cost+plan.High, plan.Total, "the total counts the high end")
+	assert.Equal(t, stops[0].Cost+stops[1].Cost+plan.High+app.config.Plans.Defaults.LodgingVND, plan.Total, "the total counts the high end")
 	assert.Contains(t, strings.Join(plan.Notes, " "), "bảng giá công bố ngày 2026-07-08")
 	assert.Equal(t, plan, planByID(t, app, leader, plan.ID), "all of it is stored")
 
@@ -100,6 +103,44 @@ func TestUC_07_0001_Extra_EveryLegHasItsWayAndFare(t *testing.T) {
 	last := download(t, app, leader).events[1]["DESCRIPTION"]
 	assert.Contains(t, last, "Đến đây: ô tô công nghệ")
 	assert.Contains(t, last, "Về khách sạn: ô tô công nghệ")
+}
+
+func TestUC_07_0001_Extra_TheTotalIsWhatTheBudgetCounts(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "total-leader", "Hà")
+	addTripMember(t, app, leader, "total-second", "Linh")
+	addTripMember(t, app, leader, "total-third", "Nam")
+	require.NoError(t, app.DB.Exec("UPDATE places SET cost = 50000, hours_state = 'unknown' WHERE is_base = false").Error)
+	worker.answerWithRide(hotelOf(t, app, "Hà Nội"), "car")
+	plan := suggestedTravel(t, app, leader, map[string]any{"days": 1, "budget_vnd": 1500000, "start_date": tripDate(0)})
+
+	// Two stops for three people, one car there and back, and one night, as the solver counts them.
+	hotel := app.config.Plans.Defaults.LodgingVND
+	assert.Equal(t, 2*50000*3+2*published(1.2, 9000)+hotel, plan.Total)
+	assert.EqualValues(t, 50000, plan.Days[0].Items[0].Cost, "a stop shows its fee for one person")
+	assert.Equal(t, [2]int64{3, hotel}, [2]int64{plan.People, plan.Lodging})
+
+	// Who joins later does not change what this phương án was worked out for: three people take one car, five take two.
+	addTripMember(t, app, leader, "total-fourth", "Mai")
+	addTripMember(t, app, leader, "total-fifth", "Tú")
+	assert.Equal(t, plan, planByID(t, app, leader, plan.ID))
+	ridden := read[travelPlan](t, expect(t, call(t, app, leader.asFriend(), http.MethodPost, "/trips/"+leader.tripID+"/plans/"+plan.ID+"/travel",
+		map[string]any{"day": 1, "seq": 1, "travel_mode": "car"}), http.StatusCreated, ""))
+	first := ridden.Days[0].Items[0].Travel
+	require.Equal(t, "car", first.Mode)
+	assert.Less(t, first.High, published(1.2, 9000), "one car for less than 5 km")
+	assert.Equal(t, plan.Total+first.High, ridden.Total)
+
+	require.Equal(t, http.StatusOK, keepPlanRaw(t, app, leader, plan.ID, nil).Code)
+	expect(t, finalize(t, app, leader, plan.ID), http.StatusOK, "")
+	setClock(t, app, "07:00")
+	drop := offered(t, app, leader, plan.ID, 1)["drop"]
+	require.NotEmpty(t, drop.Revision)
+	proposal := read[adjustment](t, expect(t, send(t, app, leader, plan.ID, drop, ""), http.StatusCreated, ""))
+	expect(t, apply(t, app, leader, proposal.ID), http.StatusOK, "")
+	adjusted := planByID(t, app, leader, openLive(t, app, leader).PlanID)
+	assert.Equal(t, plan.Total+drop.CostDeltaVND, adjusted.Total)
+	assert.Equal(t, 50000*3+adjusted.High+hotel, adjusted.Total, "the lịch trình in force still counts three people")
 }
 
 func TestUC_07_0001_Extra_TheNhomChoosesItsWays(t *testing.T) {

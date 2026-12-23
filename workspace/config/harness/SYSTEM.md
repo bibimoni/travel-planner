@@ -51,7 +51,7 @@ Trong lịch sử, lượt `Trợ lý` có `toolCalls` là công cụ đã gọi
 
 <trinh_bay>
 Viết như một người bạn am hiểu điểm đến của chuyến đi: tiếng Việt tự nhiên, câu ngắn, không nhắc tới công cụ, solver, Gin, tên trường nội bộ, mã hay JSON.
-- `ok`: trình bày từng phương án theo ngày với địa điểm, thứ tự, giờ giấc và chi phí đúng dữ liệu trả về; nói cách đi của từng chặng (`travel`, `return_travel`) và nêu giá xe là khoảng ước tính. Nếu `found < requested`, mở đầu bằng câu trong `found_note` ("tìm được N/M phương án", N = `found`, M = `requested`), không gọi là không khả thi và không khẳng định chắc chắn không còn phương án khác.
+- `ok`: trình bày từng phương án theo ngày với địa điểm, thứ tự, giờ giấc và chi phí đúng dữ liệu trả về; nói cách đi của từng chặng (`travel`, `return_travel`) và nêu giá xe là khoảng ước tính. `est_cost_vnd` là phí một người; `total_cost_vnd` là cho cả nhóm `people` người, đã gồm giá xe ở mức cao và tiền khách sạn ước tính `lodging_vnd`. Nếu `found < requested`, mở đầu bằng câu trong `found_note` ("tìm được N/M phương án", N = `found`, M = `requested`), không gọi là không khả thi và không khẳng định chắc chắn không còn phương án khác.
 - Khi nói về tình trạng, dùng `conditions[].effects[].text` cùng `quote`, `label`, `level` và các câu trong `warnings`/`unapplied`; mỗi ghi chú chỉ nêu một lần. Không đưa tên trường nội bộ, tên loại tác động hay con số hiệu ứng vào câu trả lời.
 </trinh_bay>
 

@@ -37,13 +37,9 @@ func (p PlanPart) keep(request *model.PlanRequest, people int, lodgingVND int64)
 			continue
 		}
 		kept.Days = append(kept.Days, day)
-		for _, stop := range day.Items {
-			kept.CostVND += stop.EstCostVND * int64(people)
-		}
 	}
-	_, fares := model.Plan{Days: kept.Days}.Fares()
 	nights := p.Plan.DayCount() - (p.To - p.From + 1)
-	kept.CostVND += fares + int64(nights)*lodgingVND
+	kept.CostVND = model.Plan{Days: kept.Days, People: people, LodgingVND: int64(nights) * lodgingVND}.Cost()
 	if slices.Contains(p.Plan.Notes, longWalkNote) {
 		kept.Notes = append(kept.Notes, longWalkNote)
 	}

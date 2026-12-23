@@ -454,17 +454,16 @@ func (s *planService) apply(ctx context.Context, output SolveOutput) error {
 		notes = append(notes, leftOutPreferredNotes(preferredIDs, built, days)...)
 		notes = append(notes, longWalkNotes(solved)...)
 		startDate, endDate := instance.StartDate, instance.StartDate.AddDate(0, 0, len(days)-1)
-		totalCost := vndOf(solved.Objective)
 		if kept := instance.Kept; kept != nil {
 			days, startDate, endDate = kept.join(days), kept.StartDate, kept.EndDate
-			totalCost += kept.CostVND
 			notes = unique(append(notes, kept.Notes...))
 		}
 		notes = append(notes, s.fares.Notes(model.Plan{Days: days})...)
 		params := repository.SavePlanParams{
 			PlanID: output.PlanID, TripID: solve.TripID, RequestID: solve.RequestID,
 			StartDate: startDate, EndDate: endDate,
-			TotalCost: totalCost, Instance: instanceSnapshot(solve), Itinerary: days,
+			People: instance.People, LodgingVND: instance.NightVND * int64(model.Plan{StartDate: startDate, EndDate: endDate}.DayCount()),
+			Instance: instanceSnapshot(solve), Itinerary: days,
 			Notes: notes, Output: encoded, SolveStatus: repository.SolveSolved,
 		}
 		if index == 0 {
@@ -576,7 +575,7 @@ func (s *planService) SaveChanged(ctx context.Context, base, changed model.Plan)
 	}
 	copied := repository.SavePlanParams{
 		PlanID: uuid.NewString(), TripID: base.TripID, Title: base.Title, StartDate: base.StartDate, EndDate: base.EndDate,
-		Itinerary: changed.Days, Notes: changed.Notes, Output: solve.Output,
+		People: base.People, LodgingVND: base.LodgingVND, Itinerary: changed.Days, Notes: changed.Notes, Output: solve.Output,
 	}
 	// A copy of a lịch trình adjusted during the trip has no instance, so nobody knows its budget.
 	if snapshot := instanceSnapshot(solve); snapshot != nil {

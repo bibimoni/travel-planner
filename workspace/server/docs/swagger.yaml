@@ -157,10 +157,14 @@ definitions:
         type: integer
       fare_low_vnd:
         type: integer
+      lodging_vnd:
+        type: integer
       notes:
         items:
           type: string
         type: array
+      people:
+        type: integer
       plan_id:
         type: string
       start_date:
@@ -324,6 +328,8 @@ definitions:
       known:
         additionalProperties: {}
         type: object
+      lodging_vnd:
+        type: integer
       members:
         items:
           $ref: '#/definitions/controller.planParameterMemberResponse'
@@ -340,6 +346,8 @@ definitions:
         items:
           type: string
         type: array
+      people:
+        type: integer
       plan_id:
         type: string
       plans:
@@ -912,6 +920,7 @@ definitions:
       depart_at:
         type: string
       est_cost_vnd:
+        description: EstCostVND is the fee for one person.
         type: integer
       lat:
         type: number
@@ -1097,6 +1106,7 @@ definitions:
       depart_at:
         type: string
       est_cost_vnd:
+        description: EstCostVND is the fee for one person.
         type: integer
       fee_note:
         type: string
@@ -1265,10 +1275,14 @@ definitions:
         type: string
       kept_by_name:
         type: string
+      lodging_vnd:
+        type: integer
       notes:
         items:
           type: string
         type: array
+      people:
+        type: integer
       plans:
         items:
           $ref: '#/definitions/controller.planResponse'
@@ -1286,7 +1300,8 @@ definitions:
       total_cost_note:
         type: string
       total_cost_vnd:
-        description: TotalCostVND counts the fares at FareHighVND.
+        description: 'TotalCostVND is for the whole nhóm: the fees of People, the
+          fares at FareHighVND and LodgingVND.'
         type: integer
       trip_id:
         type: string
