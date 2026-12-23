@@ -3,24 +3,30 @@
 //
 //	/api-seed -config /config/api/config.yaml -data /seed/places -activities /seed/compendium/activities.csv -apply
 //
-// Without -apply it only lists what it would add, change, remove, hold back or load.
+// Without -apply it only lists what it would add, change, remove, hold back or load. With it, the road times of
+// tools/road-matrix.sh are loaded as well when their file exists.
 package main
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
+	"os"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/app"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/database"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/seed"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
 func main() {
 	dataDir := flag.String("data", "/seed/places", "place data directory (places.json and ai-activities.json)")
 	activitiesPath := flag.String("activities", "/seed/compendium/activities.csv", "2024 Adult Compendium CSV")
+	roadsPath := flag.String("roads", "/seed/roads/roads.json", "road times computed ahead; a missing file is skipped")
 	configPath := flag.String("config", "/config/api/config.yaml", "Gin API config file (for the database URL)")
 	apply := flag.Bool("apply", false, "write the changes; without it the import only previews")
 	flag.Parse()
@@ -67,6 +73,32 @@ func main() {
 		log.Fatalf("import: %v", err)
 	}
 	printReport(report)
+	if *apply {
+		if err := importRoads(ctx, app.NewRoads(cfg, db), *roadsPath); err != nil {
+			log.Fatalf("import roads: %v", err)
+		}
+	}
+}
+
+func importRoads(ctx context.Context, roads service.RoadService, path string) error {
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		log.Printf("no road times at %s: plans use straight lines", path)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var file service.RoadFile
+	if err := json.Unmarshal(raw, &file); err != nil {
+		return fmt.Errorf("read %s: %w", path, err)
+	}
+	report, err := roads.Import(ctx, file)
+	if err != nil {
+		return err
+	}
+	log.Printf("roads: %d pairs loaded, %d places of the file are not here or moved: %v", report.Pairs, len(report.Skipped), report.Skipped)
+	return nil
 }
 
 func printReport(report seed.Report) {

@@ -48,6 +48,7 @@ plans:
     unknown_hours_close_minute: 1080
     category_variety_share: 0.25
   worker_config_path: ../../../config/worker/config.yaml
+roads: {router_url: http://router:8002, request_timeout: 2m, max_response_bytes: 4194304, block_pairs: 2500}
 embedding:
   base_url: http://embedding/v1
   model: BAAI/bge-m3
@@ -362,4 +363,23 @@ func TestMoneyUnitRefusesAnUnusableWorkerConfig(t *testing.T) {
 	_, err := config.Load("../../../config/api/config.yaml", "missing.env")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "money_unit_vnd")
+}
+
+func TestHourlyFactorsCoverTheDayForEveryTravelMode(t *testing.T) {
+	withModes := func(factors string) string {
+		return strings.Replace(strings.Replace(validTestConfig, "    travel_mode: walk\n", `    travel_mode: walk
+    travel_modes: {walk: {speed_kmh: 4.5, cost_kind: flat}}
+    travel_activity_codes: {walk: "17190"}
+    hourly_factors: `+factors+"\n", 1), "block_pairs: 2500", "block_pairs: 2500, modes: {walk: pedestrian}", 1)
+	}
+	t.Setenv("HARMOTREK_DATABASE__URL", "postgres://x")
+	_, err := config.Load(writeYAML(t, withModes("{walk: [[0, 540, 1.3], [540, 1440, 1]]}")), "missing.env")
+	require.NoError(t, err)
+	for name, factors := range map[string]string{
+		"no entry": "{car: [[0, 1440, 1]]}", "a gap": "{walk: [[0, 540, 1], [600, 1440, 1]]}",
+		"too short": "{walk: [[0, 1200, 1]]}", "zero factor": "{walk: [[0, 1440, 0]]}",
+	} {
+		_, err := config.Load(writeYAML(t, withModes(factors)), "missing.env")
+		assert.ErrorContains(t, err, "hourly_factors", name)
+	}
 }

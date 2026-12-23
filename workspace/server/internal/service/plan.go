@@ -107,6 +107,7 @@ type planService struct {
 	preferences repository.PreferenceRepository
 	scores      repository.PreferenceScoreRepository
 	trips       repository.TripRepository
+	roads       RoadService
 	queue       SolveQueue
 	config      PlanConfig
 }
@@ -118,12 +119,13 @@ func NewPlanService(
 	preferences repository.PreferenceRepository,
 	scores repository.PreferenceScoreRepository,
 	trips repository.TripRepository,
+	roads RoadService,
 	queue SolveQueue,
 	config PlanConfig,
 ) PlanService {
 	return &planService{
 		plans: plans, requests: requests, places: places, preferences: preferences, scores: scores,
-		trips: trips, queue: queue, config: config,
+		trips: trips, roads: roads, queue: queue, config: config,
 	}
 }
 
@@ -206,6 +208,14 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 			inDestination = append(inDestination, row)
 		}
 	}
+	roads, err := s.roads.Around(ctx, []string{baseID})
+	if err != nil {
+		return nil, err
+	}
+	inDestination, noRoad, err := reachablePlaces(inDestination, roads, baseID, s.config.Defaults.TravelMode, requiredIDs)
+	if err != nil {
+		return nil, err
+	}
 	scoreIDs := make([]string, 0, len(inDestination))
 	for _, row := range inDestination {
 		if !row.IsBase {
@@ -245,16 +255,19 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 	planID := uuid.NewString()
 	instance, err := BuildInstance(InstanceInput{
 		InstanceID: planID, StartDate: in.StartDate, Members: asPlanMembers(members),
-		Request: in.Request, Places: selected, Scores: scores, ActivityMETs: mets,
+		Request: in.Request, Places: selected, Roads: roads, Scores: scores, ActivityMETs: mets,
 		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
 		StartBase: baseID, EndBaseFixed: baseID, Defaults: s.config.Defaults,
 	})
 	if err != nil {
 		return nil, err
 	}
-	notes, err := s.suggestionNotes(destination, rows, activeByID, lookupByID, preferredIDs, instance, in.StartDate, in.Request.Days)
+	notes, err := s.suggestionNotes(destination, rows, activeByID, lookupByID, preferredIDs, noRoad, instance, in.StartDate, in.Request.Days)
 	if err != nil {
 		return nil, err
+	}
+	if roads.Estimated() {
+		notes = append(notes, estimatedNote(destination.Name))
 	}
 	// The plan and its solve land together, so a queued job always has a row.
 	if err := s.plans.StoreSolve(ctx, repository.StoreSolveParams{
@@ -677,6 +690,33 @@ func requiredPlaceInfeasible(name, reason string) *model.InfeasiblePlan {
 	}
 }
 
+const noRoadReason = "không có đường đi từ khách sạn bằng cách di chuyển của chuyến đi"
+
+// reachablePlaces leaves out every place without a road from the hotel and back; a required one ends the suggestion.
+func reachablePlaces(places []repository.PlaceRow, roads RoadTable, baseID, mode string, required []string) ([]repository.PlaceRow, map[string]bool, error) {
+	noRoad := map[string]bool{}
+	if roads.Estimated() {
+		return places, noRoad, nil
+	}
+	reachable := make([]repository.PlaceRow, 0, len(places))
+	for _, place := range places {
+		_, there := roads.Legs[RoadKey{From: baseID, To: place.PlaceID, Mode: mode}]
+		_, back := roads.Legs[RoadKey{From: place.PlaceID, To: baseID, Mode: mode}]
+		switch {
+		case place.IsBase || (there && back):
+			reachable = append(reachable, place)
+		case slices.Contains(required, place.PlaceID):
+			return nil, nil, requiredPlaceInfeasible(place.Name, noRoadReason)
+		default:
+			noRoad[place.PlaceID] = true
+		}
+	}
+	if len(noRoad) == len(places)-1 {
+		return nil, nil, noFeasible("chưa có đường đi từ khách sạn đến địa điểm nào bằng cách di chuyển của chuyến đi")
+	}
+	return reachable, noRoad, nil
+}
+
 func unavailableReason(row repository.PlaceRow) string {
 	switch {
 	case row.OperatingStatus == model.PlaceOperatingClosed:
@@ -689,7 +729,7 @@ func unavailableReason(row repository.PlaceRow) string {
 }
 
 func (s *planService) suggestionNotes(destination model.Destination, rows []repository.PlaceRow,
-	activeByID, lookupByID map[string]repository.PlaceRow, preferredIDs []string,
+	activeByID, lookupByID map[string]repository.PlaceRow, preferredIDs []string, noRoad map[string]bool,
 	instance []byte, startDate time.Time, days int) ([]string, error) {
 	notes := []string{}
 	var built solverInstance
@@ -709,6 +749,8 @@ func (s *planService) suggestionNotes(destination model.Destination, rows []repo
 		if row, active := activeByID[id]; active {
 			name = row.Name
 			switch {
+			case noRoad[id]:
+				reason = noRoadReason
 			case row.VisitMinutes <= 0:
 				reason = "chưa có thời lượng tham quan"
 			case !rowHasOpenWindow(row, startDate, days, s.config.Defaults):
@@ -726,7 +768,7 @@ func (s *planService) suggestionNotes(destination model.Destination, rows []repo
 	if threshold > 0 {
 		pool := 0
 		for _, row := range rows {
-			if !row.IsBase && row.DestinationID == destination.ID && row.VisitMinutes > 0 &&
+			if !row.IsBase && row.DestinationID == destination.ID && row.VisitMinutes > 0 && !noRoad[row.PlaceID] &&
 				rowHasOpenWindow(row, startDate, days, s.config.Defaults) {
 				pool++
 			}

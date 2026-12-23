@@ -162,6 +162,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	planRepo := repository.NewPlanRepository(db)
 	placeRepo := repository.NewPlaceRepository(db)
 	placeSvc := service.NewPlaceService(placeRepo)
+	roadSvc := NewRoads(cfg, db)
 	preferenceRepo := repository.NewPreferenceRepository(db)
 	preferenceScoreRepo := repository.NewPreferenceScoreRepository(db)
 	requirementRepo := repository.NewRequirementRepository(db)
@@ -169,7 +170,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	planParameterSvc := service.NewPlanParameterService(memberRepo, requirementRepo, profileRepo, placeRepo,
 		preferenceScoreRepo, cfg.Embedding.Model, builderDefaults.Conditions, builderDefaults.PlaceTagRules)
 	solveQueue := platform.NewRedisSolveQueue(redisClient, solveQueueConfig(cfg))
-	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, preferenceScoreRepo, tripRepo, solveQueue,
+	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, preferenceScoreRepo, tripRepo, roadSvc, solveQueue,
 		service.PlanConfig{
 			Defaults: builderDefaults, EmbeddingModel: cfg.Embedding.Model, SuggestTimeout: cfg.Plans.SuggestTimeout,
 			PollInterval: cfg.Plans.Queue.PollInterval,
@@ -208,7 +209,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	if clock == nil {
 		clock = time.Now
 	}
-	adjustmentSvc := service.NewAdjustmentService(repository.NewAdjustmentRepository(db), service.AdjustmentConfig{
+	adjustmentSvc := service.NewAdjustmentService(repository.NewAdjustmentRepository(db), roadSvc, service.AdjustmentConfig{
 		Travel: builderDefaults, LaterBy: cfg.Trips.Adjustments.LaterBy,
 		ReplaceRadiusM: cfg.Trips.Adjustments.ReplaceRadiusM, MaxAlternatives: cfg.Trips.Adjustments.MaxAlternatives,
 		MaxPending: cfg.Trips.Adjustments.MaxPending, Recent: cfg.Trips.Adjustments.Recent,
@@ -296,6 +297,14 @@ func NewMatrix(cfg config.Config) service.MatrixService {
 	})
 }
 
+// NewRoads is shared by the API, which only reads roads, the road job and the seed import.
+func NewRoads(cfg config.Config, db *gorm.DB) service.RoadService {
+	return service.NewRoadService(repository.NewRoadRepository(db), repository.NewPlaceRepository(db),
+		platform.NewValhalla(platform.ValhallaConfig{
+			BaseURL: cfg.Roads.RouterURL, Timeout: cfg.Roads.RequestTimeout, MaxResponseBytes: cfg.Roads.MaxResponseBytes,
+		}), service.RoadConfig{Costings: cfg.Roads.Modes, BlockPairs: cfg.Roads.BlockPairs})
+}
+
 // NewRoomReconciler needs neither Redis nor the object store, so the repair works while they are down.
 func NewRoomReconciler(db *gorm.DB, chat service.ChatService) *usecase.RoomReconciler {
 	trips := repository.NewTripRepository(db)
@@ -346,6 +355,7 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 	for name, mode := range defaults.TravelModes {
 		modes[name] = service.TravelMode{
 			SpeedKMH: mode.SpeedKMH, CostPerKM: mode.CostPerKM, CostKind: mode.CostKind,
+			HourlyFactors: defaults.HourlyFactors[name],
 		}
 	}
 	tagRules := make([]service.PlaceTagRule, 0, len(defaults.PlaceTags))
@@ -365,7 +375,7 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 		LambdaDay: defaults.LambdaDay, LambdaMember: defaults.LambdaMember,
 		CostWeightMoney: defaults.CostWeightMoney, CostWeightTime: defaults.CostWeightTime,
 		TravelMode: defaults.TravelMode, Modes: modes, ModeActivityCodes: defaults.TravelActivityCodes,
-		Buckets: defaults.Buckets, PaceFatigueLimit: defaults.PaceFatigueLimit,
+		PaceFatigueLimit:    defaults.PaceFatigueLimit,
 		NeutralFatigueLimit: defaults.NeutralFatigueLimit,
 		ValueWeights: service.ValueWeights{
 			Base: defaults.ValueWeights.Base, Similarity: defaults.ValueWeights.Similarity,

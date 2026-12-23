@@ -24,11 +24,11 @@ import (
 // place elsewhere in the lịch trình that closed must not stop the nhóm from repairing its day step by step.
 type AdjustmentService interface {
 	// Alternatives lists what can be done with one stop, or why nothing can.
-	Alternatives(plan model.Plan, places []Place, day, seq int, now time.Time) (found []model.Alternative, conflicts []string, err error)
+	Alternatives(ctx context.Context, plan model.Plan, places []Place, day, seq int, now time.Time) (found []model.Alternative, conflicts []string, err error)
 	// Alternative builds and checks one choice; model.ErrAdjustmentInvalid names what conflicts.
-	Alternative(plan model.Plan, places []Place, choice model.AdjustmentChoice, now time.Time) (model.Alternative, error)
+	Alternative(ctx context.Context, plan model.Plan, places []Place, choice model.AdjustmentChoice, now time.Time) (model.Alternative, error)
 	// Check judges changed against the lịch trình in force.
-	Check(current, changed model.Plan, places []Place, now time.Time) error
+	Check(ctx context.Context, current, changed model.Plan, places []Place, now time.Time) error
 	// Create stores an alternative as pending while plan is still the lịch trình in force.
 	Create(ctx context.Context, plan model.Plan, authorID, reason, note string, chosen model.Alternative) (model.Adjustment, error)
 	Get(ctx context.Context, id, tripID string) (model.Adjustment, error)
@@ -53,11 +53,12 @@ type AdjustmentConfig struct {
 
 type adjustmentService struct {
 	adjustments repository.AdjustmentRepository
+	roads       RoadService
 	config      AdjustmentConfig
 }
 
-func NewAdjustmentService(adjustments repository.AdjustmentRepository, config AdjustmentConfig) AdjustmentService {
-	return &adjustmentService{adjustments: adjustments, config: config}
+func NewAdjustmentService(adjustments repository.AdjustmentRepository, roads RoadService, config AdjustmentConfig) AdjustmentService {
+	return &adjustmentService{adjustments: adjustments, roads: roads, config: config}
 }
 
 func revision(chosen model.Alternative) string {
@@ -78,7 +79,7 @@ func NewAdjustmentNote(raw string) (string, error) {
 	return note, nil
 }
 
-func (s *adjustmentService) Alternatives(plan model.Plan, places []Place, day, seq int, now time.Time) ([]model.Alternative, []string, error) {
+func (s *adjustmentService) Alternatives(ctx context.Context, plan model.Plan, places []Place, day, seq int, now time.Time) ([]model.Alternative, []string, error) {
 	position, err := findStop(plan, day, seq)
 	if err != nil {
 		return nil, nil, err
@@ -86,6 +87,10 @@ func (s *adjustmentService) Alternatives(plan model.Plan, places []Place, day, s
 	stop := plan.Days[position.day].Items[position.item]
 	if !stop.DepartAt.After(now) {
 		return nil, []string{stopLabel(stop) + " đã qua"}, nil
+	}
+	roads, err := s.roadsOf(ctx, plan)
+	if err != nil {
+		return nil, nil, err
 	}
 	choices := []model.AdjustmentChoice{{Kind: model.AdjustLater, Day: day, Seq: seq}, {Kind: model.AdjustDrop, Day: day, Seq: seq}}
 	near := slices.DeleteFunc(slices.Clone(places), func(place Place) bool { return !s.mayReplace(stop, plan, place) })
@@ -101,7 +106,7 @@ func (s *adjustmentService) Alternatives(plan model.Plan, places []Place, day, s
 		if len(found) == s.config.MaxAlternatives {
 			break
 		}
-		changed, conflict, err := s.build(plan, places, choice, now)
+		changed, conflict, err := s.build(plan, places, roads, choice, now)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -117,19 +122,35 @@ func (s *adjustmentService) Alternatives(plan model.Plan, places []Place, day, s
 	return nil, append(conflicts, fmt.Sprintf("Không có địa điểm nào trong vòng %d m thay được %s", s.config.ReplaceRadiusM, stop.PlaceName)), nil
 }
 
-func (s *adjustmentService) Alternative(plan model.Plan, places []Place, choice model.AdjustmentChoice, now time.Time) (model.Alternative, error) {
-	changed, conflict, err := s.build(plan, places, choice, now)
+func (s *adjustmentService) Alternative(ctx context.Context, plan model.Plan, places []Place, choice model.AdjustmentChoice, now time.Time) (model.Alternative, error) {
+	roads, err := s.roadsOf(ctx, plan)
+	if err != nil {
+		return model.Alternative{}, err
+	}
+	changed, conflict, err := s.build(plan, places, roads, choice, now)
 	if err == nil && conflict != "" {
 		err = model.AdjustmentInvalid(conflict)
 	}
 	return changed, err
 }
 
-func (s *adjustmentService) Check(current, changed model.Plan, places []Place, now time.Time) error {
-	if conflict := s.conflict(current, changed, places, now); conflict != "" {
+func (s *adjustmentService) Check(ctx context.Context, current, changed model.Plan, places []Place, now time.Time) error {
+	roads, err := s.roadsOf(ctx, changed)
+	if err != nil {
+		return err
+	}
+	if conflict := s.conflict(current, changed, places, roads, now); conflict != "" {
 		return model.AdjustmentInvalid(conflict)
 	}
 	return nil
+}
+
+func (s *adjustmentService) roadsOf(ctx context.Context, plan model.Plan) (RoadTable, error) {
+	var visited []string
+	for _, stop := range allStops(plan) {
+		visited = append(visited, stop.PlaceID)
+	}
+	return s.roads.Around(ctx, visited)
 }
 
 // mayReplace tells whether a place is near enough to a stop and not yet in the lịch trình.
@@ -140,7 +161,7 @@ func (s *adjustmentService) mayReplace(stop model.ItineraryItem, plan model.Plan
 }
 
 // build makes the changed lịch trình of one choice; conflict says why it cannot work.
-func (s *adjustmentService) build(plan model.Plan, places []Place, choice model.AdjustmentChoice, now time.Time) (chosen model.Alternative, conflict string, err error) {
+func (s *adjustmentService) build(plan model.Plan, places []Place, roads RoadTable, choice model.AdjustmentChoice, now time.Time) (chosen model.Alternative, conflict string, err error) {
 	position, err := findStop(plan, choice.Day, choice.Seq)
 	if err != nil {
 		return chosen, "", err
@@ -163,8 +184,8 @@ func (s *adjustmentService) build(plan model.Plan, places []Place, choice model.
 	move := func(from int, shift time.Duration) {
 		for i := from; i < len(stops); i++ {
 			arrive := before[i].ArriveAt.Add(shift)
-			if i > position.item && s.tooLate(stops[i-1], stops[i], arrive) {
-				arrive = s.reach(stops[i-1], stops[i])
+			if i > position.item && s.tooLate(roads, stops[i-1], stops[i], arrive) {
+				arrive = s.reach(roads, stops[i-1], stops[i])
 			}
 			if arrive.Equal(before[i].ArriveAt) {
 				return
@@ -195,7 +216,7 @@ func (s *adjustmentService) build(plan model.Plan, places []Place, choice model.
 			FeeUnknown:   place.FeeState == model.PlaceFactUnknown,
 		}
 		if position.item > 0 {
-			replaced.ArriveAt = latest(replaced.ArriveAt, s.reach(stops[position.item-1], replaced))
+			replaced.ArriveAt = latest(replaced.ArriveAt, s.reach(roads, stops[position.item-1], replaced))
 		}
 		replaced.ArriveAt = whenOpen(place, replaced.ArriveAt.In(tripLocation), s.config.Travel)
 		replaced.DepartAt = replaced.ArriveAt.Add(time.Duration(place.VisitMinutes) * time.Minute)
@@ -219,11 +240,11 @@ func (s *adjustmentService) build(plan model.Plan, places []Place, choice model.
 		chosen.Plan.TotalCostVND += stop.EstCostVND
 	}
 	chosen.Revision = revision(chosen)
-	return chosen, s.conflict(plan, chosen.Plan, places, now), nil
+	return chosen, s.conflict(plan, chosen.Plan, places, roads, now), nil
 }
 
 // conflict is the one check of UC-08-0003 and UC-08-0004: what makes changed impossible at this moment, or "".
-func (s *adjustmentService) conflict(current, changed model.Plan, places []Place, now time.Time) string {
+func (s *adjustmentService) conflict(current, changed model.Plan, places []Place, roads RoadTable, now time.Time) string {
 	before, after := allStops(current), allStops(changed)
 	indexIn := func(stops []model.ItineraryItem, stop model.ItineraryItem) int {
 		return slices.IndexFunc(stops, func(other model.ItineraryItem) bool {
@@ -249,7 +270,10 @@ func (s *adjustmentService) conflict(current, changed model.Plan, places []Place
 		if stop.ArriveAt.Before(previous.DepartAt) {
 			return fmt.Sprintf("%s trùng giờ với %s", stopLabel(stop), stopLabel(previous))
 		}
-		if previous.DayNo == stop.DayNo && s.tooLate(previous, stop, stop.ArriveAt) {
+		if _, ok := s.roadMinutes(roads, previous, stop); previous.DayNo == stop.DayNo && !ok {
+			return fmt.Sprintf("Không có đường đi từ %s đến %s", stopLabel(previous), stopLabel(stop))
+		}
+		if previous.DayNo == stop.DayNo && s.tooLate(roads, previous, stop, stop.ArriveAt) {
 			return fmt.Sprintf("Không kịp đi từ %s đến %s", stopLabel(previous), stopLabel(stop))
 		}
 	}
@@ -307,20 +331,30 @@ func whenOpen(place Place, arrive time.Time, defaults InstanceDefaults) time.Tim
 	return arrive.Add(time.Duration((best - from) * float64(time.Minute)))
 }
 
-// reachExactly is when someone leaving one stop on time gets to the next.
-func (s *adjustmentService) reachExactly(from, to model.ItineraryItem) time.Time {
-	minutes := s.config.Travel.travelMinutes(distanceKM(from.Lat, from.Lon, to.Lat, to.Lon), minuteOfDay(from.DepartAt.In(tripLocation)))
+// roadMinutes is the road between two stops before the hourly factor; false when nobody can go there.
+func (s *adjustmentService) roadMinutes(roads RoadTable, from, to model.ItineraryItem) (float64, bool) {
+	if roads.Estimated() {
+		return s.config.Travel.straightMinutes(distanceKM(from.Lat, from.Lon, to.Lat, to.Lon)), true
+	}
+	leg, ok := roads.Legs[RoadKey{From: from.PlaceID, To: to.PlaceID, Mode: s.config.Travel.TravelMode}]
+	return leg.Minutes, ok
+}
+
+// reachExactly is when someone leaving one stop on time gets to the next; conflict refuses a chặng without a road.
+func (s *adjustmentService) reachExactly(roads RoadTable, from, to model.ItineraryItem) time.Time {
+	road, _ := s.roadMinutes(roads, from, to)
+	minutes := s.config.Travel.travelMinutes(road, minuteOfDay(from.DepartAt.In(tripLocation)))
 	return from.DepartAt.Add(time.Duration(minutes * float64(time.Minute)))
 }
 
 // tooLate allows a second: stored times are whole ones, so a leg the solver planned exactly may look short.
-func (s *adjustmentService) tooLate(from, to model.ItineraryItem, arrive time.Time) bool {
-	return s.reachExactly(from, to).After(arrive.Add(time.Second))
+func (s *adjustmentService) tooLate(roads RoadTable, from, to model.ItineraryItem, arrive time.Time) bool {
+	return s.reachExactly(roads, from, to).After(arrive.Add(time.Second))
 }
 
 // reach is reachExactly on the next whole minute, for a time people will read.
-func (s *adjustmentService) reach(from, to model.ItineraryItem) time.Time {
-	return s.reachExactly(from, to).Add(time.Minute - 1).Truncate(time.Minute)
+func (s *adjustmentService) reach(roads RoadTable, from, to model.ItineraryItem) time.Time {
+	return s.reachExactly(roads, from, to).Add(time.Minute - 1).Truncate(time.Minute)
 }
 
 func latest(a, b time.Time) time.Time {

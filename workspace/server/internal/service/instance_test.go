@@ -49,9 +49,8 @@ func testInstanceDefaults() service.InstanceDefaults {
 		TravelMode:        "walk",
 		ModeActivityCodes: map[string]string{"walk": "17190"},
 		Modes: map[string]service.TravelMode{
-			"walk": {SpeedKMH: 4.5, CostPerKM: 0, CostKind: "flat"},
+			"walk": {SpeedKMH: 4.5, CostPerKM: 0, CostKind: "flat", HourlyFactors: [][3]float64{{0, 1440, 1}}},
 		},
-		Buckets: [][3]float64{{0, 510, 1.25}, {510, 570, 1.0}, {570, 960, 1.15}, {960, 1200, 1.0}, {1200, 1440, 1.05}},
 		// The seed archetypes: a comfortable walker carries the p2 burden, a fast one less.
 		PaceFatigueLimit: map[string]float64{
 			"relaxed": 710.4, "normal": 1031.8, "fast": 1571.6,

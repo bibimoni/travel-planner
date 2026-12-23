@@ -72,16 +72,18 @@ type solverMember struct {
 }
 
 type solverTravel struct {
-	Modes   map[string]solverMode `json:"modes"`
-	Buckets [][3]float64          `json:"buckets"`
-	Matrix  any                   `json:"matrix"`
+	Modes map[string]solverMode `json:"modes"`
+	// Matrix and MatrixKM hold road minutes and km per mode, keyed "from|to"; null means straight lines.
+	Matrix   map[string]map[string]float64 `json:"matrix"`
+	MatrixKM map[string]map[string]float64 `json:"matrix_km"`
 }
 
 type solverMode struct {
-	SpeedKMH      float64 `json:"speed_kmh"`
-	CostPerKM     float64 `json:"cost_per_km"`
-	CostKind      string  `json:"cost_kind"`
-	FatiguePerMin float64 `json:"fatigue_per_min"`
+	SpeedKMH      float64      `json:"speed_kmh"`
+	CostPerKM     float64      `json:"cost_per_km"`
+	CostKind      string       `json:"cost_kind"`
+	FatiguePerMin float64      `json:"fatigue_per_min"`
+	Buckets       [][3]float64 `json:"buckets"`
 }
 
 type solverPlace struct {
@@ -137,6 +139,8 @@ type TravelMode struct {
 	SpeedKMH  float64
 	CostPerKM float64
 	CostKind  string
+	// HourlyFactors are [from minute, to minute, factor] over a day, on top of the road time.
+	HourlyFactors [][3]float64
 }
 
 // ValueWeights are the per-member value weights (config, never in code).
@@ -170,7 +174,6 @@ type InstanceDefaults struct {
 	TravelMode              string
 	Modes                   map[string]TravelMode
 	ModeActivityCodes       map[string]string
-	Buckets                 [][3]float64
 	PaceFatigueLimit        map[string]float64
 	NeutralFatigueLimit     float64
 	ValueWeights            ValueWeights
@@ -194,6 +197,7 @@ type InstanceInput struct {
 	Members   []PlanMember
 	Request   model.PlanRequest
 	Places    []Place
+	Roads     RoadTable
 	// Scores is keyed by member id, then place id; absent pairs stay neutral.
 	Scores map[string]map[string]float64
 	// ActivityMETs is the stored Compendium table, keyed by its five-digit code.
@@ -368,7 +372,7 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			CostWeightTime:  in.Defaults.CostWeightTime,
 			TravelMode:      in.Defaults.TravelMode,
 		},
-		Travel:       solverTravel{Modes: map[string]solverMode{}, Buckets: in.Defaults.Buckets},
+		Travel:       solverTravel{Modes: map[string]solverMode{}},
 		StartBase:    in.StartBase,
 		LodgingCost:  map[string]float64{},
 		EndBaseFixed: in.EndBaseFixed,
@@ -389,7 +393,11 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		instance.Travel.Modes[name] = solverMode{
 			SpeedKMH: travel.SpeedKMH, CostPerKM: travel.CostPerKM,
 			CostKind: travel.CostKind, FatiguePerMin: (met - 1) * model.BodyMassKG / minutesPerHour,
+			Buckets: travel.HourlyFactors,
 		}
+	}
+	if !in.Roads.Estimated() {
+		instance.Travel.Matrix, instance.Travel.MatrixKM = roadMatrices(in.Roads, places, instance.Travel.Modes)
 	}
 	instance.LodgingCost[in.StartBase] = float64(in.Defaults.LodgingVND) / unit
 
@@ -463,6 +471,23 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		return nil, fmt.Errorf("encode solver instance: %w", err)
 	}
 	return encoded, nil
+}
+
+// roadMatrices keeps the roads between the chosen places, for the ways of travelling the instance has.
+func roadMatrices(roads RoadTable, places []selectedPlace, modes map[string]solverMode) (minutes, km map[string]map[string]float64) {
+	minutes, km = map[string]map[string]float64{}, map[string]map[string]float64{}
+	for mode := range modes {
+		minutes[mode], km[mode] = map[string]float64{}, map[string]float64{}
+		for _, from := range places {
+			for _, to := range places {
+				if leg, ok := roads.Legs[RoadKey{From: from.place.PlaceID, To: to.place.PlaceID, Mode: mode}]; ok {
+					key := from.place.PlaceID + "|" + to.place.PlaceID
+					minutes[mode][key], km[mode][key] = leg.Minutes, leg.KM
+				}
+			}
+		}
+	}
+	return minutes, km
 }
 
 // valueFor clamps only the matching condition product, never base, score or preferred_factor.

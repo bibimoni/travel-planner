@@ -43,3 +43,4 @@ workspace/benchmarks/results/*
 
 # Secrets and screenshots of the browser journey (workspace/tools/e2e-stack.sh)
 workspace/.e2e/
+/workspace/.roads/

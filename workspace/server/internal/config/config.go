@@ -48,6 +48,7 @@ type Config struct {
 	Trips         Trips         `koanf:"trips"`
 	Plans         Plans         `koanf:"plans"`
 	Places        Places        `koanf:"places"`
+	Roads         Roads         `koanf:"roads"`
 	Embedding     Embedding     `koanf:"embedding"`
 	Harness       Harness       `koanf:"harness"`
 	Agent         Agent         `koanf:"agent"`
@@ -259,7 +260,7 @@ type PlanDefaults struct {
 	CostWeightTime         float64                   `koanf:"cost_weight_time"`
 	TravelModes            map[string]PlanTravelMode `koanf:"travel_modes"`
 	TravelActivityCodes    map[string]string         `koanf:"travel_activity_codes"`
-	Buckets                [][3]float64              `koanf:"buckets"`
+	HourlyFactors          map[string][][3]float64   `koanf:"hourly_factors"`
 	PaceFatigueLimit       map[string]float64        `koanf:"pace_fatigue_limit"`
 	NeutralFatigueLimit    float64                   `koanf:"neutral_fatigue_limit"`
 	ValueWeights           PlanValueWeights          `koanf:"value_weights"`
@@ -278,6 +279,17 @@ type PlanTravelMode struct {
 	SpeedKMH  float64 `koanf:"speed_kmh"`
 	CostPerKM float64 `koanf:"cost_per_km"`
 	CostKind  string  `koanf:"cost_kind"`
+}
+
+// Roads is the job that computes road times ahead; the running API reads only Modes (docs/adr/0004).
+type Roads struct {
+	RouterURL        string        `koanf:"router_url"`
+	RequestTimeout   time.Duration `koanf:"request_timeout"`
+	MaxResponseBytes int64         `koanf:"max_response_bytes"`
+	// BlockPairs is the most pairs one request asks; the router's own limit must not be lower.
+	BlockPairs int `koanf:"block_pairs"`
+	// Modes maps each way of travelling to the router's costing model.
+	Modes map[string]string `koanf:"modes"`
 }
 
 // Places holds the catalog import's rules: which Compendium activities a kind, category or OSM tag picks.
@@ -513,6 +525,7 @@ func (c Config) validate() error {
 		"requests.max_page_size":                 c.Requests.MaxPageSize,
 		"harness.stream_buffer":                  c.Harness.StreamBuffer,
 		"plans.max_days":                         c.Plans.MaxDays,
+		"roads.block_pairs":                      c.Roads.BlockPairs,
 		"plans.max_plan_count":                   c.Plans.MaxPlanCount,
 		"trips.adjustments.replace_radius_m":     c.Trips.Adjustments.ReplaceRadiusM,
 		"trips.adjustments.max_alternatives":     c.Trips.Adjustments.MaxAlternatives,
@@ -542,6 +555,7 @@ func (c Config) validate() error {
 		"storage.avatar_max_bytes":                 c.Storage.AvatarMaxBytes,
 		"storage.avatar_multipart_overhead_bytes":  c.Storage.AvatarMultipartOverheadBytes,
 		"storage.avatar_max_pixels":                c.Storage.AvatarMaxPixels,
+		"roads.max_response_bytes":                 c.Roads.MaxResponseBytes,
 		"embedding.max_response_bytes":             c.Embedding.MaxResponseBytes,
 		"embedding.interpreter.max_response_bytes": c.Embedding.Interpreter.MaxResponseBytes,
 	} {
@@ -580,6 +594,7 @@ func (c Config) validate() error {
 		"trips.start_interval":                         c.Trips.StartInterval,
 		"trips.adjustments.later_by":                   c.Trips.Adjustments.LaterBy,
 		"plans.suggest_timeout":                        c.Plans.SuggestTimeout,
+		"roads.request_timeout":                        c.Roads.RequestTimeout,
 		"plans.queue.visibility_timeout":               c.Plans.Queue.VisibilityTimeout,
 		"plans.queue.poll_interval":                    c.Plans.Queue.PollInterval,
 		"plans.queue.block_wait":                       c.Plans.Queue.BlockWait,
@@ -652,6 +667,17 @@ func (c Config) validate() error {
 		if _, ok := c.Plans.Defaults.TravelActivityCodes[mode]; !ok {
 			errs = append(errs, fmt.Errorf("plans.defaults.travel_modes.%s has no travel_activity_codes entry", mode))
 		}
+		if _, ok := c.Plans.Defaults.HourlyFactors[mode]; !ok {
+			errs = append(errs, fmt.Errorf("plans.defaults.travel_modes.%s has no hourly_factors entry", mode))
+		}
+		if c.Roads.Modes[mode] == "" {
+			errs = append(errs, fmt.Errorf("plans.defaults.travel_modes.%s has no roads.modes entry", mode))
+		}
+	}
+	for mode, factors := range c.Plans.Defaults.HourlyFactors {
+		if !coversTheDay(factors) {
+			errs = append(errs, fmt.Errorf("plans.defaults.hourly_factors.%s must be [from, to, factor] rows that follow each other from 0 to 1440 with positive factors", mode))
+		}
 	}
 	if c.Places.LegacyDestinationRadiusKM < 0 {
 		errs = append(errs, errors.New("places.legacy_destination_radius_km must not be negative"))
@@ -684,6 +710,7 @@ func (c Config) validate() error {
 		"plans.defaults.travel_mode":         c.Plans.Defaults.TravelMode,
 		"plans.defaults.default_destination": c.Plans.Defaults.DefaultDestination,
 		"plans.worker_config_path":           c.Plans.WorkerConfigPath,
+		"roads.router_url":                   c.Roads.RouterURL,
 		"harness.config_path":                c.Harness.ConfigPath,
 		"embedding.base_url":                 c.Embedding.BaseURL,
 		"embedding.model":                    c.Embedding.Model,
@@ -698,6 +725,18 @@ func (c Config) validate() error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// coversTheDay checks that every minute of the day has exactly one hourly factor.
+func coversTheDay(factors [][3]float64) bool {
+	next := 0.0
+	for _, row := range factors {
+		if row[0] != next || row[1] <= row[0] || row[2] <= 0 {
+			return false
+		}
+		next = row[1]
+	}
+	return next == 24*60
 }
 
 func secretMissing(value string) bool {

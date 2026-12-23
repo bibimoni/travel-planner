@@ -39,6 +39,7 @@ graph LR
     EmbeddingQueue
     TrafficSource
     WeatherSource
+    RoadRouter
   end
 
   subgraph middleware
@@ -197,8 +198,8 @@ graph LR
   OutlineUC --> AgentToolUC
   TripRunUC --> AgentToolUC
 
-  PlaceService --> RoadJob
   RoadService --> RoadJob
+  RoadRouter --> RoadService
 
   ReferenceTripService --> CommunityUC
   PlaceService --> CommunityUC
@@ -225,6 +226,8 @@ enqueues claims, `RequireServiceToken` admits only `POST /internal/harness/runs/
 `RequireRunToken` admits only that run's events/status routes. The Harness dials out; Gin never
 dials in.
 
-Planned on `feat/planner-realism`: `OutlineService`, `RoadService`, `FareService`, `WarningService`, `TrafficSource`,
-`WeatherSource`, `OutlineUC`, `TripWatcher` and `RoadJob`. `RoadJob` is a command that runs on its own and is the only
-part that talks to Valhalla; the API reads the stored road times (`docs/adr/0004`).
+Planned on `feat/planner-realism`: `OutlineService`, `FareService`, `WarningService`, `TrafficSource`,
+`WeatherSource`, `OutlineUC` and `TripWatcher`.
+
+`RoadJob` is `cmd/roads`, run by hand through `tools/road-matrix.sh`. It is the only part that talks to Valhalla
+(`RoadRouter`); `PlanService` and `AdjustmentService` read the stored road times (`docs/adr/0004`).

@@ -347,6 +347,20 @@ API, Alloy, Tempo and spanmetrics pipeline to settle. A missing export must not 
 as a request that omitted the solver: successful suggest responses still require a collected
 solver result.
 
+## Road times
+
+Plans use road times that are computed ahead (`docs/adr/0004`); the running stack has no router. `seed` loads
+them from `seed/roads/roads.json` when that file exists. Until a điểm đến has road rows its plans use straight
+lines and say so. To compute them again after a new map or new places:
+
+```sh
+tools/road-matrix.sh   # heavy: OpenStreetMap extract of Vietnam, Valhalla tiles, matrices, export
+```
+
+It starts the `roads` profile, which a normal `up` never does, prints the time, disk and peak memory of each step
+and stops the router again. A stopped run continues where it was. `ROADS_CPUS` (4) and `ROADS_MEMORY` (6g) limit
+the router; delete `.roads/` to fetch a newer map. Commit the new `roads.json`.
+
 ## Scale solver workers
 
 The default is two replicas. Each replica runs `worker.concurrency` takes and spends up to

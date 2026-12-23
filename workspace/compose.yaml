@@ -160,6 +160,43 @@ services:
       redis: { condition: service_healthy }
     restart: "no"
 
+  # Road times are computed ahead by hand with tools/road-matrix.sh; a normal `up` starts neither of these two.
+  router:
+    image: ghcr.io/valhalla/valhalla-scripted:3.9.3
+    profiles: ["roads"]
+    environment:
+      server_threads: ${ROADS_CPUS:-4}
+      use_tiles_ignore_pbf: "False"   # another map in ROADS_DATA means new tiles
+    volumes:
+      - ${ROADS_DATA:-./.roads}:/custom_files
+    deploy:
+      resources:
+        limits:
+          cpus: "${ROADS_CPUS:-4}"
+          memory: ${ROADS_MEMORY:-6g}
+    healthcheck:                      # it answers only once the tiles are built, for which it gets two hours
+      test: ["CMD", "curl", "-fsS", "http://localhost:8002/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 720
+    restart: "no"
+
+  roads:
+    build: ./server
+    image: harmotrek/api:local
+    profiles: ["roads"]
+    entrypoint: ["/api-roads"]
+    volumes:
+      - ./config/api:/config/api:ro
+      - ./config/harness:/config/harness:ro
+      - ./config/worker:/config/worker:ro
+    environment:
+      HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
+    depends_on:
+      seed: { condition: service_completed_successfully }
+      router: { condition: service_healthy }
+    restart: "no"
+
   # Native arm64 Ollama serves BAAI/bge-m3; its cache stays in a volume, never in Git.
   embedding:
     <<: *restart

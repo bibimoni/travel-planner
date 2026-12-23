@@ -204,7 +204,7 @@ func (u *tripRunUsecase) Alternatives(ctx context.Context, in *AlternativesInput
 		out.Unsure, out.Stops = true, service.AheadStops(plan, u.now())
 		return out, nil
 	}
-	out.Alternatives, out.Conflicts, err = u.changes.Alternatives(plan, places, in.Day, in.Seq, u.now())
+	out.Alternatives, out.Conflicts, err = u.changes.Alternatives(ctx, plan, places, in.Day, in.Seq, u.now())
 	return out, err
 }
 
@@ -218,7 +218,7 @@ func (u *tripRunUsecase) Propose(ctx context.Context, in *ProposeInput) (*Adjust
 	if err != nil {
 		return nil, err
 	}
-	chosen, err := u.changes.Alternative(plan, places, in.Choice, u.now())
+	chosen, err := u.changes.Alternative(ctx, plan, places, in.Choice, u.now())
 	if err != nil {
 		return nil, err
 	}
@@ -275,7 +275,7 @@ func (u *tripRunUsecase) ApplyAdjustment(ctx context.Context, in *AdjustmentInpu
 	if err != nil {
 		return nil, err
 	}
-	if err := u.changes.Check(current, proposal.Plan, places, u.now()); err != nil {
+	if err := u.changes.Check(ctx, current, proposal.Plan, places, u.now()); err != nil {
 		return nil, err
 	}
 	proposal, err = u.changes.Apply(ctx, proposal.ID, trip.ID, in.UserID)
