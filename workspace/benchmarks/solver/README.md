@@ -27,7 +27,7 @@ $B --instances workspace/benchmarks/instances/small --method exact   --repeats 1
 # --iterations-per-poi-day N --seed-from-name --alternatives N --min-diversity F
 ```
 
-The CSV columns are `method,instance,n_pois,days,party,seed,repeat,wall_ms,inprocess_ms,status,complete,plans,l1,l2,iterations,attempts,plan_l1s,min_distance,travel_minutes,places` (iterations in the last attempt, total solver attempts/restarts, the L1 of every plan separated by `;`, the smallest F9 distance between two plans, and the travel minutes of the first plan and the places of every plan).
+The CSV columns are `method,instance,n_pois,days,party,seed,repeat,wall_ms,inprocess_ms,status,complete,plans,l1,l2,iterations,attempts,plan_l1s,min_distance,travel_minutes,places,leg_modes` (iterations in the last attempt, total solver attempts/restarts, the L1 of every plan separated by `;`, the smallest F9 distance between two plans, and the travel minutes of the first plan the places of every plan, and the way of travelling of every leg).
 Wall time is measured around the full `solve::solve` call; in-process time comes from the
 worker metadata. Run one process per instance/method/repeat from a quiet machine.
 
@@ -80,6 +80,48 @@ compare seed 1 with seed 2 change nothing but the seed: they are the noise to ho
 **Old plans are unchanged.** The solver before this work (`ccae40f`) and after it gave the same rows on all 12 pilots
 for k=1 seeds 1 and 2 and k=3 seed 1 (same options as above): 36 of 36 equal in every column but the wall time,
 including the places in visiting order. The CSV has two new last columns for this, `travel_minutes` and `places`.
+
+## Walking and car mixed, against walking only (ticket 05, 2026-12-24, worker `7702baf`)
+
+Heuristic results (`alns`), no optimality claim. The 12 pilots as they are (`near`) and with every distance five times
+as long (`far`, made up to get trips nobody walks), once on foot only and once with walking or a car per leg. Car prices
+are GrabCar's for Hà Nội with the high end of the hourly factors, as in `config/api/config.yaml`. In the mixed variants a
+walk may take at most 30 minutes, as in production; the walking-only ones have no such cap.
+
+```bash
+python3 workspace/benchmarks/instances/mixed_modes.py build /tmp/mixed
+# for near-walk, near-mixed, far-walk, far-mixed and seeds 1 and 2, one run at a time
+$B --instances /tmp/mixed/near-mixed --method alns --seed 1 --time-limit 10 --out /tmp/mixed-csv/near-mixed-s1.csv
+python3 workspace/benchmarks/instances/mixed_modes.py compare /tmp/mixed-csv
+```
+
+Apple M5 Pro, 24 GiB, 10 s limit. 24 = 12 pilots x 2 seeds.
+
+| pilots | plans found, walking → mixed | mean L1 (better / same / worse) | mean visits | mean travel minutes | legs by car | mean solve time |
+|---|---|---|---|---|---|---|
+| near | 24/24 → 24/24 | 0.753 → 0.862 (16 / 2 / 6) | 11.1 → 13.0 | 171.3 → 121.1 | 137/343 | 8.0 → 8.7 s |
+| far | 24/24 → 24/24 | 0.403 → 0.504 (16 / 0 / 8) | 6.2 → 8.5 | 359.6 → 127.8 | 155/227 | 4.5 → 7.0 s |
+
+Mixed is worse in 14 of 48 pairs, and the worst is bad: `far` `n20_d2_p2` falls from 0.789 to 0, a "found" plan without
+any stop, with both seeds. The seven pilots that were worse with seed 1 were solved again without the 30-minute cap
+(seed 1 only):
+
+| pilot | walking only | mixed | mixed, no cap | iterations, no cap |
+|---|---|---|---|---|
+| near n20_d1_p2 | 1.108 | 1.106 | 1.108 | 1500 |
+| near n20_d2_p4 | 0.921 | 0.908 | 0.919 | 1600 |
+| near n60_d2_p2 | 0.963 | 0.935 | 0.947 | 18 |
+| far n20_d1_p2 | 0.404 | 0.216 | 0.697 | 1500 |
+| far n20_d2_p2 | 0.789 | 0.000 | 0.789 | 1600 |
+| far n40_d2_p2 | 0.792 | 0.550 | 0.785 | 1467 |
+| far n60_d2_p2 | 0.578 | 0.573 | 0.559 | 49 |
+
+So the cap costs the most when the budget is too small for rides. The mixed search is also slower per iteration: on the
+larger pilots the clock stops it after tens of iterations where walking only gets hundreds.
+
+Instances with one mode are untouched: `bfe20ce` and `7702baf` were run side by side on the pilots (`alns`, k=1 seeds 1
+and 2, k=3 seed 1) and all 36 rows are equal in every column but the times. The new worker took 3-6% longer in total
+(573.7 → 604.4 s, 641.6 → 659.5 s, 638.6 → 676.7 s).
 
 ## Ticket 02 note (2026-12-23)
 

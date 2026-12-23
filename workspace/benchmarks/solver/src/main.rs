@@ -92,14 +92,23 @@ fn csv_field(value: &str) -> String {
     }
 }
 
-/// Places in visiting order: `|` between days, `;` between plans.
-fn visited_places(plans: &[Plan]) -> String {
-    let day = |day: &PlanDay| {
-        let stops: Vec<&str> = day.visits.iter().map(|v| v.place_id.as_str()).collect();
-        stops.join(" ")
+/// One word per stop or leg: spaces inside a day, `|` between days, `;` between plans.
+fn by_day(plans: &[Plan], words: fn(&PlanDay) -> Vec<&str>) -> String {
+    let plan = |plan: &Plan| {
+        let days: Vec<String> = plan.days.iter().map(|day| words(day).join(" ")).collect();
+        days.join("|")
     };
-    let plan = |plan: &Plan| plan.days.iter().map(day).collect::<Vec<_>>().join("|");
     plans.iter().map(plan).collect::<Vec<_>>().join(";")
+}
+
+fn day_places(day: &PlanDay) -> Vec<&str> {
+    day.visits.iter().map(|v| v.place_id.as_str()).collect()
+}
+
+fn day_modes(day: &PlanDay) -> Vec<&str> {
+    let legs = day.visits.iter().map(|v| &v.travel);
+    let back = (!day.visits.is_empty()).then_some(&day.return_travel);
+    legs.chain(back).map(|leg| leg.mode.as_str()).collect()
 }
 
 fn main() {
@@ -182,7 +191,7 @@ fn main() {
     }
 
     let mut csv = String::from(
-        "method,instance,n_pois,days,party,seed,repeat,wall_ms,inprocess_ms,status,complete,plans,l1,l2,iterations,attempts,plan_l1s,min_distance,travel_minutes,places\n",
+        "method,instance,n_pois,days,party,seed,repeat,wall_ms,inprocess_ms,status,complete,plans,l1,l2,iterations,attempts,plan_l1s,min_distance,travel_minutes,places,leg_modes\n",
     );
     for path in files {
         let text = match fs::read_to_string(&path) {
@@ -251,6 +260,7 @@ fn main() {
                 min_distance,
                 travel_minutes,
                 visited,
+                leg_modes,
             ) = match result {
                 Ok(output) => {
                     let (l1, l2) = output
@@ -295,7 +305,8 @@ fn main() {
                             .first()
                             .map(|plan| plan.objective.travel_minutes)
                             .unwrap_or(f64::NAN),
-                        visited_places(&output.plans),
+                        by_day(&output.plans, day_places),
+                        by_day(&output.plans, day_modes),
                     )
                 }
                 Err(error) => {
@@ -313,11 +324,12 @@ fn main() {
                         String::new(),
                         f64::NAN,
                         String::new(),
+                        String::new(),
                     )
                 }
             };
             csv.push_str(&format!(
-                "{},{},{},{},{},{},{},{:.3},{:.3},{},{},{},{:.9},{:.9},{},{},{},{},{:.6},{}\n",
+                "{},{},{},{},{},{},{},{:.3},{:.3},{},{},{},{:.9},{:.9},{},{},{},{},{:.6},{},{}\n",
                 method_name(method),
                 csv_field(stem),
                 n_pois,
@@ -337,7 +349,8 @@ fn main() {
                 plan_l1s,
                 min_distance,
                 travel_minutes,
-                visited
+                visited,
+                leg_modes
             ));
         }
     }
