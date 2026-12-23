@@ -35,16 +35,17 @@ import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { ChatPanel } from '@/modules/chat/components/ChatPanel';
 import { TripCover } from '@/modules/trips/components/TripCover';
 import { tripStatus } from '@/modules/trips/components/tripStatus';
-import { useKeptPlans } from '@/modules/plans/services/plans.query';
 import { useCurrentUser } from '@/modules/auth/services/auth.query';
 import { countdown, STATE_STYLE } from '@/modules/trips/components/TripCard';
 import { useTrip, useTripMembers } from '@/modules/trips/services/trips.query';
 import { PlaceSuggestions } from '@/modules/places/components/PlaceSuggestions';
 import { SuggestDialog } from '@/modules/assistant-mock/components/SuggestDialog';
 import { DeclarationPanel } from '@/modules/declarations/components/DeclarationPanel';
-import { useSuggestPlans } from '@/modules/assistant-mock/components/useSuggestPlans';
-import { restoreSuggestions } from '@/modules/assistant-mock/services/suggestions.restore';
 import { AssistantChatPanel } from '@/modules/assistant-mock/components/AssistantChatPanel';
+import {
+  useKeptPlans,
+  useSuggestFromSolver,
+} from '@/modules/plans/services/plans.query';
 import {
   Tabs,
   TabsList,
@@ -63,6 +64,10 @@ import {
   SheetContent,
   SheetDescription,
 } from '@/shared/components/ui/sheet';
+import {
+  restoreSuggestions,
+  rememberSolverSuggestions,
+} from '@/modules/assistant-mock/services/suggestions.restore';
 import {
   AssistantPlanResults,
   useAssistantKeptPlans,
@@ -138,14 +143,14 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
   // Cached across pages; after a reload it is rebuilt from the request history.
   const client = useQueryClient();
   // Not under ['trips', tripId]: refreshing the trip would replace these with the last AI ones.
-  const resultKey = ['assistant-result', tripId];
+  const resultKey = ['assistant-result', tripId, me.id];
   const assistantResult =
     useQuery<null | AssistantSuggestions>({
       gcTime: Infinity,
       enabled: ginTrip,
       queryKey: resultKey,
       staleTime: Infinity,
-      queryFn: () => restoreSuggestions(tripId),
+      queryFn: () => restoreSuggestions(tripId, me.id),
     }).data ?? null;
   const setAssistantResult = (
     next: Updater<null | AssistantSuggestions, null | AssistantSuggestions>
@@ -203,11 +208,16 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
     go(d === 'info' ? '/info' : '/members', { replace: !d });
   // The solver takes up to a minute, and the person may have gone elsewhere meanwhile.
   const onPage = (path: string) => window.location.pathname === base + path;
-  const suggest = useSuggestPlans(tripId, {
+  const suggest = useSuggestFromSolver(tripId, {
     onError: error => {
       if (!onPage('/itinerary/suggest')) toast.error(error.message);
     },
     onResult: found => {
+      rememberSolverSuggestions(
+        me.id,
+        tripId,
+        found.map(plan => plan.id)
+      );
       setAssistantResult({ answer: '', plans: found });
       if (onPage('/itinerary/suggest') || onPage('/itinerary'))
         go('/itinerary/results', { replace: true });

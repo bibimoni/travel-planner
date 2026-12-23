@@ -1,6 +1,6 @@
 'use client';
 
-import type { useSuggestPlans } from './useSuggestPlans';
+import type { useSuggestFromSolver } from '@/modules/plans/services/plans.query';
 
 import { useState } from 'react';
 
@@ -61,7 +61,7 @@ export function SuggestDialog({
   tripId: string;
   onAskAI: () => void;
   onClose: () => void;
-  suggest: ReturnType<typeof useSuggestPlans>;
+  suggest: ReturnType<typeof useSuggestFromSolver>;
 }) {
   const params = useQuery({
     queryKey: ['trips', tripId, 'plan-parameters'],

@@ -1,4 +1,5 @@
 import type { Trip } from '@/modules/trips/types';
+import type { Plan, SuggestPlanInput } from '@/modules/assistant-mock/types';
 import type {
   KeptPlan,
   PlanDetail,
@@ -7,9 +8,10 @@ import type {
   SuggestionResult,
 } from '@/modules/plans/types';
 
+import { toast } from 'sonner';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { api } from '@/shared/lib/api';
+import { api, ApiError } from '@/shared/lib/api';
 import { isGinTripId } from '@/modules/trips/tripId';
 import { ENDPOINTS } from '@/shared/constants/endpoints';
 import { assistantApi } from '@/modules/assistant-mock/services/assistant.api';
@@ -80,6 +82,33 @@ export const useSuggestionParams = (tripId: string, enabled: boolean) =>
   });
 
 const inline = { skipErrorToast: true };
+
+/**
+ * "Gợi ý phương án" by the solver (UC-07-0001). It belongs to the workspace, not
+ * to the dialog, so closing the dialog does not lose the answer.
+ */
+export const useSuggestFromSolver = (
+  tripId: string,
+  {
+    onError,
+    onResult,
+  }: {
+    onResult: (plans: Plan[]) => void;
+    onError: (error: ApiError) => void;
+  }
+) =>
+  useMutation({
+    meta: inline,
+    onError: reason => onError(ApiError.from(reason)),
+    mutationFn: (input: SuggestPlanInput) =>
+      assistantApi.suggest(tripId, input),
+    onSuccess: answer => {
+      const { found = 1, requested = found } = answer;
+      if (found < requested)
+        toast.info(`Chỉ lập được ${found}/${requested} phương án khác nhau.`);
+      onResult(answer.plans ?? [answer]);
+    },
+  });
 
 /** Plans are shown to the requester only; the result is not cached across requests. */
 export const useSuggestPlans = (tripId: string) =>

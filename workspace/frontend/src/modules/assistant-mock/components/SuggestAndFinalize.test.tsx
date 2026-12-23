@@ -1,18 +1,18 @@
-import type { AxiosAdapter } from 'axios';
 import type { GroupRole } from '@/shared/types/domain';
 import type { Plan, AssistantSuggestions } from '../types';
 
 import { useState } from 'react';
 
 import userEvent from '@testing-library/user-event';
-import { it, vi, expect, describe, afterEach } from 'vitest';
+import { it, expect, describe, afterEach } from 'vitest';
 import { render, screen, within, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { http } from '@/shared/lib/api';
+import { serveGin } from '@/tests/ginStub';
+import { useSuggestFromSolver } from '@/modules/plans/services/plans.query';
 
 import { SuggestDialog } from './SuggestDialog';
-import { useSuggestPlans } from './useSuggestPlans';
 import { AssistantPlanResults } from './AssistantPlanResults';
 
 const tripId = '60a74da1-56c2-4763-afcd-35b1498a3c6e';
@@ -46,39 +46,6 @@ const wirePlan = (id: string, title: string, status = 'suggested') => ({
   ],
 });
 
-type Answer = { body?: object; data?: unknown; status?: number };
-type Routes = Record<string, (body: never) => Answer>;
-
-/** Answers like Gin, by "METHOD /path". */
-const serve = (routes: Routes) => {
-  const adapter = vi.fn<AxiosAdapter>(async config => {
-    const route = routes[`${config.method!.toUpperCase()} ${config.url}`];
-    const answer = route?.(
-      (config.data ? JSON.parse(config.data) : undefined) as never
-    );
-    const response = {
-      config,
-      headers: {},
-      statusText: '',
-      status: answer?.status ?? 200,
-      data: answer?.body ?? { success: true, data: answer?.data ?? {} },
-    };
-    if (response.status >= 400)
-      throw Object.assign(new Error('refused'), {
-        config,
-        response,
-        isAxiosError: true,
-      });
-    return response;
-  });
-  http.defaults.adapter = adapter;
-  return (route: string) =>
-    adapter.mock.calls
-      .map(([config]) => config)
-      .filter(c => `${c.method!.toUpperCase()} ${c.url}` === route)
-      .map(c => (c.data ? JSON.parse(c.data) : undefined));
-};
-
 function Itinerary({
   role = 'leader',
   scheduleId = null,
@@ -88,7 +55,7 @@ function Itinerary({
 }) {
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<null | AssistantSuggestions>(null);
-  const suggest = useSuggestPlans(tripId, {
+  const suggest = useSuggestFromSolver(tripId, {
     onError: () => {},
     onResult: (plans: Plan[]) => {
       setResult({ plans, answer: '' });
@@ -172,7 +139,7 @@ describe('gợi ý phương án', () => {
       kept.push(wirePlan(id, title, 'kept'));
       return { data: kept.at(-1) };
     };
-    const sent = serve({
+    const { sent } = serveGin({
       ...declared,
       'GET /map/places': () => ({ data: places }),
       [`GET ${base}/plans`]: () => ({ data: { plans: kept } }),
@@ -216,7 +183,7 @@ describe('gợi ý phương án', () => {
     const result = await screen.findByRole('region', {
       name: 'Gợi ý cho riêng bạn',
     });
-    expect(sent(`POST ${base}/plans/suggest`)).toEqual([
+    expect(sent('POST', `${base}/plans/suggest`)).toEqual([
       {
         days: 3,
         plan_count: 2,
@@ -243,7 +210,7 @@ describe('gợi ý phương án', () => {
   });
 
   it('keeps the form open with the reason when the solver finds nothing', async () => {
-    serve({
+    serveGin({
       ...declared,
       'GET /map/places': () => ({ data: places }),
       [`GET ${base}/plans`]: () => ({ data: { plans: [] } }),
@@ -276,7 +243,7 @@ describe('chốt', () => {
   const kept = wirePlan('plan-1', 'Bờ hồ', 'kept');
 
   it('names the closed places beforehand and does not offer to go on', async () => {
-    const sent = serve({
+    const { sent } = serveGin({
       [`GET ${base}/plans`]: () => ({ data: { plans: [kept] } }),
       [`GET ${base}/plans/plan-1`]: () => ({
         data: {
@@ -298,11 +265,11 @@ describe('chốt', () => {
     expect(
       within(dialog).getByRole('button', { name: 'Chốt phương án' })
     ).toBeDisabled();
-    expect(sent(`POST ${base}/plans/plan-1/finalize`)).toEqual([]);
+    expect(sent('POST', `${base}/plans/plan-1/finalize`)).toEqual([]);
   });
 
   it('sends a valid one to Gin', async () => {
-    const sent = serve({
+    const { sent } = serveGin({
       [`GET ${base}/plans/plan-1`]: () => ({ data: kept }),
       [`GET ${base}/plans`]: () => ({ data: { plans: [kept] } }),
     });
@@ -319,14 +286,14 @@ describe('chốt', () => {
     await waitFor(() => expect(confirm).toBeEnabled());
     await user.click(confirm);
     await waitFor(() =>
-      expect(sent(`POST ${base}/plans/plan-1/finalize`)).toHaveLength(1)
+      expect(sent('POST', `${base}/plans/plan-1/finalize`)).toHaveLength(1)
     );
   });
 
   it.each(['member', 'deputy'] as const)(
     'is not offered to a %s',
     async role => {
-      serve({ [`GET ${base}/plans`]: () => ({ data: { plans: [kept] } }) });
+      serveGin({ [`GET ${base}/plans`]: () => ({ data: { plans: [kept] } }) });
       show({ role });
 
       await screen.findByText('Bờ hồ');
@@ -337,7 +304,7 @@ describe('chốt', () => {
   );
 
   it('shows everyone which one is in force', async () => {
-    serve({
+    serveGin({
       [`GET ${base}/plans/plan-1`]: () => ({ data: kept }),
       [`GET ${base}/plans`]: () => ({ data: { plans: [kept] } }),
     });
