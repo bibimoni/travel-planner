@@ -704,6 +704,53 @@ fn k_one_keeps_the_same_plan_for_a_fixed_seed_when_the_clock_does_not_cut_it() {
 }
 
 #[test]
+fn alns_returns_both_the_diverse_plan_and_the_better_overall_eval() {
+    let mut optional = tiny_place("Optional", 60.0, 0.0);
+    optional["mandatory"] = serde_json::json!(false);
+    let instance = tiny_instance(720.0, vec![tiny_place("Required", 60.0, 0.0), optional]);
+    let parsed = parsed_instance(&instance);
+    let kept_plan = plan_from_route(
+        &parsed,
+        &[
+            parsed.place_index["Required"],
+            parsed.place_index["Optional"],
+        ],
+    );
+    let kept = vec![diversity::assignment_pairs(&kept_plan)];
+    let result = search::alns_solve_with_jitter(
+        &parsed,
+        &search::AlnsParams {
+            seed: 1,
+            max_iter: 1500,
+            time_limit_s: Some(1.0),
+            progress: false,
+            initial_jitter: 0,
+            mandatory_max_nodes: 2000,
+            kept: &kept,
+            min_diversity: 0.5,
+        },
+    );
+    assert!(result.eval.feasible);
+    let diverse_visits: Vec<&str> = result.eval.days[0]
+        .visits
+        .iter()
+        .map(|visit| parsed.places[visit.place].id.as_str())
+        .collect();
+    assert_eq!(diverse_visits, vec!["Required"]);
+    let overall = result
+        .overall_eval
+        .as_ref()
+        .expect("the better overall plan must be returned beside the diverse one");
+    assert!(overall.feasible);
+    assert!(
+        overall.l1 > result.eval.l1 + 1e-9,
+        "overall {} vs diverse {}",
+        overall.l1,
+        result.eval.l1
+    );
+}
+
+#[test]
 fn a_diverse_plan_is_found_by_leaving_out_an_optional_stop() {
     let mut optional = tiny_place("Optional", 60.0, 0.0);
     optional["mandatory"] = serde_json::json!(false);
