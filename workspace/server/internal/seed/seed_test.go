@@ -1020,6 +1020,34 @@ func TestBadRowsOnInsertRemoveAndDestinationPathsAreContained(t *testing.T) {
 	assert.Zero(t, count)
 }
 
+func TestUnknownDestinationHotelRefKeepsExistingHotel(t *testing.T) {
+	ctx, db := testContext(t)
+	state, err := seed.Read(dataDir)
+	require.NoError(t, err)
+	activities, err := seed.ReadActivities(activitiesCSV)
+	require.NoError(t, err)
+	importer := seed.NewImporter(db)
+	_, err = importer.Import(ctx, state, activities, shippedOptions(t, true))
+	require.NoError(t, err)
+	var before string
+	require.NoError(t, db.Raw(`SELECT hotel_place_id::text FROM destinations WHERE name = 'TP. Hồ Chí Minh'`).Scan(&before).Error)
+	require.NotEmpty(t, before)
+
+	broken := state
+	broken.Destinations = append([]seed.Destination(nil), state.Destinations...)
+	for i := range broken.Destinations {
+		if broken.Destinations[i].Name == "TP. Hồ Chí Minh" {
+			broken.Destinations[i].HotelRefID = "aaaaaaaa-0000-5000-8000-000000000099"
+		}
+	}
+	report, err := importer.Import(ctx, broken, activities, shippedOptions(t, true))
+	require.NoError(t, err)
+	assert.Contains(t, report.Failed, "TP. Hồ Chí Minh (điểm đến): hotel aaaaaaaa-0000-5000-8000-000000000099 is not in the catalog")
+	var after string
+	require.NoError(t, db.Raw(`SELECT hotel_place_id::text FROM destinations WHERE name = 'TP. Hồ Chí Minh'`).Scan(&after).Error)
+	assert.Equal(t, before, after, "an unknown hotel ref must not clear the existing hotel")
+}
+
 func TestOneBadRowDoesNotAbortTheWholeImport(t *testing.T) {
 	ctx, db := testContext(t)
 	state, err := seed.Read(dataDir)

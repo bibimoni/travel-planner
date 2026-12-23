@@ -1149,9 +1149,8 @@ func reconcileDestinations(tx *gorm.DB, ctx context.Context, state State, destin
 			Province     string  `gorm:"column:province"`
 			HotelPlaceID *string `gorm:"column:hotel_place_id"`
 		}
-		if err := tx.WithContext(ctx).Table("destinations").
-			Select("province, hotel_place_id").Where("destination_id = ?", destinationID).
-			Take(&current).Error; err != nil {
+		if err := tx.WithContext(ctx).Raw(`SELECT province, hotel_place_id FROM destinations
+			WHERE destination_id = ? FOR UPDATE`, destinationID).Scan(&current).Error; err != nil {
 			return fmt.Errorf("read destination %s: %w", destination.Name, err)
 		}
 		existing := destinationImportValues{Province: current.Province, HotelPlaceID: deref(current.HotelPlaceID)}
@@ -1169,6 +1168,9 @@ func reconcileDestinations(tx *gorm.DB, ctx context.Context, state State, destin
 				}
 			}
 			if hotelInCatalog {
+				desired.HotelPlaceID = existing.HotelPlaceID
+			} else {
+				report.Failed = append(report.Failed, destination.Name+" (điểm đến): hotel "+destination.HotelRefID+" is not in the catalog")
 				desired.HotelPlaceID = existing.HotelPlaceID
 			}
 		}
@@ -1253,7 +1255,7 @@ func assignLegacyDestinations(tx *gorm.DB, ctx context.Context, catalog []Place,
 		Lon     float64 `gorm:"column:lon"`
 	}
 	if err := tx.WithContext(ctx).Raw(`SELECT place_id, name, ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lon
-		FROM places WHERE seed_imported = false AND destination_id IS NULL ORDER BY name`).Scan(&personPlaces).Error; err != nil {
+		FROM places WHERE seed_imported = false AND destination_id IS NULL ORDER BY name FOR UPDATE`).Scan(&personPlaces).Error; err != nil {
 		return nil, fmt.Errorf("read person places without destination: %w", err)
 	}
 	snapshots, err := loadImportSnapshots(tx, ctx, snapshotEntityPlace)
@@ -1509,9 +1511,9 @@ func loadExistingByRef(tx *gorm.DB, ctx context.Context, refID string) (existing
 		Origin       string `gorm:"column:origin"`
 		NearestMatch bool   `gorm:"column:nearest_match"`
 	}
-	if err := tx.WithContext(ctx).Table("place_activities").
-		Select("activity_code, minutes, origin, nearest_match").
-		Where("place_id = ?", place.PlaceID).Order("activity_code").Find(&activityRows).Error; err != nil {
+	if err := tx.WithContext(ctx).Raw(`SELECT activity_code, minutes, origin, nearest_match
+		FROM place_activities WHERE place_id = ? ORDER BY activity_code FOR UPDATE`, place.PlaceID).
+		Scan(&activityRows).Error; err != nil {
 		return existingPlace{}, false, fmt.Errorf("re-read place activities %s: %w", refID, err)
 	}
 	for _, row := range activityRows {
@@ -1524,9 +1526,9 @@ func loadExistingByRef(tx *gorm.DB, ctx context.Context, refID string) (existing
 		OpenMinute  int `gorm:"column:open_minute"`
 		CloseMinute int `gorm:"column:close_minute"`
 	}
-	if err := tx.WithContext(ctx).Table("place_opening_windows").
-		Select("weekday, open_minute, close_minute").
-		Where("place_id = ?", place.PlaceID).Order("weekday, open_minute, close_minute").Find(&windowRows).Error; err != nil {
+	if err := tx.WithContext(ctx).Raw(`SELECT weekday, open_minute, close_minute
+		FROM place_opening_windows WHERE place_id = ? ORDER BY weekday, open_minute, close_minute FOR UPDATE`, place.PlaceID).
+		Scan(&windowRows).Error; err != nil {
 		return existingPlace{}, false, fmt.Errorf("re-read place windows %s: %w", refID, err)
 	}
 	for _, row := range windowRows {
