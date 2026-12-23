@@ -31,7 +31,7 @@ plan time.
 A place with no source link (wikidata, wikipedia or official website) or an improper name
 (for example `fpt`, `Voi`, `Cầu`) is imported with `held_back = true`: it is in no plan and
 no search until a person confirms it (`held_back = false`, `verification_status = verified`).
-This leaves 53 active Hà Nội places, 40 TP. Hồ Chí Minh and 5 Đà Nẵng; the remaining 44
+This leaves 53 active Hà Nội places, 40 TP. Hồ Chí Minh and 6 Đà Nẵng; the remaining 43
 are in the review queue. Đà Nẵng therefore needs more confirmed places later.
 
 ## Official-site lookups (2026-12-23)

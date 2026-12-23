@@ -84,12 +84,44 @@ UPDATE "places"
 SET "opening_hours" = NULL,
     "cost" = NULL,
     "visit_duration_min" = NULL,
-    "osm_tags" = "osm_tags" - 'capacity'
+    "osm_tags" = "osm_tags" - 'capacity' - 'fee_kind' - 'is_base' - 'source_instance_id'
 WHERE "seed_imported";
 
+-- Person-entered rows keep their hours and dwell time: the old daily JSON schedule is
+-- copied into the weekday table for every weekday, and visit_duration_min stays beside
+-- the activity minutes as the fallback for a place without activities.
+INSERT INTO "place_opening_windows" ("place_id", "weekday", "open_minute", "close_minute")
+SELECT p."place_id", weekday."n",
+       (item->>'open_minute')::int, (item->>'close_minute')::int
+FROM "places" p
+CROSS JOIN generate_series(0, 6) AS weekday(n)
+CROSS JOIN LATERAL jsonb_array_elements(
+  CASE WHEN jsonb_typeof(p."opening_hours") = 'array' THEN p."opening_hours" ELSE '[]'::jsonb END) AS item
+WHERE p."seed_imported" = false
+  AND p."opening_hours" IS NOT NULL
+  AND (item->>'open_minute') ~ '^[0-9]+$'
+  AND (item->>'close_minute') ~ '^[0-9]+$'
+  AND (item->>'open_minute')::int >= 0
+  AND (item->>'close_minute')::int <= 1440
+  AND (item->>'open_minute')::int < (item->>'close_minute')::int
+ON CONFLICT DO NOTHING;
+
+UPDATE "places" p
+SET "hours_state" = 'confirmed',
+    "hours_source" = COALESCE(
+      (SELECT 'legacy:' || s."source_name"::text FROM "place_sources" s
+       WHERE s."place_id" = p."place_id" ORDER BY s."fetched_at" NULLS LAST LIMIT 1),
+      'legacy'),
+    "hours_checked_on" = COALESCE(
+      (SELECT s."fetched_at"::date FROM "place_sources" s
+       WHERE s."place_id" = p."place_id" AND s."fetched_at" IS NOT NULL
+       ORDER BY s."fetched_at" DESC LIMIT 1),
+      current_date)
+WHERE p."seed_imported" = false
+  AND EXISTS (SELECT 1 FROM "place_opening_windows" w WHERE w."place_id" = p."place_id");
+
 ALTER TABLE "places"
-  DROP COLUMN "opening_hours",
-  DROP COLUMN "visit_duration_min";
+  DROP COLUMN "opening_hours";
 
 CREATE INDEX "places_destination_idx" ON "places" ("destination_id") WHERE "held_back" = false;
 CREATE INDEX "place_opening_windows_place_idx" ON "place_opening_windows" ("place_id");

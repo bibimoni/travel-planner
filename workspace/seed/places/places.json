@@ -96,6 +96,11 @@
     "amount_vnd": 100000,
     "source": "https://hoangthanhthanglong.vn/gia-ve-tham-quan-hoang-thanh-thang-long/",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q20025612",
+    "wikipedia": "vi:Đoan Môn"
    }
   },
   {
@@ -115,6 +120,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q10743330",
+    "wikipedia": "vi:Nhà khách Chính phủ"
    }
   },
   {
@@ -134,6 +144,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q10752403",
+    "wikipedia": "vi:Cầu Thê Húc"
    }
   },
   {
@@ -153,6 +168,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q1186043",
+    "wikipedia": "vi:Nhà hát Lớn Hà Nội"
    }
   },
   {
@@ -172,6 +192,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q864758",
+    "wikipedia": "vi:Phủ Chủ tịch"
    }
   },
   {
@@ -191,6 +216,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q1186292",
+    "wikipedia": "vi:Chùa Một Cột"
    }
   },
   {
@@ -210,6 +240,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q10825843",
+    "wikipedia": "vi:Tháp Hòa Phong"
    }
   },
   {
@@ -229,6 +264,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q1088224",
+    "wikipedia": "en:Cửa Bắc Church"
    }
   },
   {
@@ -248,6 +288,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q85788921",
+    "wikipedia": "en:Hanoi Train Street"
    }
   },
   {
@@ -267,6 +312,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q874234",
+    "wikipedia": "vi:Lăng Chủ tịch Hồ Chí Minh"
    }
   },
   {
@@ -286,6 +336,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q10841016",
+    "wikipedia": "vi:Đường sắt Hà Nội – Đồng Đăng"
    }
   },
   {
@@ -305,6 +360,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q113457479",
+    "wikipedia": "vi:Bưu điện Hà Nội"
    }
   },
   {
@@ -328,6 +388,12 @@
     "state": "unknown",
     "source": "https://cungvanhoalaodonghuunghivietxo.vn/",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q10751146",
+    "wikipedia": "vi:Cung Văn hóa Lao động Hữu nghị Việt Xô",
+    "website": "https://cungvanhoalaodonghuunghivietxo.vn/"
    }
   },
   {
@@ -347,6 +413,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "theatre",
+    "wikidata": "Q10800832",
+    "wikipedia": "vi:Nhà hát Hồng Hà"
    }
   },
   {
@@ -366,6 +437,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "theatre",
+    "wikidata": "Q65167914",
+    "wikipedia": "vi:Nhà hát Nhạc Vũ Kịch Việt Nam"
    }
   },
   {
@@ -385,6 +461,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q10748428",
+    "wikipedia": "vi:Chùa Hà"
    }
   },
   {
@@ -404,6 +485,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q10748531",
+    "wikipedia": "vi:Chùa Sét"
    }
   },
   {
@@ -423,6 +509,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q10807217",
+    "wikipedia": "vi:Phủ Tây Hồ"
    }
   },
   {
@@ -442,6 +533,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q1923783",
+    "wikipedia": "vi:Nhà thờ Lớn Hà Nội"
    }
   },
   {
@@ -461,6 +557,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q10841667",
+    "wikipedia": "vi:Đền Bạch Mã"
    }
   },
   {
@@ -480,6 +581,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q10748486",
+    "wikipedia": "vi:Chùa Nga My"
    }
   },
   {
@@ -499,6 +605,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q3517494",
+    "wikipedia": "vi:Đền Ngọc Sơn"
    }
   },
   {
@@ -518,6 +629,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q7273080",
+    "wikipedia": "en:Quán Sứ Pagoda"
    }
   },
   {
@@ -537,6 +653,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q10840590",
+    "wikipedia": "vi:Đền Kim Liên"
    }
   },
   {
@@ -556,6 +677,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q10841709",
+    "wikipedia": "vi:Đền Voi Phục"
    }
   },
   {
@@ -575,6 +701,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q5370148",
+    "wikipedia": "vi:Đền Quán Thánh"
    }
   },
   {
@@ -594,6 +725,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q864770",
+    "wikipedia": "vi:Chùa Trấn Quốc"
    }
   },
   {
@@ -613,6 +749,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q10748395",
+    "wikipedia": "vi:Chùa Chân Tiên (Hà Nội)"
    }
   },
   {
@@ -632,6 +773,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q10840586",
+    "wikipedia": "vi:Đình Hoàng Mai"
    }
   },
   {
@@ -651,6 +797,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q10748505",
+    "wikipedia": "vi:Chùa Phúc Khánh"
    }
   },
   {
@@ -670,6 +821,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q61130926",
+    "wikipedia": "vi:Nhà thờ Kẻ Sét"
    }
   },
   {
@@ -738,6 +894,11 @@
     "amount_vnd": 50000,
     "source": "https://hoalo.vn/Home/Ve",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikidata": "Q1359941",
+    "wikipedia": "en:Hỏa Lò Prison"
    }
   },
   {
@@ -801,6 +962,12 @@
     "amount_vnd": 50000,
     "source": "https://baotanghanoi.com.vn/",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikidata": "Q1835176",
+    "wikipedia": "vi:Bảo tàng Hà Nội",
+    "website": "https://baotanghanoi.com.vn/"
    }
   },
   {
@@ -879,6 +1046,12 @@
     "amount_vnd": 40000,
     "source": "https://baotanghochiminh.vn/thong-tin-ve-tham-quan.htm",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikidata": "Q1055897",
+    "wikipedia": "vi:Bảo tàng Hồ Chí Minh",
+    "website": "https://baotanghochiminh.vn/"
    }
   },
   {
@@ -898,6 +1071,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikidata": "Q10800786",
+    "wikipedia": "vi:Nhà 48 Hàng Ngang"
    }
   },
   {
@@ -965,6 +1143,12 @@
     "state": "unknown",
     "source": "https://baotangphunu.org.vn/tham-quan/",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikidata": "Q10743287",
+    "wikipedia": "en:Vietnamese Women's Museum",
+    "website": "https://www.baotangphunu.org.vn/"
    }
   },
   {
@@ -984,6 +1168,10 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikidata": "Q10743280"
    }
   },
   {
@@ -1007,6 +1195,12 @@
     "state": "unknown",
     "source": "https://www.vme.org.vn/",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikidata": "Q1048345",
+    "wikipedia": "vi:Bảo tàng Dân tộc học Việt Nam",
+    "website": "https://www.vme.org.vn/"
    }
   },
   {
@@ -1030,6 +1224,12 @@
     "state": "unknown",
     "source": "https://btlsqsvn.mod.gov.vn/",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikidata": "Q1048785",
+    "wikipedia": "vi:Bảo tàng Lịch sử Quân sự Việt Nam",
+    "website": "https://btlsqsvn.mod.gov.vn/"
    }
   },
   {
@@ -1049,6 +1249,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikidata": "Q7928536",
+    "wikipedia": "vi:Bảo tàng Phòng không - Không quân (Việt Nam)"
    }
   },
   {
@@ -1136,6 +1341,11 @@
     "amount_vnd": 40000,
     "source": "https://baotanglichsu.vn/vi/Articles/3108/ve-va-le-phi",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikidata": "Q5370414",
+    "wikipedia": "vi:Bảo tàng Lịch sử Việt Nam"
    }
   },
   {
@@ -1223,6 +1433,11 @@
     "amount_vnd": 40000,
     "source": "https://baotanglichsu.vn/vi/Articles/3108/ve-va-le-phi",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikidata": "Q5370340",
+    "wikipedia": "vi:Bảo tàng Cách mạng Việt Nam"
    }
   },
   {
@@ -1242,6 +1457,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "historic": "monument",
+    "wikidata": "Q1134533",
+    "wikipedia": "vi:Tháp Rùa"
    }
   },
   {
@@ -1261,6 +1481,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "artwork",
+    "wikidata": "Q10825830",
+    "wikipedia": "vi:Tháp Bút"
    }
   },
   {
@@ -1280,6 +1505,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "leisure": "park",
+    "wikidata": "Q10752053",
+    "wikipedia": "vi:Công viên Lê Nin"
    }
   },
   {
@@ -1299,6 +1529,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "leisure": "park",
+    "wikidata": "Q10752048",
+    "wikipedia": "vi:Công viên Hòa Bình"
    }
   },
   {
@@ -1318,6 +1553,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "leisure": "park",
+    "wikidata": "Q10834022",
+    "wikipedia": "vi:Vườn hoa Diên Hồng"
    }
   },
   {
@@ -1337,6 +1577,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "leisure": "park",
+    "wikidata": "Q10752058",
+    "wikipedia": "vi:Công viên Thống Nhất"
    }
   },
   {
@@ -1356,6 +1601,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "leisure": "park",
+    "wikidata": "Q10752060",
+    "wikipedia": "vi:Công viên Tuổi Trẻ"
    }
   },
   {
@@ -1375,6 +1625,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "leisure": "park",
+    "wikidata": "Q10752050",
+    "wikipedia": "vi:Công viên Indira Gandhi"
    }
   },
   {
@@ -1394,6 +1649,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "leisure": "garden",
+    "wikidata": "Q9010921",
+    "wikipedia": "vi:Vườn bách thảo Hà Nội"
    }
   },
   {
@@ -1413,6 +1673,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "restaurant",
+    "wikidata": "Q5649321",
+    "wikipedia": "en:Hanoi Garden"
    }
   },
   {
@@ -1432,6 +1697,10 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "artwork",
+    "wikipedia": "José Martí"
    }
   },
   {
@@ -1451,6 +1720,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum"
    }
   },
   {
@@ -1470,6 +1742,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum"
    }
   },
   {
@@ -1489,6 +1764,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q16481264",
+    "wikipedia": "en:Mong Bridge"
    }
   },
   {
@@ -1557,6 +1837,12 @@
     "amount_vnd": 80000,
     "source": "https://dinhdoclap.gov.vn/gio-tham-quan/",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q933384",
+    "wikipedia": "vi:Dinh Độc Lập",
+    "website": "https://dinhdoclap.gov.vn"
    }
   },
   {
@@ -1580,6 +1866,12 @@
     "state": "unknown",
     "source": "https://benthanhmarket.vn/",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q3232879",
+    "wikipedia": "en:Bến Thành Market",
+    "website": "https://benthanhmarket.vn/"
    }
   },
   {
@@ -1603,6 +1895,12 @@
     "state": "unknown",
     "source": "https://saigonconcert.com/",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q1949129",
+    "wikipedia": "vi:Nhà hát Sài Gòn",
+    "website": "https://saigonconcert.com/"
    }
   },
   {
@@ -1622,6 +1920,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q428129",
+    "wikipedia": "vi:Nhà thờ chính tòa Đức Bà Sài Gòn"
    }
   },
   {
@@ -1641,6 +1944,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q2227270",
+    "wikipedia": "en:Saigon Central Post Office"
    }
   },
   {
@@ -1664,6 +1972,12 @@
     "state": "unknown",
     "source": "https://vpub.hochiminhcity.gov.vn/",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q2227195",
+    "wikipedia": "vi:Trụ sở Ủy ban Nhân dân Thành phố Hồ Chí Minh",
+    "website": "https://vpub.hochiminhcity.gov.vn/"
    }
   },
   {
@@ -1683,6 +1997,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q482355",
+    "wikipedia": "en:Ấn Quang Temple"
    }
   },
   {
@@ -1702,6 +2021,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q3360457",
+    "wikipedia": "en:Giác Lâm Pagoda"
    }
   },
   {
@@ -1721,6 +2045,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q10748461",
+    "wikipedia": "en:Linh Phước Temple"
    }
   },
   {
@@ -1740,6 +2069,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q6121304",
+    "wikipedia": "en:Jade Emperor Pagoda"
    }
   },
   {
@@ -1759,6 +2093,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q7682043",
+    "wikipedia": "vi:Nhà thờ Tân Định"
    }
   },
   {
@@ -1778,6 +2117,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q10841729",
+    "wikipedia": "vi:Đền thờ Vua Hùng (Thảo Cầm Viên)"
    }
   },
   {
@@ -1846,6 +2190,12 @@
     "amount_vnd": 0,
     "source": "https://www.vinhnghiemvn.com/",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q7932538",
+    "wikipedia": "en:Vĩnh Nghiêm Pagoda",
+    "website": "https://www.vinhnghiemvn.com/"
    }
   },
   {
@@ -1865,6 +2215,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q10800886",
+    "wikipedia": "vi:Nhà thờ Huyện Sỹ"
    }
   },
   {
@@ -1884,6 +2239,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q4448947",
+    "wikipedia": "en:Mariamman Temple, Ho Chi Minh City"
    }
   },
   {
@@ -1903,6 +2263,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikidata": "Q10748482",
+    "wikipedia": "vi:Chùa Nam Thiên Nhất Trụ"
    }
   },
   {
@@ -1922,6 +2287,10 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikipedia": "vi:Chùa Phụng Sơn"
    }
   },
   {
@@ -1941,6 +2310,10 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikipedia": "en:Al Rahim Mosque"
    }
   },
   {
@@ -1960,6 +2333,10 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikipedia": "vi:Hội quán Nhị Phủ"
    }
   },
   {
@@ -1979,6 +2356,10 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikipedia": "vi:Hội quán Phước An"
    }
   },
   {
@@ -1998,6 +2379,10 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikipedia": "vi:Hội quán Nghĩa Nhuận"
    }
   },
   {
@@ -2017,6 +2402,10 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "amenity": "place_of_worship",
+    "wikipedia": "vi:Hội quán Quảng Triệu (Thành phố Hồ Chí Minh)"
    }
   },
   {
@@ -2036,6 +2425,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -2055,6 +2447,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -2074,6 +2469,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -2093,6 +2491,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -2112,6 +2513,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -2131,6 +2535,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -2150,6 +2557,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -2169,6 +2579,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -2184,69 +2597,15 @@
    "wikipedia": "en:Dragon House (Ho Chi Minh City)",
    "website": "",
    "hours": {
-    "state": "prepared",
-    "source": "https://baotanghochiminh.vn/gio-mo-cua.htm",
-    "checked_on": "2026-12-23",
-    "weekdays": {
-     "mon": [],
-     "tue": [
-      [
-       "08:00",
-       "12:00"
-      ],
-      [
-       "14:00",
-       "16:30"
-      ]
-     ],
-     "wed": [
-      [
-       "08:00",
-       "12:00"
-      ],
-      [
-       "14:00",
-       "16:30"
-      ]
-     ],
-     "thu": [
-      [
-       "08:00",
-       "12:00"
-      ],
-      [
-       "14:00",
-       "16:30"
-      ]
-     ],
-     "fri": [],
-     "sat": [
-      [
-       "08:00",
-       "12:00"
-      ],
-      [
-       "14:00",
-       "16:30"
-      ]
-     ],
-     "sun": [
-      [
-       "08:00",
-       "12:00"
-      ],
-      [
-       "14:00",
-       "16:30"
-      ]
-     ]
-    }
+    "state": "unknown"
    },
    "fee": {
-    "state": "prepared",
-    "amount_vnd": 40000,
-    "source": "https://baotanghochiminh.vn/thong-tin-ve-tham-quan.htm",
-    "checked_on": "2026-12-23"
+    "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikidata": "Q10743440",
+    "wikipedia": "en:Dragon House (Ho Chi Minh City)"
    }
   },
   {
@@ -2270,6 +2629,12 @@
     "state": "unknown",
     "source": "https://www.baotangchungtichchientranh.vn/",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikidata": "Q703871",
+    "wikipedia": "en:War Remnants Museum",
+    "website": "https://www.baotangchungtichchientranh.vn/contact.html"
    }
   },
   {
@@ -2338,6 +2703,12 @@
     "amount_vnd": 30000,
     "source": "http://baotangmythuattphcm.com.vn/dat-ve",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikidata": "Q2756351",
+    "wikipedia": "en:Ho Chi Minh City Museum of Fine Arts",
+    "website": "http://baotangmythuattphcm.com.vn"
    }
   },
   {
@@ -2357,6 +2728,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikidata": "Q18207723",
+    "wikipedia": "en:Southeastern Armed Forces Museum Military Zone 7"
    }
   },
   {
@@ -2376,6 +2752,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "historic": "memorial",
+    "wikidata": "Q11771424",
+    "wikipedia": "vi:Mátthêu Lê Văn Gẫm"
    }
   },
   {
@@ -2395,6 +2776,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "leisure": "park",
+    "wikidata": "Q10752055",
+    "wikipedia": "en:Tao Đàn Park"
    }
   },
   {
@@ -2414,6 +2800,10 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "leisure": "park",
+    "wikidata": "Q66439466"
    }
   },
   {
@@ -2433,6 +2823,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "leisure": "park",
+    "wikidata": "Q10752054",
+    "wikipedia": "en:Lê Văn Tám Park"
    }
   },
   {
@@ -2501,6 +2896,12 @@
     "amount_vnd": 60000,
     "source": "https://www.saigonzoo.net/ve-tham-quan",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "leisure": "park",
+    "wikidata": "Q3162430",
+    "wikipedia": "vi:Thảo Cầm Viên Sài Gòn",
+    "website": "https://www.saigonzoo.net/"
    }
   },
   {
@@ -2520,6 +2921,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "leisure": "park",
+    "wikidata": "Q32226383",
+    "wikipedia": "vi:Bến Bạch Đằng"
    }
   },
   {
@@ -2539,6 +2945,11 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "leisure": "park",
+    "wikidata": "Q32226383",
+    "wikipedia": "vi:Bến Bạch Đằng"
    }
   },
   {
@@ -2558,6 +2969,10 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "leisure": "park",
+    "wikidata": "Q66423823"
    }
   },
   {
@@ -2581,6 +2996,11 @@
     "state": "unknown",
     "source": "https://luubar.com/",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "amenity": "bar",
+    "wikidata": "Q141263070",
+    "website": "https://luubar.com/"
    }
   },
   {
@@ -2600,6 +3020,10 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikipedia": "en:Vietnam People's Air Force Museum, Ho Chi Minh City"
    }
   },
   {
@@ -2619,6 +3043,10 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "artwork",
+    "wikipedia": "en:Ton Duc Thang"
    }
   },
   {
@@ -2638,6 +3066,10 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "leisure": "park",
+    "wikipedia": "vi:Công viên Hòa Bình"
    }
   },
   {
@@ -2657,6 +3089,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum"
    }
   },
   {
@@ -2676,6 +3111,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum"
    }
   },
   {
@@ -2695,6 +3133,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum"
    }
   },
   {
@@ -2763,6 +3204,10 @@
     "amount_vnd": 180000,
     "source": "https://fitomuseum.com.vn/",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "website": "https://fitomuseum.com.vn/"
    }
   },
   {
@@ -2782,6 +3227,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum"
    }
   },
   {
@@ -2801,6 +3249,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum"
    }
   },
   {
@@ -2820,6 +3271,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum"
    }
   },
   {
@@ -2839,6 +3293,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum"
    }
   },
   {
@@ -2858,6 +3315,10 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikidata": "Q5305270"
    }
   },
   {
@@ -2877,6 +3338,10 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction",
+    "wikipedia": "en:Dragon_Bridge_(Da_Nang)"
    }
   },
   {
@@ -2896,6 +3361,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -2915,6 +3383,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -2934,6 +3405,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -2953,6 +3427,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -2972,6 +3449,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -2991,6 +3471,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -3010,6 +3493,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -3029,6 +3515,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -3048,6 +3537,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -3067,6 +3559,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -3086,6 +3581,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -3105,6 +3603,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -3124,6 +3625,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -3143,6 +3647,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -3162,6 +3669,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -3181,6 +3691,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "attraction"
    }
   },
   {
@@ -3249,6 +3762,11 @@
     "amount_vnd": 60000,
     "source": "https://chammuseum.vn/ve-tham-quan/",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "wikidata": "Q6940790",
+    "wikipedia": "vi:Bảo tàng Nghệ thuật điêu khắc Chăm Đà Nẵng"
    }
   },
   {
@@ -3317,6 +3835,9 @@
     "amount_vnd": 50000,
     "source": "https://danang.gov.vn/vi/w/bao-tang-da-nang-ap-dung-gia-ve-tham-quan-moi-tu-ngay-3-7-2025",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "museum"
    }
   },
   {
@@ -3336,6 +3857,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum"
    }
   },
   {
@@ -3351,69 +3875,13 @@
    "wikipedia": "",
    "website": "",
    "hours": {
-    "state": "prepared",
-    "source": "https://baotanghochiminh.vn/gio-mo-cua.htm",
-    "checked_on": "2026-12-23",
-    "weekdays": {
-     "mon": [],
-     "tue": [
-      [
-       "08:00",
-       "12:00"
-      ],
-      [
-       "14:00",
-       "16:30"
-      ]
-     ],
-     "wed": [
-      [
-       "08:00",
-       "12:00"
-      ],
-      [
-       "14:00",
-       "16:30"
-      ]
-     ],
-     "thu": [
-      [
-       "08:00",
-       "12:00"
-      ],
-      [
-       "14:00",
-       "16:30"
-      ]
-     ],
-     "fri": [],
-     "sat": [
-      [
-       "08:00",
-       "12:00"
-      ],
-      [
-       "14:00",
-       "16:30"
-      ]
-     ],
-     "sun": [
-      [
-       "08:00",
-       "12:00"
-      ],
-      [
-       "14:00",
-       "16:30"
-      ]
-     ]
-    }
+    "state": "unknown"
    },
    "fee": {
-    "state": "prepared",
-    "amount_vnd": 40000,
-    "source": "https://baotanghochiminh.vn/thong-tin-ve-tham-quan.htm",
-    "checked_on": "2026-12-23"
+    "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum"
    }
   },
   {
@@ -3433,6 +3901,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum"
    }
   },
   {
@@ -3456,6 +3927,10 @@
     "state": "unknown",
     "source": "https://nhatrungbayhoangsa.danang.gov.vn/chi-tiet-tin-tuc?d=895&c=4",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "website": "https://nhatrungbayhoangsa.danang.gov.vn/"
    }
   },
   {
@@ -3475,6 +3950,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum"
    }
   },
   {
@@ -3494,6 +3972,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum"
    }
   },
   {
@@ -3561,6 +4042,10 @@
     "state": "unknown",
     "source": "https://www.baotangdanang.vn/thong-bao-gia-ve-tham-quan",
     "checked_on": "2026-12-23"
+   },
+   "osm_tags": {
+    "tourism": "museum",
+    "website": "https://dnfam.vn/"
    }
   },
   {
@@ -3580,6 +4065,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "tourism": "museum"
    }
   },
   {
@@ -3599,6 +4087,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "historic": "monument"
    }
   },
   {
@@ -3618,6 +4109,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "historic": "monument"
    }
   },
   {
@@ -3637,6 +4131,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "historic": "monument"
    }
   },
   {
@@ -3656,6 +4153,9 @@
    },
    "fee": {
     "state": "unknown"
+   },
+   "osm_tags": {
+    "historic": "monument"
    }
   }
  ],

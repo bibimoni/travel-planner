@@ -242,7 +242,7 @@ plans:
   worker_config_path: /config/worker/config.yaml
 
 # Place catalog import: rules pick Compendium activity codes from a place's kind, category or OSM tags.
-# Places whose kind is not matched here must have an AI pick in workspace/seed/places/ai-activities.json.
+# Places whose kind is not matched here must have an AI pick in the seed data's ai-activities.json.
 places:
   activity_rules:
     - kinds: [museum]

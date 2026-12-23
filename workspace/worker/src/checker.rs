@@ -328,10 +328,16 @@ impl CheckInstance {
                     let value = n.as_f64().unwrap_or(f64::NAN);
                     members.iter().map(|m| (m.clone(), value)).collect()
                 }
-                Value::Object(map) => map
-                    .iter()
-                    .filter_map(|(m, v)| v.as_f64().map(|x| (m.clone(), x)))
-                    .collect(),
+                Value::Object(map) => {
+                    let mut values = Vec::with_capacity(map.len());
+                    for (m, raw) in map {
+                        let value = raw.as_f64().filter(|v| v.is_finite()).ok_or_else(|| {
+                            format!("place {pid}: fatigue for {m} is not a finite number")
+                        })?;
+                        values.push((m.clone(), value));
+                    }
+                    values
+                }
                 Value::Null => Vec::new(),
                 _ => {
                     return Err(format!(

@@ -1,0 +1,24 @@
+package seed
+
+import "testing"
+
+func TestNeedsHoldBack(t *testing.T) {
+	proper := "Bảo tàng Văn hóa"
+	for _, tc := range []struct {
+		name  string
+		place Place
+		want  bool
+	}{
+		{"proper name with wikidata", Place{Name: proper, Wikidata: "Q1"}, false},
+		{"proper name with official fact source", Place{Name: "Bảo tàng Đà Nẵng", Hours: HoursFact{Source: "https://example.gov.vn"}}, false},
+		{"uppercase generic one-word name even with a link", Place{Name: "Voi", Website: "https://example.vn"}, true},
+		{"lowercase name even with a link", Place{Name: "fpt", Website: "https://example.vn"}, true},
+		{"proper name without any source", Place{Name: proper}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := needsHoldBack(tc.place); got != tc.want {
+				t.Fatalf("needsHoldBack(%+v) = %v, want %v", tc.place, got, tc.want)
+			}
+		})
+	}
+}

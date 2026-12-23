@@ -92,13 +92,10 @@ type tripUsecase struct {
 }
 
 func NewTripUsecase(trips service.TripService, members service.MemberService, chat service.MatrixService,
-	invites service.InviteService, notifications service.NotificationService, covers service.CoverService, settleTimeout time.Duration, places ...service.PlaceService) TripUsecase {
-	uc := &tripUsecase{trips: trips, members: members, chat: chat, invites: invites, notifications: notifications,
-		covers: covers, settleTimeout: settleTimeout}
-	if len(places) > 0 {
-		uc.places = places[0]
-	}
-	return uc
+	invites service.InviteService, notifications service.NotificationService, covers service.CoverService,
+	places service.PlaceService, settleTimeout time.Duration) TripUsecase {
+	return &tripUsecase{trips: trips, members: members, chat: chat, invites: invites, notifications: notifications,
+		covers: covers, places: places, settleTimeout: settleTimeout}
 }
 
 // CreateTrip (UC-05-0002) validates first, then creates the group's Matrix room, then stores the

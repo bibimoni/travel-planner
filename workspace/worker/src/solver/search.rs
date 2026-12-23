@@ -959,11 +959,14 @@ pub fn alns_solve_with_jitter(inst: &Instance, params: &AlnsParams<'_>) -> AlnsR
     let retry_deadline =
         time_limit_s.map(|limit| t_start + Duration::from_secs_f64(limit.max(0.0)));
 
-    let (routes0, end_bases, _) = greedy_solve_with_jitter(
+    // ALNS's first construction must respect the attempt clock too, so a no-plan
+    // attempt cannot eat the diagnosis reserve.
+    let (routes0, end_bases, _, _) = greedy_solve_inner(
         inst,
         seed,
         initial_jitter,
         mandatory_max_nodes,
+        retry_deadline,
         retry_deadline,
     );
     let cur_ev = s.evaluate_partial(inst, &routes0, &end_bases);

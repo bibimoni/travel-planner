@@ -29,8 +29,8 @@ const (
 	activitiesCSV  = "../../../seed/compendium/activities.csv"
 	countPlaces    = 142
 	countHotels    = 3
-	countHeldBack  = 44
-	countActivePoi = 98
+	countHeldBack  = 43
+	countActivePoi = 99
 	wholeTableRows = 1111
 )
 
@@ -123,6 +123,17 @@ func TestReadKeepsRealFactsAndActivityTable(t *testing.T) {
 	assert.Equal(t, "2026-12-23", dinh.Hours.CheckedOn)
 	assert.Len(t, dinh.Hours.Spans[6], 1, "Dinh opens on Sunday too")
 	assert.Equal(t, 80000, int(*dinh.Fee.AmountVND))
+	for _, place := range state.Places {
+		if place.Name == "Bảo tàng Hồ Chí Minh" && place.Destination != "Hà Nội" {
+			assert.Equal(t, "unknown", place.Hours.State, "%s %s has no Hanoi museum hours", place.Destination, place.Name)
+			assert.Equal(t, "unknown", place.Fee.State)
+			assert.Empty(t, place.Hours.Source)
+			assert.Empty(t, place.Fee.Source)
+		}
+	}
+	daNangMuseum := byName["Bảo tàng Đà Nẵng"]
+	assert.False(t, daNangMuseum.HeldBack, "an official prepared source is a source")
+	assert.Equal(t, "prepared", daNangMuseum.Hours.State)
 	museum := byName["Bảo tàng Hà Nội"]
 	assert.Empty(t, museum.Hours.Spans[0], "Bảo tàng Hà Nội is closed on Monday")
 
@@ -416,8 +427,9 @@ func TestMigrationRemovesInventedValuesAndKeepsEnteredRows(t *testing.T) {
 		RETURNING place_id`, seededRef).Scan(&seededID).Error)
 	require.NoError(t, db.Exec(`INSERT INTO place_revisions (place_id, revision_no, changes) VALUES (?, 1, '{"note":"kept"}'::jsonb)`, seededID).Error)
 	require.NoError(t, db.Raw(`INSERT INTO reference_objects (ref_id) VALUES (gen_random_uuid()) RETURNING ref_id`).Scan(&placedRef).Error)
-	require.NoError(t, db.Raw(`INSERT INTO places (ref_id, name, location, cost, osm_tags)
-		VALUES (?, 'Person entered', ST_SetSRID(ST_MakePoint(105.86, 21.04), 4326)::geography, 50000, '{}'::jsonb)
+	require.NoError(t, db.Raw(`INSERT INTO places (ref_id, name, location, cost, osm_tags, opening_hours, visit_duration_min)
+		VALUES (?, 'Person entered', ST_SetSRID(ST_MakePoint(105.86, 21.04), 4326)::geography, 50000, '{}'::jsonb,
+		'[{"open_minute":480,"close_minute":600}]'::jsonb, 45)
 		RETURNING place_id`, placedRef).Scan(&placedID).Error)
 
 	require.NoError(t, migration.Up())
@@ -435,12 +447,23 @@ func TestMigrationRemovesInventedValuesAndKeepsEnteredRows(t *testing.T) {
 	assert.NotContains(t, seeded.OSMTags, "capacity")
 	assert.Equal(t, int64(1), countRows(t, db, `SELECT count(*) FROM place_revisions WHERE place_id = ?`, seededID))
 	var placedCost int64
-	require.NoError(t, db.Raw(`SELECT cost FROM places WHERE place_id = ?`, placedID).Scan(&placedCost).Error)
+	var placedDuration int
+	require.NoError(t, db.Raw(`SELECT cost, visit_duration_min FROM places WHERE place_id = ?`, placedID).
+		Row().Scan(&placedCost, &placedDuration))
 	assert.Equal(t, int64(50000), placedCost, "a person's own place keeps its data")
+	assert.Equal(t, 45, placedDuration, "a person-entered dwell time is preserved")
+	var placedWindows int64
+	require.NoError(t, db.Raw(`SELECT count(*) FROM place_opening_windows WHERE place_id = ?`, placedID).Scan(&placedWindows).Error)
+	assert.Equal(t, int64(7), placedWindows, "person-entered hours move to every weekday")
+	var hoursState string
+	require.NoError(t, db.Raw(`SELECT hours_state FROM places WHERE place_id = ?`, placedID).Scan(&hoursState).Error)
+	assert.Equal(t, "confirmed", hoursState, "person hours are not overwritten by a later import")
 	var oldColumns int64
 	require.NoError(t, db.Raw(`SELECT count(*) FROM information_schema.columns
-		WHERE table_schema = ? AND table_name = 'places' AND column_name IN ('opening_hours','visit_duration_min')`, schema).Scan(&oldColumns).Error)
-	assert.Zero(t, oldColumns, "the invented hours and dwell columns are gone")
+		WHERE table_schema = ? AND table_name = 'places' AND column_name = 'opening_hours'`, schema).Scan(&oldColumns).Error)
+	assert.Zero(t, oldColumns, "the old JSON hours column is gone")
+	assert.NotContains(t, seeded.OSMTags, "fee_kind")
+	assert.NotContains(t, seeded.OSMTags, "is_base")
 }
 
 func countRows(t *testing.T, db *gorm.DB, query string, args ...any) int64 {
@@ -494,4 +517,17 @@ func TestImportPreviewListsChangedAndRemovedSeededPlaces(t *testing.T) {
 	assert.Equal(t, "Đoan Môn (đổi tên)", newName)
 	require.NoError(t, db.Raw(`SELECT operating_status::text FROM places WHERE ref_id = ?`, removedRef).Scan(&status).Error)
 	assert.Equal(t, "closed", status)
+}
+
+func TestReadRefusesAPlaceWithAnUnknownDestination(t *testing.T) {
+	dir := t.TempDir()
+	document := `{"schema":"harmotrek-places/1","provenance":{"license":"ODbL 1.0"},
+		"destinations":[{"name":"Hà Nội","province":"Hà Nội","hotel_osm_id":"node/1"}],
+		"places":[{"osm_id":"node/2","name":"Một nơi","lat":21.0,"lon":105.8,"destination":"Sài Gòn","province":"HCM","category":"culture","kind":"museum","hours":{"state":"unknown"},"fee":{"state":"unknown"}}],
+		"hotels":[]}`
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "places.json"), []byte(document), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "ai-activities.json"), []byte(`{"places":{}}`), 0o600))
+	_, err := seed.Read(dir)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "unknown destination")
 }

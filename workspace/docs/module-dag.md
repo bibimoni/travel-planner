@@ -91,6 +91,7 @@ graph LR
   InviteService --> TripUC
   NotificationService --> TripUC
   CoverService --> TripUC
+  PlaceService --> TripUC
   CoverService --> GroupUC
   CoverService --> UploadUC
 

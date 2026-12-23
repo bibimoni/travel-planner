@@ -639,10 +639,14 @@ func (c Config) validate() error {
 	if c.Plans.Defaults.CategoryVarietyShare < 0 || c.Plans.Defaults.CategoryVarietyShare > 1 {
 		errs = append(errs, errors.New("plans.defaults.category_variety_share must be between 0 and 1"))
 	}
-	for mode := range c.Plans.Defaults.TravelModes {
-		code := c.Plans.Defaults.TravelActivityCodes[mode]
+	for mode, code := range c.Plans.Defaults.TravelActivityCodes {
 		if len(code) != 5 || strings.Trim(code, "0123456789") != "" {
 			errs = append(errs, fmt.Errorf("plans.defaults.travel_activity_codes.%s must be a five-digit Compendium code", mode))
+		}
+	}
+	for mode := range c.Plans.Defaults.TravelModes {
+		if _, ok := c.Plans.Defaults.TravelActivityCodes[mode]; !ok {
+			errs = append(errs, fmt.Errorf("plans.defaults.travel_modes.%s has no travel_activity_codes entry", mode))
 		}
 	}
 	for index, rule := range c.Places.ActivityRules {

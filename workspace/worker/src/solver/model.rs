@@ -324,10 +324,19 @@ impl RawInstance {
                     let v = n.as_f64().unwrap_or(f64::NAN);
                     member_ids.iter().map(|id| (id.clone(), v)).collect()
                 }
-                serde_json::Value::Object(map) => map
-                    .iter()
-                    .filter_map(|(id, v)| v.as_f64().map(|x| (id.clone(), x)))
-                    .collect(),
+                serde_json::Value::Object(map) => {
+                    let mut values = Vec::with_capacity(map.len());
+                    for (id, raw) in map {
+                        let value = raw.as_f64().filter(|v| v.is_finite()).ok_or_else(|| {
+                            format!(
+                                "place {}: fatigue for {id} is not a finite number",
+                                place.id
+                            )
+                        })?;
+                        values.push((id.clone(), value));
+                    }
+                    values
+                }
                 serde_json::Value::Null => Vec::new(),
                 _ => {
                     return Err(format!(

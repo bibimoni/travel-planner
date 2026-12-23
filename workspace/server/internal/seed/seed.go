@@ -18,10 +18,12 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"gorm.io/gorm"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
 // Span is one opening window in minutes after midnight.
@@ -56,11 +58,11 @@ type Destination struct {
 
 // HoursFact is the opening-hours block of one place in the seed file.
 type HoursFact struct {
-	State     string                 `json:"state"`
-	Source    string                 `json:"source"`
-	CheckedOn string                 `json:"checked_on"`
-	Weekdays  map[string][][2]string `json:"weekdays"`
-	Spans     [7][]Span              `json:"-"`
+	State     string                    `json:"state"`
+	Source    string                    `json:"source"`
+	CheckedOn string                    `json:"checked_on"`
+	Weekdays  map[string][][2]string    `json:"weekdays"`
+	Spans     [model.DaysPerWeek][]Span `json:"-"`
 }
 
 // FeeFact is the fee block of one place in the seed file; amount is in VND.
@@ -121,19 +123,20 @@ type seedDocument struct {
 }
 
 type rawPlace struct {
-	OSMID       string    `json:"osm_id"`
-	Name        string    `json:"name"`
-	Lat         float64   `json:"lat"`
-	Lon         float64   `json:"lon"`
-	Destination string    `json:"destination"`
-	Province    string    `json:"province"`
-	Category    string    `json:"category"`
-	Kind        string    `json:"kind"`
-	Wikidata    string    `json:"wikidata"`
-	Wikipedia   string    `json:"wikipedia"`
-	Website     string    `json:"website"`
-	Hours       HoursFact `json:"hours"`
-	Fee         FeeFact   `json:"fee"`
+	OSMID       string            `json:"osm_id"`
+	Name        string            `json:"name"`
+	Lat         float64           `json:"lat"`
+	Lon         float64           `json:"lon"`
+	Destination string            `json:"destination"`
+	Province    string            `json:"province"`
+	Category    string            `json:"category"`
+	Kind        string            `json:"kind"`
+	Wikidata    string            `json:"wikidata"`
+	Wikipedia   string            `json:"wikipedia"`
+	Website     string            `json:"website"`
+	OSMTags     map[string]string `json:"osm_tags"`
+	Hours       HoursFact         `json:"hours"`
+	Fee         FeeFact           `json:"fee"`
 }
 
 type rawHotel struct {
@@ -148,26 +151,6 @@ type rawHotel struct {
 
 type aiFile struct {
 	Places map[string][]ActivityChoice `json:"places"`
-}
-
-// kindOSMTags maps the curated kind back to the OpenStreetMap tag it came from.
-var kindOSMTags = map[string][2]string{
-	"attraction":          {"tourism", "attraction"},
-	"museum":              {"tourism", "museum"},
-	"place_of_worship":    {"amenity", "place_of_worship"},
-	"monument":            {"historic", "monument"},
-	"viewpoint":           {"tourism", "viewpoint"},
-	"park":                {"leisure", "park"},
-	"theatre":             {"amenity", "theatre"},
-	"artwork":             {"tourism", "artwork"},
-	"memorial":            {"historic", "memorial"},
-	"ruins":               {"historic", "ruins"},
-	"castle":              {"historic", "castle"},
-	"archaeological_site": {"historic", "archaeological_site"},
-	"garden":              {"leisure", "garden"},
-	"restaurant":          {"amenity", "restaurant"},
-	"cafe":                {"amenity", "cafe"},
-	"bar":                 {"amenity", "bar"},
 }
 
 // placeRefID derives the row's stable uuid from its OSM id, so re-importing updates the
@@ -230,6 +213,15 @@ func Read(dir string) (State, error) {
 		}
 		state.Hotels = append(state.Hotels, place)
 	}
+	knownDestination := map[string]bool{}
+	for _, destination := range state.Destinations {
+		knownDestination[destination.Name] = true
+	}
+	for _, place := range append(append([]Place(nil), state.Places...), state.Hotels...) {
+		if !knownDestination[place.Destination] {
+			return State{}, fmt.Errorf("place %s names unknown destination %q", place.Name, place.Destination)
+		}
+	}
 	aiRaw, err := os.ReadFile(filepath.Join(dir, "ai-activities.json"))
 	if err != nil {
 		return State{}, fmt.Errorf("read ai-activities.json: %w", err)
@@ -273,10 +265,10 @@ func buildPlace(raw rawPlace, base bool) (Place, error) {
 		return Place{}, fmt.Errorf("place %s has no name", raw.OSMID)
 	}
 	if raw.Hours.State == "" {
-		raw.Hours.State = "unknown"
+		raw.Hours.State = model.PlaceFactUnknown
 	}
 	if raw.Fee.State == "" {
-		raw.Fee.State = "unknown"
+		raw.Fee.State = model.PlaceFactUnknown
 	}
 	place := Place{
 		RefID: placeRefID(osmType, osmID), OSMType: osmType, OSMID: osmID, OSMKey: raw.OSMID,
@@ -286,8 +278,12 @@ func buildPlace(raw rawPlace, base bool) (Place, error) {
 		Lat: raw.Lat, Lon: raw.Lon, IsBase: base,
 		Hours: raw.Hours, Fee: raw.Fee, OSMTags: map[string]string{},
 	}
-	if tag, ok := kindOSMTags[raw.Kind]; ok && !base {
-		place.OSMTags[tag[0]] = tag[1]
+	if !base {
+		for key, value := range raw.OSMTags {
+			if key != "" && value != "" {
+				place.OSMTags[key] = value
+			}
+		}
 	}
 	if raw.Wikidata != "" {
 		place.OSMTags["wikidata"] = raw.Wikidata
@@ -309,7 +305,7 @@ func buildPlace(raw rawPlace, base bool) (Place, error) {
 		}
 		place.Hours.Spans = spans
 	}
-	feeKnown := raw.Fee.State != "unknown"
+	feeKnown := raw.Fee.State != model.PlaceFactUnknown
 	if err := validateFact("fee", raw.Name, raw.Fee.State, raw.Fee.Source, raw.Fee.CheckedOn, feeKnown); err != nil {
 		return Place{}, err
 	}
@@ -327,7 +323,7 @@ func buildPlace(raw rawPlace, base bool) (Place, error) {
 
 func validateFact(kind, name, state, source, checkedOn string, known bool) error {
 	switch state {
-	case "unknown", "osm", "prepared", "confirmed":
+	case model.PlaceFactUnknown, model.PlaceFactOSM, model.PlaceFactPrepared, model.PlaceFactConfirmed:
 	default:
 		return fmt.Errorf("place %s has unknown %s state %q", name, kind, state)
 	}
@@ -345,8 +341,8 @@ func validateFact(kind, name, state, source, checkedOn string, known bool) error
 	return nil
 }
 
-func parseWeekdays(raw map[string][][2]string) ([7][]Span, error) {
-	var out [7][]Span
+func parseWeekdays(raw map[string][][2]string) ([model.DaysPerWeek][]Span, error) {
+	var out [model.DaysPerWeek][]Span
 	indexByName := map[string]int{"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6}
 	for key, windows := range raw {
 		index, ok := indexByName[strings.ToLower(key)]
@@ -390,10 +386,20 @@ func parseClock(value string) (int, error) {
 }
 
 // needsHoldBack applies rule 3: a place needs a proper name and a source link (wikidata,
-// wikipedia or its official website) before it can enter a plan or search.
+// wikipedia, its official website or a prepared official fact source) before it can enter
+// a plan or search.
 func needsHoldBack(place Place) bool {
-	hasSource := place.Wikidata != "" || place.Wikipedia != "" || place.Website != ""
-	properName := place.Name != "" && place.Name != strings.ToLower(place.Name)
+	hasSource := place.Wikidata != "" || place.Wikipedia != "" || place.Website != "" ||
+		strings.TrimSpace(place.Hours.Source) != "" || strings.TrimSpace(place.Fee.Source) != ""
+	words := strings.Fields(place.Name)
+	hasUpper := false
+	for _, r := range place.Name {
+		if unicode.IsUpper(r) {
+			hasUpper = true
+			break
+		}
+	}
+	properName := len(words) >= 2 && hasUpper
 	return !hasSource || !properName
 }
 
@@ -457,33 +463,33 @@ type Report struct {
 }
 
 type existingPlace struct {
-	PlaceID            string             `gorm:"column:place_id"`
-	RefID              string             `gorm:"column:ref_id"`
-	Name               string             `gorm:"column:name"`
-	Category           *string            `gorm:"column:category"`
-	Kind               *string            `gorm:"column:kind"`
-	DestinationID      *string            `gorm:"column:destination_id"`
-	DestinationName    *string            `gorm:"column:destination_name"`
-	Province           *string            `gorm:"column:province"`
-	Lat                float64            `gorm:"column:lat"`
-	Lon                float64            `gorm:"column:lon"`
-	Cost               *int64             `gorm:"column:cost"`
-	FeeState           string             `gorm:"column:fee_state"`
-	FeeSource          *string            `gorm:"column:fee_source"`
-	FeeCheckedOn       *time.Time         `gorm:"column:fee_checked_on"`
-	Website            *string            `gorm:"column:website"`
-	OSMTags            []byte             `gorm:"column:osm_tags"`
-	IsBase             bool               `gorm:"column:is_base"`
-	HeldBack           bool               `gorm:"column:held_back"`
-	Capacity           *int               `gorm:"column:capacity"`
-	HoursState         string             `gorm:"column:hours_state"`
-	HoursSource        *string            `gorm:"column:hours_source"`
-	HoursCheckedOn     *time.Time         `gorm:"column:hours_checked_on"`
-	SeedImported       bool               `gorm:"column:seed_imported"`
-	OperatingStatus    string             `gorm:"column:operating_status"`
-	VerificationStatus string             `gorm:"column:verification_status"`
-	Activities         []existingActivity `gorm:"-"`
-	Windows            [7][]Span          `gorm:"-"`
+	PlaceID            string                    `gorm:"column:place_id"`
+	RefID              string                    `gorm:"column:ref_id"`
+	Name               string                    `gorm:"column:name"`
+	Category           *string                   `gorm:"column:category"`
+	Kind               *string                   `gorm:"column:kind"`
+	DestinationID      *string                   `gorm:"column:destination_id"`
+	DestinationName    *string                   `gorm:"column:destination_name"`
+	Province           *string                   `gorm:"column:province"`
+	Lat                float64                   `gorm:"column:lat"`
+	Lon                float64                   `gorm:"column:lon"`
+	Cost               *int64                    `gorm:"column:cost"`
+	FeeState           string                    `gorm:"column:fee_state"`
+	FeeSource          *string                   `gorm:"column:fee_source"`
+	FeeCheckedOn       *time.Time                `gorm:"column:fee_checked_on"`
+	Website            *string                   `gorm:"column:website"`
+	OSMTags            []byte                    `gorm:"column:osm_tags"`
+	IsBase             bool                      `gorm:"column:is_base"`
+	HeldBack           bool                      `gorm:"column:held_back"`
+	Capacity           *int                      `gorm:"column:capacity"`
+	HoursState         string                    `gorm:"column:hours_state"`
+	HoursSource        *string                   `gorm:"column:hours_source"`
+	HoursCheckedOn     *time.Time                `gorm:"column:hours_checked_on"`
+	SeedImported       bool                      `gorm:"column:seed_imported"`
+	OperatingStatus    string                    `gorm:"column:operating_status"`
+	VerificationStatus string                    `gorm:"column:verification_status"`
+	Activities         []existingActivity        `gorm:"-"`
+	Windows            [model.DaysPerWeek][]Span `gorm:"-"`
 }
 
 type existingActivity struct {
@@ -770,7 +776,7 @@ func loadExisting(tx *gorm.DB, ctx context.Context) (map[string]existingPlace, e
 	for _, row := range windowRows {
 		ref := byID[row.PlaceID]
 		place := out[ref]
-		if row.Weekday >= 0 && row.Weekday < 7 {
+		if row.Weekday >= 0 && row.Weekday < model.DaysPerWeek {
 			place.Windows[row.Weekday] = append(place.Windows[row.Weekday],
 				Span{OpenMinute: row.OpenMinute, CloseMinute: row.CloseMinute})
 		}
@@ -816,7 +822,7 @@ func resolveActivities(place Place, state State, activities []Activity, rules []
 	origin := ""
 	for _, rule := range rules {
 		if matchRule(rule, place) {
-			origin = "rule"
+			origin = model.ActivityOriginRule
 			for _, choice := range rule.Activities {
 				chosen = append(chosen, desiredActivity{Code: choice.Code, Minutes: choice.Minutes,
 					Origin: origin, NearestMatch: choice.NearestMatch})
@@ -826,7 +832,7 @@ func resolveActivities(place Place, state State, activities []Activity, rules []
 	}
 	if origin == "" {
 		if picks, ok := state.AIActivities[place.OSMKey]; ok && len(picks) > 0 {
-			origin = "ai"
+			origin = model.ActivityOriginAI
 			for _, choice := range picks {
 				chosen = append(chosen, desiredActivity{Code: choice.Code, Minutes: choice.Minutes,
 					Origin: origin, NearestMatch: choice.NearestMatch})
@@ -859,7 +865,7 @@ type desiredPlace struct {
 	isBase, heldBack, seedImported              bool
 	verificationStatus, operatingStatus         string
 	hoursState, hoursSource, hoursCheckedOn     string
-	spans                                       [7][]Span
+	spans                                       [model.DaysPerWeek][]Span
 	activities                                  []desiredActivity
 }
 
@@ -877,7 +883,7 @@ func desiredState(existing existingPlace, place Place, activities []desiredActiv
 		desired.heldBack = false
 		desired.verificationStatus = "verified"
 	}
-	if place.Fee.State != "unknown" && place.Fee.AmountVND != nil {
+	if place.Fee.State != model.PlaceFactUnknown && place.Fee.AmountVND != nil {
 		amount := *place.Fee.AmountVND
 		desired.cost = &amount
 	}
@@ -891,13 +897,13 @@ func desiredState(existing existingPlace, place Place, activities []desiredActiv
 	desired.activities = activities
 
 	// Rule 5: a value a person confirmed is never overwritten.
-	if existing.HoursState == "confirmed" {
+	if existing.HoursState == model.PlaceFactConfirmed {
 		desired.spans = existing.Windows
 		desired.hoursState = existing.HoursState
 		desired.hoursSource = deref(existing.HoursSource)
 		desired.hoursCheckedOn = formatDate(existing.HoursCheckedOn)
 	}
-	if existing.FeeState == "confirmed" {
+	if existing.FeeState == model.PlaceFactConfirmed {
 		desired.cost = existing.Cost
 		desired.feeState = existing.FeeState
 		desired.feeSource = deref(existing.FeeSource)
@@ -905,7 +911,7 @@ func desiredState(existing existingPlace, place Place, activities []desiredActiv
 	}
 	hasConfirmedActivity := false
 	for _, activity := range existing.Activities {
-		if activity.Origin == "confirmed" {
+		if activity.Origin == model.ActivityOriginConfirmed {
 			hasConfirmedActivity = true
 			break
 		}
@@ -986,8 +992,8 @@ func normalizedJSON(raw []byte) string {
 	return string(encoded)
 }
 
-func sameWindows(a, b [7][]Span) bool {
-	for weekday := 0; weekday < 7; weekday++ {
+func sameWindows(a, b [model.DaysPerWeek][]Span) bool {
+	for weekday := 0; weekday < model.DaysPerWeek; weekday++ {
 		if len(a[weekday]) != len(b[weekday]) {
 			return false
 		}
@@ -1019,7 +1025,7 @@ func insertPlace(tx *gorm.DB, ctx context.Context, place Place, destinationID st
 		return "", fmt.Errorf("insert reference object of %s: %w", place.Name, err)
 	}
 	var placeID string
-	feeKnown := place.Fee.State != "unknown" && place.Fee.AmountVND != nil
+	feeKnown := place.Fee.State != model.PlaceFactUnknown && place.Fee.AmountVND != nil
 	var cost any
 	if feeKnown {
 		cost = *place.Fee.AmountVND
@@ -1089,14 +1095,14 @@ func updatePlace(tx *gorm.DB, ctx context.Context, existing existingPlace, desir
 	if result.Error != nil {
 		return "", fmt.Errorf("update place %s: %w", place.Name, result.Error)
 	}
-	if existing.HoursState != "confirmed" {
+	if existing.HoursState != model.PlaceFactConfirmed {
 		if err := replaceWindows(tx, ctx, existing.PlaceID, desired.spans); err != nil {
 			return "", err
 		}
 	}
 	hasConfirmed := false
 	for _, activity := range existing.Activities {
-		if activity.Origin == "confirmed" {
+		if activity.Origin == model.ActivityOriginConfirmed {
 			hasConfirmed = true
 			break
 		}
@@ -1109,11 +1115,11 @@ func updatePlace(tx *gorm.DB, ctx context.Context, existing existingPlace, desir
 	return existing.PlaceID, nil
 }
 
-func replaceWindows(tx *gorm.DB, ctx context.Context, placeID string, spans [7][]Span) error {
+func replaceWindows(tx *gorm.DB, ctx context.Context, placeID string, spans [model.DaysPerWeek][]Span) error {
 	if err := tx.WithContext(ctx).Exec(`DELETE FROM place_opening_windows WHERE place_id = ?`, placeID).Error; err != nil {
 		return fmt.Errorf("clear opening windows of %s: %w", placeID, err)
 	}
-	for weekday := 0; weekday < 7; weekday++ {
+	for weekday := 0; weekday < model.DaysPerWeek; weekday++ {
 		for _, span := range spans[weekday] {
 			if err := tx.WithContext(ctx).Exec(`INSERT INTO place_opening_windows
 				(place_id, weekday, open_minute, close_minute) VALUES (?, ?, ?, ?)`,

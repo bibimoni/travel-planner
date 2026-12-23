@@ -87,3 +87,19 @@ func TestPlaceEnergyComesFromTheCompendiumTable(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "99999")
 }
+
+func TestPickCandidatePlacesSpreadsAcrossCategoriesRatherThanScoreOnly(t *testing.T) {
+	places := []Place{{PlaceID: "base", Kind: "base"}}
+	for _, id := range []string{"a1", "a2", "a3", "a4"} {
+		places = append(places, Place{PlaceID: id, Name: id, Kind: "poi", Category: "culture"})
+	}
+	places = append(places, Place{PlaceID: "b1", Name: "b1", Kind: "poi", Category: "history"})
+	scores := map[string]float64{"a1": 10, "a2": 9, "a3": 8, "a4": 7, "b1": 1}
+	selected := pickCandidatePlaces(places, map[string]bool{}, scores, 4, 0.5)
+	ids := map[string]bool{}
+	for _, place := range selected {
+		ids[place.PlaceID] = true
+	}
+	assert.True(t, ids["b1"], "variety takes the lower-scored other category over a fourth culture stop")
+	assert.False(t, ids["a4"], "the pool takes the other category instead of a fourth culture stop")
+}

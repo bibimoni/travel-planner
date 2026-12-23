@@ -76,29 +76,30 @@ func NewPlaceRepository(db *gorm.DB) PlaceRepository {
 }
 
 type placeReadRow struct {
-	PlaceID        string     `gorm:"column:place_id"`
-	RefID          string     `gorm:"column:ref_id"`
-	Name           string     `gorm:"column:name"`
-	Category       *string    `gorm:"column:category"`
-	Kind           *string    `gorm:"column:kind"`
-	DestinationID  *string    `gorm:"column:destination_id"`
-	Province       *string    `gorm:"column:province"`
-	Lat            float64    `gorm:"column:lat"`
-	Lon            float64    `gorm:"column:lon"`
-	Cost           *int64     `gorm:"column:cost"`
-	FeeState       string     `gorm:"column:fee_state"`
-	FeeSource      *string    `gorm:"column:fee_source"`
-	FeeCheckedOn   *time.Time `gorm:"column:fee_checked_on"`
-	OSMTags        []byte     `gorm:"column:osm_tags"`
-	IsBase         bool       `gorm:"column:is_base"`
-	Capacity       *int       `gorm:"column:capacity"`
-	HoursState     string     `gorm:"column:hours_state"`
-	HoursSource    *string    `gorm:"column:hours_source"`
-	HoursCheckedOn *time.Time `gorm:"column:hours_checked_on"`
+	PlaceID          string     `gorm:"column:place_id"`
+	RefID            string     `gorm:"column:ref_id"`
+	Name             string     `gorm:"column:name"`
+	Category         *string    `gorm:"column:category"`
+	Kind             *string    `gorm:"column:kind"`
+	DestinationID    *string    `gorm:"column:destination_id"`
+	Province         *string    `gorm:"column:province"`
+	Lat              float64    `gorm:"column:lat"`
+	Lon              float64    `gorm:"column:lon"`
+	Cost             *int64     `gorm:"column:cost"`
+	VisitDurationMin *int       `gorm:"column:visit_duration_min"`
+	FeeState         string     `gorm:"column:fee_state"`
+	FeeSource        *string    `gorm:"column:fee_source"`
+	FeeCheckedOn     *time.Time `gorm:"column:fee_checked_on"`
+	OSMTags          []byte     `gorm:"column:osm_tags"`
+	IsBase           bool       `gorm:"column:is_base"`
+	Capacity         *int       `gorm:"column:capacity"`
+	HoursState       string     `gorm:"column:hours_state"`
+	HoursSource      *string    `gorm:"column:hours_source"`
+	HoursCheckedOn   *time.Time `gorm:"column:hours_checked_on"`
 }
 
 const placeColumns = `place_id, ref_id, name, category, kind, destination_id, province,
-	ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lon, cost,
+	ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lon, cost, visit_duration_min,
 	fee_state, fee_source, fee_checked_on, osm_tags, is_base, capacity,
 	hours_state, hours_source, hours_checked_on`
 
@@ -229,15 +230,15 @@ func (r placeReadRow) toModel(activities []PlaceActivity, windows [model.DaysPer
 	for _, activity := range activities {
 		place.VisitMinutes += activity.Minutes
 	}
+	if place.VisitMinutes == 0 && r.VisitDurationMin != nil {
+		place.VisitMinutes = *r.VisitDurationMin
+	}
 	if len(r.OSMTags) > 0 {
 		if err := json.Unmarshal(r.OSMTags, &place.OSMTagMap); err != nil {
 			return PlaceRow{}, fmt.Errorf("read osm tags of %s: %w", r.Name, err)
 		}
-		place.FeeKind, _ = place.OSMTagMap["fee_kind"].(string)
 	}
-	if place.FeeKind == "" {
-		place.FeeKind = "per_person"
-	}
+	place.FeeKind = "per_person"
 	return place, nil
 }
 

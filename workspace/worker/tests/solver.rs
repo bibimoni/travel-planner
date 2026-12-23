@@ -1027,8 +1027,8 @@ fn a_real_no_plan_run_keeps_its_relaxation_advice_inside_the_total() {
             break;
         }
     }
-    let mut config = solver(Method::Alns, 3.0);
-    config.diagnosis_time_limit_s = 2.0;
+    let mut config = solver(Method::Alns, 0.5);
+    config.diagnosis_time_limit_s = 0.2;
     let started = Instant::now();
     let output = solve::solve(&instance, &config).unwrap();
     assert_eq!(output.status, OutputStatus::NotFoundInTime);
@@ -1038,7 +1038,7 @@ fn a_real_no_plan_run_keeps_its_relaxation_advice_inside_the_total() {
         "diagnosis advice survives the reserve"
     );
     assert_eq!(output.relax[0].field, "max_leg_minutes");
-    assert!(started.elapsed().as_secs_f64() <= 3.6);
+    assert!(started.elapsed().as_secs_f64() <= 0.8);
 }
 
 #[test]
@@ -1145,4 +1145,12 @@ fn recovery_fatigue_must_stay_behind_its_cap_and_flag() {
         }
     }
     assert!(Instance::load_json(&serde_json::to_string(&positive).unwrap()).is_err());
+
+    let mut malformed = recovery_instance();
+    for place in malformed["places"].as_array_mut().unwrap() {
+        if place["id"] == "long" {
+            place["fatigue"] = serde_json::json!({"h1": "heavy"});
+        }
+    }
+    assert!(Instance::load_json(&serde_json::to_string(&malformed).unwrap()).is_err());
 }
