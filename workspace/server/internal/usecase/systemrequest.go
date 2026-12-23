@@ -835,6 +835,7 @@ type questionCompletion struct {
 	planParameters bool
 	// shortlist is what the sender left of the shortlist; nil when the form showed none.
 	shortlist []string
+	part      *model.PlanPartRef
 }
 
 func (q *questionCompletion) resultJSON() string {
@@ -876,7 +877,7 @@ func answeredQuestion(previous []model.SystemRequest, toolCallID string, answers
 			status = "skipped"
 		}
 		return &questionCompletion{requestID: request.ID, toolCallID: toolCallID, result: result, status: status,
-			planParameters: parsed.Kind == "plan_parameters", shortlist: answeredShortlist(parsed, result)}, nil
+			planParameters: parsed.Kind == "plan_parameters", shortlist: answeredShortlist(parsed, result), part: parsed.Part}, nil
 	}
 	return nil, model.ErrQuestionClosed
 }

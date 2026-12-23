@@ -12,6 +12,8 @@ type RequestRunContext struct {
 	PlanParametersAnswered bool           `json:"plan_parameters_answered,omitempty"`
 	// PlanShortlist are the places the sender left in the shortlist of that form; nil when it showed none.
 	PlanShortlist []string `json:"plan_shortlist"`
+	// PlanPart is the part that form spoke of; nil when it was about the whole chuyến đi.
+	PlanPart *PlanPartRef `json:"plan_part,omitempty"`
 }
 
 // ContextSummary is the latest iterative checkpoint for one sender in one hội thoại.

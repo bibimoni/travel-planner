@@ -280,13 +280,17 @@ func TestUC_07_0001_Alternative_OnePartIsPlannedFromAShortlist(t *testing.T) {
 	require.Equal(t, "completed", waitForRequest(t, app, member, requestIDFromRunStarted(t, reviewed)))
 	require.Equal(t, 1, worker.tookJobs(), "nothing is solved before the sender answered")
 
-	// The sender drops one place and adds another; the model forgets both changes.
+	// The sender drops one place and adds another; the model forgets both changes and which days it was about.
 	worker.answerDays(hotel, []string{ids[4], ids[3], ids[5]})
 	answers := map[string]any{"plan_count": 1, "budget_vnd": 3000000, "place_ids": []string{ids[3], ids[4]}}
 	var solved agentOutcome
 	sendRequest(t, app, member.token, member.tripID, answerInput("part-form", answers), func() {
 		run := poller.next(t)
 		input["check"] = false
+		for _, field := range []string{"plan_id", "from_day", "to_day"} {
+			require.NotEmpty(t, input[field])
+			delete(input, field)
+		}
 		reply := suggestByTool(t, app, run.Token, toolBody(t, input))
 		solved = reply.outcome(t)
 		require.Equal(t, "ok", solved.Status, reply.toolReply)

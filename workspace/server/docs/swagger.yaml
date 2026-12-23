@@ -1903,6 +1903,8 @@ definitions:
         type: array
       kind:
         type: string
+      part:
+        $ref: '#/definitions/model.PlanPartRef'
       places:
         items:
           $ref: '#/definitions/model.AskUserPlace'
@@ -1980,6 +1982,15 @@ definitions:
   model.InvalidFields:
     additionalProperties:
       $ref: '#/definitions/model.Rule'
+    type: object
+  model.PlanPartRef:
+    properties:
+      from_day:
+        type: integer
+      plan_id:
+        type: string
+      to_day:
+        type: integer
     type: object
   model.PlanRelaxation:
     properties:

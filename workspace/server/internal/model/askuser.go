@@ -16,6 +16,14 @@ type AskUserCall struct {
 	Warnings  []AskUserNotice   `json:"warnings,omitempty"`
 	Unapplied []AskUserNotice   `json:"unapplied,omitempty"`
 	Conflicts []AskUserNotice   `json:"conflicts,omitempty"`
+	Part      *PlanPartRef      `json:"part,omitempty"`
+}
+
+// PlanPartRef names the days of a phương án a review form speaks of; the other days are kept.
+type PlanPartRef struct {
+	PlanID  string `json:"plan_id"`
+	FromDay int    `json:"from_day"`
+	ToDay   int    `json:"to_day"`
 }
 
 type AskUserQuestion struct {

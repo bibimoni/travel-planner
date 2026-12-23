@@ -99,6 +99,13 @@ func (u *agentToolUsecase) suggestScope(ctx context.Context, trip *model.Trip, i
 		}
 		// The sender's own answer decides, not what the model made of it.
 		scope.placeIDs = run.PlanShortlist
+		part := run.PlanPart
+		if part == nil && in.PlanID != "" {
+			return scope, []AgentFieldError{fieldError(u.field("plan_id"), "NOT_SHOWN", in.PlanID)}, nil
+		}
+		if part != nil {
+			in.PlanID, in.FromDay, in.ToDay = part.PlanID, &part.FromDay, &part.ToDay
+		}
 	}
 	if in.PlanID != "" || in.FromDay != nil || in.ToDay != nil {
 		if issue, err := u.readPart(ctx, &scope, in); issue != nil || err != nil {
@@ -229,6 +236,7 @@ func (s suggestScope) fill(prepared *AgentReadyInput) *AgentReadyInput {
 // ask adds the scope to the review form: which days change, and the shortlist with every place that may join it.
 func (s suggestScope) ask(form *model.AskUserCall, choices []service.PlaceChoice) {
 	if s.base != nil {
+		form.Part = &model.PlanPartRef{PlanID: s.base.ID, FromDay: s.from, ToDay: s.to}
 		for index := range form.Questions {
 			if slices.Contains([]string{"days", "start_date", "end_date"}, form.Questions[index].ID) {
 				form.Questions[index].ReadOnly = true

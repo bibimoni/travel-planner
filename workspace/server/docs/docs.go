@@ -9482,6 +9482,9 @@ const docTemplate = `{
                 "kind": {
                     "type": "string"
                 },
+                "part": {
+                    "$ref": "#/definitions/model.PlanPartRef"
+                },
                 "places": {
                     "type": "array",
                     "items": {
@@ -9599,6 +9602,20 @@ const docTemplate = `{
             "type": "object",
             "additionalProperties": {
                 "$ref": "#/definitions/model.Rule"
+            }
+        },
+        "model.PlanPartRef": {
+            "type": "object",
+            "properties": {
+                "from_day": {
+                    "type": "integer"
+                },
+                "plan_id": {
+                    "type": "string"
+                },
+                "to_day": {
+                    "type": "integer"
+                }
             }
         },
         "model.PlanRelaxation": {
