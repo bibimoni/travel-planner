@@ -212,7 +212,7 @@ Cases above 5%: none.
 | 60 | 5 | 10 | 10 | 0 | 0 | 10.010 s | 10.014 s | 3.0 | 308-821 | 1.1% / 2.6% | 1.9% / 3.1% | 0.200 |
 | 60 | 7 | 10 | 10 | 0 | 0 | 10.008 s | 10.012 s | 3.0 | 293-525 | 1.3% / 3.0% | 2.6% / 4.2% | 0.194 |
 
-These two k=3 tables were measured again for ticket 14 (below); the numbers of ticket 01 are in
+These two k=3 tables were measured again for ticket 14 (above); the numbers of ticket 01 are in
 the git history of this file.
 
 ### Rust vs Python on the pilot instances
