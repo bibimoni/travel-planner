@@ -1529,6 +1529,25 @@ fn a_day_the_walking_cap_would_leave_empty_gets_marked_long_walks() {
 }
 
 #[test]
+fn a_required_stop_the_budget_pays_no_ride_to_is_walked_to() {
+    let mut instance = far_stop_without_ride_money(0.0);
+    for place in instance["places"].as_array_mut().unwrap() {
+        if place["id"] == "far" {
+            place["mandatory"] = serde_json::json!(true);
+        }
+    }
+    for method in [Method::Greedy, Method::Local, Method::Alns] {
+        let started = Instant::now();
+        let output = solve::solve(&instance, &solver(method, 5.0)).unwrap();
+        assert_eq!(output.status, OutputStatus::Feasible, "{method:?}");
+        assert!(started.elapsed().as_secs_f64() < 5.5, "{method:?}");
+        assert_checker_accepts(&instance, &output);
+        let day = &output.plans[0].days[0];
+        assert!(day.visits[0].travel.long && day.return_travel.long);
+    }
+}
+
+#[test]
 fn a_mixed_trip_without_any_stop_is_not_called_found() {
     // The entrance fee alone is above what the hotel leaves.
     let mut instance = far_stop_without_ride_money(50.0);

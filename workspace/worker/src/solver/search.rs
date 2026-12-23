@@ -1054,7 +1054,7 @@ pub struct AlnsParams<'a> {
     pub seed: u64,
     pub max_iter: usize,
     pub time_limit_s: Option<f64>,
-    /// Ends the search earlier when its best plan still has a day without stops.
+    /// Ends the search earlier when its best plan still lacks a required stop or has a day without stops.
     pub empty_day_time_limit_s: Option<f64>,
     pub progress: bool,
     pub initial_jitter: usize,
@@ -1083,14 +1083,28 @@ pub fn alns_solve_with_jitter(inst: &Instance, params: &AlnsParams<'_>) -> AlnsR
 
     // ALNS's first construction must respect the attempt clock too, so a no-plan
     // attempt cannot eat the diagnosis reserve.
+    let construction_deadline = empty_day_time_limit_s
+        .map(|limit| t_start + Duration::from_secs_f64(limit))
+        .into_iter()
+        .chain(retry_deadline)
+        .min();
     let (routes0, end_bases, _, _) = greedy_solve_inner(
         inst,
         seed,
         initial_jitter,
         mandatory_max_nodes,
-        retry_deadline,
-        retry_deadline,
+        construction_deadline,
+        construction_deadline,
     );
+    let required: Vec<usize> = (0..inst.places.len())
+        .filter(|&place| inst.places[place].mandatory)
+        .collect();
+    let unfinished = |routes: &[Vec<usize>]| {
+        routes.iter().any(Vec::is_empty)
+            || required
+                .iter()
+                .any(|place| !routes.iter().any(|route| route.contains(place)))
+    };
     let cur_ev = s.evaluate_partial(inst, &routes0, &end_bases);
     let mut cur_aug = cur_ev.score;
     let mut cur_routes = routes0.clone();
@@ -1126,8 +1140,8 @@ pub fn alns_solve_with_jitter(inst: &Instance, params: &AlnsParams<'_>) -> AlnsR
             break;
         }
         if let Some(limit) = empty_day_time_limit_s
-            && best_routes.iter().any(Vec::is_empty)
             && t_start.elapsed().as_secs_f64() > limit
+            && unfinished(&best_routes)
         {
             break;
         }

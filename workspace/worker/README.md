@@ -41,7 +41,7 @@ like the Go suite) and `go run .` in `scripts/smoke` for one real job end to end
 | `solver.local_iterations` | `200` | hill-climbing rounds for the local baseline |
 | `solver.diagnosis_time_limit_s` | `2` | wall-clock cap for no-plan relaxation diagnosis inside the total budget |
 | `solver.different_plan_time_limit_s` | `1` | part of `time_limit_s` kept for finding missing different plans; unused when one plan is asked |
-| `solver.long_walk_time_limit_s` | `5` | part of `time_limit_s` kept for a search with walks above `max_minutes`; used only when a day of a mixed trip would stay without stops |
+| `solver.long_walk_time_limit_s` | `5` | part of `time_limit_s` kept for a search with walks above `max_minutes`; used only when a mixed trip gets no plan or a day without stops |
 | `solver.restarts_without_improvement` | `5` | stop restarts after this many attempts without a better/more diverse plan set |
 | `solver.time_limit_s` | `10` | wall-clock budget for the whole sequential-K job, shared by alternatives/retries |
 | `solver.max_days` | `7` | longer instances are dead-lettered |
@@ -77,7 +77,7 @@ Several ways of travelling in one day:
   fare_buckets factor of the minute it leaves + ride_fee) * vehicles`, `vehicles` = members / `seats` rounded up. The
   budget is checked against this price, so Gin sends the high end of its range.
 - `max_minutes` ends a mode for longer legs, `roads` names the mode whose matrix it uses, `fatigue_per_min` is its effort.
-- When a day would stay without stops, the solver searches again with walks above `max_minutes`, but takes one only where
+- When a day would stay without stops, or no plan holds every required stop, the solver searches again with walks above `max_minutes`, but takes one only where
   the budget does not pay the ride. Such a leg says `"long": true`; the checker refuses a longer walk without the mark, a
   mark on a leg within the limit, and the mark on any other mode. `party.max_leg_minutes` still holds.
 - A mixed plan without any stop is not a plan: the answer is `not_found_in_time`.

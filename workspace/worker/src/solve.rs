@@ -100,6 +100,14 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         if config.method == Method::Exact && attempts > 0 {
             break;
         }
+        // Walking far is better than no plan; the greedy methods give up on their own long before the clock.
+        if attempts > 0
+            && long_walk_deadline.is_some_and(|deadline| {
+                attempts > config.restarts_without_improvement || now >= deadline
+            })
+        {
+            instance.long_walks = true;
+        }
         let remaining_s = no_plan_deadline
             .saturating_duration_since(now)
             .as_secs_f64();
@@ -109,7 +117,7 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
             config,
             attempts,
             slice_s,
-            long_walk_deadline,
+            long_walk_deadline.filter(|_| !instance.long_walks),
             &[],
             min_diversity,
         );
