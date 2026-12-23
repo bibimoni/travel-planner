@@ -190,6 +190,8 @@ func (s *adjustmentService) build(plan model.Plan, places []Place, choice model.
 		replaced := model.ItineraryItem{
 			DayNo: stop.DayNo, PlaceID: place.PlaceID, PlaceName: place.Name, Category: place.Category,
 			Lat: place.Lat, Lon: place.Lon, EstCostVND: place.CostVND, ArriveAt: ahead(stop.ArriveAt),
+			HoursUnknown: place.HoursState == model.PlaceFactUnknown,
+			FeeUnknown:   place.FeeState == model.PlaceFactUnknown,
 		}
 		if position.item > 0 {
 			replaced.ArriveAt = latest(replaced.ArriveAt, s.reach(stops[position.item-1], replaced))

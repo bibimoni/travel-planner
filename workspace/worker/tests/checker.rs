@@ -201,6 +201,17 @@ fn checker_rejects_unknown_member_ids_in_party_maps() {
             "unknown or non-numeric normalizer {bad} must fail: {vs:?}"
         );
     }
+    let (mut instance, output) = baseline();
+    let member = instance["party"]["members"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    instance["party"]["normalizers"] = json!({member: "1.0"});
+    let vs = violations(&instance, &output);
+    assert!(
+        has(&vs, "SCHEMA"),
+        "a known member with a non-numeric normalizer must fail: {vs:?}"
+    );
 }
 
 #[test]

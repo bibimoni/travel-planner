@@ -142,6 +142,13 @@ SET "fee_state" = 'confirmed',
 WHERE p."seed_imported" = false
   AND p."cost" IS NOT NULL;
 
+-- Existing plans keep the truth they were shown: mark plans whose place is unknown now.
+UPDATE "itinerary_items" ii
+SET "hours_unknown" = (p."hours_state" = 'unknown'),
+    "fee_unknown" = (p."fee_state" = 'unknown')
+FROM "places" p
+WHERE p."place_id" = ii."place_id";
+
 ALTER TABLE "places"
   DROP COLUMN "opening_hours";
 

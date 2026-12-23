@@ -275,11 +275,11 @@ func buildPlace(raw rawPlace, base bool) (Place, error) {
 	if raw.OperatingStatus == "" {
 		raw.OperatingStatus = model.PlaceOperatingActive
 	}
-	if base {
-		raw.OperatingStatus = model.PlaceOperatingActive
-	}
 	if raw.OperatingStatus != model.PlaceOperatingActive && raw.OperatingStatus != model.PlaceOperatingClosed {
 		return Place{}, fmt.Errorf("place %s has unknown operating_status %q", raw.Name, raw.OperatingStatus)
+	}
+	if base && raw.OperatingStatus != model.PlaceOperatingActive {
+		return Place{}, fmt.Errorf("base place %s must be active", raw.Name)
 	}
 	place := Place{
 		RefID: placeRefID(osmType, osmID), OSMType: osmType, OSMID: osmID, OSMKey: raw.OSMID,

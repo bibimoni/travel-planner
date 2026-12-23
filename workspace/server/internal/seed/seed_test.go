@@ -466,8 +466,21 @@ func TestMigrationRemovesInventedValuesAndKeepsEnteredRows(t *testing.T) {
 		VALUES (?, 'Person entered', ST_SetSRID(ST_MakePoint(105.86, 21.04), 4326)::geography, 50000, '{}'::jsonb,
 		'[{"open_minute":480,"close_minute":600}]'::jsonb, 45)
 		RETURNING place_id`, placedRef).Scan(&placedID).Error)
+	var itineraryID string
+	require.NoError(t, db.Raw(`INSERT INTO itineraries (type) VALUES ('plan') RETURNING itinerary_id`).Scan(&itineraryID).Error)
+	require.NoError(t, db.Exec(`INSERT INTO itinerary_items (itinerary_id, day_no, seq_no, place_id)
+		VALUES (?, 1, 1, ?), (?, 1, 2, ?)`, itineraryID, seededID, itineraryID, placedID).Error)
 
 	require.NoError(t, migration.Up())
+	var seededHU, seededFU, placedHU, placedFU bool
+	require.NoError(t, db.Raw(`SELECT hours_unknown, fee_unknown FROM itinerary_items
+		WHERE itinerary_id = ? AND place_id = ?`, itineraryID, seededID).Row().Scan(&seededHU, &seededFU))
+	assert.True(t, seededHU, "an old plan on a place whose invented hours were cleared is marked unknown")
+	assert.True(t, seededFU, "an old plan on a place whose invented fee was cleared is marked unknown")
+	require.NoError(t, db.Raw(`SELECT hours_unknown, fee_unknown FROM itinerary_items
+		WHERE itinerary_id = ? AND place_id = ?`, itineraryID, placedID).Row().Scan(&placedHU, &placedFU))
+	assert.False(t, placedHU, "a person-entered hours value is known")
+	assert.False(t, placedFU, "a person-entered fee is known")
 
 	var seeded struct {
 		Name         string
