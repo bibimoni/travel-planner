@@ -358,6 +358,16 @@ func TestUC_08_0003_Extra_WhoReadsWhat(t *testing.T) {
 	}
 }
 
+func TestUC_08_0003_Extra_AdjustmentCopyKeepsPlanNotes(t *testing.T) {
+	app, trip := startRunning(t)
+	require.NoError(t, app.DB.Exec(`UPDATE itinerary_plans SET notes = '["Ghi chú của phương án"]'::jsonb WHERE itinerary_id = ?`, trip.planID).Error)
+	sent := propose(t, app, trip.member, 2, "drop")
+	var copyID string
+	require.NoError(t, app.DB.Raw("SELECT plan_id FROM adjustments WHERE adjustment_id = ?", sent.ID).Scan(&copyID).Error)
+	expect(t, apply(t, app, trip.leader, sent.ID), http.StatusOK, "")
+	assert.Contains(t, reloadPlan(t, app, trip.leader, copyID).Data.Notes, "Ghi chú của phương án")
+}
+
 func TestUC_08_0003_Extra_TheCopyIsNoPlanOfTheList(t *testing.T) {
 	app, trip := startRunning(t)
 	sent := propose(t, app, trip.member, 2, "drop")

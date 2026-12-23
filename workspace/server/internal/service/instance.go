@@ -533,16 +533,28 @@ func tripWeekday(start time.Time, day int) int {
 	return model.WeekdayIndex(int(start.AddDate(0, 0, day-1).Weekday()))
 }
 
-// placeDayWindows is the place's opening windows on one weekday; unknown hours become a
-// daytime-only window from config so the plan never assumes a venue is open at night.
+// placeDayWindows is the place's opening windows on one weekday, clamped to the trip's
+// day horizon; unknown hours become a daytime-only window from config so the plan never
+// assumes a venue is open at night.
 func (d InstanceDefaults) placeDayWindows(place Place, weekday int) []Window {
+	var windows []Window
 	if place.HoursState == model.PlaceFactUnknown {
-		return []Window{{Open: d.UnknownHoursOpenMinute, Close: d.UnknownHoursCloseMinute}}
+		windows = []Window{{Open: d.UnknownHoursOpenMinute, Close: d.UnknownHoursCloseMinute}}
+	} else {
+		if weekday < 0 || weekday >= model.DaysPerWeek {
+			return nil
+		}
+		windows = place.WeekdayWindows[weekday]
 	}
-	if weekday < 0 || weekday >= model.DaysPerWeek {
-		return nil
+	clipped := make([]Window, 0, len(windows))
+	for _, window := range windows {
+		open := max(window.Open, d.DayStartMinute)
+		close := min(window.Close, d.DayEndMinute)
+		if open < close {
+			clipped = append(clipped, Window{Open: open, Close: close})
+		}
 	}
-	return append([]Window(nil), place.WeekdayWindows[weekday]...)
+	return clipped
 }
 
 // tripWindows shifts each day's clock windows onto the solver's whole-trip epoch, clamped

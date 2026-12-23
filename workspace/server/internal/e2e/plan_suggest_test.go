@@ -47,12 +47,13 @@ type planEnvelope struct {
 			Items     []planItemBody `json:"items"`
 		} `json:"days"`
 		Plans []struct {
-			ID         string `json:"id"`
-			Title      string `json:"title"`
-			Status     string `json:"status"`
-			KeptBy     string `json:"kept_by"`
-			KeptByName string `json:"kept_by_name"`
-			TotalCost  int64  `json:"total_cost_vnd"`
+			ID         string   `json:"id"`
+			Title      string   `json:"title"`
+			Status     string   `json:"status"`
+			KeptBy     string   `json:"kept_by"`
+			KeptByName string   `json:"kept_by_name"`
+			TotalCost  int64    `json:"total_cost_vnd"`
+			Notes      []string `json:"notes"`
 		} `json:"plans"`
 	} `json:"data"`
 }
@@ -1564,6 +1565,7 @@ func TestUC_07_0001_Exception_RequiredPlaceUnavailable(t *testing.T) {
 		"closed place":  {"Đoan Môn", "2026-12-20", 1, "đã ngừng hoạt động", true},
 		"held back":     {"fpt", "2026-12-20", 1, "đang được giữ lại để xác minh", false},
 		"closed day":    {"Bảo tàng Hà Nội", "2026-12-21", 1, "đóng cửa vào các ngày của chuyến đi", false},
+		"outside day":   {"Đền Ngọc Sơn", "2026-12-20", 1, "đóng cửa vào các ngày của chuyến đi", false},
 		"zero duration": {"Bảo tàng Phụ nữ Việt Nam", "2026-12-20", 1, "chưa có thời lượng tham quan", false},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -1577,6 +1579,9 @@ func TestUC_07_0001_Exception_RequiredPlaceUnavailable(t *testing.T) {
 			if name == "zero duration" {
 				require.NoError(t, app.DB.Exec(`DELETE FROM place_activities WHERE place_id = ?`, id).Error)
 				require.NoError(t, app.DB.Exec(`UPDATE places SET visit_duration_min = NULL WHERE place_id = ?`, id).Error)
+			}
+			if name == "outside day" {
+				require.NoError(t, app.DB.Exec(`UPDATE place_opening_windows SET open_minute = 300, close_minute = 360 WHERE place_id = ?`, id).Error)
 			}
 			suggested := suggestByButton(t, app, member, map[string]any{
 				"days": tc.days, "budget_vnd": 1500000, "start_date": tc.start,
@@ -1640,9 +1645,12 @@ func TestUC_07_0001_Extra_ShortlistedPlaceLeftOutBySolverIsNoted(t *testing.T) {
 		VALUES (?, ?, 'confirmed') ON CONFLICT (user_id, trip_id) DO UPDATE SET status = 'confirmed'`, member.id, member.tripID).Error)
 	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_places (user_id, trip_id, place_id, level)
 		VALUES (?, ?, ?, 'preferred')`, member.id, member.tripID, preferred).Error)
-	worker.answerFeasible(suggestedPlan{placeIDs: []string{other}, visitMin: 60})
+	worker.answerFeasible(
+		suggestedPlan{placeIDs: []string{other}, visitMin: 60},
+		suggestedPlan{placeIDs: []string{preferred, other}, visitMin: 60},
+	)
 	suggested := suggestByButton(t, app, member, map[string]any{
-		"days": 2, "budget_vnd": 1200000, "start_date": "2026-12-20",
+		"days": 2, "plan_count": 2, "budget_vnd": 1200000, "start_date": "2026-12-20",
 	})
 	require.Equal(t, http.StatusOK, suggested.code(), suggested.body())
 	assert.Contains(t, placePool(t, worker.lastJob(t)), preferred, "the shortlisted place reaches the solver")
@@ -1652,7 +1660,19 @@ func TestUC_07_0001_Extra_ShortlistedPlaceLeftOutBySolverIsNoted(t *testing.T) {
 	assert.Contains(t, notes, "không được xếp vào lịch trình này")
 	reloaded := reloadPlan(t, app, member, plan.Data.ID)
 	assert.Equal(t, plan.Data.Notes, reloaded.Data.Notes, "the note survives a reload")
-
+	require.NotEmpty(t, plan.Data.Plans, "alternatives are listed with the primary plan")
+	withPreferred, withoutPreferred := 0, 0
+	for _, alternative := range plan.Data.Plans {
+		reloadedAlternative := reloadPlan(t, app, member, alternative.ID)
+		assert.Equal(t, alternative.Notes, reloadedAlternative.Data.Notes)
+		if strings.Contains(strings.Join(reloadedAlternative.Data.Notes, " "), "không được xếp vào lịch trình này") {
+			withPreferred++
+		} else {
+			withoutPreferred++
+		}
+	}
+	assert.Equal(t, 1, withPreferred, "the plan that leaves the shortlisted place out keeps the note")
+	assert.Equal(t, 1, withoutPreferred, "the plan that includes it has no left-out note")
 }
 
 func TestUC_07_0001_Extra_SparseDestinationGetsANote(t *testing.T) {
@@ -1766,14 +1786,18 @@ func TestUC_07_0001_Extra_AgentNamesClosedPlaceInTripDestination(t *testing.T) {
 func TestUC_07_0001_Exception_MustVisitMustBeUUIDAndUnknownNamesNoID(t *testing.T) {
 	app, _, _ := newPlanApp(t)
 	member := seedRequestUser(t, app, "plan-must-visit-ids", "Minh")
-	bad := suggestByButton(t, app, member, map[string]any{
-		"days": 1, "budget_vnd": 900000, "start_date": "2026-12-20",
-		"must_visit": []string{"not-a-uuid"},
-	})
-	require.Equal(t, http.StatusUnprocessableEntity, bad.code(), bad.body())
-	envelope := bad.envelope(t)
-	assert.Equal(t, "INVALID_INPUT", envelope.Code)
-	assert.Equal(t, "INVALID_FORMAT", envelope.Errors["must_visit"])
+	for _, field := range []string{"must_visit", "avoid"} {
+		t.Run(field+" not uuid", func(t *testing.T) {
+			bad := suggestByButton(t, app, member, map[string]any{
+				"days": 1, "budget_vnd": 900000, "start_date": "2026-12-20",
+				field: []string{"not-a-uuid"},
+			})
+			require.Equal(t, http.StatusUnprocessableEntity, bad.code(), bad.body())
+			envelope := bad.envelope(t)
+			assert.Equal(t, "INVALID_INPUT", envelope.Code)
+			assert.Equal(t, "INVALID_FORMAT", envelope.Errors[field])
+		})
+	}
 
 	unknownID := "11111111-1111-1111-1111-111111111111"
 	unknown := suggestByButton(t, app, member, map[string]any{

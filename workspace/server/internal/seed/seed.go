@@ -507,7 +507,6 @@ type existingPlace struct {
 	OSMTags            []byte                    `gorm:"column:osm_tags"`
 	IsBase             bool                      `gorm:"column:is_base"`
 	HeldBack           bool                      `gorm:"column:held_back"`
-	Capacity           *int                      `gorm:"column:capacity"`
 	HoursState         string                    `gorm:"column:hours_state"`
 	HoursSource        *string                   `gorm:"column:hours_source"`
 	HoursCheckedOn     *time.Time                `gorm:"column:hours_checked_on"`
@@ -945,10 +944,8 @@ func (i *Importer) Import(ctx context.Context, state State, activities []Activit
 				changedIDs = append(changedIDs, placeID)
 			}
 		}
-		if opts.Apply {
-			if err := reconcileDestinations(tx, ctx, state, destinationIDs, placeIDsByRef, &report); err != nil {
-				return err
-			}
+		if err := reconcileDestinations(tx, ctx, state, destinationIDs, placeIDsByRef, &report, opts.Apply); err != nil {
+			return err
 		}
 		unassigned, err := assignLegacyDestinations(tx, ctx, all, destinationIDs, opts)
 		if err != nil {
@@ -1005,7 +1002,7 @@ func (i *Importer) Import(ctx context.Context, state State, activities []Activit
 	return report, nil
 }
 
-func reconcileDestinations(tx *gorm.DB, ctx context.Context, state State, destinationIDs, placeIDsByRef map[string]string, report *Report) error {
+func reconcileDestinations(tx *gorm.DB, ctx context.Context, state State, destinationIDs, placeIDsByRef map[string]string, report *Report, apply bool) error {
 	snapshots, err := loadImportSnapshots(tx, ctx, snapshotEntityDestination)
 	if err != nil {
 		return err
@@ -1045,15 +1042,17 @@ func reconcileDestinations(tx *gorm.DB, ctx context.Context, state State, destin
 		if err := decodeSnapshot(effectiveFields, &effective); err != nil {
 			return fmt.Errorf("decode destination %s: %w", destination.Name, err)
 		}
-		if effective != existing {
-			if err := tx.WithContext(ctx).Exec(`UPDATE destinations SET province = ?, hotel_place_id = NULLIF(?, '')::uuid
-				WHERE destination_id = ?`, effective.Province, effective.HotelPlaceID, destinationID).Error; err != nil {
-				return fmt.Errorf("update destination %s: %w", destination.Name, err)
+		if apply {
+			if effective != existing {
+				if err := tx.WithContext(ctx).Exec(`UPDATE destinations SET province = ?, hotel_place_id = NULLIF(?, '')::uuid
+					WHERE destination_id = ?`, effective.Province, effective.HotelPlaceID, destinationID).Error; err != nil {
+					return fmt.Errorf("update destination %s: %w", destination.Name, err)
+				}
 			}
-		}
-		if !hasSnapshot || snapshotNeedsSave(snapshot, next) {
-			if err := saveImportSnapshot(tx, ctx, snapshotEntityDestination, destinationID, next); err != nil {
-				return err
+			if !hasSnapshot || snapshotNeedsSave(snapshot, next) {
+				if err := saveImportSnapshot(tx, ctx, snapshotEntityDestination, destinationID, next); err != nil {
+					return err
+				}
 			}
 		}
 	}
@@ -1259,7 +1258,7 @@ func loadExisting(tx *gorm.DB, ctx context.Context) (map[string]existingPlace, e
 	if err := tx.WithContext(ctx).Raw(`SELECT p.place_id, p.ref_id, p.name, p.category, p.kind, p.destination_id,
 			p.province, ST_Y(p.location::geometry) AS lat, ST_X(p.location::geometry) AS lon,
 			p.cost, p.fee_state, p.fee_source, p.fee_checked_on, p.website, p.osm_tags, p.is_base, p.held_back,
-			p.visit_duration_min, p.capacity, p.hours_state, p.hours_source, p.hours_checked_on, p.seed_imported,
+			p.visit_duration_min, p.hours_state, p.hours_source, p.hours_checked_on, p.seed_imported,
 			p.operating_status::text AS operating_status, p.verification_status::text AS verification_status
 		FROM places p`).Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("read existing places: %w", err)

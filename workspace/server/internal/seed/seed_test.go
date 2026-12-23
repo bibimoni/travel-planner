@@ -644,6 +644,9 @@ func TestPersonEditsSurviveImportAndNewDataStillApplies(t *testing.T) {
 	require.NoError(t, db.Exec(`INSERT INTO place_activities (place_id, activity_code, minutes, origin, nearest_match)
 		VALUES (?, '17190', 15, 'confirmed', false)`, actPlace).Error)
 
+	preview, err := importer.Import(ctx, state, activities, shippedOptions(t, false))
+	require.NoError(t, err)
+	assert.Contains(t, preview.KeptPersonValues, "Hà Nội (điểm đến): hotel_place_id")
 	touched := []string{"Bảo tàng Hà Nội", "Bảo tàng Hồ Chí Minh", "Chùa Trấn Quốc", "fpt",
 		"Bảo tàng Phụ nữ Việt Nam", "Nhà tù Hỏa Lò", "Đoan Môn"}
 	for round := 1; round <= 2; round++ {
@@ -775,14 +778,29 @@ func TestImportTakesAdvisoryLock(t *testing.T) {
 	_, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtextextended('harmotrek-place-import', 0))")
 	require.NoError(t, err)
 
+	options := shippedOptions(t, false)
+	appName := "seed_lock_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	var searchPath string
+	require.NoError(t, db.Raw(`SELECT current_schema()`).Scan(&searchPath).Error)
+	parsed, err := url.Parse(os.Getenv("TEST_DATABASE_URL"))
+	require.NoError(t, err)
+	query := parsed.Query()
+	query.Set("application_name", appName)
+	parsed.RawQuery = query.Encode()
+	lockDB, err := database.NewPostgres(ctx, withSearchPath(t, parsed.String(), searchPath+",public"), time.Second, database.PoolConfig{})
+	require.NoError(t, err)
+	lockSQLDB, err := lockDB.DB()
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, lockSQLDB.Close()) })
 	done := make(chan error, 1)
 	go func() {
-		_, importErr := seed.NewImporter(db).Import(ctx, state, activities, shippedOptions(t, false))
+		_, importErr := seed.NewImporter(lockDB).Import(ctx, state, activities, options)
 		done <- importErr
 	}()
 	require.Eventually(t, func() bool {
 		var waiting int64
-		return db.Raw(`SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`).Scan(&waiting).Error == nil && waiting > 0
+		return db.Raw(`SELECT count(*) FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
+			WHERE l.locktype = 'advisory' AND NOT l.granted AND a.application_name = ?`, appName).Scan(&waiting).Error == nil && waiting > 0
 	}, 2*time.Second, 10*time.Millisecond, "the import waits on the advisory lock")
 	select {
 	case importErr := <-done:
