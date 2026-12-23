@@ -60,4 +60,9 @@ func TestInfeasibleOutcomeDoesNotClaimAnUnprovenMinimum(t *testing.T) {
 	if !strings.Contains(outcome.Detail, "620.000") {
 		t.Fatalf("detail lacks the working budget option: %q", outcome.Detail)
 	}
+	whole := model.NoFeasiblePlan(outcome.Detail).Message
+	want := "Không lập được phương án: Có thể thử với ngân sách 620.000 VND cho các địa điểm bắt buộc."
+	if whole != want {
+		t.Fatalf("member reads %q, want %q", whole, want)
+	}
 }

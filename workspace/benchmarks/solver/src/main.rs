@@ -17,6 +17,7 @@ fn usage() -> ! {
         "usage: harmotrek-solver-bench --instances <dir> --method <greedy|local|alns|exact> \
          [--repeats N] [--seed N] [--seed-from-name] [--time-limit S] \
          [--min-iterations N] [--max-iterations N] [--iterations-per-poi-day N] \
+         [--restarts-without-improvement N] \
          [--alternatives N] [--min-diversity F] [--out <csv>]"
     );
     std::process::exit(2);
@@ -146,9 +147,13 @@ fn main() {
     if let Some(s) = arg(&args, "--iterations-per-poi-day") {
         config.iterations_per_poi_day = parse_or_exit(&s, "--iterations-per-poi-day");
     }
+    if let Some(s) = arg(&args, "--restarts-without-improvement") {
+        config.restarts_without_improvement = parse_or_exit(&s, "--restarts-without-improvement");
+    }
     if config.min_iterations == 0
         || config.max_iterations == 0
         || config.iterations_per_poi_day == 0
+        || config.restarts_without_improvement == 0
         || config.min_iterations > config.max_iterations
     {
         eprintln!("iteration bounds must be positive with min-iterations <= max-iterations");

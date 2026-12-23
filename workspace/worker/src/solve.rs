@@ -54,190 +54,124 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         .clamp(config.min_iterations, config.max_iterations);
     let overall_deadline = started + Duration::from_secs_f64(config.time_limit_s);
     let diagnosis_reserve = Duration::from_secs_f64(config.diagnosis_time_limit_s);
-    let mut plans: Vec<Plan> = Vec::with_capacity(requested);
-    let mut exact_complete: Option<bool> = None;
-    let mut last_iterations: Option<usize> = None;
-    let mut attempts_done = 0usize;
-    let mut no_improvement = 0usize;
-    let mut cached_diagnosis: Option<Diagnosis> = None;
+    let no_plan_deadline = overall_deadline
+        .checked_sub(diagnosis_reserve)
+        .unwrap_or(started);
 
     if statically_infeasible(&instance) {
-        let diagnosis = diagnose_bounded(&instance, config, overall_deadline);
-        let mut output = no_plan_output(
-            &instance,
+        let output = build_no_plan_output(NoPlanRequest {
+            instance: &instance,
             config,
             started,
             requested,
-            "the solver proved no feasible plan can exist",
-            true,
-            diagnosis,
-        );
-        output.metadata.attempts = Some(attempts_done);
+            overall_deadline,
+            reason: "the solver proved no feasible plan can exist",
+            proven: true,
+            complete: None,
+            iterations: None,
+            attempts: 0,
+        });
         return Ok(certify_output(instance_json, output, None));
     }
 
-    let mut attempt = 0usize;
-    loop {
+    let mut plans: Vec<Plan> = Vec::with_capacity(requested);
+    let mut attempts = 0usize;
+    let mut last_iterations = None;
+    let mut exact_complete = None;
+    let mut no_improvement = 0usize;
+
+    // While no plan exists, search until the clock minus the diagnosis reserve.
+    while plans.is_empty() {
         let now = Instant::now();
-        if attempt > 0 && now >= overall_deadline {
+        if attempts > 0 && now >= no_plan_deadline {
             break;
         }
-        // Near the end (still without a plan) compute the diagnosis inside the total;
-        // any remaining clock then goes back to trying more seeds.
-        if attempt > 0
-            && plans.is_empty()
-            && cached_diagnosis.is_none()
-            && overall_deadline.saturating_duration_since(now) <= diagnosis_reserve
+        if config.method == Method::Exact && attempts > 0 {
+            break;
+        }
+        let remaining_s = no_plan_deadline
+            .saturating_duration_since(now)
+            .as_secs_f64();
+        let slice_s = remaining_s / requested.max(1) as f64;
+        let result = run_attempt(&instance, config, attempts, alns_iterations, slice_s);
+        attempts += 1;
+        last_iterations = result.iterations;
+        exact_complete = result.exact_complete.or(exact_complete);
+        if let Some(eval) = result.eval
+            && eval.feasible
         {
-            cached_diagnosis = Some(diagnose(&instance, config, overall_deadline));
+            let candidate = build_plan(&instance, &eval, config.money_unit_vnd);
+            accept_candidate(&mut plans, candidate, requested, min_diversity);
         }
-        let now = Instant::now();
-        if attempt > 0 && now >= overall_deadline {
-            break;
-        }
-        let expired = now >= overall_deadline;
-        let missing = requested.saturating_sub(plans.len());
-        let remaining_s = if expired {
-            0.0
-        } else {
-            (overall_deadline - now).as_secs_f64()
-        };
-        // Unused time goes to what is still missing instead of fixed slices: while
-        // plans are missing an attempt may spend an equal share of what remains, but
-        // keep the diagnosis reserve until the first diagnosis exists; when all plans
-        // exist a restart may use the rest of the clock.
-        let reserve_s = if plans.is_empty() && cached_diagnosis.is_none() {
-            diagnosis_reserve.as_secs_f64()
-        } else {
-            0.0
-        };
-        let usable_s = (remaining_s - reserve_s).max(0.0);
-        let slice_s = if missing > 0 {
-            usable_s / missing as f64
-        } else {
-            remaining_s
-        };
-        let seed = if attempt == 0 {
-            config.seed
-        } else {
-            derive_seed(config.seed, 0, attempt, config.method)
-        };
-        let jitter = if attempt == 0 {
-            0
-        } else {
-            config.diversity_top_jitter
-        };
-        let (_, _, eval, _timed_out, iterations) = match config.method {
-            Method::Greedy => {
-                let (routes, bases, eval, timed_out) = search::greedy_solve_with_jitter(
-                    &instance,
-                    seed,
-                    jitter,
-                    config.mandatory_max_nodes,
-                    None,
-                );
-                (routes, bases, eval, timed_out, None)
-            }
-            Method::Local => {
-                let (routes, bases, eval, timed_out) = localsearch::local_search_solve(
-                    &instance,
-                    seed,
-                    config.local_iterations,
-                    jitter,
-                    Some(slice_s),
-                    config.mandatory_max_nodes,
-                );
-                (routes, bases, eval, timed_out, None)
-            }
-            Method::Alns => {
-                let (routes, bases, eval, timed_out, done) = search::alns_solve_with_jitter(
-                    &instance,
-                    seed,
-                    alns_iterations,
-                    Some(slice_s),
-                    false,
-                    jitter,
-                    config.mandatory_max_nodes,
-                );
-                (routes, bases, eval, timed_out, Some(done))
-            }
-            Method::Exact => {
-                let (routes, bases, eval, stats) =
-                    exact::exact_solve(&instance, Some(slice_s), None);
-                exact_complete = Some(stats.complete);
-                match (routes, bases, eval) {
-                    (Some(routes), Some(bases), Some(eval)) => {
-                        (routes, bases, eval, !stats.complete, None)
-                    }
-                    _ => {
-                        attempts_done += 1;
-                        let diagnosis = diagnose_bounded(&instance, config, overall_deadline);
-                        let mut output = if stats.complete {
-                            no_plan_output(
-                                &instance,
-                                config,
-                                started,
-                                requested,
-                                "the exact solver proved no feasible plan exists",
-                                true,
-                                diagnosis,
-                            )
-                        } else {
-                            no_plan_output(
-                                &instance,
-                                config,
-                                started,
-                                requested,
-                                "the exact solver stopped before finding or ruling out a plan",
-                                false,
-                                diagnosis,
-                            )
-                        };
-                        output.metadata.complete = Some(stats.complete);
-                        output.metadata.attempts = Some(attempts_done);
-                        return Ok(certify_output(instance_json, output, None));
-                    }
-                }
-            }
-        };
-        last_iterations = iterations;
-        attempts_done += 1;
-        attempt += 1;
-        if !eval.feasible {
-            no_improvement += 1;
-            continue;
-        }
-        let candidate = build_plan(&instance, &eval, config.money_unit_vnd);
-        if accept_candidate(&mut plans, candidate, requested, min_diversity) {
-            no_improvement = 0;
-        } else {
-            no_improvement += 1;
-        }
-        if config.method == Method::Exact && !plans.is_empty() {
-            break;
-        }
-        if plans.len() == requested && no_improvement >= config.restarts_without_improvement {
+        if config.method == Method::Exact {
             break;
         }
     }
 
     if plans.is_empty() {
-        let reason = if exact_complete == Some(false) {
-            "the exact solver stopped before finding or ruling out a plan"
-        } else {
-            "the solver did not find a feasible plan within the time budget"
+        let (reason, proven, complete) = match exact_complete {
+            Some(true) => (
+                "the exact solver proved no feasible plan exists",
+                true,
+                Some(true),
+            ),
+            Some(false) => (
+                "the exact solver stopped before finding or ruling out a plan",
+                false,
+                Some(false),
+            ),
+            None => (
+                "the solver did not find a feasible plan within the time budget",
+                false,
+                None,
+            ),
         };
-        let diagnosis = cached_diagnosis
-            .unwrap_or_else(|| diagnose_bounded(&instance, config, overall_deadline));
-        let mut output = no_plan_output(
-            &instance, config, started, requested, reason, false, diagnosis,
-        );
-        output.metadata.iterations = last_iterations;
-        output.metadata.attempts = Some(attempts_done);
-        if exact_complete.is_some() {
-            output.metadata.complete = exact_complete;
-        }
+        let output = build_no_plan_output(NoPlanRequest {
+            instance: &instance,
+            config,
+            started,
+            requested,
+            overall_deadline,
+            reason,
+            proven,
+            complete,
+            iterations: last_iterations,
+            attempts,
+        });
         return Ok(certify_output(instance_json, output, None));
+    }
+
+    // Restarts use the rest of the clock until the configured stop rule.
+    while config.method != Method::Exact && no_improvement < config.restarts_without_improvement {
+        let now = Instant::now();
+        if now >= overall_deadline {
+            break;
+        }
+        let missing = requested.saturating_sub(plans.len());
+        let remaining_s = overall_deadline
+            .saturating_duration_since(now)
+            .as_secs_f64();
+        let slice_s = if missing > 0 {
+            remaining_s / missing as f64
+        } else {
+            remaining_s
+        };
+        let result = run_attempt(&instance, config, attempts, alns_iterations, slice_s);
+        attempts += 1;
+        last_iterations = result.iterations;
+        exact_complete = result.exact_complete.or(exact_complete);
+        let improved = result
+            .eval
+            .filter(|eval| eval.feasible)
+            .is_some_and(|eval| {
+                let candidate = build_plan(&instance, &eval, config.money_unit_vnd);
+                accept_candidate(&mut plans, candidate, requested, min_diversity)
+            });
+        if improved {
+            no_improvement = 0;
+        } else {
+            no_improvement += 1;
+        }
     }
 
     let found = plans.len();
@@ -258,10 +192,97 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
             wall_time_s: started.elapsed().as_secs_f64(),
             complete: exact_complete,
             iterations: last_iterations,
-            attempts: Some(attempts_done),
+            attempts: Some(attempts),
         },
     };
     Ok(certify_output(instance_json, output, Some(min_diversity)))
+}
+
+struct AttemptResult {
+    eval: Option<Eval>,
+    iterations: Option<usize>,
+    exact_complete: Option<bool>,
+}
+
+fn attempt_seed(config: &SolverConfig, attempt: usize) -> u64 {
+    if attempt == 0 {
+        config.seed
+    } else {
+        derive_seed(config.seed, attempt, config.method)
+    }
+}
+
+fn run_attempt(
+    instance: &Instance,
+    config: &SolverConfig,
+    attempt: usize,
+    alns_iterations: usize,
+    time_limit_s: f64,
+) -> AttemptResult {
+    let seed = attempt_seed(config, attempt);
+    let jitter = if attempt == 0 {
+        0
+    } else {
+        config.diversity_top_jitter
+    };
+    let attempt_deadline = Instant::now() + Duration::from_secs_f64(time_limit_s.max(0.0));
+    match config.method {
+        Method::Greedy => {
+            let (_, _, eval) = search::greedy_solve_with_jitter(
+                instance,
+                seed,
+                jitter,
+                config.mandatory_max_nodes,
+                Some(attempt_deadline),
+            );
+            AttemptResult {
+                eval: Some(eval),
+                iterations: None,
+                exact_complete: None,
+            }
+        }
+        Method::Local => {
+            let (_, _, eval) = localsearch::local_search_solve(
+                instance,
+                seed,
+                config.local_iterations,
+                jitter,
+                Some(time_limit_s),
+                config.mandatory_max_nodes,
+            );
+            AttemptResult {
+                eval: Some(eval),
+                iterations: None,
+                exact_complete: None,
+            }
+        }
+        Method::Alns => {
+            let (_, _, eval, done) = search::alns_solve_with_jitter(
+                instance,
+                seed,
+                alns_iterations,
+                Some(time_limit_s),
+                false,
+                jitter,
+                config.mandatory_max_nodes,
+            );
+            AttemptResult {
+                eval: Some(eval),
+                iterations: Some(done),
+                exact_complete: None,
+            }
+        }
+        Method::Exact => {
+            let (routes, bases, eval, stats) =
+                exact::exact_solve(instance, Some(time_limit_s), None);
+            let eval = routes.zip(bases).and(eval);
+            AttemptResult {
+                eval,
+                iterations: None,
+                exact_complete: Some(stats.complete),
+            }
+        }
+    }
 }
 
 fn plan_better(a: &Plan, b: &Plan) -> bool {
@@ -272,8 +293,8 @@ fn plan_better(a: &Plan, b: &Plan) -> bool {
     }
 }
 
-/// Adds the candidate when a slot is missing, or replaces the worst plan when it is
-/// better and still clears F9 against the others. Returns true when the set improved.
+/// Adds the candidate when a slot is missing; otherwise lets a better candidate
+/// replace the plan it resembles (or any worse plan) while F9 still holds.
 fn accept_candidate(
     plans: &mut Vec<Plan>,
     candidate: Plan,
@@ -287,37 +308,32 @@ fn accept_candidate(
             plans.push(candidate);
             return true;
         }
-        return false;
     }
-    let Some(worst) = plans
+    let mut order: Vec<(f64, usize)> = plans
         .iter()
         .enumerate()
-        .min_by(|a, b| {
-            if plan_better(a.1, b.1) {
-                std::cmp::Ordering::Greater
-            } else if plan_better(b.1, a.1) {
-                std::cmp::Ordering::Less
-            } else {
-                std::cmp::Ordering::Equal
-            }
-        })
-        .map(|(index, _)| index)
-    else {
-        return false;
-    };
-    if !plan_better(&candidate, &plans[worst]) {
-        return false;
-    }
-    let mut trial: Vec<Plan> = plans
-        .iter()
-        .enumerate()
-        .filter(|(index, _)| *index != worst)
-        .map(|(_, plan)| plan.clone())
+        .map(|(index, plan)| (diversity::jaccard_distance(plan, &candidate), index))
         .collect();
-    trial.push(candidate.clone());
-    if diversity::pairwise_ok(&trial, min_diversity) {
-        plans[worst] = candidate;
-        return true;
+    order.sort_by(|a, b| {
+        a.0.partial_cmp(&b.0)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(a.1.cmp(&b.1))
+    });
+    for (_, index) in order {
+        if !plan_better(&candidate, &plans[index]) {
+            continue;
+        }
+        let mut trial: Vec<Plan> = plans
+            .iter()
+            .enumerate()
+            .filter(|(other, _)| *other != index)
+            .map(|(_, plan)| plan.clone())
+            .collect();
+        trial.push(candidate.clone());
+        if diversity::pairwise_ok(&trial, min_diversity) {
+            plans[index] = candidate;
+            return true;
+        }
     }
     false
 }
@@ -421,41 +437,38 @@ fn error_output(mut output: Output, reason: String) -> Output {
     output
 }
 
-fn diagnose_bounded(
-    instance: &Instance,
-    config: &SolverConfig,
-    overall_deadline: Instant,
-) -> Diagnosis {
-    let deadline = (Instant::now() + Duration::from_secs_f64(config.diagnosis_time_limit_s))
-        .min(overall_deadline);
-    diagnose(instance, config, deadline)
-}
-
-fn no_plan_output(
-    instance: &Instance,
-    config: &SolverConfig,
+struct NoPlanRequest<'a> {
+    instance: &'a Instance,
+    config: &'a SolverConfig,
     started: Instant,
     requested: usize,
-    reason: &str,
-    complete: bool,
-    diagnosis: Diagnosis,
-) -> Output {
-    let proven = complete || statically_infeasible(instance);
+    overall_deadline: Instant,
+    reason: &'a str,
+    proven: bool,
+    complete: Option<bool>,
+    iterations: Option<usize>,
+    attempts: usize,
+}
+
+fn build_no_plan_output(req: NoPlanRequest<'_>) -> Output {
+    let deadline = (Instant::now() + Duration::from_secs_f64(req.config.diagnosis_time_limit_s))
+        .min(req.overall_deadline);
+    let diagnosis = diagnose(req.instance, req.config, deadline);
     let metadata = Metadata {
-        method: format!("{}-rust", method_name(config.method)),
-        seed: config.seed,
-        wall_time_s: started.elapsed().as_secs_f64(),
-        complete: if complete { Some(true) } else { None },
-        iterations: None,
-        attempts: None,
+        method: format!("{}-rust", method_name(req.config.method)),
+        seed: req.config.seed,
+        wall_time_s: req.started.elapsed().as_secs_f64(),
+        complete: req.complete,
+        iterations: req.iterations,
+        attempts: Some(req.attempts),
     };
-    let mut output = if proven {
-        Output::no_feasible_plan(reason, metadata)
+    let mut output = if req.proven {
+        Output::no_feasible_plan(req.reason, metadata)
     } else {
-        Output::not_found_in_time(reason, metadata)
+        Output::not_found_in_time(req.reason, metadata)
     };
-    output.requested = requested;
-    if proven {
+    output.requested = req.requested;
+    if req.proven {
         if diagnosis.constraint == InfeasibleConstraint::MaxLegMinutes {
             output.reason = Some("nới giới hạn quãng di chuyển".into());
         }
@@ -551,10 +564,9 @@ fn statically_infeasible(instance: &Instance) -> bool {
     mandatory_fees + lodging > instance.config.money_budget + EPS
 }
 
-fn derive_seed(master: u64, alternative: usize, attempt: usize, method: Method) -> u64 {
+fn derive_seed(master: u64, attempt: usize, method: Method) -> u64 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     master.hash(&mut hasher);
-    alternative.hash(&mut hasher);
     attempt.hash(&mut hasher);
     method_name(method).hash(&mut hasher);
     hasher.finish()
@@ -624,12 +636,12 @@ fn budget_relaxation(instance: &Instance, config: &SolverConfig, deadline: Insta
     }
     let mut relaxed = instance.clone();
     relaxed.config.money_budget = f64::INFINITY;
-    let (mut routes, bases, eval, timed_out) = search::greedy_solve_with_jitter(
+    let (mut routes, bases, eval, timed_out) = search::greedy_solve_bounded(
         &relaxed,
         config.seed,
         0,
         config.mandatory_max_nodes,
-        Some(deadline),
+        deadline,
     );
     if timed_out || !eval.feasible {
         return None;
@@ -652,12 +664,12 @@ fn days_relaxation(instance: &Instance, config: &SolverConfig, deadline: Instant
         }
         let mut relaxed = instance.clone();
         extend_to_days(&mut relaxed, days);
-        let (_, _, eval, timed_out) = search::greedy_solve_with_jitter(
+        let (_, _, eval, timed_out) = search::greedy_solve_bounded(
             &relaxed,
             config.seed,
             0,
             config.mandatory_max_nodes,
-            Some(deadline),
+            deadline,
         );
         if !timed_out && eval.feasible {
             return Some(days as i64);
@@ -706,12 +718,12 @@ fn max_leg_relaxation(
     }
     let mut relaxed = instance.clone();
     relaxed.max_leg_minutes = None;
-    let (_, _, eval, timed_out) = search::greedy_solve_with_jitter(
+    let (_, _, eval, timed_out) = search::greedy_solve_bounded(
         &relaxed,
         config.seed,
         0,
         config.mandatory_max_nodes,
-        Some(deadline),
+        deadline,
     );
     if timed_out || !eval.feasible {
         return None;
@@ -751,12 +763,12 @@ fn must_visit_relaxation(
         }
         let mut relaxed = instance.clone();
         relaxed.places[index].mandatory = false;
-        let (_, _, eval, timed_out) = search::greedy_solve_with_jitter(
+        let (_, _, eval, timed_out) = search::greedy_solve_bounded(
             &relaxed,
             config.seed,
             0,
             config.mandatory_max_nodes,
-            Some(deadline),
+            deadline,
         );
         if !timed_out && eval.feasible {
             return Some(name);
@@ -926,5 +938,55 @@ mod tests {
         assert_eq!(kept.status, OutputStatus::Feasible);
         assert_eq!(kept.plans.len(), 1);
         assert_eq!(kept.plans[0].objective.l1, good_l1);
+    }
+
+    #[test]
+    fn a_better_similar_candidate_replaces_the_plan_it_resembles() {
+        let make = |l1: f64, places: &[&str]| Plan {
+            days: vec![PlanDay {
+                day: 1,
+                start_base: "base".into(),
+                end_base: "base".into(),
+                visits: places
+                    .iter()
+                    .map(|id| Visit {
+                        place_id: (*id).into(),
+                        offset: 0.0,
+                        arrive: 0.0,
+                        start: 0.0,
+                        depart: 60.0,
+                    })
+                    .collect(),
+            }],
+            objective: Objective {
+                l1,
+                l2: 10.0,
+                mu: 0.0,
+                nu: 0.0,
+                money: 0.0,
+                travel_minutes: 0.0,
+                money_unit_vnd: 1000,
+            },
+        };
+        let a = make(0.5, &["a", "b"]);
+        let b = make(0.6, &["c", "d"]);
+        let similar_better = make(0.7, &["a", "b", "c"]);
+        let mut plans = vec![a, b];
+        assert!(accept_candidate(&mut plans, similar_better, 2, 0.5));
+        assert_eq!(plans.len(), 2);
+        assert!(
+            plans
+                .iter()
+                .any(|plan| plan.days[0].visits.iter().any(|v| v.place_id == "a"))
+        );
+        assert!(
+            plans
+                .iter()
+                .any(|plan| plan.days[0].visits.iter().any(|v| v.place_id == "c"))
+        );
+        assert_eq!(
+            plans.iter().map(|p| p.objective.l1).fold(0.0_f64, f64::max),
+            0.7
+        );
     }
 }

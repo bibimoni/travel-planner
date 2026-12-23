@@ -462,13 +462,57 @@ fn a_heuristic_that_finds_no_plan_never_claims_it_is_impossible() {
 
 #[test]
 fn a_complete_exact_enumeration_proves_infeasibility() {
-    let mut place = tiny_place("Too short window", 60.0, 0.0);
-    place["windows"] = serde_json::json!({"1": [[480.0, 520.0]]});
-    let instance = tiny_instance(720.0, vec![place]);
+    let mut first = tiny_place("First", 60.0, 0.0);
+    first["windows"] = serde_json::json!({"1": [[480.0, 540.0]]});
+    let mut second = tiny_place("Second", 60.0, 0.0);
+    second["windows"] = serde_json::json!({"1": [[480.0, 540.0]]});
+    let instance = tiny_instance(720.0, vec![first, second]);
     let output = solve::solve(&instance, &solver(Method::Exact, 5.0)).unwrap();
     assert_eq!(output.status, OutputStatus::NoFeasiblePlan);
     assert_eq!(output.metadata.complete, Some(true));
     assert!(output.plans.is_empty());
+}
+
+#[test]
+fn a_static_contradiction_does_not_claim_exact_completeness() {
+    let mut place = tiny_place("Closed visit", 60.0, 0.0);
+    place["capacity"] = serde_json::json!(0.0);
+    let instance = tiny_instance(720.0, vec![place]);
+    let output = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
+    assert_eq!(output.status, OutputStatus::NoFeasiblePlan);
+    assert_eq!(output.metadata.complete, None, "no enumeration ran");
+    let value = serde_json::to_value(&output).unwrap();
+    assert!(
+        checker::check_output(&instance, &value).is_empty(),
+        "checker proves the static contradiction itself"
+    );
+    let mut without_contradiction = instance.clone();
+    without_contradiction["places"][1]["capacity"] = serde_json::json!(8.0);
+    assert!(
+        checker::check_output(&without_contradiction, &value)
+            .iter()
+            .any(|violation| violation.constraint == "TRUST"),
+        "a wrong static claim must be refused"
+    );
+}
+
+#[test]
+fn k_more_than_one_stops_restarting_after_one_plan_exists() {
+    let text = include_str!("../../benchmarks/instances/small/small_n6_d1_p2_s1.json");
+    let mut instance: serde_json::Value = serde_json::from_str(text).unwrap();
+    instance["config"]["k_alternatives"] = serde_json::json!(3);
+    instance["config"]["min_diversity"] = serde_json::json!(0.05);
+    let mut config = solver(Method::Alns, 5.0);
+    config.diagnosis_time_limit_s = 0.2;
+    config.restarts_without_improvement = 3;
+    let started = Instant::now();
+    let output = solve::solve(&instance, &config).unwrap();
+    assert_eq!(output.status, OutputStatus::Feasible);
+    assert!(!output.plans.is_empty());
+    assert!(
+        started.elapsed().as_secs_f64() < 3.0,
+        "small trip with fewer distinct plans must not burn the whole limit"
+    );
 }
 
 /// Writes the worker's own contract output so Gin's `service.SolveOutput` can be tested
@@ -490,7 +534,7 @@ fn dump_seed_output() {
 fn local_search_on_a_small_instance_is_feasible() {
     let text = include_str!("../../benchmarks/instances/small/small_n6_d1_p2_s1.json");
     let instance = Instance::load_json(text).unwrap();
-    let (_, _, eval, _) = localsearch::local_search_solve(&instance, 1, 200, 0, Some(5.0), 2000);
+    let (_, _, eval) = localsearch::local_search_solve(&instance, 1, 200, 0, Some(5.0), 2000);
     assert!(eval.feasible);
     let value: serde_json::Value = serde_json::from_str(text).unwrap();
     let output = solve::solve(&value, &solver(Method::Local, 5.0)).unwrap();
