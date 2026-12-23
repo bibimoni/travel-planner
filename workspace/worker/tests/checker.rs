@@ -212,6 +212,13 @@ fn checker_rejects_unknown_member_ids_in_party_maps() {
         has(&vs, "SCHEMA"),
         "a known member with a non-numeric normalizer must fail: {vs:?}"
     );
+    let (mut instance, output) = baseline();
+    instance["party"]["normalizers"] = json!([]);
+    let vs = violations(&instance, &output);
+    assert!(
+        has(&vs, "SCHEMA"),
+        "a non-object normalizers value must fail: {vs:?}"
+    );
 }
 
 #[test]

@@ -450,9 +450,9 @@ The 20 popular places per city were all re-checked in this pass, plus the additi
 named above; additionally checked but with no official hours/fee found:
 **Bảo tàng Phòng không - Không quân** (search results were a 2012 Ministry of Defence
 article with no hours/fee and non-official travel pages; no official hours/fee page read).
-The other 65 active places whose hours and fee are still `unknown` are outside the
-20-per-city review (parks, smaller temples, theatres, restaurants and markets); they keep
-`unknown` until a later check. Counts: 102 usable active places (53 Hà Nội, 38 TP. Hồ Chí
+The remaining 64 unchecked active places whose hours and fee are still `unknown` are
+outside the 20-per-city review (parks, smaller temples, theatres, restaurants and markets);
+they keep `unknown` until a later check. Counts: 102 usable active places (53 Hà Nội, 38 TP. Hồ Chí
 Minh, 11 Đà Nẵng), 38 prepared-fact places (37 active + Nhà thờ Đức Bà Sài Gòn), 38 held
 back and 2 temporarily closed.
 
