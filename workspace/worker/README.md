@@ -37,8 +37,9 @@ like the Go suite) and `go run .` in `scripts/smoke` for one real job end to end
 | `solver.diversity_top_jitter` | `3` | greedy insertion fan-out used by later alternatives/retries |
 | `solver.mandatory_max_nodes` | `2000` | node budget for retrying required-place insertion when the first pass fails |
 | `solver.min_iterations` | `1500` | ALNS iteration floor |
-| `solver.max_iterations` | `5000` | ALNS iteration cap (chosen from ticket 01 measurements) |
+| `solver.max_iterations` | `5000` | ALNS iteration cap (chosen from ticket 01 measurements; see `benchmarks/solver/README.md`) |
 | `solver.iterations_per_poi_day` | `40` | ALNS iteration budget per POI-day |
+| `solver.local_iterations` | `200` | hill-climbing rounds for the local baseline |
 | `solver.diagnosis_time_limit_s` | `2` | wall-clock cap for no-plan relaxation diagnosis |
 | `solver.time_limit_s` | `10` | wall-clock budget for the whole sequential-K job, shared by alternatives/retries |
 | `solver.max_days` | `7` | longer instances are dead-lettered |
@@ -93,7 +94,7 @@ One list entry of `plan:solve:results`, JSON:
                      "money": 1255.24, "travel_minutes": 136.4, "money_unit_vnd": 1000 }
     }
   ],
-  "metadata": { "method": "alns-rust", "seed": 1, "wall_time_s": 3.8 }
+  "metadata": { "method": "alns-rust", "seed": 1, "wall_time_s": 3.8, "iterations": 2000 }
 }
 ```
 
@@ -104,11 +105,14 @@ One list entry of `plan:solve:results`, JSON:
 - `status = "no_feasible_plan"` with an empty `plans` list means the solver proved no plan
   can exist (complete exact enumeration or a static contradiction); Gin maps `constraint` to a
   typed reason and presents `relax` to the agent. `status = "not_found_in_time"` means the
-  solver did not find a plan in its budget and is deliberately a different answer. The worker
-  retains only relaxations whose relaxed instance passes the evaluator; budget removes optional
-  stops before computing the mandatory cost, days are increased one at a time, an over-tight
-  `max_leg_minutes` is raised to the longest leg of a feasible relaxed route ("nới giới hạn
-  quãng di chuyển"), and must-visits are dropped one at a time.
+  solver did not find a plan in its budget and is deliberately a different answer; it never
+  carries a cause `constraint`, and `relax` (when the time-bounded diagnosis found one) is
+  offered to the member as an option ("with budget X / N days / without place Y a plan was
+  found"), not as a proven cause. The worker retains only relaxations whose relaxed instance
+  passes the evaluator; budget removes optional stops before computing the mandatory cost,
+  days are increased one at a time, an over-tight `max_leg_minutes` is raised to the longest
+  leg of a feasible relaxed route ("nới giới hạn quãng di chuyển"), must-visits are dropped one
+  at a time, and the whole diagnosis shares `solver.diagnosis_time_limit_s`.
 - The independent checker (`src/checker.rs`, ported from `spip/checker.py`) replays every
   emitted plan from the raw instance and output JSON without calling the solver evaluator. A
   rejected plan is logged and never published.

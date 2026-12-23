@@ -40,6 +40,8 @@ solver:
   # Node budget for retrying required-place insertion when the first pass fails.
   mandatory_max_nodes: 2000
   # ALNS iteration budget: clamp(iterations_per_poi_day * n_pois * days, min_iterations, max_iterations).
+  # 2026-12-23 measurement (benchmarks/solver/README.md): 5000 gives 1500-4800 iterations
+  # within 10 s for n=20/40/60; n60_d2_p2 still reaches the 10 s clock.
   min_iterations: 1500
   max_iterations: 5000
   iterations_per_poi_day: 40
