@@ -42,8 +42,9 @@ fn solver(method: Method, time_limit_s: f64) -> Solver {
         diversity_top_jitter: 3,
         mandatory_max_nodes: 2000,
         min_iterations: 1500,
-        max_iterations: 2000,
+        max_iterations: 5000,
         iterations_per_poi_day: 40,
+        local_iterations: 200,
         diagnosis_time_limit_s: 2.0,
         time_limit_s,
         max_days: 7,
@@ -375,11 +376,15 @@ fn a_heuristic_that_finds_no_plan_never_claims_it_is_impossible() {
     let output = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
     assert_eq!(output.status, OutputStatus::NotFoundInTime);
     assert!(output.plans.is_empty());
-    assert!(output.constraint.is_some());
+    assert_eq!(output.constraint, None, "not_found must not claim a cause");
     assert!(
         !output.relax.is_empty(),
         "a found relaxation is offered as an option"
     );
+    assert!(matches!(
+        output.relax[0].field.as_str(),
+        "budget_vnd" | "days" | "must_visit" | "max_leg_minutes"
+    ));
 }
 
 #[test]
@@ -583,7 +588,7 @@ fn an_alns_timeout_after_a_failed_greedy_is_not_found_in_time() {
     let output = solve::solve(&instance, &solver(Method::Alns, 0.001)).unwrap();
     assert_eq!(output.status, OutputStatus::NotFoundInTime);
     assert!(output.plans.is_empty());
-    assert!(output.constraint.is_some());
+    assert_eq!(output.constraint, None);
     assert!(!output.relax.is_empty());
 }
 
@@ -622,10 +627,7 @@ fn not_found_in_time_still_offers_a_budget_option() {
     let output = solve::solve(&value, &solver(Method::Alns, 5.0)).unwrap();
     assert_eq!(output.status, OutputStatus::NotFoundInTime);
     assert!(output.plans.is_empty());
-    assert_eq!(
-        serde_json::to_value(&output).unwrap()["constraint"],
-        "budget"
-    );
+    assert_eq!(output.constraint, None, "not_found must not claim a cause");
     assert_eq!(output.relax[0].field, "budget_vnd");
     assert!(output.relax[0].to.unwrap() > 500);
 

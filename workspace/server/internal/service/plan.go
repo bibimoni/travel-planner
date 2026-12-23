@@ -404,7 +404,7 @@ func notFoundOutcome(output SolveOutput, fallback string) *model.SolverNotFoundI
 		detail = model.NotFoundInTimeFallback
 	}
 	if options := relaxOptions(output.Relax); len(options) > 0 {
-		detail = "Chưa tìm được phương án trong thời gian cho phép. Có thể thử " +
+		detail = model.NotFoundInTimePrefix + ". Có thể thử " +
 			strings.Join(options, " hoặc ") + "."
 	}
 	relax := output.Relax

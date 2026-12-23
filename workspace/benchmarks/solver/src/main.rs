@@ -74,6 +74,13 @@ fn collect_instances(dir: &Path) -> Result<Vec<PathBuf>, String> {
     Ok(files)
 }
 
+fn parse_or_exit<T: std::str::FromStr>(value: &str, flag: &str) -> T {
+    value.parse().unwrap_or_else(|_| {
+        eprintln!("invalid {flag} value {value:?}");
+        std::process::exit(2);
+    })
+}
+
 fn csv_field(value: &str) -> String {
     if value.contains(',') || value.contains('"') || value.contains('\n') {
         format!("\"{}\"", value.replace('"', "\"\""))
@@ -101,8 +108,10 @@ fn main() {
         .and_then(|s| s.parse().ok())
         .unwrap_or(3600.0);
     let seed_from_name = args.iter().any(|a| a == "--seed-from-name");
-    let alternatives: Option<u64> = arg(&args, "--alternatives").and_then(|s| s.parse().ok());
-    let min_diversity: Option<f64> = arg(&args, "--min-diversity").and_then(|s| s.parse().ok());
+    let alternatives: Option<u64> =
+        arg(&args, "--alternatives").map(|s| parse_or_exit(&s, "--alternatives"));
+    let min_diversity: Option<f64> =
+        arg(&args, "--min-diversity").map(|s| parse_or_exit(&s, "--min-diversity"));
     let out_path = arg(&args, "--out");
 
     let files = match collect_instances(Path::new(&instances_dir)) {
@@ -119,14 +128,30 @@ fn main() {
         time_limit_s,
         ..Solver::default()
     };
-    if let Some(v) = arg(&args, "--min-iterations").and_then(|s| s.parse().ok()) {
-        config.min_iterations = v;
+    if let Some(s) = arg(&args, "--min-iterations") {
+        config.min_iterations = parse_or_exit(&s, "--min-iterations");
     }
-    if let Some(v) = arg(&args, "--max-iterations").and_then(|s| s.parse().ok()) {
-        config.max_iterations = v;
+    if let Some(s) = arg(&args, "--max-iterations") {
+        config.max_iterations = parse_or_exit(&s, "--max-iterations");
     }
-    if let Some(v) = arg(&args, "--iterations-per-poi-day").and_then(|s| s.parse().ok()) {
-        config.iterations_per_poi_day = v;
+    if let Some(s) = arg(&args, "--iterations-per-poi-day") {
+        config.iterations_per_poi_day = parse_or_exit(&s, "--iterations-per-poi-day");
+    }
+    if config.min_iterations == 0
+        || config.max_iterations == 0
+        || config.iterations_per_poi_day == 0
+        || config.min_iterations > config.max_iterations
+    {
+        eprintln!("iteration bounds must be positive with min-iterations <= max-iterations");
+        std::process::exit(2);
+    }
+    if alternatives == Some(0) {
+        eprintln!("--alternatives must be positive");
+        std::process::exit(2);
+    }
+    if min_diversity.is_some_and(|v| !v.is_finite() || !(0.0..=1.0).contains(&v)) {
+        eprintln!("--min-diversity must be between 0 and 1");
+        std::process::exit(2);
     }
 
     let mut csv = String::from(
@@ -213,7 +238,15 @@ fn main() {
                 }
                 Err(error) => {
                     eprintln!("solve {} [{method_arg}]: {error}", path.display());
-                    ("error", String::new(), 0, f64::NAN, f64::NAN, f64::NAN, String::new())
+                    (
+                        "error",
+                        String::new(),
+                        0,
+                        f64::NAN,
+                        f64::NAN,
+                        f64::NAN,
+                        String::new(),
+                    )
                 }
             };
             csv.push_str(&format!(

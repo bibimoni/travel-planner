@@ -81,6 +81,7 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                                 config.time_limit_s
                             ),
                             false,
+                            None,
                         ),
                         None,
                     );
@@ -113,7 +114,7 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                     let (routes, bases, eval, timed_out) = localsearch::local_search_solve(
                         &instance,
                         seed,
-                        200,
+                        config.local_iterations,
                         jitter,
                         Some(remaining),
                         config.mandatory_max_nodes,
@@ -141,13 +142,6 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                             (routes, bases, eval, !stats.complete, None)
                         }
                         _ => {
-                            let metadata = Metadata {
-                                method: format!("{}-rust", method_name(config.method)),
-                                seed: config.seed,
-                                wall_time_s: started.elapsed().as_secs_f64(),
-                                complete: Some(stats.complete),
-                                iterations: None,
-                            };
                             if stats.complete {
                                 let mut output = no_plan_output(
                                     &instance,
@@ -156,8 +150,9 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                                     requested,
                                     "the exact solver proved no feasible plan exists",
                                     true,
+                                    None,
                                 );
-                                output.metadata = metadata;
+                                output.metadata.complete = Some(stats.complete);
                                 return verify_output(instance_json, output, None);
                             }
                             let mut output = no_plan_output(
@@ -167,8 +162,9 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                                 requested,
                                 "the exact solver stopped before finding or ruling out a plan",
                                 false,
+                                None,
                             );
-                            output.metadata = metadata;
+                            output.metadata.complete = Some(stats.complete);
                             return verify_output(instance_json, output, None);
                         }
                     }
@@ -186,6 +182,7 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                             requested,
                             "the solver did not find a feasible plan within its time budget",
                             false,
+                            last_iterations,
                         ),
                         None,
                     );
@@ -203,6 +200,7 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
                             requested,
                             "the solver found no plan meeting every constraint of the nhóm's preferences",
                             false,
+                            last_iterations,
                         ),
                         None,
                     );
@@ -273,14 +271,16 @@ fn no_plan_output(
     requested: usize,
     reason: &str,
     complete: bool,
+    iterations: Option<usize>,
 ) -> Output {
     let proven = complete || statically_infeasible(instance);
+    let diagnosis = diagnose(instance, config);
     let metadata = Metadata {
         method: format!("{}-rust", method_name(config.method)),
         seed: config.seed,
         wall_time_s: started.elapsed().as_secs_f64(),
         complete: if complete { Some(true) } else { None },
-        iterations: None,
+        iterations,
     };
     let mut output = if proven {
         Output::no_feasible_plan(reason, metadata)
@@ -288,11 +288,12 @@ fn no_plan_output(
         Output::not_found_in_time(reason, metadata)
     };
     output.requested = requested;
-    let diagnosis = diagnose(instance, config);
-    if proven && diagnosis.constraint == InfeasibleConstraint::MaxLegMinutes {
-        output.reason = Some("nới giới hạn quãng di chuyển".into());
+    if proven {
+        if diagnosis.constraint == InfeasibleConstraint::MaxLegMinutes {
+            output.reason = Some("nới giới hạn quãng di chuyển".into());
+        }
+        output.constraint = Some(diagnosis.constraint);
     }
-    output.constraint = Some(diagnosis.constraint);
     output.relax = diagnosis.relax;
     output
 }

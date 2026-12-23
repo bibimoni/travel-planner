@@ -1239,32 +1239,71 @@ pub fn check_output_with_floor(
                     "not_found_in_time output carries plans",
                 ));
             }
-            if let Some(constraint) = output.get("constraint").and_then(Value::as_str)
-                && !matches!(
-                    constraint,
-                    "budget" | "time" | "must_visit" | "max_leg_minutes"
-                )
-            {
-                out.push(Violation::new(
+            match output.get("constraint") {
+                None | Some(Value::Null) => {}
+                Some(Value::String(_)) => out.push(Violation::new(
+                    None,
+                    "TRUST",
+                    "not_found_in_time must not name a cause constraint",
+                )),
+                Some(_) => out.push(Violation::new(
                     None,
                     "SCHEMA",
-                    format!("unknown constraint {constraint:?}"),
-                ));
+                    "constraint must be a string or null",
+                )),
             }
-            if let Some(relax) = output.get("relax").and_then(Value::as_array) {
-                for item in relax {
-                    let field = item.get("field").and_then(Value::as_str).unwrap_or("");
-                    if !matches!(
-                        field,
-                        "budget_vnd" | "days" | "must_visit" | "max_leg_minutes"
-                    ) {
-                        out.push(Violation::new(
-                            None,
-                            "SCHEMA",
-                            format!("unknown relax field {field:?}"),
-                        ));
+            match output.get("relax") {
+                None | Some(Value::Null) => {}
+                Some(Value::Array(relax)) => {
+                    for item in relax {
+                        let Some(field) = item.get("field").and_then(Value::as_str) else {
+                            out.push(Violation::new(
+                                None,
+                                "SCHEMA",
+                                "relax item has no string field",
+                            ));
+                            continue;
+                        };
+                        match field {
+                            "budget_vnd" | "days" | "max_leg_minutes" => {
+                                let valid = item
+                                    .get("to")
+                                    .and_then(Value::as_f64)
+                                    .is_some_and(f64::is_finite);
+                                if !valid {
+                                    out.push(Violation::new(
+                                        None,
+                                        "SCHEMA",
+                                        format!("relax {field} needs a finite numeric to"),
+                                    ));
+                                }
+                            }
+                            "must_visit" => {
+                                let valid = item
+                                    .get("drop")
+                                    .and_then(Value::as_str)
+                                    .is_some_and(|s| !s.is_empty());
+                                if !valid {
+                                    out.push(Violation::new(
+                                        None,
+                                        "SCHEMA",
+                                        "relax must_visit needs a non-empty drop",
+                                    ));
+                                }
+                            }
+                            _ => out.push(Violation::new(
+                                None,
+                                "SCHEMA",
+                                format!("unknown relax field {field:?}"),
+                            )),
+                        }
                     }
                 }
+                Some(_) => out.push(Violation::new(
+                    None,
+                    "SCHEMA",
+                    "relax must be an array or null",
+                )),
             }
             if output
                 .get("metadata")

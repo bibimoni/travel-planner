@@ -36,7 +36,8 @@ func (e *Error) Error() string { return e.Message }
 // Is lets errors.Is(err, ErrNotFound) also match specific errors of that kind, like ErrTripNotFound.
 func (e *Error) Is(target error) bool { return target == general[e.Kind] }
 
-const notFoundInTimePrefix = "Chưa tìm được phương án trong thời gian cho phép"
+// NotFoundInTimePrefix is the shared member-facing prefix for not-found answers.
+const NotFoundInTimePrefix = "Chưa tìm được phương án trong thời gian cho phép"
 
 // Every error the client can see. Add one line per new error.
 var (
@@ -115,7 +116,7 @@ var (
 	// ErrNoFeasiblePlan is the solver's verdict that no plan fits; the reason is per case.
 	ErrNoFeasiblePlan = &Error{KindConflict, "NO_FEASIBLE_PLAN", "Không lập được phương án khả thi."}
 	// NotFoundInTimeFallback is the member-facing sentence when the solver gave no localized detail.
-	NotFoundInTimeFallback = notFoundInTimePrefix + ". Hãy thử lại hoặc nới lỏng điều kiện."
+	NotFoundInTimeFallback = NotFoundInTimePrefix + ". Hãy thử lại hoặc nới lỏng điều kiện."
 	// ErrNotFoundInTime means the solver did not find a plan in its budget; it does not prove none exists.
 	ErrNotFoundInTime = &Error{KindConflict, "NOT_FOUND_IN_TIME", NotFoundInTimeFallback}
 

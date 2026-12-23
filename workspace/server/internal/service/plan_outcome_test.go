@@ -1,0 +1,46 @@
+package service
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+)
+
+func TestNotFoundOutcomeOffersRelaxationsAsOptions(t *testing.T) {
+	toBudget := int64(620000)
+	toDays := int64(3)
+	toLeg := int64(45)
+	outcome := notFoundOutcome(SolveOutput{
+		Relax: []model.PlanRelaxation{
+			{Field: "budget_vnd", To: &toBudget},
+			{Field: "days", To: &toDays},
+			{Field: "must_visit", Drop: "Hỏa Lò"},
+			{Field: "max_leg_minutes", To: &toLeg},
+		},
+	}, "")
+	if !strings.Contains(outcome.Detail, "Có thể thử ") {
+		t.Fatalf("detail is not worded as an option: %q", outcome.Detail)
+	}
+	for _, want := range []string{"620.000 VND", "ít nhất 3 ngày", "'Hỏa Lò'", "ít nhất 45 phút", " hoặc "} {
+		if !strings.Contains(outcome.Detail, want) {
+			t.Fatalf("detail %q lacks %q", outcome.Detail, want)
+		}
+	}
+	if len(outcome.Relax) != 4 {
+		t.Fatalf("relax options lost: %d", len(outcome.Relax))
+	}
+}
+
+func TestNotFoundOutcomeFallbackAndNoCause(t *testing.T) {
+	outcome := notFoundOutcome(SolveOutput{}, "")
+	if outcome.Detail != model.NotFoundInTimeFallback {
+		t.Fatalf("detail = %q, want fallback", outcome.Detail)
+	}
+	if len(outcome.Relax) != 0 {
+		t.Fatalf("unexpected relax: %v", outcome.Relax)
+	}
+	if got := model.NotFoundInTime(outcome.Detail).Message; got != model.NotFoundInTimeFallback {
+		t.Fatalf("message = %q", got)
+	}
+}

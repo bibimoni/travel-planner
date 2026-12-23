@@ -44,6 +44,8 @@ solver:
   min_iterations: 1500
   max_iterations: 5000
   iterations_per_poi_day: 40
+  # Rounds for the local-search baseline.
+  local_iterations: 200
   # Wall-clock budget per job; a job solved faster keeps its best plan.
   time_limit_s: 10
   # Wall-clock cap for the no-plan relaxation diagnosis after the solve budget.
