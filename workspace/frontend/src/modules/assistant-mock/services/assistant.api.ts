@@ -12,6 +12,9 @@ import { api } from '@/shared/lib/api';
 
 const requestsPath = (tripId: string) => `/trips/${tripId}/system-requests`;
 const plansPath = (tripId: string) => `/trips/${tripId}/plans`;
+/** Must exceed plans.suggest_timeout (60 s, workspace/config/api/config.yaml). */
+const SUGGEST_TIMEOUT_MS = 75_000;
+
 // A dev page: a stale token shows an error here instead of leaving for /login.
 const auth = (accessToken?: string) =>
   accessToken
@@ -60,8 +63,7 @@ export const assistantApi = {
     api.post<SuggestedPlans, SuggestPlanInput>(
       `${plansPath(tripId)}/suggest`,
       input,
-      // Gin waits up to a minute for the solver (plans.suggest_timeout).
-      { ...auth(accessToken), timeout: 75_000 }
+      { ...auth(accessToken), timeout: SUGGEST_TIMEOUT_MS }
     ),
 };
 
