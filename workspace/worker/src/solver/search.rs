@@ -2,8 +2,9 @@
 //! spip/alns.py (Ropke & Pisinger 2006 template; SPEC_CORE §6).
 //! Deterministic under a single integer seed via an internal SplitMix64 PRNG.
 
+use crate::diversity::{self, AssignmentPairs};
 use crate::solver::eval::{Eval, Evaluator};
-use crate::solver::model::Instance;
+use crate::solver::model::{EPS, Instance};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
@@ -908,15 +909,57 @@ fn roulette3(weights: &[f64; 3], rng: &mut Rng) -> usize {
     2
 }
 
-pub fn alns_solve_with_jitter(
-    inst: &Instance,
-    seed: u64,
-    max_iter: usize,
-    time_limit_s: Option<f64>,
-    progress: bool,
-    initial_jitter: usize,
-    mandatory_max_nodes: usize,
-) -> (Vec<Vec<usize>>, Vec<usize>, Eval, usize) {
+pub struct AlnsResult {
+    /// Returned solution: the best plan diverse from `kept` when any were given and one
+    /// exists, otherwise the overall best (unchanged when nothing is kept).
+    pub routes: Vec<Vec<usize>>,
+    pub bases: Vec<usize>,
+    pub eval: Eval,
+    /// Overall best when it differs from the returned diverse plan.
+    pub overall_eval: Option<Eval>,
+    pub iterations: usize,
+}
+
+fn route_pairs(inst: &Instance, routes: &[Vec<usize>]) -> AssignmentPairs {
+    routes
+        .iter()
+        .enumerate()
+        .flat_map(|(day, seq)| {
+            let day = day as u32 + 1;
+            seq.iter()
+                .map(move |&idx| (inst.places[idx].id.clone(), day))
+        })
+        .collect()
+}
+
+fn diverse_from(pairs: &AssignmentPairs, kept: &[AssignmentPairs], min_diversity: f64) -> bool {
+    kept.iter()
+        .all(|other| diversity::jaccard_distance_between(pairs, other) >= min_diversity - EPS)
+}
+
+#[derive(Clone, Copy)]
+pub struct AlnsParams<'a> {
+    pub seed: u64,
+    pub max_iter: usize,
+    pub time_limit_s: Option<f64>,
+    pub progress: bool,
+    pub initial_jitter: usize,
+    pub mandatory_max_nodes: usize,
+    pub kept: &'a [AssignmentPairs],
+    pub min_diversity: f64,
+}
+
+pub fn alns_solve_with_jitter(inst: &Instance, params: &AlnsParams<'_>) -> AlnsResult {
+    let AlnsParams {
+        seed,
+        max_iter,
+        time_limit_s,
+        progress,
+        initial_jitter,
+        mandatory_max_nodes,
+        kept,
+        min_diversity,
+    } = *params;
     let mut rng = Rng::new(seed);
     let s = Searcher::new(inst);
     let t_start = Instant::now();
@@ -937,6 +980,14 @@ pub fn alns_solve_with_jitter(
     let mut best_ev = cur_ev.clone();
     let mut cur_bases = end_bases.clone();
     let mut best_bases = end_bases.clone();
+    let track_diverse = !kept.is_empty();
+    let mut diverse_best: Option<(Vec<Vec<usize>>, Vec<usize>, Eval)> = None;
+    if track_diverse && cur_ev.feasible {
+        let pairs = route_pairs(inst, &cur_routes);
+        if diverse_from(&pairs, kept, min_diversity) {
+            diverse_best = Some((cur_routes.clone(), cur_bases.clone(), cur_ev.clone()));
+        }
+    }
 
     let destroy_ops = active_destroy_ops(inst);
     let n_destroy = destroy_ops.len();
@@ -997,6 +1048,16 @@ pub fn alns_solve_with_jitter(
                 best_bases = cand_bases.clone();
                 best_ev = cand_ev.clone();
             }
+            if track_diverse
+                && diverse_best
+                    .as_ref()
+                    .is_none_or(|(_, _, ev)| cand_ev.better_than(ev))
+            {
+                let pairs = route_pairs(inst, &cand_routes);
+                if diverse_from(&pairs, kept, min_diversity) {
+                    diverse_best = Some((cand_routes.clone(), cand_bases.clone(), cand_ev.clone()));
+                }
+            }
             let mut accepted_worse = false;
             if improves_cur {
                 cur_routes = cand_routes;
@@ -1035,9 +1096,60 @@ pub fn alns_solve_with_jitter(
         t *= cooling;
     }
 
+    // Repair re-adds every profitable optional stop; when no ALNS candidate cleared the
+    // floor, leave one optional stop out of the best construction to offer a diverse plan.
+    if track_diverse && diverse_best.is_none() {
+        for day in 0..best_routes.len() {
+            for pos in (0..best_routes[day].len()).rev() {
+                if inst.places[best_routes[day][pos]].mandatory {
+                    continue;
+                }
+                let mut trial = best_routes.clone();
+                trial[day].remove(pos);
+                let ev = s.evaluate_partial(inst, &trial, &best_bases);
+                if !ev.feasible {
+                    continue;
+                }
+                let pairs = route_pairs(inst, &trial);
+                if diverse_from(&pairs, kept, min_diversity)
+                    && diverse_best
+                        .as_ref()
+                        .is_none_or(|(_, _, best)| ev.better_than(best))
+                {
+                    diverse_best = Some((trial, best_bases.clone(), ev));
+                }
+            }
+        }
+    }
+
     // strict final evaluation (mandatory coverage + night pins enforced)
+    if let Some((diverse_routes, diverse_bases, _)) = diverse_best {
+        let diverse_ev = s.evaluate(inst, &diverse_routes, &diverse_bases);
+        if diverse_ev.feasible {
+            let differs = best_routes != diverse_routes || best_bases != diverse_bases;
+            let overall_eval = if differs {
+                let ev = s.evaluate(inst, &best_routes, &best_bases);
+                ev.feasible.then_some(ev)
+            } else {
+                None
+            };
+            return AlnsResult {
+                routes: diverse_routes,
+                bases: diverse_bases,
+                eval: diverse_ev,
+                overall_eval,
+                iterations: iterations_done,
+            };
+        }
+    }
     let final_ev = s.evaluate(inst, &best_routes, &best_bases);
-    (best_routes, best_bases, final_ev, iterations_done)
+    AlnsResult {
+        routes: best_routes,
+        bases: best_bases,
+        eval: final_ev,
+        overall_eval: None,
+        iterations: iterations_done,
+    }
 }
 
 #[cfg(test)]

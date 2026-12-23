@@ -6,7 +6,10 @@ use crate::contract::Plan;
 
 const EPS: f64 = 1e-9;
 
-fn assignment_pairs(plan: &Plan) -> HashSet<(String, u32)> {
+/// `(place_id, day)` pairs of one plan, the unit F9 compares.
+pub type AssignmentPairs = HashSet<(String, u32)>;
+
+pub fn assignment_pairs(plan: &Plan) -> AssignmentPairs {
     plan.days
         .iter()
         .flat_map(|day| {
@@ -18,14 +21,16 @@ fn assignment_pairs(plan: &Plan) -> HashSet<(String, u32)> {
         .collect()
 }
 
-pub fn jaccard_distance(a: &Plan, b: &Plan) -> f64 {
-    let a = assignment_pairs(a);
-    let b = assignment_pairs(b);
-    let union = a.union(&b).count();
+pub fn jaccard_distance_between(a: &AssignmentPairs, b: &AssignmentPairs) -> f64 {
+    let union = a.union(b).count();
     if union == 0 {
         return 0.0;
     }
-    1.0 - a.intersection(&b).count() as f64 / union as f64
+    1.0 - a.intersection(b).count() as f64 / union as f64
+}
+
+pub fn jaccard_distance(a: &Plan, b: &Plan) -> f64 {
+    jaccard_distance_between(&assignment_pairs(a), &assignment_pairs(b))
 }
 
 pub fn pairwise_ok(plans: &[Plan], min_diversity: f64) -> bool {

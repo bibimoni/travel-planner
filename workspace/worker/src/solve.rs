@@ -93,7 +93,15 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
             .saturating_duration_since(now)
             .as_secs_f64();
         let slice_s = attempt_slice_s(attempts, requested, remaining_s);
-        let result = run_attempt(&instance, config, attempts, alns_iterations, slice_s);
+        let result = run_attempt(
+            &instance,
+            config,
+            attempts,
+            alns_iterations,
+            slice_s,
+            &[],
+            min_diversity,
+        );
         attempts += 1;
         last_iterations = result.iterations;
         exact_complete = result.exact_complete.or(exact_complete);
@@ -156,17 +164,30 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         } else {
             remaining_s
         };
-        let result = run_attempt(&instance, config, attempts, alns_iterations, slice_s);
+        let kept: Vec<diversity::AssignmentPairs> = if missing > 0 {
+            plans.iter().map(diversity::assignment_pairs).collect()
+        } else {
+            Vec::new()
+        };
+        let result = run_attempt(
+            &instance,
+            config,
+            attempts,
+            alns_iterations,
+            slice_s,
+            &kept,
+            min_diversity,
+        );
         attempts += 1;
         last_iterations = result.iterations;
         exact_complete = result.exact_complete.or(exact_complete);
-        let improved = result
-            .eval
-            .filter(|eval| eval.feasible)
-            .is_some_and(|eval| {
+        let mut improved = false;
+        for eval in [result.eval, result.overall_eval].into_iter().flatten() {
+            if eval.feasible {
                 let candidate = build_plan(&instance, &eval, config.money_unit_vnd);
-                accept_candidate(&mut plans, candidate, requested, min_diversity)
-            });
+                improved |= accept_candidate(&mut plans, candidate, requested, min_diversity);
+            }
+        }
         if improved {
             no_improvement = 0;
         } else {
@@ -174,6 +195,16 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         }
     }
 
+    // Best plan first: the API presents plans[0] as the primary option.
+    plans.sort_by(|a, b| {
+        if plan_better(a, b) {
+            std::cmp::Ordering::Less
+        } else if plan_better(b, a) {
+            std::cmp::Ordering::Greater
+        } else {
+            std::cmp::Ordering::Equal
+        }
+    });
     let found = plans.len();
     let output = Output {
         schema: "harmotrek-solve-output/1".into(),
@@ -208,6 +239,7 @@ fn attempt_slice_s(attempt: usize, requested: usize, remaining_s: f64) -> f64 {
 
 struct AttemptResult {
     eval: Option<Eval>,
+    overall_eval: Option<Eval>,
     iterations: Option<usize>,
     exact_complete: Option<bool>,
 }
@@ -226,6 +258,8 @@ fn run_attempt(
     attempt: usize,
     alns_iterations: usize,
     time_limit_s: f64,
+    kept: &[diversity::AssignmentPairs],
+    min_diversity: f64,
 ) -> AttemptResult {
     let seed = attempt_seed(config, attempt);
     let jitter = if attempt == 0 {
@@ -245,6 +279,7 @@ fn run_attempt(
             );
             AttemptResult {
                 eval: Some(eval),
+                overall_eval: None,
                 iterations: None,
                 exact_complete: None,
             }
@@ -260,23 +295,29 @@ fn run_attempt(
             );
             AttemptResult {
                 eval: Some(eval),
+                overall_eval: None,
                 iterations: None,
                 exact_complete: None,
             }
         }
         Method::Alns => {
-            let (_, _, eval, done) = search::alns_solve_with_jitter(
+            let result = search::alns_solve_with_jitter(
                 instance,
-                seed,
-                alns_iterations,
-                Some(time_limit_s),
-                false,
-                jitter,
-                config.mandatory_max_nodes,
+                &search::AlnsParams {
+                    seed,
+                    max_iter: alns_iterations,
+                    time_limit_s: Some(time_limit_s),
+                    progress: false,
+                    initial_jitter: jitter,
+                    mandatory_max_nodes: config.mandatory_max_nodes,
+                    kept,
+                    min_diversity,
+                },
             );
             AttemptResult {
-                eval: Some(eval),
-                iterations: Some(done),
+                eval: Some(result.eval),
+                overall_eval: result.overall_eval,
+                iterations: Some(result.iterations),
                 exact_complete: None,
             }
         }
@@ -286,6 +327,7 @@ fn run_attempt(
             let eval = routes.zip(bases).and(eval);
             AttemptResult {
                 eval,
+                overall_eval: None,
                 iterations: None,
                 exact_complete: Some(stats.complete),
             }
