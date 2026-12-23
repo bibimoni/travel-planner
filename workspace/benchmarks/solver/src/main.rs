@@ -99,14 +99,22 @@ fn main() {
     };
     let method = parse_method(&method_arg);
     let repeats: usize = arg(&args, "--repeats")
-        .and_then(|s| s.parse().ok())
+        .map(|s| parse_or_exit(&s, "--repeats"))
         .unwrap_or(1);
     let seed: u64 = arg(&args, "--seed")
-        .and_then(|s| s.parse().ok())
+        .map(|s| parse_or_exit(&s, "--seed"))
         .unwrap_or(1);
     let time_limit_s: f64 = arg(&args, "--time-limit")
-        .and_then(|s| s.parse().ok())
+        .map(|s| parse_or_exit(&s, "--time-limit"))
         .unwrap_or(3600.0);
+    if repeats == 0 {
+        eprintln!("--repeats must be positive");
+        std::process::exit(2);
+    }
+    if !time_limit_s.is_finite() || time_limit_s <= 0.0 {
+        eprintln!("--time-limit must be a positive finite number");
+        std::process::exit(2);
+    }
     let seed_from_name = args.iter().any(|a| a == "--seed-from-name");
     let alternatives: Option<u64> =
         arg(&args, "--alternatives").map(|s| parse_or_exit(&s, "--alternatives"));

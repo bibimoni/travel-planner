@@ -864,25 +864,6 @@ fn roulette3(weights: &[f64; 3], rng: &mut Rng) -> usize {
     2
 }
 
-pub fn alns_solve(
-    inst: &Instance,
-    seed: u64,
-    max_iter: usize,
-    time_limit_s: Option<f64>,
-    progress: bool,
-    mandatory_max_nodes: usize,
-) -> (Vec<Vec<usize>>, Vec<usize>, Eval, bool, usize) {
-    alns_solve_with_jitter(
-        inst,
-        seed,
-        max_iter,
-        time_limit_s,
-        progress,
-        0,
-        mandatory_max_nodes,
-    )
-}
-
 pub fn alns_solve_with_jitter(
     inst: &Instance,
     seed: u64,

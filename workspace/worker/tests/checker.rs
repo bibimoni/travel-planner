@@ -250,6 +250,14 @@ fn checker_rejects_uncertified_impossible_and_unknown_statuses() {
     found_with_plans["status"] = json!("not_found_in_time");
     assert!(has(&violations(&instance, &found_with_plans), "SCHEMA"));
 
+    let mut bad_plan = uncertified.clone();
+    bad_plan["metadata"] = json!({"method": "exact-rust", "seed": 1, "complete": true});
+    bad_plan["relax"] = json!([{"field": "budget_vnd"}]);
+    assert!(has(&violations(&instance, &bad_plan), "SCHEMA"));
+    bad_plan["relax"] = json!([]);
+    bad_plan["constraint"] = json!("bogus");
+    assert!(has(&violations(&instance, &bad_plan), "SCHEMA"));
+
     let mut static_instance = instance.clone();
     for place in static_instance["places"].as_array_mut().unwrap() {
         if place["kind"] == "poi" {

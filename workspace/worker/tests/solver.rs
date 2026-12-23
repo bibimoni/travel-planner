@@ -630,6 +630,7 @@ fn not_found_in_time_still_offers_a_budget_option() {
     assert_eq!(output.constraint, None, "not_found must not claim a cause");
     assert_eq!(output.relax[0].field, "budget_vnd");
     assert!(output.relax[0].to.unwrap() > 500);
+    assert!(output.metadata.iterations.is_some());
 
     let mut no_time = solver(Method::Alns, 5.0);
     no_time.diagnosis_time_limit_s = 0.000001;

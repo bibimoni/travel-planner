@@ -1186,6 +1186,88 @@ fn check_plan(
     pair_set
 }
 
+fn validate_relax_fields(output: &Value, allow_constraint: bool, out: &mut Vec<Violation>) {
+    match output.get("constraint") {
+        None | Some(Value::Null) => {}
+        Some(Value::String(c)) => {
+            if !allow_constraint {
+                out.push(Violation::new(
+                    None,
+                    "TRUST",
+                    "not_found_in_time must not name a cause constraint",
+                ));
+            } else if !matches!(
+                c.as_str(),
+                "budget" | "time" | "must_visit" | "max_leg_minutes"
+            ) {
+                out.push(Violation::new(
+                    None,
+                    "SCHEMA",
+                    format!("unknown constraint {c:?}"),
+                ));
+            }
+        }
+        Some(_) => out.push(Violation::new(
+            None,
+            "SCHEMA",
+            "constraint must be a string or null",
+        )),
+    }
+    match output.get("relax") {
+        None | Some(Value::Null) => {}
+        Some(Value::Array(relax)) => {
+            for item in relax {
+                let Some(field) = item.get("field").and_then(Value::as_str) else {
+                    out.push(Violation::new(
+                        None,
+                        "SCHEMA",
+                        "relax item has no string field",
+                    ));
+                    continue;
+                };
+                match field {
+                    "budget_vnd" | "days" | "max_leg_minutes" => {
+                        let valid = item
+                            .get("to")
+                            .and_then(Value::as_f64)
+                            .is_some_and(f64::is_finite);
+                        if !valid {
+                            out.push(Violation::new(
+                                None,
+                                "SCHEMA",
+                                format!("relax {field} needs a finite numeric to"),
+                            ));
+                        }
+                    }
+                    "must_visit" => {
+                        let valid = item
+                            .get("drop")
+                            .and_then(Value::as_str)
+                            .is_some_and(|s| !s.is_empty());
+                        if !valid {
+                            out.push(Violation::new(
+                                None,
+                                "SCHEMA",
+                                "relax must_visit needs a non-empty drop",
+                            ));
+                        }
+                    }
+                    _ => out.push(Violation::new(
+                        None,
+                        "SCHEMA",
+                        format!("unknown relax field {field:?}"),
+                    )),
+                }
+            }
+        }
+        Some(_) => out.push(Violation::new(
+            None,
+            "SCHEMA",
+            "relax must be an array or null",
+        )),
+    }
+}
+
 /// Checks an entire `harmotrek-solve-output/1` against a raw `spip-instance/1`.
 /// A non-empty result means the output must not be sent to anyone.
 pub fn check_output(instance: &Value, output: &Value) -> Vec<Violation> {
@@ -1239,72 +1321,7 @@ pub fn check_output_with_floor(
                     "not_found_in_time output carries plans",
                 ));
             }
-            match output.get("constraint") {
-                None | Some(Value::Null) => {}
-                Some(Value::String(_)) => out.push(Violation::new(
-                    None,
-                    "TRUST",
-                    "not_found_in_time must not name a cause constraint",
-                )),
-                Some(_) => out.push(Violation::new(
-                    None,
-                    "SCHEMA",
-                    "constraint must be a string or null",
-                )),
-            }
-            match output.get("relax") {
-                None | Some(Value::Null) => {}
-                Some(Value::Array(relax)) => {
-                    for item in relax {
-                        let Some(field) = item.get("field").and_then(Value::as_str) else {
-                            out.push(Violation::new(
-                                None,
-                                "SCHEMA",
-                                "relax item has no string field",
-                            ));
-                            continue;
-                        };
-                        match field {
-                            "budget_vnd" | "days" | "max_leg_minutes" => {
-                                let valid = item
-                                    .get("to")
-                                    .and_then(Value::as_f64)
-                                    .is_some_and(f64::is_finite);
-                                if !valid {
-                                    out.push(Violation::new(
-                                        None,
-                                        "SCHEMA",
-                                        format!("relax {field} needs a finite numeric to"),
-                                    ));
-                                }
-                            }
-                            "must_visit" => {
-                                let valid = item
-                                    .get("drop")
-                                    .and_then(Value::as_str)
-                                    .is_some_and(|s| !s.is_empty());
-                                if !valid {
-                                    out.push(Violation::new(
-                                        None,
-                                        "SCHEMA",
-                                        "relax must_visit needs a non-empty drop",
-                                    ));
-                                }
-                            }
-                            _ => out.push(Violation::new(
-                                None,
-                                "SCHEMA",
-                                format!("unknown relax field {field:?}"),
-                            )),
-                        }
-                    }
-                }
-                Some(_) => out.push(Violation::new(
-                    None,
-                    "SCHEMA",
-                    "relax must be an array or null",
-                )),
-            }
+            validate_relax_fields(output, false, &mut out);
             if output
                 .get("metadata")
                 .and_then(|m| m.get("complete"))
@@ -1339,6 +1356,7 @@ pub fn check_output_with_floor(
                     "no_feasible_plan is not certified by complete exact search or a static proof",
                 ));
             }
+            validate_relax_fields(output, true, &mut out);
             return out;
         }
         "feasible" => {}

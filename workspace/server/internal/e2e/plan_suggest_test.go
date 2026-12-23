@@ -512,11 +512,10 @@ func TestUC_07_0001_Exception_NotFoundInTimeIsNotImpossible(t *testing.T) {
 	member := seedRequestUser(t, app, "plan-not-found", "Yến")
 	worker.respond(func(job service.SolverJob) any {
 		reason := "the solver did not find a feasible plan within its time budget"
-		constraint := "budget"
 		to := int64(620000)
 		return service.SolveOutput{
 			Schema: "harmotrek-solve-output/1", PlanID: job.PlanID, Status: service.SolverNotFoundInTime,
-			Reason: &reason, Constraint: &constraint,
+			Reason:   &reason,
 			Relax:    []model.PlanRelaxation{{Field: "budget_vnd", To: &to}},
 			Plans:    []service.SolvedPlan{},
 			Metadata: service.SolverRunMetadata{Method: "fake", Seed: 1, WallTimeS: 10},
@@ -537,11 +536,10 @@ func TestUC_07_0001_Extra_AgentNotFoundInTimeIsNotInfeasible(t *testing.T) {
 	member := seedRequestUser(t, app, "agent-not-found", "Bình")
 	worker.respond(func(job service.SolverJob) any {
 		reason := "the solver did not find a feasible plan within its time budget"
-		constraint := "budget"
 		to := int64(620000)
 		return service.SolveOutput{
 			Schema: "harmotrek-solve-output/1", PlanID: job.PlanID, Status: service.SolverNotFoundInTime,
-			Reason: &reason, Constraint: &constraint,
+			Reason:   &reason,
 			Relax:    []model.PlanRelaxation{{Field: "budget_vnd", To: &to}},
 			Plans:    []service.SolvedPlan{},
 			Metadata: service.SolverRunMetadata{Method: "fake", Seed: 1, WallTimeS: 10},
