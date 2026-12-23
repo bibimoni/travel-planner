@@ -200,7 +200,7 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
 
 fn attempt_slice_s(attempt: usize, requested: usize, remaining_s: f64) -> f64 {
     if attempt == 0 {
-        remaining_s / requested.max(1) as f64
+        remaining_s / requested as f64
     } else {
         remaining_s
     }

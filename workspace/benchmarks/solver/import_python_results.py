@@ -59,6 +59,8 @@ def main() -> None:
             "iterations": stats.get("iterations", ""),
             "attempts": 1,
         })
+    if not rows:
+        raise SystemExit(f"no Python result JSON files found in {json_dir}; run the python3 -m spip.solve loop first")
     rows.sort(key=lambda row: (row["instance"], row["seed"]))
     with out_path.open("w", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=COLUMNS)
