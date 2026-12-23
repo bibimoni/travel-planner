@@ -15,7 +15,7 @@ const workerConfig = "../../../config/worker/config.yaml"
 
 // The worker solves with the money unit its own config names, so the operator changes
 // one key and the worker and instance builder both follow.
-func TestSeedMoneyUnitComesFromTheShippedWorkerConfig(t *testing.T) {
+func TestMoneyUnitComesFromTheShippedWorkerConfig(t *testing.T) {
 	path, err := filepath.Abs(workerConfig)
 	require.NoError(t, err)
 	unit, err := config.MoneyUnitVND(path)
@@ -23,7 +23,7 @@ func TestSeedMoneyUnitComesFromTheShippedWorkerConfig(t *testing.T) {
 	assert.Equal(t, int64(1000), unit, "config/worker/config.yaml solver.money_unit_vnd")
 }
 
-func TestSeedMoneyUnitReadsTheKeyFromADocument(t *testing.T) {
+func TestMoneyUnitReadsTheKeyFromADocument(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		document string
@@ -67,7 +67,7 @@ solver:
 	}
 }
 
-func TestSeedMoneyUnitRejectsAnUnusableValue(t *testing.T) {
+func TestMoneyUnitRejectsAnUnusableValue(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		document string
@@ -90,7 +90,7 @@ func TestSeedMoneyUnitRejectsAnUnusableValue(t *testing.T) {
 	}
 }
 
-func TestSeedMoneyUnitRejectsAMissingFile(t *testing.T) {
+func TestMoneyUnitRejectsAMissingFile(t *testing.T) {
 	unit, err := config.MoneyUnitVND(filepath.Join(t.TempDir(), "absent.yaml"))
 	require.Error(t, err)
 	assert.Zero(t, unit)

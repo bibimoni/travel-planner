@@ -285,15 +285,12 @@ impl Instance {
         self.mode.cost_per_km * self.dist_km(i, j) * mult
     }
 
-    /// per-member fatigue cost of visiting place i for member position m
-    pub fn visit_fatigue(&self, i: usize, m: usize, mid: &str) -> f64 {
+    /// fatigue cost of visiting place i for the member with id `mid`
+    pub fn visit_fatigue(&self, i: usize, mid: &str) -> f64 {
         match &self.places[i].fatigue {
             serde_json::Value::Number(n) => n.as_f64().unwrap_or(0.0),
             serde_json::Value::Object(map) => map.get(mid).and_then(|v| v.as_f64()).unwrap_or(0.0),
-            _ => {
-                let _ = m;
-                0.0
-            }
+            _ => 0.0,
         }
     }
 }

@@ -191,6 +191,16 @@ fn checker_rejects_unknown_member_ids_in_party_maps() {
         has(&vs, "SCHEMA"),
         "fatigue_limit key must be a member id: {vs:?}"
     );
+
+    for bad in [json!({"ghost": null}), json!({"ghost": "1.0"})] {
+        let (mut instance, output) = baseline();
+        instance["party"]["normalizers"] = bad.clone();
+        let vs = violations(&instance, &output);
+        assert!(
+            has(&vs, "SCHEMA"),
+            "unknown or non-numeric normalizer {bad} must fail: {vs:?}"
+        );
+    }
 }
 
 #[test]

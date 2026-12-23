@@ -113,7 +113,6 @@ type Place struct {
 	Category       string
 	Kind           string // "poi" or "base"
 	PlaceKind      string // OSM kind: museum, place_of_worship, attraction, restaurant, ...
-	DestinationID  string
 	Lat            float64
 	Lon            float64
 	CostVND        int64

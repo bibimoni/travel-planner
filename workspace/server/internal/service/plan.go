@@ -718,7 +718,7 @@ func placesFromRows(rows []repository.PlaceRow, mets map[string]float64) ([]Plac
 	for _, row := range rows {
 		place := Place{
 			PlaceID: row.PlaceID, RefID: row.RefID, Name: row.Name, Category: row.Category,
-			Kind: "poi", PlaceKind: row.Kind, DestinationID: row.DestinationID,
+			Kind: "poi", PlaceKind: row.Kind,
 			Lat: row.Lat, Lon: row.Lon, CostVND: row.CostVND,
 			VisitMinutes: row.VisitMinutes, FeeKind: row.FeeKind, FeeState: row.FeeState,
 			HoursState: row.HoursState, Capacity: row.Capacity, OSMTags: row.OSMTagMap,

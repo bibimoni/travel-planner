@@ -168,8 +168,7 @@ impl<'a> DayEnumerator<'a> {
                     ok = false;
                     break;
                 }
-                let after_stop =
-                    after_leg + self.inst.visit_fatigue(j, m, &self.inst.members[m].id);
+                let after_stop = after_leg + self.inst.visit_fatigue(j, &self.inst.members[m].id);
                 *value = after_stop;
                 if let Some(limit) = self.limits[m]
                     && after_stop > limit + EPS

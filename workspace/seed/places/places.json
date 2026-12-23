@@ -2461,7 +2461,8 @@
     "tourism": "attraction",
     "wikidata": "Q428129",
     "wikipedia": "vi:Nhà thờ chính tòa Đức Bà Sài Gòn"
-   }
+   },
+   "operating_status": "closed"
   },
   {
    "osm_id": "way/39514793",
@@ -3333,7 +3334,8 @@
     "tourism": "museum",
     "wikidata": "Q10743440",
     "wikipedia": "en:Dragon House (Ho Chi Minh City)"
-   }
+   },
+   "operating_status": "closed"
   },
   {
    "osm_id": "way/186249226",

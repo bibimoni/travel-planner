@@ -54,5 +54,5 @@ solver:
   restarts_without_improvement: 5
   # Longer requests are dead-lettered (the instance builder never plans beyond a week).
   max_days: 7
-  # Instance money unit → VND; the seed's fees, budget and lodging use it.
+  # Money unit: the instance builder converts VND fees, budget and lodging with it; the worker solves in it.
   money_unit_vnd: 1000

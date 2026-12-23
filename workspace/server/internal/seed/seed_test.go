@@ -30,7 +30,7 @@ const (
 	countPlaces    = 142
 	countHotels    = 3
 	countHeldBack  = 38
-	countActivePoi = 104
+	countActivePoi = 102
 	wholeTableRows = 1111
 )
 
@@ -160,6 +160,30 @@ func TestReadKeepsRealFactsAndActivityTable(t *testing.T) {
 	assert.True(t, byCode["09106"].Estimated)
 }
 
+func TestTemporarilyClosedVenuesImportClosed(t *testing.T) {
+	ctx, db := testContext(t)
+	state, err := seed.Read(dataDir)
+	require.NoError(t, err)
+	activities, err := seed.ReadActivities(activitiesCSV)
+	require.NoError(t, err)
+	_, err = seed.NewImporter(db).Import(ctx, state, activities, opts(true, shippedRules(t)))
+	require.NoError(t, err)
+	closed := map[string]bool{}
+	for _, name := range []string{"Bảo tàng Hồ Chí Minh", "Nhà thờ Đức Bà Sài Gòn"} {
+		var placeID, status string
+		require.NoError(t, db.Raw(`SELECT place_id, operating_status::text FROM places
+			WHERE destination_id = (SELECT destination_id FROM destinations WHERE name = 'TP. Hồ Chí Minh')
+			AND name = ?`, name).Row().Scan(&placeID, &status))
+		assert.Equal(t, "closed", status, "%s is temporarily closed on its official page", name)
+		closed[placeID] = true
+	}
+	catalog, err := repository.NewPlaceRepository(db).List(ctx)
+	require.NoError(t, err)
+	for _, row := range catalog {
+		assert.False(t, closed[row.PlaceID], "a closed venue is in no plan or search: %s", row.Name)
+	}
+}
+
 func TestImportPreviewWritesNothingAndApplyIsIdempotent(t *testing.T) {
 	ctx, db := testContext(t)
 	state, err := seed.Read(dataDir)
@@ -190,7 +214,7 @@ func TestImportPreviewWritesNothingAndApplyIsIdempotent(t *testing.T) {
 	assert.Equal(t, wholeTableRows, applied.ActivitiesLoaded)
 
 	var activePois, heldBack, hotels int64
-	require.NoError(t, db.Raw(`SELECT count(*) FROM places WHERE is_base = false AND held_back = false`).Scan(&activePois).Error)
+	require.NoError(t, db.Raw(`SELECT count(*) FROM places WHERE is_base = false AND held_back = false AND operating_status = 'active'`).Scan(&activePois).Error)
 	require.NoError(t, db.Raw(`SELECT count(*) FROM places WHERE held_back = true`).Scan(&heldBack).Error)
 	require.NoError(t, db.Raw(`SELECT count(*) FROM places WHERE is_base = true`).Scan(&hotels).Error)
 	assert.Equal(t, int64(countActivePoi), activePois)
@@ -463,6 +487,13 @@ func TestMigrationRemovesInventedValuesAndKeepsEnteredRows(t *testing.T) {
 		Row().Scan(&placedCost, &placedDuration))
 	assert.Equal(t, int64(50000), placedCost, "a person's own place keeps its data")
 	assert.Equal(t, 45, placedDuration, "a person-entered dwell time is preserved")
+	var placedFeeState, placedFeeSource string
+	var placedFeeChecked *time.Time
+	require.NoError(t, db.Raw(`SELECT fee_state, fee_source, fee_checked_on FROM places WHERE place_id = ?`, placedID).
+		Row().Scan(&placedFeeState, &placedFeeSource, &placedFeeChecked))
+	assert.Equal(t, "confirmed", placedFeeState, "a person-entered fee is confirmed, not unknown")
+	assert.NotEmpty(t, placedFeeSource)
+	assert.NotNil(t, placedFeeChecked)
 	var placedWindows int64
 	require.NoError(t, db.Raw(`SELECT count(*) FROM place_opening_windows WHERE place_id = ?`, placedID).Scan(&placedWindows).Error)
 	assert.Equal(t, int64(7), placedWindows, "person-entered hours move to every weekday")
@@ -475,6 +506,26 @@ func TestMigrationRemovesInventedValuesAndKeepsEnteredRows(t *testing.T) {
 	assert.Zero(t, oldColumns, "the old JSON hours column is gone")
 	assert.NotContains(t, seeded.OSMTags, "fee_kind")
 	assert.NotContains(t, seeded.OSMTags, "is_base")
+
+	state, err := seed.Read(dataDir)
+	require.NoError(t, err)
+	activities, err := seed.ReadActivities(activitiesCSV)
+	require.NoError(t, err)
+	importer := seed.NewImporter(db)
+	preview, err := importer.Import(ctx, state, activities, opts(false, shippedRules(t)))
+	require.NoError(t, err)
+	assert.NotEmpty(t, preview.Added, "a migrated old-seed database needs the new catalog")
+	assert.Equal(t, int64(2), countRows(t, db, `SELECT count(*) FROM places`), "preview writes nothing")
+	applied, err := importer.Import(ctx, state, activities, opts(true, shippedRules(t)))
+	require.NoError(t, err)
+	assert.NotEmpty(t, applied.Added)
+	assert.Equal(t, int64(1), countRows(t, db, `SELECT count(*) FROM places WHERE name = 'Person entered'`),
+		"the import never deletes a person-entered place")
+	second, err := importer.Import(ctx, state, activities, opts(true, shippedRules(t)))
+	require.NoError(t, err)
+	assert.Empty(t, second.Added)
+	assert.Empty(t, second.Changed)
+	assert.Empty(t, second.Removed)
 }
 
 func TestMigrationDownCopiesSharedHoursBackAndUpAgain(t *testing.T) {

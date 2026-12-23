@@ -140,7 +140,7 @@ services:
   seed:
     build: ./server
     image: harmotrek/api:local
-    # The money unit comes from the worker's config, so both convert fees the same way.
+    # Loads the place catalog and the Compendium activity table; preview without -apply.
     entrypoint: ["/api-seed"]
     command: ["-config", "/config/api/config.yaml",
               "-data", "/seed/places",

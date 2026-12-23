@@ -1,5 +1,9 @@
 BEGIN;
 
+ALTER TABLE "itinerary_items"
+  DROP COLUMN IF EXISTS "hours_unknown",
+  DROP COLUMN IF EXISTS "fee_unknown";
+
 ALTER TABLE "places" ADD COLUMN IF NOT EXISTS "opening_hours" jsonb;
 
 -- The old column holds one daily list; a place whose weekdays differ cannot be expressed in

@@ -435,7 +435,7 @@ func Load(configPath, envPath string) (Config, error) {
 	if environment := strings.TrimSpace(os.Getenv("APP_ENVIRONMENT")); environment != "" {
 		cfg.Environment = environment
 	}
-	// The money unit is the worker's, read from its own file: one key, three readers.
+	// The money unit is the worker's, read from its own file; the worker and the instance builder share it.
 	if cfg.Plans.WorkerConfigPath != "" {
 		unit, err := MoneyUnitVND(cfg.Plans.WorkerConfigPath)
 		if err != nil {

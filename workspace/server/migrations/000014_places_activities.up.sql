@@ -47,6 +47,12 @@ ALTER TABLE "destinations"
   ADD CONSTRAINT "destinations_hotel_fk" FOREIGN KEY ("hotel_place_id")
     REFERENCES "places" ("place_id") DEFERRABLE INITIALLY IMMEDIATE;
 
+-- Freeze whether each stop's hours/fee were unknown when the plan was made, so a later
+-- confirmation of the place does not silently retract the warning beside an old total.
+ALTER TABLE "itinerary_items"
+  ADD COLUMN "hours_unknown" boolean NOT NULL DEFAULT false,
+  ADD COLUMN "fee_unknown" boolean NOT NULL DEFAULT false;
+
 CREATE TABLE "place_opening_windows" (
   "place_id" uuid NOT NULL REFERENCES "places" ("place_id") ON DELETE CASCADE,
   "weekday" smallint NOT NULL,
@@ -119,6 +125,22 @@ SET "hours_state" = 'confirmed',
       current_date)
 WHERE p."seed_imported" = false
   AND EXISTS (SELECT 1 FROM "place_opening_windows" w WHERE w."place_id" = p."place_id");
+
+-- A person-entered fee is kept with the same legacy confirmed provenance, so a later
+-- import never treats it as unknown or overwrites it.
+UPDATE "places" p
+SET "fee_state" = 'confirmed',
+    "fee_source" = COALESCE(
+      (SELECT 'legacy:' || s."source_name"::text FROM "place_sources" s
+       WHERE s."place_id" = p."place_id" ORDER BY s."fetched_at" NULLS LAST LIMIT 1),
+      'legacy'),
+    "fee_checked_on" = COALESCE(
+      (SELECT s."fetched_at"::date FROM "place_sources" s
+       WHERE s."place_id" = p."place_id" AND s."fetched_at" IS NOT NULL
+       ORDER BY s."fetched_at" DESC LIMIT 1),
+      current_date)
+WHERE p."seed_imported" = false
+  AND p."cost" IS NOT NULL;
 
 ALTER TABLE "places"
   DROP COLUMN "opening_hours";

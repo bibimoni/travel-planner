@@ -57,14 +57,16 @@ type itineraryRow struct {
 func (itineraryRow) TableName() string { return "itineraries" }
 
 type itineraryItemRow struct {
-	ItineraryID string     `gorm:"column:itinerary_id;type:uuid;primaryKey"`
-	DayNo       int        `gorm:"column:day_no;primaryKey"`
-	SeqNo       int        `gorm:"column:seq_no;primaryKey"`
-	PlaceID     string     `gorm:"column:place_id;type:uuid"`
-	DepartAt    *time.Time `gorm:"column:depart_at"`
-	ArriveAt    *time.Time `gorm:"column:arrive_at"`
-	TravelMode  *string    `gorm:"column:travel_mode"`
-	EstCost     *int64     `gorm:"column:est_cost"`
+	ItineraryID  string     `gorm:"column:itinerary_id;type:uuid;primaryKey"`
+	DayNo        int        `gorm:"column:day_no;primaryKey"`
+	SeqNo        int        `gorm:"column:seq_no;primaryKey"`
+	PlaceID      string     `gorm:"column:place_id;type:uuid"`
+	DepartAt     *time.Time `gorm:"column:depart_at"`
+	ArriveAt     *time.Time `gorm:"column:arrive_at"`
+	TravelMode   *string    `gorm:"column:travel_mode"`
+	EstCost      *int64     `gorm:"column:est_cost"`
+	HoursUnknown bool       `gorm:"column:hours_unknown"`
+	FeeUnknown   bool       `gorm:"column:fee_unknown"`
 }
 
 func (itineraryItemRow) TableName() string { return "itinerary_items" }
@@ -346,6 +348,7 @@ func insertPlanItems(tx *gorm.DB, p SavePlanParams) error {
 			row := itineraryItemRow{
 				ItineraryID: p.PlanID, DayNo: item.DayNo, SeqNo: item.SeqNo, PlaceID: item.PlaceID,
 				ArriveAt: &arrive, DepartAt: &depart, TravelMode: &mode, EstCost: &cost,
+				HoursUnknown: item.HoursUnknown, FeeUnknown: item.FeeUnknown,
 			}
 			if err := tx.Create(&row).Error; err != nil {
 				return fmt.Errorf("insert itinerary item: %w", err)
@@ -493,7 +496,7 @@ func (r *planRepository) fillDays(ctx context.Context, plans []model.Plan, stops
 		FeeUnknown   bool       `gorm:"column:fee_unknown"`
 	}
 	err := r.db.WithContext(ctx).Table("itinerary_items").
-		Select("itinerary_items.itinerary_id, itinerary_items.day_no, itinerary_items.seq_no, itinerary_items.place_id, places.name, places.category, itinerary_items.arrive_at, itinerary_items.depart_at, itinerary_items.est_cost, ST_Y(places.location::geometry) AS lat, ST_X(places.location::geometry) AS lon, places.contact, places.hours_state = 'unknown' AS hours_unknown, places.fee_state = 'unknown' AS fee_unknown").
+		Select("itinerary_items.itinerary_id, itinerary_items.day_no, itinerary_items.seq_no, itinerary_items.place_id, places.name, places.category, itinerary_items.arrive_at, itinerary_items.depart_at, itinerary_items.est_cost, ST_Y(places.location::geometry) AS lat, ST_X(places.location::geometry) AS lon, places.contact, itinerary_items.hours_unknown, itinerary_items.fee_unknown").
 		Joins("JOIN places ON places.place_id = itinerary_items.place_id").
 		Where("itinerary_items.itinerary_id IN ? AND "+stops, ids).
 		Order("itinerary_items.itinerary_id").Order("itinerary_items.day_no").Order("itinerary_items.seq_no").

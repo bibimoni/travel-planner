@@ -299,7 +299,7 @@ func TestShippedAgentContextSizingFitsHarnessRunBudget(t *testing.T) {
 // The instance builder must convert đồng with the worker's own money unit, so the operator
 // changes one key. A separate plans.defaults value would drift the first time somebody edits
 // only one of them, so the shipped API config carries no unit of its own and the API reads
-// the worker's file — the same one the seed and the worker convert with.
+// the worker's file — the same one the worker converts with and the instance builder uses.
 func TestMoneyUnitComesFromTheWorkersOwnConfig(t *testing.T) {
 	setProductionSecrets(t)
 	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", "../../../config/worker/config.yaml")

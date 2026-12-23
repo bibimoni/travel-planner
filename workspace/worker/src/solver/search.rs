@@ -831,8 +831,7 @@ fn repair_greedy(
         }
         match best2 {
             None => break,
-            Some((_r, i, nr, _ev, _d)) => {
-                let _ = i;
+            Some((_r, _i, nr, _ev, _d)) => {
                 routes = nr;
             }
         }

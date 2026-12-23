@@ -237,6 +237,31 @@ func TestUC_07_0001_Extra_EnergyCapacityMealAndUnknownHoursReachTheSolver(t *tes
 	assert.Equal(t, model.FeeUnknownNote, item.FeeNote)
 	assert.Equal(t, model.PlanTotalUnknownFeeNote, plan.Data.TotalCostNote,
 		"the plan total tells the reader it leaves out unknown fees")
+
+	require.NoError(t, app.DB.Exec(`UPDATE places SET
+		fee_state = 'prepared', fee_source = 'https://example.gov.vn', fee_checked_on = '2026-12-23', cost = 15000,
+		hours_state = 'prepared', hours_source = 'https://example.gov.vn', hours_checked_on = '2026-12-23'
+		WHERE place_id = ?`, unknown).Error)
+	viewed := authorizedJSON(t, app, member.token, http.MethodGet,
+		"/api/v1/trips/"+member.tripID+"/plans/"+plan.Data.ID, nil)
+	require.Equal(t, http.StatusOK, viewed.Code, viewed.Body.String())
+	var reread planEnvelope
+	decodeTestJSON(t, viewed, &reread)
+	require.NotEmpty(t, reread.Data.Days)
+	var rereadItem *planItemBody
+	for dayIndex := range reread.Data.Days {
+		for itemIndex := range reread.Data.Days[dayIndex].Items {
+			if reread.Data.Days[dayIndex].Items[itemIndex].PlaceID == unknown {
+				rereadItem = &reread.Data.Days[dayIndex].Items[itemIndex]
+			}
+		}
+	}
+	require.NotNil(t, rereadItem)
+	assert.True(t, rereadItem.HoursUnknown, "the old plan keeps the unknown-hours flag it was made with")
+	assert.Equal(t, model.HoursUnknownNote, rereadItem.HoursNote)
+	assert.True(t, rereadItem.FeeUnknown, "the old plan keeps the unknown-fee flag it was made with")
+	assert.Equal(t, model.FeeUnknownNote, rereadItem.FeeNote)
+	assert.Equal(t, model.PlanTotalUnknownFeeNote, reread.Data.TotalCostNote)
 }
 
 func TestUC_07_0001_Extra_ShortlistedPreferredPlaceStaysInPool(t *testing.T) {

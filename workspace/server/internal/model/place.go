@@ -18,6 +18,12 @@ const (
 // DefaultFeeKind is the model's fee convention when the source gives no fee kind.
 const DefaultFeeKind = "per_person"
 
+// Operating status of a place row (matches the operating_status enum on places).
+const (
+	PlaceOperatingActive = "active"
+	PlaceOperatingClosed = "closed"
+)
+
 // BodyMassKG is the report's fixed body mass: every member counts as 60 kg.
 const BodyMassKG = 60.0
 

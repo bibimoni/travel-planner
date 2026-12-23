@@ -243,12 +243,23 @@ impl CheckInstance {
             raw_weight_sum += w;
             members.push(mid);
         }
-        let normalizers = num_map(party.get("normalizers"));
-        for member in normalizers.keys() {
-            if !members.iter().any(|m| m == member) {
-                return Err(format!("party.normalizers: unknown member {member}"));
+        let normalizers = match party.get("normalizers") {
+            None | Some(Value::Null) => HashMap::new(),
+            Some(Value::Object(map)) => {
+                let mut values = HashMap::new();
+                for (member, raw) in map {
+                    if !members.iter().any(|m| m == member) {
+                        return Err(format!("party.normalizers: unknown member {member}"));
+                    }
+                    let value = raw.as_f64().filter(|v| v.is_finite()).ok_or_else(|| {
+                        format!("party.normalizers.{member} is not a finite number")
+                    })?;
+                    values.insert(member.clone(), value);
+                }
+                values
             }
-        }
+            Some(_) => return Err("party.normalizers must be an object".into()),
+        };
         let fatigue_limit = match party.get("fatigue_limit") {
             None | Some(Value::Null) => HashMap::new(),
             Some(Value::Object(map)) => {

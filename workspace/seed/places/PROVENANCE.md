@@ -40,8 +40,12 @@ plan time.
 A place with no source link (wikidata, wikipedia or official website) or an improper name
 (for example `fpt`, `Voi`, `Cầu`) is imported with `held_back = true`: it is in no plan and
 no search until a person confirms it (`held_back = false`, `verification_status = verified`).
-This leaves 53 active Hà Nội places, 40 TP. Hồ Chí Minh and 11 Đà Nẵng; the remaining 38
-are in the review queue (see `.scratch/planner-realism/to-confirm.md`). Đà Nẵng therefore
+This leaves 53 active Hà Nội places, 38 active TP. Hồ Chí Minh and 11 active Đà Nẵng (102
+usable places); the remaining 38 are in the review queue (see
+`.scratch/planner-realism/to-confirm.md`). Two official pages say their venue is temporarily
+closed (`operating_status = 'closed'`, `places.json`), so they are imported but kept out of
+plans and search: **Bảo tàng Hồ Chí Minh (TP.HCM, Bến Nhà Rồng)** and **Nhà thờ Đức Bà Sài
+Gòn** (closed to tourists during restoration; see their entries below). Đà Nẵng therefore
 still needs more confirmed places later.
 
 ## Official-site lookups (2026-12-23)
@@ -278,7 +282,8 @@ Every quote and link below was read on 2026-12-23.
 #### Nhà thờ Đức Bà Sài Gòn
 - No visitor opening hours: quote "TRONG THỜI GIAN TRÙNG TU, KHÁCH DU LỊCH KHÔNG THỂ THAM
   QUAN NHÀ THỜ, NHƯNG VẪN MỞ CỬA CHO TÍN HỮU ĐẾN THAM DỰ THÁNH LỄ HẰNG NGÀY." —
-  https://www.chinhtoasaigon.org/ . Hours stay `unknown`.
+  https://www.chinhtoasaigon.org/ . Hours stay `unknown`; imported with
+  `operating_status = "closed"` so the planner cannot schedule a visit until restoration ends.
 - Fee `0 đ`: "Giá vé: miễn phí." —
   https://hello.hochiminhcity.gov.vn/vi/discover/nha-tho-duc-ba
 
@@ -315,8 +320,9 @@ Every quote and link below was read on 2026-12-23.
   block some paths.
 
 #### Bảo tàng Hồ Chí Minh (TP.HCM, Bến Nhà Rồng)
-- Hours stay `unknown`, currently closed. Quotes: "Giờ mở cửa Đang đóng cửa" and "từ ngày 07
-  tháng 5 năm 2026, bảo tàng sẽ tạm ngưng phục vụ khách tham quan đến tháng 9 năm 2026." —
+- Hours stay `unknown`, currently closed: imported with `operating_status = "closed"` so the
+  planner cannot schedule a visit. Quotes: "Giờ mở cửa Đang đóng cửa" and "từ ngày 07 tháng
+  5 năm 2026, bảo tàng sẽ tạm ngưng phục vụ khách tham quan đến tháng 9 năm 2026." —
   https://bennharong.vn/ and https://bennharong.vn/thong-bao-dong-cua-2026trung-tu . On
   2026-12-23 the site still showed "Đang đóng cửa"; fee not published while closed, stays
   `unknown`.
@@ -435,6 +441,18 @@ Every quote and link below was read on 2026-12-23.
   lịch: Từ 23h00 đến 00h00 các ngày thứ Bảy và Chủ Nhật" —
   https://danangfantasticity.com/cau-song-han-quay (older city article says daily
   01:00–04:00; newer tourism portal wins); no opening hours or fee sentence.
+
+## Other active places
+
+The 20 popular places per city were all re-checked in this pass, plus the additional places
+named above; additionally checked but with no official hours/fee found:
+**Bảo tàng Phòng không - Không quân** (search results were a 2012 Ministry of Defence
+article with no hours/fee and non-official travel pages; no official hours/fee page read).
+The other 65 active places whose hours and fee are still `unknown` are outside the
+20-per-city review (parks, smaller temples, theatres, restaurants and markets); they keep
+`unknown` until a later check. Counts: 102 usable active places (53 Hà Nội, 38 TP. Hồ Chí
+Minh, 11 Đà Nẵng), 38 prepared-fact places (37 active + Nhà thờ Đức Bà Sài Gòn), 38 held
+back and 2 temporarily closed.
 
 ## Activity origins
 

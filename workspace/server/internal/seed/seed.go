@@ -75,25 +75,26 @@ type FeeFact struct {
 
 // Place is one place record read from the seed file.
 type Place struct {
-	RefID       string
-	OSMType     string
-	OSMID       int64
-	OSMKey      string
-	Name        string
-	Category    string
-	Kind        string
-	Destination string
-	Province    string
-	Wikidata    string
-	Wikipedia   string
-	Website     string
-	Lat         float64
-	Lon         float64
-	IsBase      bool
-	HeldBack    bool
-	Hours       HoursFact
-	Fee         FeeFact
-	OSMTags     map[string]string
+	RefID           string
+	OSMType         string
+	OSMID           int64
+	OSMKey          string
+	Name            string
+	Category        string
+	Kind            string
+	Destination     string
+	Province        string
+	Wikidata        string
+	Wikipedia       string
+	Website         string
+	Lat             float64
+	Lon             float64
+	IsBase          bool
+	HeldBack        bool
+	OperatingStatus string
+	Hours           HoursFact
+	Fee             FeeFact
+	OSMTags         map[string]string
 }
 
 // Provenance is copied into the import report; it documents where the facts came from.
@@ -123,20 +124,21 @@ type seedDocument struct {
 }
 
 type rawPlace struct {
-	OSMID       string            `json:"osm_id"`
-	Name        string            `json:"name"`
-	Lat         float64           `json:"lat"`
-	Lon         float64           `json:"lon"`
-	Destination string            `json:"destination"`
-	Province    string            `json:"province"`
-	Category    string            `json:"category"`
-	Kind        string            `json:"kind"`
-	Wikidata    string            `json:"wikidata"`
-	Wikipedia   string            `json:"wikipedia"`
-	Website     string            `json:"website"`
-	OSMTags     map[string]string `json:"osm_tags"`
-	Hours       HoursFact         `json:"hours"`
-	Fee         FeeFact           `json:"fee"`
+	OSMID           string            `json:"osm_id"`
+	Name            string            `json:"name"`
+	Lat             float64           `json:"lat"`
+	Lon             float64           `json:"lon"`
+	Destination     string            `json:"destination"`
+	Province        string            `json:"province"`
+	Category        string            `json:"category"`
+	Kind            string            `json:"kind"`
+	Wikidata        string            `json:"wikidata"`
+	Wikipedia       string            `json:"wikipedia"`
+	Website         string            `json:"website"`
+	OSMTags         map[string]string `json:"osm_tags"`
+	Hours           HoursFact         `json:"hours"`
+	Fee             FeeFact           `json:"fee"`
+	OperatingStatus string            `json:"operating_status,omitempty"`
 }
 
 type rawHotel struct {
@@ -270,12 +272,21 @@ func buildPlace(raw rawPlace, base bool) (Place, error) {
 	if raw.Fee.State == "" {
 		raw.Fee.State = model.PlaceFactUnknown
 	}
+	if raw.OperatingStatus == "" {
+		raw.OperatingStatus = model.PlaceOperatingActive
+	}
+	if base {
+		raw.OperatingStatus = model.PlaceOperatingActive
+	}
+	if raw.OperatingStatus != model.PlaceOperatingActive && raw.OperatingStatus != model.PlaceOperatingClosed {
+		return Place{}, fmt.Errorf("place %s has unknown operating_status %q", raw.Name, raw.OperatingStatus)
+	}
 	place := Place{
 		RefID: placeRefID(osmType, osmID), OSMType: osmType, OSMID: osmID, OSMKey: raw.OSMID,
 		Name: raw.Name, Category: raw.Category, Kind: raw.Kind,
 		Destination: raw.Destination, Province: raw.Province,
 		Wikidata: raw.Wikidata, Wikipedia: raw.Wikipedia, Website: raw.Website,
-		Lat: raw.Lat, Lon: raw.Lon, IsBase: base,
+		Lat: raw.Lat, Lon: raw.Lon, IsBase: base, OperatingStatus: raw.OperatingStatus,
 		Hours: raw.Hours, Fee: raw.Fee, OSMTags: map[string]string{},
 	}
 	if !base {
@@ -886,7 +897,10 @@ func desiredState(existing existingPlace, place Place, activities []desiredActiv
 		lat: place.Lat, lon: place.Lon, website: place.Website, osmTags: string(tags),
 		isBase: place.IsBase, heldBack: place.HeldBack, seedImported: true,
 		verificationStatus: map[bool]string{true: "unverified", false: "verified"}[place.HeldBack],
-		operatingStatus:    "active",
+		operatingStatus:    place.OperatingStatus,
+	}
+	if desired.operatingStatus == "" {
+		desired.operatingStatus = model.PlaceOperatingActive
 	}
 	if place.IsBase {
 		desired.heldBack = false
@@ -963,7 +977,7 @@ func diffPlace(existing existingPlace, desired desiredPlace) bool {
 		deref(existing.Website) != desired.website || existing.IsBase != desired.isBase ||
 		existing.HeldBack != desired.heldBack || existing.HoursState != desired.hoursState ||
 		deref(existing.HoursSource) != desired.hoursSource || formatDate(existing.HoursCheckedOn) != desired.hoursCheckedOn ||
-		existing.OperatingStatus != "active" || existing.VerificationStatus != desired.verificationStatus ||
+		existing.OperatingStatus != desired.operatingStatus || existing.VerificationStatus != desired.verificationStatus ||
 		!existing.SeedImported {
 		return true
 	}
@@ -1039,6 +1053,10 @@ func insertPlace(tx *gorm.DB, ctx context.Context, place Place, destinationID st
 	if feeKnown {
 		cost = *place.Fee.AmountVND
 	}
+	osmTags, err := json.Marshal(place.OSMTags)
+	if err != nil {
+		return "", fmt.Errorf("encode osm tags of %s: %w", place.Name, err)
+	}
 	result := tx.WithContext(ctx).Raw(`INSERT INTO places
 		(ref_id, name, category, kind, destination_id, province, location, website, osm_tags, cost,
 		 fee_state, fee_source, fee_checked_on, is_base, held_back, capacity,
@@ -1046,14 +1064,14 @@ func insertPlace(tx *gorm.DB, ctx context.Context, place Place, destinationID st
 		VALUES (?, ?, NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, '')::uuid, NULLIF(?, ''),
 			ST_GeogFromText(?), NULLIF(?, ''), ?::jsonb, ?,
 			?, NULLIF(?, ''), NULLIF(?, '')::date, ?, ?, NULL,
-			?, NULLIF(?, ''), NULLIF(?, '')::date, true, ?::verification_status, 'active')
+			?, NULLIF(?, ''), NULLIF(?, '')::date, true, ?::verification_status, ?::operating_status)
 		RETURNING place_id`,
 		place.RefID, place.Name, place.Category, place.Kind, destinationID, place.Province,
 		fmt.Sprintf("SRID=4326;POINT(%v %v)", place.Lon, place.Lat), place.Website,
-		mustJSON(place.OSMTags), cost,
+		string(osmTags), cost,
 		place.Fee.State, place.Fee.Source, place.Fee.CheckedOn, place.IsBase, place.HeldBack,
 		place.Hours.State, place.Hours.Source, place.Hours.CheckedOn,
-		verificationOf(place)).Scan(&placeID).Error
+		verificationOf(place), place.OperatingStatus).Scan(&placeID).Error
 	if result != nil {
 		return "", fmt.Errorf("insert place %s: %w", place.Name, result)
 	}
@@ -1076,11 +1094,6 @@ func verificationOf(place Place) string {
 	return "verified"
 }
 
-func mustJSON(value map[string]string) string {
-	raw, _ := json.Marshal(value)
-	return string(raw)
-}
-
 func updatePlace(tx *gorm.DB, ctx context.Context, existing existingPlace, desired desiredPlace, place Place, destinationID string) (string, error) {
 	var cost any
 	if desired.cost != nil {
@@ -1092,7 +1105,8 @@ func updatePlace(tx *gorm.DB, ctx context.Context, existing existingPlace, desir
 		osm_tags = ?::jsonb, cost = ?, fee_state = ?, fee_source = NULLIF(?, ''),
 		fee_checked_on = NULLIF(?, '')::date, is_base = ?, held_back = ?,
 		hours_state = ?, hours_source = NULLIF(?, ''), hours_checked_on = NULLIF(?, '')::date,
-		seed_imported = true, verification_status = ?::verification_status, operating_status = 'active',
+		seed_imported = true, verification_status = ?::verification_status,
+		operating_status = ?::operating_status,
 		updated_at = now()
 		WHERE place_id = ?`,
 		desired.name, desired.category, desired.kind, destinationID, desired.province,
@@ -1100,7 +1114,7 @@ func updatePlace(tx *gorm.DB, ctx context.Context, existing existingPlace, desir
 		desired.osmTags, cost, desired.feeState, desired.feeSource, desired.feeCheckedOn,
 		desired.isBase, desired.heldBack,
 		desired.hoursState, desired.hoursSource, desired.hoursCheckedOn,
-		desired.verificationStatus, existing.PlaceID)
+		desired.verificationStatus, desired.operatingStatus, existing.PlaceID)
 	if result.Error != nil {
 		return "", fmt.Errorf("update place %s: %w", place.Name, result.Error)
 	}

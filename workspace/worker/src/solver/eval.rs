@@ -273,7 +273,7 @@ impl Evaluator {
                     &mut fatigue,
                     &inst.fatigue_limit,
                     mi,
-                    inst.visit_fatigue(idx, mi, &m.id),
+                    inst.visit_fatigue(idx, &m.id),
                     &mut de.feasible,
                 );
             }
