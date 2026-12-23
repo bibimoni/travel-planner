@@ -73,6 +73,10 @@ Several ways of travelling in one day:
 - `config.leg_modes` lists the modes the solver chooses from on every chặng; absent means `config.travel_mode` only,
   and then every plan is the one the single-mode solver gave.
 - `config.day_vehicles` (`{"1": "own_motorbike"}`, days from 1) gives a day the nhóm's own vehicle: all its legs use it.
+- `config.day_max_stops` (`[1, 3]`, day 1 first) is the most stops a day may have; absent means no limit. The checker
+  reports a day above it as `STOPS`.
+- `start_base` may be another base than `end_base_fixed`: the rest of a running trip starts at the stop the nhóm is at,
+  sent as a base, with day 1 starting when they leave it.
 - One leg of a mode costs `((base_fare + cost_per_km * km beyond base_km + cost_per_min * minutes of that part) *
   fare_buckets factor of the minute it leaves + ride_fee) * vehicles`, `vehicles` = members / `seats` rounded up. The
   budget is checked against this price, so Gin sends the high end of its range.

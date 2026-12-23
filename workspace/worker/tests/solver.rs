@@ -193,6 +193,54 @@ fn an_infeasible_instance_emits_no_plan() {
     assert!(output.plans.is_empty());
 }
 
+/// The rest of a running trip: day 1 goes on from a stop of the nhóm at an odd minute, and a required stop keeps its exact time.
+#[test]
+fn the_rest_of_a_trip_starts_where_the_group_is_and_keeps_fixed_times_and_stop_limits() {
+    let mut instance = seed_instance();
+    let places = instance["places"].as_array_mut().unwrap();
+    let here = places.iter().position(|p| p["kind"] == "poi").unwrap();
+    places[here]["kind"] = serde_json::json!("base");
+    places[here]["mandatory"] = serde_json::json!(false);
+    let start_base = places[here]["id"].clone();
+    let fixed = places.iter_mut().find(|p| p["kind"] == "poi").unwrap();
+    let begin = 1440.0 + 607.0 + 22.0 / 60.0;
+    fixed["mandatory"] = serde_json::json!(true);
+    fixed["duration"] = serde_json::json!(45.5);
+    fixed["windows"] = serde_json::json!({"2": [[begin, begin + 45.5]]});
+    let fixed_id = fixed["id"].clone();
+    instance["end_base_fixed"] = instance["start_base"].clone();
+    instance["start_base"] = start_base.clone();
+    let start = 690.0 + 1.0 / 3.0;
+    instance["config"]["day_start_abs"][0] = serde_json::json!(start);
+    instance["config"]["day_budget"][0] = serde_json::json!(1200.0 - start);
+    for (limits, most) in [([1, 2], [1, 2]), ([0, 3], [0, 3])] {
+        instance["config"]["day_max_stops"] = serde_json::json!(limits);
+        let output = solve::solve(&instance, &solver(Method::Alns, 5.0)).unwrap();
+        assert_eq!(output.status, OutputStatus::Feasible, "{:?}", output.reason);
+        assert_checker_accepts(&instance, &output);
+        let days = &output.plans[0].days;
+        assert_eq!(serde_json::json!(days[0].start_base), start_base);
+        for (day, most) in days.iter().zip(most) {
+            assert!(day.visits.len() <= most, "{limits:?}");
+        }
+        assert!(days[0].visits.iter().all(|visit| visit.arrive >= start));
+        let kept = days[1]
+            .visits
+            .iter()
+            .find(|visit| serde_json::json!(visit.place_id) == fixed_id)
+            .expect("the required stop stays on its day");
+        assert!((kept.start - begin).abs() < 1e-9);
+
+        instance["config"]["day_max_stops"] = serde_json::json!([0, 0]);
+        let value = serde_json::to_value(&output).unwrap();
+        assert!(
+            checker::check_output(&instance, &value)
+                .iter()
+                .any(|violation| violation.constraint == "STOPS")
+        );
+    }
+}
+
 fn tiny_instance(day_budget: f64, mut places: Vec<serde_json::Value>) -> serde_json::Value {
     let mut all = vec![serde_json::json!({
         "id": "base", "name": "Base", "kind": "base", "lat": 0.0, "lon": 0.0,

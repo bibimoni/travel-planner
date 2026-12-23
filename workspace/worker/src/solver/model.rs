@@ -42,6 +42,9 @@ pub struct RawConfig {
     /// Map from 1-based day to the mode of the nhóm's own vehicle, used on every leg of that day.
     #[serde(default)]
     pub day_vehicles: HashMap<String, String>,
+    /// The most stops each day may have, day 1 first; absent, or a day past its end, means no limit.
+    #[serde(default)]
+    pub day_max_stops: Vec<usize>,
     /// "used_only" (default, R1 semantics) or "rest_penalized": an empty day
     /// whose unvisited POIs still have an open window contributes 0 to mu.
     #[serde(default = "default_mu_day_mode")]
@@ -344,6 +347,14 @@ impl Instance {
         self.day_vehicles
             .get(&(day - 1))
             .map_or(&self.leg_modes, |vehicle| vehicle.as_slice())
+    }
+
+    /// Whether this 1-based day may have so many stops.
+    pub fn allows_stops(&self, day: usize, stops: usize) -> bool {
+        self.config
+            .day_max_stops
+            .get(day - 1)
+            .is_none_or(|&max| stops <= max)
     }
 
     /// Whether some leg leaves a choice, or some day uses another mode than the rest.

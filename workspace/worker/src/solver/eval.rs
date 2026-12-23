@@ -373,7 +373,7 @@ impl Evaluator {
         let a_d = inst.config.day_start_abs[day - 1];
         let horizon_end = a_d + inst.config.day_budget[day - 1];
         let mut de = DayEval {
-            feasible: true,
+            feasible: inst.allows_stops(day, seq.len()),
             visits: Vec::new(),
             legs: Vec::with_capacity(modes.len()),
             fees: 0.0,

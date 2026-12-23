@@ -558,6 +558,10 @@ impl<'a> ExactSolver<'a> {
         }
         self.stats.day_route_solves += 1;
         let inst = self.inst;
+        if !inst.allows_stops(day, set.len()) {
+            self.day_cache.insert(key, None);
+            return None;
+        }
         let start_time = inst.config.day_start_abs[day - 1];
         let horizon_end = start_time + inst.config.day_budget[day - 1];
         let fees: f64 = set

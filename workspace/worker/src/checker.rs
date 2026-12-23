@@ -173,6 +173,7 @@ struct CheckInstance {
     /// What a leg may use on a day without a vehicle of its own.
     leg_modes: Vec<String>,
     day_vehicles: HashMap<usize, String>,
+    day_max_stops: Vec<u64>,
     members: Vec<String>,
     weights: HashMap<String, f64>,
     raw_weight_sum: f64,
@@ -306,6 +307,11 @@ impl CheckInstance {
             };
             day_vehicles.insert(day, mode.to_string());
         }
+        let day_max_stops: Vec<u64> = match config.get("day_max_stops").filter(|v| !v.is_null()) {
+            Some(limits) => serde_json::from_value(limits.clone())
+                .map_err(|e| format!("config.day_max_stops: {e}"))?,
+            None => Vec::new(),
+        };
         let travel = raw.get("travel").ok_or("missing travel")?;
 
         let party = raw.get("party").ok_or("missing party")?;
@@ -497,6 +503,7 @@ impl CheckInstance {
             modes,
             leg_modes,
             day_vehicles,
+            day_max_stops,
             members,
             weights,
             raw_weight_sum,
@@ -707,6 +714,15 @@ impl CheckInstance {
             .and_then(Value::as_array)
             .cloned()
             .unwrap_or_default();
+        if let Some(max) = self.day_max_stops.get(day - 1)
+            && visits.len() as u64 > *max
+        {
+            out.push(Violation::new(
+                Some(plan_idx),
+                "STOPS",
+                format!("day {day}: {} stops > {max}", visits.len()),
+            ));
+        }
         let mut fatigue: HashMap<&str, f64> =
             self.members.iter().map(|m| (m.as_str(), 0.0)).collect();
         let start_pid = drec
