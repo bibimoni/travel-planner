@@ -103,6 +103,9 @@ type PlanDay struct {
 
 // Plan is a PHƯƠNG ÁN LỊCH TRÌNH: the solver's checked plan, stored per suggestion and
 // optionally kept by a member.
+// PlanReasonMustVisitUnschedulable is the reason a required place cannot be put in any plan.
+const PlanReasonMustVisitUnschedulable = "MUST_VISIT_UNSCHEDULABLE"
+
 type Plan struct {
 	ID           string
 	TripID       string

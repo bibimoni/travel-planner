@@ -312,8 +312,16 @@ func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
 		if err := insertPlanItems(tx, p); err != nil {
 			return err
 		}
+		notesInput := p.Notes
+		if notesInput == nil {
+			notesInput = []string{}
+		}
+		notes, err := json.Marshal(notesInput)
+		if err != nil {
+			return fmt.Errorf("encode plan notes: %w", err)
+		}
 		if err := tx.Table("itinerary_plans").Where("itinerary_id = ?", p.PlanID).Updates(map[string]any{
-			"input_snapshot": p.Instance, "solve_output": p.Output,
+			"input_snapshot": p.Instance, "solve_output": p.Output, "notes": notes,
 		}).Error; err != nil {
 			return fmt.Errorf("store plan snapshot: %w", err)
 		}

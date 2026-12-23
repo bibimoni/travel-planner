@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -1629,8 +1630,32 @@ func TestUC_07_0001_Extra_ShortlistedPlaceLeftOutIsNoted(t *testing.T) {
 	assert.Contains(t, strings.Join(plan.Data.Notes, " "), "đã ngừng hoạt động")
 }
 
-func TestUC_07_0001_Extra_SparseDestinationGetsANote(t *testing.T) {
+func TestUC_07_0001_Extra_ShortlistedPlaceLeftOutBySolverIsNoted(t *testing.T) {
 	app, _, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-shortlist-solver", "Minh")
+	preferred := placeIDNamed(t, app, "Bảo tàng Hà Nội")
+	other := placeIDNamed(t, app, "Đền Ngọc Sơn")
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirements (user_id, trip_id, status)
+		VALUES (?, ?, 'confirmed') ON CONFLICT (user_id, trip_id) DO UPDATE SET status = 'confirmed'`, member.id, member.tripID).Error)
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_places (user_id, trip_id, place_id, level)
+		VALUES (?, ?, ?, 'preferred')`, member.id, member.tripID, preferred).Error)
+	worker.answerFeasible(suggestedPlan{placeIDs: []string{other}, visitMin: 60})
+	suggested := suggestByButton(t, app, member, map[string]any{
+		"days": 2, "budget_vnd": 1200000, "start_date": "2026-12-20",
+	})
+	require.Equal(t, http.StatusOK, suggested.code(), suggested.body())
+	assert.Contains(t, placePool(t, worker.lastJob(t)), preferred, "the shortlisted place reaches the solver")
+	plan := suggested.plan(t)
+	notes := strings.Join(plan.Data.Notes, " ")
+	assert.Contains(t, notes, "Bảo tàng Hà Nội")
+	assert.Contains(t, notes, "không được xếp vào lịch trình này")
+	reloaded := reloadPlan(t, app, member, plan.Data.ID)
+	assert.Equal(t, plan.Data.Notes, reloaded.Data.Notes, "the note survives a reload")
+
+}
+
+func TestUC_07_0001_Extra_SparseDestinationGetsANote(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
 	member := seedRequestUser(t, app, "plan-sparse", "My")
 	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
 		destinationID(t, app, "Đà Nẵng"), member.tripID).Error)
@@ -1643,8 +1668,27 @@ func TestUC_07_0001_Extra_SparseDestinationGetsANote(t *testing.T) {
 		plan := suggested.plan(t)
 		notes := strings.Join(plan.Data.Notes, " ")
 		assert.Contains(t, notes, "Đà Nẵng", "days=%d", days)
+		assert.Contains(t, notes, fmt.Sprintf("ít hơn %d chỗ cho %d ngày", days*4, days), "days=%d", days)
 		assert.Contains(t, notes, "một số ngày có thể trống", "days=%d", days)
+		assert.Equal(t, plan.Data.Notes, reloadPlan(t, app, member, plan.Data.ID).Data.Notes)
 	}
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
+		destinationID(t, app, "Hà Nội"), member.tripID).Error)
+	hanoi := suggestByButton(t, app, member, map[string]any{
+		"days": 1, "budget_vnd": 5000000, "start_date": "2026-12-20",
+	})
+	require.Equal(t, http.StatusOK, hanoi.code(), hanoi.body())
+	assert.NotContains(t, strings.Join(hanoi.plan(t).Data.Notes, " "), "ít hơn", "Hà Nội has enough places for one day")
+
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
+		destinationID(t, app, "Đà Nẵng"), member.tripID).Error)
+	answer := callConfirmedSuggestDuringRun(t, app, poller, member,
+		`{"days":3,"budget_vnd":5000000,"start_date":"2026-12-20"}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	require.Equal(t, "ok", outcome.Status, answer.toolReply)
+	assert.Contains(t, strings.Join(outcome.Notes, " "), "Đà Nẵng")
+	assert.Contains(t, strings.Join(outcome.Notes, " "), "một số ngày có thể trống")
 }
 
 func TestUC_07_0001_Extra_AgentResolvesPlaceInTripDestinationFirst(t *testing.T) {

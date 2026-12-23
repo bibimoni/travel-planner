@@ -185,7 +185,8 @@ type agentOutcome struct {
 	PlanID             string       `json:"plan_id"`
 	Notes              []string     `json:"notes"`
 	Plans              []struct {
-		PlanID string `json:"plan_id"`
+		PlanID string   `json:"plan_id"`
+		Notes  []string `json:"notes"`
 		Days   []struct {
 			Items []struct {
 				PlaceID string `json:"place_id"`
@@ -411,4 +412,14 @@ func placeIDNamed(t *testing.T, app *testApp, name string) string {
 	var id string
 	require.NoError(t, app.DB.Raw("SELECT place_id FROM places WHERE name = ?", name).Scan(&id).Error)
 	return id
+}
+
+// reloadPlan reads one plan back from the API, checking what was stored survives a reload.
+func reloadPlan(t *testing.T, app *testApp, user planUser, planID string) planEnvelope {
+	t.Helper()
+	recorder := authorizedJSON(t, app, user.token, http.MethodGet, "/api/v1/trips/"+user.tripID+"/plans/"+planID, nil)
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	var envelope planEnvelope
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &envelope), recorder.Body.String())
+	return envelope
 }

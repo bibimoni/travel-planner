@@ -91,6 +91,7 @@ func TestUC_03_0001_Extra_ListDestinationsAndEditDestination(t *testing.T) {
 	require.Contains(t, names, "Đà Nẵng")
 	daNang := names["Đà Nẵng"]
 
+	expect(t, call(t, app, friendTestUser{}, http.MethodGet, "/destinations", nil), http.StatusUnauthorized, "UNAUTHENTICATED")
 	expect(t, edit(t, app, member, trip.ID, map[string]any{"destination_id": daNang.ID}), http.StatusForbidden, "FORBIDDEN")
 	updated := openTrip(t, app, deputy, trip.ID)
 	expect(t, edit(t, app, deputy, trip.ID, map[string]any{"destination_id": daNang.ID, "revision": updated.Revision}), http.StatusOK, "")

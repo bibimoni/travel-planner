@@ -247,7 +247,7 @@ plans:
 # Places whose kind is not matched here must have an AI pick in the seed data's ai-activities.json.
 places:
   # Person-entered places from before the migration get the nearest điểm đến within this radius (km),
-  # otherwise they stay unassigned and are listed by the import.
+  # otherwise they stay unassigned and are listed by the import. 0 disables the assignment.
   legacy_destination_radius_km: 50
   activity_rules:
     - kinds: [museum]

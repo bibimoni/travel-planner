@@ -159,4 +159,7 @@ func TestTripBlockStatesTodayAndDestination(t *testing.T) {
 	assert.Contains(t, block, "Hôm nay: Chủ nhật, 2026-12-13")
 	assert.Contains(t, block, "Điểm đến của chuyến đi: Hà Nội")
 	assert.Contains(t, block, "Các điểm đến hiện có: Hà Nội, Đà Nẵng")
+	empty := buildTripBlock(trip, 1, nil, nil, "me", tripBlockClock{now: now})
+	assert.Contains(t, empty, "Điểm đến của chuyến đi: chưa chọn")
+	assert.Contains(t, empty, "Các điểm đến hiện có: chưa có")
 }

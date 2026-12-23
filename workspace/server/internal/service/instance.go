@@ -297,8 +297,13 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		placeTags := derivePlaceTags(place, in.Defaults.PlaceTagRules)
 		windows := make([][]Window, days+1)
 		anyOpen := false
+		openWithoutConditions := false
 		for day := 1; day <= days; day++ {
-			dayWindows := in.Defaults.placeDayWindows(place, tripWeekday(in.StartDate, day))
+			baseWindows := in.Defaults.placeDayWindows(place, tripWeekday(in.StartDate, day))
+			if len(baseWindows) > 0 {
+				openWithoutConditions = true
+			}
+			dayWindows := baseWindows
 			for _, avoid := range conditions.avoidHours {
 				if tagsMatch(avoid.tags, placeTags) {
 					dayWindows = cutWindows(dayWindows, avoid.from, avoid.to)
@@ -311,7 +316,11 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		}
 		if !anyOpen {
 			if mustVisit[place.PlaceID] {
-				blocked = append(blocked, blockedRequired{place.Name, "đóng cửa vào các ngày của chuyến đi"})
+				reason := "bị loại theo điều kiện của chuyến đi"
+				if !openWithoutConditions {
+					reason = "đóng cửa vào các ngày của chuyến đi"
+				}
+				blocked = append(blocked, blockedRequired{place.Name, reason})
 			}
 			continue
 		}
@@ -325,7 +334,7 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			details = append(details, "Địa điểm bắt buộc '"+item.name+"' "+item.reason+"; "+mustVisitAdvice(item.name)+".")
 			relax = append(relax, model.PlanRelaxation{Field: "must_visit", Drop: item.name})
 		}
-		return nil, &model.InfeasiblePlan{Reason: "MUST_VISIT_UNSCHEDULABLE", Detail: strings.Join(details, " "), Relax: relax}
+		return nil, &model.InfeasiblePlan{Reason: model.PlanReasonMustVisitUnschedulable, Detail: strings.Join(details, " "), Relax: relax}
 	}
 	if !slices.ContainsFunc(places, func(selected selectedPlace) bool { return selected.place.PlaceID == in.StartBase }) {
 		return nil, noFeasible("chuyến đi chưa có điểm xuất phát")

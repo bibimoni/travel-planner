@@ -279,6 +279,29 @@ func TestTunableValidation(t *testing.T) {
 	})
 }
 
+func TestSparsePoolAndLegacyRadiusTunablesAcceptZeroAndRejectNegative(t *testing.T) {
+	t.Setenv("HARMOTREK_DATABASE__URL", "postgres://x")
+	withMin := func(value string) string {
+		return strings.Replace(validTestConfig, "    category_variety_share: 0.25\n",
+			"    category_variety_share: 0.25\n    min_places_per_day: "+value+"\n", 1)
+	}
+	_, err := config.Load(writeYAML(t, withMin("-1")), "missing.env")
+	assert.ErrorContains(t, err, "plans.defaults.min_places_per_day must not be negative")
+	cfg, err := config.Load(writeYAML(t, withMin("0")), "missing.env")
+	require.NoError(t, err)
+	assert.Zero(t, cfg.Plans.Defaults.MinPlacesPerDay, "0 disables the sparse pool note")
+
+	withRadius := func(value string) string {
+		return strings.Replace(validTestConfig, "cors: {max_age: 12h}",
+			"places: {legacy_destination_radius_km: "+value+"}\ncors: {max_age: 12h}", 1)
+	}
+	_, err = config.Load(writeYAML(t, withRadius("-1")), "missing.env")
+	assert.ErrorContains(t, err, "places.legacy_destination_radius_km must not be negative")
+	cfg, err = config.Load(writeYAML(t, withRadius("0")), "missing.env")
+	require.NoError(t, err)
+	assert.Zero(t, cfg.Places.LegacyDestinationRadiusKM, "0 disables the legacy destination assignment")
+}
+
 func TestShippedAgentContextSizingFitsHarnessRunBudget(t *testing.T) {
 	setProductionSecrets(t)
 	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", "../../../config/worker/config.yaml")

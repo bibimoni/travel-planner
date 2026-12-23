@@ -290,10 +290,18 @@ func buildTripBlock(trip model.Trip, memberCount int, kept []model.Plan, previou
 	if location, err := time.LoadLocation(service.TripTimeZone); err == nil {
 		today = today.In(location)
 	}
+	destination := clock.destination
+	if destination == "" {
+		destination = "chưa chọn"
+	}
+	destinations := strings.Join(clock.destinations, ", ")
+	if destinations == "" {
+		destinations = "chưa có"
+	}
 	lines := []string{
 		fmt.Sprintf("Hôm nay: %s, %s (giờ Việt Nam).", vietnameseWeekdays[today.Weekday()], today.Format(time.DateOnly)),
-		fmt.Sprintf("Điểm đến của chuyến đi: %s.", clock.destination),
-		fmt.Sprintf("Các điểm đến hiện có: %s.", strings.Join(clock.destinations, ", ")),
+		fmt.Sprintf("Điểm đến của chuyến đi: %s.", destination),
+		fmt.Sprintf("Các điểm đến hiện có: %s.", destinations),
 		fmt.Sprintf("Chuyến đi: %s đến %s; trạng thái: %s; thành viên: %d.", start, end, trip.Status, memberCount),
 		"Phương án đã giữ của thành viên:",
 	}

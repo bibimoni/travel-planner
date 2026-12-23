@@ -852,8 +852,10 @@ func TestUC_05_0007_Extra_AskUserConcurrentAnswerClosesOnlyOnce(t *testing.T) {
 func TestUC_05_0007_Extra_TripContextNamesDestinationFromDatabase(t *testing.T) {
 	app, poller, _ := newPlanApp(t)
 	member := seedRequestUser(t, app, "context-destination", "Minh")
+	daNang := destinationID(t, app, "Đà Nẵng")
+	require.NoError(t, app.DB.Exec(`UPDATE destinations SET name = 'Đà Nẵng thử nghiệm' WHERE destination_id = ?`, daNang).Error)
 	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
-		destinationID(t, app, "Đà Nẵng"), member.tripID).Error)
+		daNang, member.tripID).Error)
 
 	recorder := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi"),
 		func() {
@@ -861,9 +863,9 @@ func TestUC_05_0007_Extra_TripContextNamesDestinationFromDatabase(t *testing.T) 
 			encoded, err := json.Marshal(call.Input)
 			require.NoError(t, err)
 			text := string(encoded)
-			assert.Contains(t, text, "Điểm đến của chuyến đi: Đà Nẵng")
+			assert.Contains(t, text, "Điểm đến của chuyến đi: Đà Nẵng thử nghiệm")
 			assert.Contains(t, text, "Các điểm đến hiện có: ")
-			for _, name := range []string{"Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng"} {
+			for _, name := range []string{"Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng thử nghiệm"} {
 				assert.Contains(t, text, name)
 			}
 			assert.NotContains(t, text, "quận Hoàn Kiếm, Hà Nội")

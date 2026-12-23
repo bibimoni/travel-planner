@@ -79,8 +79,6 @@ func withSearchPath(t *testing.T, rawDSN, searchPath string) string {
 	return parsed.String()
 }
 
-var testLegacyRadiusKM float64
-
 func shippedPlaces(t *testing.T) config.Places {
 	t.Helper()
 	configPath, err := filepath.Abs("../../../config/api/config.yaml")
@@ -91,17 +89,13 @@ func shippedPlaces(t *testing.T) config.Places {
 	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", workerConfig)
 	cfg, err := config.Load(configPath, "missing.env")
 	require.NoError(t, err)
-	testLegacyRadiusKM = cfg.Places.LegacyDestinationRadiusKM
 	return cfg.Places
 }
 
-func shippedRules(t *testing.T) []config.PlaceActivityRule {
+func shippedOptions(t *testing.T, apply bool) seed.ImportOptions {
 	t.Helper()
-	return shippedPlaces(t).ActivityRules
-}
-
-func opts(apply bool, rules []config.PlaceActivityRule) seed.ImportOptions {
-	return seed.ImportOptions{Apply: apply, ActivityRules: rules, LegacyDestinationRadiusKM: testLegacyRadiusKM}
+	places := shippedPlaces(t)
+	return seed.ImportOptions{Apply: apply, ActivityRules: places.ActivityRules, LegacyDestinationRadiusKM: places.LegacyDestinationRadiusKM}
 }
 
 func TestReadKeepsRealFactsAndActivityTable(t *testing.T) {
@@ -174,7 +168,7 @@ func TestTemporarilyClosedVenuesImportClosed(t *testing.T) {
 	require.NoError(t, err)
 	activities, err := seed.ReadActivities(activitiesCSV)
 	require.NoError(t, err)
-	_, err = seed.NewImporter(db).Import(ctx, state, activities, opts(true, shippedRules(t)))
+	_, err = seed.NewImporter(db).Import(ctx, state, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 	closed := map[string]bool{}
 	for _, name := range []string{"Bảo tàng Hồ Chí Minh", "Nhà thờ Đức Bà Sài Gòn"} {
@@ -198,10 +192,9 @@ func TestImportPreviewWritesNothingAndApplyIsIdempotent(t *testing.T) {
 	require.NoError(t, err)
 	activities, err := seed.ReadActivities(activitiesCSV)
 	require.NoError(t, err)
-	rules := shippedRules(t)
 	importer := seed.NewImporter(db)
 
-	preview, err := importer.Import(ctx, state, activities, opts(false, rules))
+	preview, err := importer.Import(ctx, state, activities, shippedOptions(t, false))
 	require.NoError(t, err)
 	assert.False(t, preview.Applied)
 	assert.Len(t, preview.Added, countPlaces+countHotels)
@@ -214,7 +207,7 @@ func TestImportPreviewWritesNothingAndApplyIsIdempotent(t *testing.T) {
 		assert.Zero(t, count, "preview must not write %s", table)
 	}
 
-	applied, err := importer.Import(ctx, state, activities, opts(true, rules))
+	applied, err := importer.Import(ctx, state, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 	assert.True(t, applied.Applied)
 	assert.Len(t, applied.Added, countPlaces+countHotels)
@@ -252,7 +245,7 @@ func TestImportPreviewWritesNothingAndApplyIsIdempotent(t *testing.T) {
 		assert.Zero(t, row.Windows, "%s has no invented hours", name)
 	}
 
-	second, err := importer.Import(ctx, state, activities, opts(true, rules))
+	second, err := importer.Import(ctx, state, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 	assert.Empty(t, second.Added)
 	assert.Empty(t, second.Changed)
@@ -269,8 +262,7 @@ func TestActivitiesComeFromRulesThenAIWithOrigin(t *testing.T) {
 	require.NoError(t, err)
 	activities, err := seed.ReadActivities(activitiesCSV)
 	require.NoError(t, err)
-	rules := shippedRules(t)
-	_, err = seed.NewImporter(db).Import(ctx, state, activities, opts(true, rules))
+	_, err = seed.NewImporter(db).Import(ctx, state, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 
 	var museum struct {
@@ -304,15 +296,14 @@ func TestImportStopsWhenActivityRowDiffers(t *testing.T) {
 	require.NoError(t, err)
 	activities, err := seed.ReadActivities(activitiesCSV)
 	require.NoError(t, err)
-	rules := shippedRules(t)
 	importer := seed.NewImporter(db)
-	_, err = importer.Import(ctx, state, activities, opts(true, rules))
+	_, err = importer.Import(ctx, state, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 	var before int64
 	require.NoError(t, db.Raw("SELECT count(*) FROM places WHERE held_back = false").Scan(&before).Error)
 	require.NoError(t, db.Exec("UPDATE activities SET met = met + 1 WHERE code = '09106'").Error)
 
-	_, err = importer.Import(ctx, state, activities, opts(true, rules))
+	_, err = importer.Import(ctx, state, activities, shippedOptions(t, true))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "09106")
 	assert.Contains(t, err.Error(), "differs from the file")
@@ -327,9 +318,8 @@ func TestConfirmedValuesSurviveImportAndUnknownCodeIsRefused(t *testing.T) {
 	require.NoError(t, err)
 	activities, err := seed.ReadActivities(activitiesCSV)
 	require.NoError(t, err)
-	rules := shippedRules(t)
 	importer := seed.NewImporter(db)
-	_, err = importer.Import(ctx, state, activities, opts(true, rules))
+	_, err = importer.Import(ctx, state, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 
 	placeID := placeIDNamed(t, db, "Bảo tàng Phụ nữ Việt Nam")
@@ -341,7 +331,7 @@ func TestConfirmedValuesSurviveImportAndUnknownCodeIsRefused(t *testing.T) {
 	require.NoError(t, db.Exec(`INSERT INTO place_activities (place_id, activity_code, minutes, origin, nearest_match)
 		VALUES (?, '17190', 15, 'confirmed', false)`, placeID).Error)
 
-	report, err := importer.Import(ctx, state, activities, opts(true, rules))
+	report, err := importer.Import(ctx, state, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 	assert.NotContains(t, report.Changed, "Bảo tàng Phụ nữ Việt Nam")
 
@@ -378,7 +368,7 @@ func TestConfirmedValuesSurviveImportAndUnknownCodeIsRefused(t *testing.T) {
 			break
 		}
 	}
-	_, err = importer.Import(ctx, broken, activities, opts(true, rules))
+	_, err = importer.Import(ctx, broken, activities, shippedOptions(t, true))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "99999")
 	assert.Contains(t, err.Error(), "not in the table")
@@ -386,7 +376,7 @@ func TestConfirmedValuesSurviveImportAndUnknownCodeIsRefused(t *testing.T) {
 	// A held-back place a person confirmed is not held back again.
 	require.NoError(t, db.Exec(`UPDATE places SET held_back = false, verification_status = 'verified'
 		WHERE name = 'fpt'`).Error)
-	_, err = importer.Import(ctx, state, activities, opts(true, rules))
+	_, err = importer.Import(ctx, state, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 	var held bool
 	require.NoError(t, db.Raw(`SELECT held_back FROM places WHERE name = 'fpt'`).Scan(&held).Error)
@@ -407,7 +397,7 @@ func TestHeldBackPlaceIsAbsentFromTheCatalogUntilConfirmed(t *testing.T) {
 	require.NoError(t, err)
 	activities, err := seed.ReadActivities(activitiesCSV)
 	require.NoError(t, err)
-	_, err = seed.NewImporter(db).Import(ctx, state, activities, opts(true, shippedRules(t)))
+	_, err = seed.NewImporter(db).Import(ctx, state, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 	catalog, err := repository.NewPlaceRepository(db).List(ctx)
 	require.NoError(t, err)
@@ -533,16 +523,16 @@ func TestMigrationRemovesInventedValuesAndKeepsEnteredRows(t *testing.T) {
 	activities, err := seed.ReadActivities(activitiesCSV)
 	require.NoError(t, err)
 	importer := seed.NewImporter(db)
-	preview, err := importer.Import(ctx, state, activities, opts(false, shippedRules(t)))
+	preview, err := importer.Import(ctx, state, activities, shippedOptions(t, false))
 	require.NoError(t, err)
 	assert.NotEmpty(t, preview.Added, "a migrated old-seed database needs the new catalog")
 	assert.Equal(t, int64(2), countRows(t, db, `SELECT count(*) FROM places`), "preview writes nothing")
-	applied, err := importer.Import(ctx, state, activities, opts(true, shippedRules(t)))
+	applied, err := importer.Import(ctx, state, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 	assert.NotEmpty(t, applied.Added)
 	assert.Equal(t, int64(1), countRows(t, db, `SELECT count(*) FROM places WHERE name = 'Person entered'`),
 		"the import never deletes a person-entered place")
-	second, err := importer.Import(ctx, state, activities, opts(true, shippedRules(t)))
+	second, err := importer.Import(ctx, state, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 	assert.Empty(t, second.Added)
 	assert.Empty(t, second.Changed)
@@ -619,9 +609,8 @@ func TestPersonEditsSurviveImportAndNewDataStillApplies(t *testing.T) {
 	require.NoError(t, err)
 	activities, err := seed.ReadActivities(activitiesCSV)
 	require.NoError(t, err)
-	rules := shippedRules(t)
 	importer := seed.NewImporter(db)
-	_, err = importer.Import(ctx, state, activities, opts(true, rules))
+	_, err = importer.Import(ctx, state, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 
 	museum := placeIDNamed(t, db, "Bảo tàng Hà Nội")
@@ -658,7 +647,7 @@ func TestPersonEditsSurviveImportAndNewDataStillApplies(t *testing.T) {
 	touched := []string{"Bảo tàng Hà Nội", "Bảo tàng Hồ Chí Minh", "Chùa Trấn Quốc", "fpt",
 		"Bảo tàng Phụ nữ Việt Nam", "Nhà tù Hỏa Lò", "Đoan Môn"}
 	for round := 1; round <= 2; round++ {
-		report, err := importer.Import(ctx, state, activities, opts(true, rules))
+		report, err := importer.Import(ctx, state, activities, shippedOptions(t, true))
 		require.NoError(t, err)
 		for _, name := range touched {
 			assert.NotContains(t, report.Changed, name, "round %d: a person's edit is not changed by the import", round)
@@ -715,7 +704,7 @@ func TestPersonEditsSurviveImportAndNewDataStillApplies(t *testing.T) {
 			newer.Destinations[i].HotelRefID = hanoiHotelRef
 		}
 	}
-	report, err := importer.Import(ctx, newer, activities, opts(true, rules))
+	report, err := importer.Import(ctx, newer, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 	assert.Contains(t, report.Changed, "Chùa Một Cột")
 	assert.Contains(t, report.Changed, "Thảo Cầm Viên Sài Gòn")
@@ -732,9 +721,12 @@ func TestPersonEditsSurviveImportAndNewDataStillApplies(t *testing.T) {
 	var hcmHot string
 	require.NoError(t, db.Raw(`SELECT hotel_place_id FROM destinations WHERE name = 'TP. Hồ Chí Minh'`).Scan(&hcmHot).Error)
 	assert.Equal(t, hanoiHotel, hcmHot)
-	report, err = importer.Import(ctx, newer, activities, opts(true, rules))
+	report, err = importer.Import(ctx, newer, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 	assert.Empty(t, report.Changed)
+	assert.Contains(t, report.KeptPersonValues, "Bảo tàng Hà Nội: operating_status")
+	assert.Contains(t, report.KeptPersonValues, "fpt: held_back")
+	assert.Contains(t, report.KeptPersonValues, "Hà Nội (điểm đến): hotel_place_id")
 }
 
 func TestImportReportsPlacesWithoutActivitiesOrDuration(t *testing.T) {
@@ -758,7 +750,7 @@ func TestImportReportsPlacesWithoutActivitiesOrDuration(t *testing.T) {
 			broken.AIActivities[key] = value
 		}
 	}
-	report, err := seed.NewImporter(db).Import(ctx, broken, activities, opts(true, shippedRules(t)))
+	report, err := seed.NewImporter(db).Import(ctx, broken, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 	assert.Contains(t, report.MissingActivities, "Đoan Môn")
 	assert.Contains(t, report.NoVisitTime, "Đoan Môn")
@@ -780,83 +772,112 @@ func TestImportTakesAdvisoryLock(t *testing.T) {
 	defer conn.Close()
 	tx, err := conn.BeginTx(ctx, nil)
 	require.NoError(t, err)
-	defer tx.Rollback()
 	_, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtextextended('harmotrek-place-import', 0))")
 	require.NoError(t, err)
 
-	waitCtx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
-	defer cancel()
-	_, err = seed.NewImporter(db).Import(waitCtx, state, activities, opts(false, shippedRules(t)))
-	require.Error(t, err, "an import waits for the other import's advisory lock")
+	done := make(chan error, 1)
+	go func() {
+		_, importErr := seed.NewImporter(db).Import(ctx, state, activities, shippedOptions(t, false))
+		done <- importErr
+	}()
+	select {
+	case importErr := <-done:
+		t.Fatalf("import did not wait for the other import's advisory lock: %v", importErr)
+	case <-time.After(500 * time.Millisecond):
+	}
 	require.NoError(t, tx.Rollback())
-
-	report, err := seed.NewImporter(db).Import(ctx, state, activities, opts(false, shippedRules(t)))
-	require.NoError(t, err)
-	assert.False(t, report.Applied)
+	select {
+	case importErr := <-done:
+		require.NoError(t, importErr)
+	case <-time.After(10 * time.Second):
+		t.Fatal("import did not continue after the lock was released")
+	}
 }
 
-func TestImportBootstrapsMissingSnapshotsAndKeepsPersonEdits(t *testing.T) {
-	ctx, db := testContext(t)
+func TestImportUpgradeFromMigration13AppliesNewSourceExceptPersonClosed(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	schema := "seed_upgrade_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	admin, err := pgx.Connect(ctx, dsn)
+	require.NoError(t, err)
+	_, err = admin.Exec(ctx, "CREATE SCHEMA "+pgx.Identifier{schema}.Sanitize())
+	require.NoError(t, err)
+	require.NoError(t, admin.Close(ctx))
+	t.Cleanup(func() {
+		admin, err := pgx.Connect(context.Background(), dsn)
+		require.NoError(t, err)
+		_, err = admin.Exec(context.Background(), "DROP SCHEMA "+pgx.Identifier{schema}.Sanitize()+" CASCADE")
+		require.NoError(t, err)
+		require.NoError(t, admin.Close(context.Background()))
+	})
+	isolated := withSearchPath(t, dsn, schema+",public")
+	migrations, err := filepath.Abs("../../migrations")
+	require.NoError(t, err)
+	migration, err := migrate.New((&url.URL{Scheme: "file", Path: migrations}).String(), isolated)
+	require.NoError(t, err)
+	t.Cleanup(func() { _, _ = migration.Close() })
+	require.NoError(t, migration.Migrate(13))
+	db, err := database.NewPostgres(ctx, isolated, time.Second, database.PoolConfig{})
+	require.NoError(t, err)
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, sqlDB.Close()) })
+
 	state, err := seed.Read(dataDir)
 	require.NoError(t, err)
 	activities, err := seed.ReadActivities(activitiesCSV)
 	require.NoError(t, err)
-	rules := shippedRules(t)
-	importer := seed.NewImporter(db)
-	_, err = importer.Import(ctx, state, activities, opts(true, rules))
-	require.NoError(t, err)
-	// Simulate a database migrated from before migration 000015: no snapshots yet.
-	require.NoError(t, db.Exec(`DELETE FROM import_snapshots`).Error)
-
-	museum := placeIDNamed(t, db, "Bảo tàng Hà Nội")
-	hoursPlace := placeIDNamed(t, db, "Bảo tàng Phụ nữ Việt Nam")
-	feePlace := placeIDNamed(t, db, "Nhà tù Hỏa Lò")
-	actPlace := placeIDNamed(t, db, "Đoan Môn")
-	var hanoiHotel, hcmHotel string
-	require.NoError(t, db.Raw(`SELECT hotel_place_id FROM destinations WHERE name = 'Hà Nội'`).Scan(&hanoiHotel).Error)
-	require.NoError(t, db.Raw(`SELECT hotel_place_id FROM destinations WHERE name = 'TP. Hồ Chí Minh'`).Scan(&hcmHotel).Error)
-	require.NoError(t, db.Exec(`UPDATE places SET operating_status = 'closed' WHERE place_id = ?`, museum).Error)
-	require.NoError(t, db.Exec(`UPDATE destinations SET hotel_place_id = ? WHERE name = 'Hà Nội'`, hcmHotel).Error)
-	require.NoError(t, db.Exec(`UPDATE places SET hours_state = 'confirmed', hours_source = 'team', hours_checked_on = '2026-12-23' WHERE place_id = ?`, hoursPlace).Error)
-	require.NoError(t, db.Exec(`DELETE FROM place_opening_windows WHERE place_id = ?`, hoursPlace).Error)
-	require.NoError(t, db.Exec(`INSERT INTO place_opening_windows (place_id, weekday, open_minute, close_minute) VALUES (?, 0, 500, 600)`, hoursPlace).Error)
-	require.NoError(t, db.Exec(`UPDATE places SET fee_state = 'confirmed', fee_source = 'team', fee_checked_on = '2026-12-23', cost = 123000 WHERE place_id = ?`, feePlace).Error)
-	require.NoError(t, db.Exec(`DELETE FROM place_activities WHERE place_id = ?`, actPlace).Error)
-	require.NoError(t, db.Exec(`INSERT INTO place_activities (place_id, activity_code, minutes, origin, nearest_match) VALUES (?, '17190', 15, 'confirmed', false)`, actPlace).Error)
-
-	newer := state
-	newer.Places = append([]seed.Place(nil), state.Places...)
-	for i := range newer.Places {
-		if newer.Places[i].Name == "Dinh Độc Lập" {
-			fee := newer.Places[i].Fee
-			amount := int64(85000)
-			fee.AmountVND = &amount
-			newer.Places[i].Fee = fee
+	byName := map[string]seed.Place{}
+	for _, place := range state.Places {
+		byName[place.Name] = place
+	}
+	// Old seed rows at migration 13: one now closed upstream, one now held back, one a
+	// person closed before any import owned the row.
+	for _, row := range []struct {
+		name   string
+		closed bool
+	}{
+		{"Nhà thờ Đức Bà Sài Gòn", false},
+		{"fpt", false},
+		{"Chùa Một Cột", true},
+	} {
+		place, ok := byName[row.name]
+		require.True(t, ok, row.name)
+		status := "active"
+		if row.closed {
+			status = "closed"
 		}
+		require.NoError(t, db.Exec(`INSERT INTO reference_objects (ref_id) VALUES (?)`, place.RefID).Error)
+		require.NoError(t, db.Exec(`INSERT INTO places (ref_id, name, category, location, opening_hours, osm_tags,
+			cost, visit_duration_min, operating_status)
+			VALUES (?, ?, ?, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, '[]'::jsonb,
+			'{"source_instance_id":"old-seed"}'::jsonb, 1000, 30, ?::operating_status)`,
+			place.RefID, place.Name, place.Category, place.Lon, place.Lat, status).Error)
 	}
-	for round := 1; round <= 2; round++ {
-		_, err := importer.Import(ctx, newer, activities, opts(true, rules))
-		require.NoError(t, err)
-		var status string
-		require.NoError(t, db.Raw(`SELECT operating_status::text FROM places WHERE place_id = ?`, museum).Scan(&status).Error)
-		assert.Equal(t, "closed", status)
-		var hotel string
-		require.NoError(t, db.Raw(`SELECT hotel_place_id FROM destinations WHERE name = 'Hà Nội'`).Scan(&hotel).Error)
-		assert.Equal(t, hcmHotel, hotel)
-		var hoursState, feeState string
-		var cost int64
-		require.NoError(t, db.Raw(`SELECT hours_state FROM places WHERE place_id = ?`, hoursPlace).Scan(&hoursState).Error)
-		assert.Equal(t, "confirmed", hoursState)
-		require.NoError(t, db.Raw(`SELECT fee_state, cost FROM places WHERE place_id = ?`, feePlace).Row().Scan(&feeState, &cost))
-		assert.Equal(t, []any{"confirmed", int64(123000)}, []any{feeState, cost})
-		var code string
-		require.NoError(t, db.Raw(`SELECT activity_code FROM place_activities WHERE place_id = ?`, actPlace).Scan(&code).Error)
-		assert.Equal(t, "17190", code)
-		var dinhCost int64
-		require.NoError(t, db.Raw(`SELECT cost FROM places WHERE name = 'Dinh Độc Lập'`).Scan(&dinhCost).Error)
-		assert.Equal(t, int64(85000), dinhCost, "newer source data still corrects an untouched row without a snapshot")
-	}
+	require.NoError(t, migration.Up())
+	report, err := seed.NewImporter(db).Import(ctx, state, activities, shippedOptions(t, true))
+	require.NoError(t, err)
+	assert.Contains(t, report.Changed, "Nhà thờ Đức Bà Sài Gòn")
+	assert.Contains(t, report.Changed, "fpt")
+	assert.Contains(t, report.KeptPersonValues, "Chùa Một Cột: operating_status")
+	var status string
+	require.NoError(t, db.Raw(`SELECT operating_status::text FROM places WHERE name = 'Nhà thờ Đức Bà Sài Gòn'`).Scan(&status).Error)
+	assert.Equal(t, "closed", status, "newer source data closes an untouched old row")
+	var held bool
+	require.NoError(t, db.Raw(`SELECT held_back FROM places WHERE name = 'fpt'`).Scan(&held).Error)
+	assert.True(t, held, "newer source data holds back an untouched old row")
+	require.NoError(t, db.Raw(`SELECT operating_status::text FROM places WHERE name = 'Chùa Một Cột'`).Scan(&status).Error)
+	assert.Equal(t, "closed", status, "a place a person closed before the upgrade stays closed")
+
+	second, err := seed.NewImporter(db).Import(ctx, state, activities, shippedOptions(t, true))
+	require.NoError(t, err)
+	assert.Empty(t, second.Changed)
+	assert.Contains(t, second.KeptPersonValues, "Chùa Một Cột: operating_status")
 }
+
 func TestImportAssignsNearestDestinationToLegacyPlaces(t *testing.T) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
@@ -1001,7 +1022,7 @@ func TestImportPreviewListsChangedAndRemovedSeededPlaces(t *testing.T) {
 	activities, err := seed.ReadActivities(activitiesCSV)
 	require.NoError(t, err)
 	importer := seed.NewImporter(db)
-	_, err = importer.Import(ctx, state, activities, opts(true, shippedRules(t)))
+	_, err = importer.Import(ctx, state, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 
 	changed := state
@@ -1021,7 +1042,7 @@ func TestImportPreviewListsChangedAndRemovedSeededPlaces(t *testing.T) {
 	changed.Places[changeIndex].Name = "Đoan Môn (đổi tên)"
 	changed.Places = append(changed.Places[:removeIndex], changed.Places[removeIndex+1:]...)
 
-	preview, err := importer.Import(ctx, changed, activities, opts(false, shippedRules(t)))
+	preview, err := importer.Import(ctx, changed, activities, shippedOptions(t, false))
 	require.NoError(t, err)
 	assert.Equal(t, []string{"Đoan Môn (đổi tên)"}, preview.Changed)
 	assert.Equal(t, []string{"Chùa Hà"}, preview.Removed)
@@ -1029,7 +1050,7 @@ func TestImportPreviewListsChangedAndRemovedSeededPlaces(t *testing.T) {
 	require.NoError(t, db.Raw(`SELECT name FROM places WHERE name = 'Đoan Môn'`).Scan(&oldName).Error)
 	assert.Equal(t, "Đoan Môn", oldName, "preview writes nothing")
 
-	applied, err := importer.Import(ctx, changed, activities, opts(true, shippedRules(t)))
+	applied, err := importer.Import(ctx, changed, activities, shippedOptions(t, true))
 	require.NoError(t, err)
 	assert.Equal(t, preview.Changed, applied.Changed)
 	assert.Equal(t, preview.Removed, applied.Removed)

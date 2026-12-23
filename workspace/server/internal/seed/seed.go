@@ -485,6 +485,7 @@ type Report struct {
 	Unassigned        []string
 	NoVisitTime       []string
 	UnreadableHours   []string
+	KeptPersonValues  []string
 }
 
 type existingPlace struct {
@@ -494,7 +495,6 @@ type existingPlace struct {
 	Category           *string                   `gorm:"column:category"`
 	Kind               *string                   `gorm:"column:kind"`
 	DestinationID      *string                   `gorm:"column:destination_id"`
-	DestinationName    *string                   `gorm:"column:destination_name"`
 	Province           *string                   `gorm:"column:province"`
 	VisitDurationMin   *int                      `gorm:"column:visit_duration_min"`
 	Lat                float64                   `gorm:"column:lat"`
@@ -587,7 +587,30 @@ type destinationImportValues struct {
 	HotelPlaceID string `json:"hotel_place_id"`
 }
 
-func loadImportSnapshots(tx *gorm.DB, ctx context.Context, entity string) (map[string]map[string]json.RawMessage, error) {
+type importSnapshot struct {
+	Values map[string]json.RawMessage `json:"values"`
+	Person []string                   `json:"person,omitempty"`
+}
+
+func (s importSnapshot) personOwns(key string) bool {
+	for _, owned := range s.Person {
+		if owned == key {
+			return true
+		}
+	}
+	return false
+}
+
+func cloneSnapshot(snapshot importSnapshot) importSnapshot {
+	next := importSnapshot{Values: make(map[string]json.RawMessage, len(snapshot.Values))}
+	for key, value := range snapshot.Values {
+		next.Values[key] = append(json.RawMessage(nil), value...)
+	}
+	next.Person = append([]string(nil), snapshot.Person...)
+	return next
+}
+
+func loadImportSnapshots(tx *gorm.DB, ctx context.Context, entity string) (map[string]importSnapshot, error) {
 	var rows []struct {
 		EntityID string `gorm:"column:entity_id"`
 		Values   []byte `gorm:"column:values"`
@@ -596,19 +619,25 @@ func loadImportSnapshots(tx *gorm.DB, ctx context.Context, entity string) (map[s
 		Select("entity_id, values").Where("entity = ?", entity).Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("read %s snapshots: %w", entity, err)
 	}
-	out := make(map[string]map[string]json.RawMessage, len(rows))
+	out := make(map[string]importSnapshot, len(rows))
 	for _, row := range rows {
-		var values map[string]json.RawMessage
-		if err := json.Unmarshal(row.Values, &values); err != nil {
+		var snapshot importSnapshot
+		if err := json.Unmarshal(row.Values, &snapshot); err != nil {
 			return nil, fmt.Errorf("decode %s snapshot %s: %w", entity, row.EntityID, err)
 		}
-		out[row.EntityID] = values
+		if snapshot.Values == nil {
+			snapshot.Values = map[string]json.RawMessage{}
+		}
+		out[row.EntityID] = snapshot
 	}
 	return out, nil
 }
 
-func saveImportSnapshot(tx *gorm.DB, ctx context.Context, entity, entityID string, values map[string]json.RawMessage) error {
-	raw, err := json.Marshal(values)
+func saveImportSnapshot(tx *gorm.DB, ctx context.Context, entity, entityID string, snapshot importSnapshot) error {
+	if snapshot.Values == nil {
+		snapshot.Values = map[string]json.RawMessage{}
+	}
+	raw, err := json.Marshal(snapshot)
 	if err != nil {
 		return fmt.Errorf("encode %s snapshot %s: %w", entity, entityID, err)
 	}
@@ -633,80 +662,51 @@ func snapshotFields(value any) (map[string]json.RawMessage, error) {
 	return out, nil
 }
 
-var personSnapshotValue = json.RawMessage(`"__person__"`)
-
-// bootstrapPlaceSnapshot records the current row as the baseline for rows that predate the
-// snapshot table. Provenance-confirmed fields and status/held differences stay person-owned;
-// every other field is import-owned so newer source data can still correct the row.
-func bootstrapPlaceSnapshot(existing existingPlace, desired desiredPlace) (map[string]json.RawMessage, error) {
-	currentFields, err := snapshotFields(placeValuesFromExisting(existing))
+// bootstrapPlaceSnapshot records a row that predates import snapshots as import-owned, so
+// newer source data still corrects it. Only a place a person already closed stays person-owned:
+// no import wrote that status and reopening it would undo the person's edit.
+func bootstrapPlaceSnapshot(existing existingPlace) (importSnapshot, error) {
+	fields, err := snapshotFields(placeValuesFromExisting(existing))
 	if err != nil {
-		return nil, err
+		return importSnapshot{}, err
 	}
-	desiredFields, err := snapshotFields(placeValuesFromDesired(desired))
-	if err != nil {
-		return nil, err
-	}
-	snapshot := make(map[string]json.RawMessage, len(currentFields))
-	for key, value := range currentFields {
-		snapshot[key] = append(json.RawMessage(nil), value...)
-	}
-	markPerson := func(keys ...string) {
-		for _, key := range keys {
-			snapshot[key] = append(json.RawMessage(nil), personSnapshotValue...)
-		}
-	}
-	if existing.HoursState == model.PlaceFactConfirmed {
-		markPerson("hours_state", "hours_source", "hours_checked_on", "windows")
-	}
-	if existing.FeeState == model.PlaceFactConfirmed {
-		markPerson("fee_state", "fee_source", "fee_checked_on", "cost")
-	}
-	for _, activity := range existing.Activities {
-		if activity.Origin == model.ActivityOriginConfirmed {
-			markPerson("activities")
-			break
-		}
-	}
-	for _, key := range []string{"operating_status", "held_back", "verification_status"} {
-		if normalizedJSON(currentFields[key]) != normalizedJSON(desiredFields[key]) {
-			markPerson(key)
-		}
+	snapshot := importSnapshot{Values: fields}
+	if existing.OperatingStatus == model.PlaceOperatingClosed {
+		snapshot.Person = []string{"operating_status"}
 	}
 	return snapshot, nil
 }
 
-// mergeImportValues is the one ownership rule: a field changed away from the last imported
-// snapshot belongs to the person and is kept; every other field takes the new imported value.
-func mergeImportValues(current, desired any, snapshot map[string]json.RawMessage, personOwnsMissing bool) (map[string]json.RawMessage, map[string]json.RawMessage, error) {
+// mergeImportValues is the one ownership rule: a field marked person-owned or changed away
+// from the last imported snapshot belongs to the person and is kept; every other field takes
+// the new imported value. keptOut lists the fields where newer source data was kept out.
+func mergeImportValues(current, desired any, snapshot importSnapshot) (map[string]json.RawMessage, importSnapshot, []string, error) {
 	currentFields, err := snapshotFields(current)
 	if err != nil {
-		return nil, nil, err
+		return nil, importSnapshot{}, nil, err
 	}
 	desiredFields, err := snapshotFields(desired)
 	if err != nil {
-		return nil, nil, err
+		return nil, importSnapshot{}, nil, err
 	}
-	next := make(map[string]json.RawMessage, len(snapshot))
-	for key, value := range snapshot {
-		next[key] = append(json.RawMessage(nil), value...)
-	}
+	next := cloneSnapshot(snapshot)
 	effective := make(map[string]json.RawMessage, len(desiredFields))
+	keptOut := []string{}
 	for key, desiredValue := range desiredFields {
-		personOwned := false
-		if previous, ok := snapshot[key]; ok {
-			personOwned = normalizedJSON(currentFields[key]) != normalizedJSON(previous)
-		} else {
-			personOwned = personOwnsMissing
-		}
+		previous, hasPrevious := snapshot.Values[key]
+		personOwned := snapshot.personOwns(key) || (hasPrevious && normalizedJSON(currentFields[key]) != normalizedJSON(previous))
 		if personOwned {
 			effective[key] = currentFields[key]
-		} else {
-			effective[key] = desiredValue
-			next[key] = append(json.RawMessage(nil), desiredValue...)
+			if normalizedJSON(currentFields[key]) != normalizedJSON(desiredValue) {
+				keptOut = append(keptOut, key)
+			}
+			continue
 		}
+		effective[key] = desiredValue
+		next.Values[key] = append(json.RawMessage(nil), desiredValue...)
 	}
-	return effective, next, nil
+	sort.Strings(keptOut)
+	return effective, next, keptOut, nil
 }
 
 func decodeSnapshot(fields map[string]json.RawMessage, target any) error {
@@ -783,31 +783,36 @@ func desiredPlaceFromValues(values placeImportValues) desiredPlace {
 	}
 }
 
-func mergedDesiredState(existing existingPlace, desired desiredPlace, snapshot map[string]json.RawMessage, hasSnapshot bool) (desiredPlace, map[string]json.RawMessage, error) {
+func mergedDesiredState(existing existingPlace, desired desiredPlace, snapshot importSnapshot, hasSnapshot bool) (desiredPlace, importSnapshot, []string, error) {
 	if !hasSnapshot {
-		bootstrapped, err := bootstrapPlaceSnapshot(existing, desired)
+		bootstrapped, err := bootstrapPlaceSnapshot(existing)
 		if err != nil {
-			return desiredPlace{}, nil, fmt.Errorf("bootstrap place snapshot %s: %w", existing.Name, err)
+			return desiredPlace{}, importSnapshot{}, nil, fmt.Errorf("bootstrap place snapshot %s: %w", existing.Name, err)
 		}
 		snapshot = bootstrapped
 	}
-	effective, next, err := mergeImportValues(placeValuesFromExisting(existing), placeValuesFromDesired(desired), snapshot, false)
+	effective, next, keptOut, err := mergeImportValues(placeValuesFromExisting(existing), placeValuesFromDesired(desired), snapshot)
 	if err != nil {
-		return desiredPlace{}, nil, err
+		return desiredPlace{}, importSnapshot{}, nil, err
 	}
 	var values placeImportValues
 	if err := decodeSnapshot(effective, &values); err != nil {
-		return desiredPlace{}, nil, err
+		return desiredPlace{}, importSnapshot{}, nil, err
 	}
-	return desiredPlaceFromValues(values), next, nil
+	return desiredPlaceFromValues(values), next, keptOut, nil
 }
 
-func snapshotNeedsSave(previous, next map[string]json.RawMessage) bool {
-	if len(next) != len(previous) {
+func snapshotNeedsSave(previous, next importSnapshot) bool {
+	if len(next.Values) != len(previous.Values) || len(next.Person) != len(previous.Person) {
 		return true
 	}
-	for key, value := range next {
-		if normalizedJSON(value) != normalizedJSON(previous[key]) {
+	for key, value := range next.Values {
+		if normalizedJSON(value) != normalizedJSON(previous.Values[key]) {
+			return true
+		}
+	}
+	for index := range next.Person {
+		if next.Person[index] != previous.Person[index] {
 			return true
 		}
 	}
@@ -899,10 +904,11 @@ func (i *Importer) Import(ctx context.Context, state State, activities []Activit
 						return err
 					}
 					placeIDsByRef[place.RefID] = placeID
-					snapshot, err := snapshotFields(placeValuesFromDesired(desired))
+					fields, err := snapshotFields(placeValuesFromDesired(desired))
 					if err != nil {
 						return fmt.Errorf("encode new place snapshot %s: %w", place.Name, err)
 					}
+					snapshot := importSnapshot{Values: fields}
 					if err := saveImportSnapshot(tx, ctx, snapshotEntityPlace, placeID, snapshot); err != nil {
 						return err
 					}
@@ -911,9 +917,12 @@ func (i *Importer) Import(ctx context.Context, state State, activities []Activit
 				continue
 			}
 			snapshot, hasSnapshot := placeSnapshots[existing.PlaceID]
-			merged, nextSnapshot, err := mergedDesiredState(existing, desired, snapshot, hasSnapshot)
+			merged, nextSnapshot, keptOut, err := mergedDesiredState(existing, desired, snapshot, hasSnapshot)
 			if err != nil {
 				return fmt.Errorf("merge place %s: %w", place.Name, err)
+			}
+			for _, field := range keptOut {
+				report.KeptPersonValues = append(report.KeptPersonValues, place.Name+": "+field)
 			}
 			if !diffPlace(existing, merged) {
 				if opts.Apply && (!hasSnapshot || snapshotNeedsSave(snapshot, nextSnapshot)) {
@@ -937,7 +946,7 @@ func (i *Importer) Import(ctx context.Context, state State, activities []Activit
 			}
 		}
 		if opts.Apply {
-			if err := reconcileDestinations(tx, ctx, state, destinationIDs, placeIDsByRef); err != nil {
+			if err := reconcileDestinations(tx, ctx, state, destinationIDs, placeIDsByRef, &report); err != nil {
 				return err
 			}
 		}
@@ -950,12 +959,12 @@ func (i *Importer) Import(ctx context.Context, state State, activities []Activit
 		for _, existing := range existingByRef {
 			if existing.SeedImported && existing.OperatingStatus == model.PlaceOperatingActive && !desiredRefs[existing.RefID] {
 				snapshot := placeSnapshots[existing.PlaceID]
-				if previous, ok := snapshot["operating_status"]; ok {
+				if previous, ok := snapshot.Values["operating_status"]; ok {
 					currentRaw, err := json.Marshal(existing.OperatingStatus)
 					if err != nil {
 						return fmt.Errorf("encode status of %s: %w", existing.Name, err)
 					}
-					if normalizedJSON(currentRaw) != normalizedJSON(previous) {
+					if snapshot.personOwns("operating_status") || normalizedJSON(currentRaw) != normalizedJSON(previous) {
 						continue // a person changed the status; keep it
 					}
 				}
@@ -970,15 +979,12 @@ func (i *Importer) Import(ctx context.Context, state State, activities []Activit
 					model.PlaceOperatingClosed, existing.PlaceID).Error; err != nil {
 					return fmt.Errorf("close removed place %s: %w", existing.Name, err)
 				}
-				next := make(map[string]json.RawMessage)
-				for key, value := range placeSnapshots[existing.PlaceID] {
-					next[key] = append(json.RawMessage(nil), value...)
-				}
+				next := cloneSnapshot(placeSnapshots[existing.PlaceID])
 				raw, err := json.Marshal(model.PlaceOperatingClosed)
 				if err != nil {
 					return fmt.Errorf("encode closed status of %s: %w", existing.Name, err)
 				}
-				next["operating_status"] = raw
+				next.Values["operating_status"] = raw
 				if err := saveImportSnapshot(tx, ctx, snapshotEntityPlace, existing.PlaceID, next); err != nil {
 					return err
 				}
@@ -999,7 +1005,7 @@ func (i *Importer) Import(ctx context.Context, state State, activities []Activit
 	return report, nil
 }
 
-func reconcileDestinations(tx *gorm.DB, ctx context.Context, state State, destinationIDs, placeIDsByRef map[string]string) error {
+func reconcileDestinations(tx *gorm.DB, ctx context.Context, state State, destinationIDs, placeIDsByRef map[string]string, report *Report) error {
 	snapshots, err := loadImportSnapshots(tx, ctx, snapshotEntityDestination)
 	if err != nil {
 		return err
@@ -1026,14 +1032,14 @@ func reconcileDestinations(tx *gorm.DB, ctx context.Context, state State, destin
 			if err != nil {
 				return fmt.Errorf("bootstrap destination snapshot %s: %w", destination.Name, err)
 			}
-			snapshot = fields
-			if existing.HotelPlaceID != "" && existing.HotelPlaceID != desired.HotelPlaceID {
-				snapshot["hotel_place_id"] = append(json.RawMessage(nil), personSnapshotValue...)
-			}
+			snapshot = importSnapshot{Values: fields}
 		}
-		effectiveFields, next, err := mergeImportValues(existing, desired, snapshot, false)
+		effectiveFields, next, keptOut, err := mergeImportValues(existing, desired, snapshot)
 		if err != nil {
 			return fmt.Errorf("merge destination %s: %w", destination.Name, err)
+		}
+		for _, field := range keptOut {
+			report.KeptPersonValues = append(report.KeptPersonValues, destination.Name+" (điểm đến): "+field)
 		}
 		var effective destinationImportValues
 		if err := decodeSnapshot(effectiveFields, &effective); err != nil {
@@ -1082,6 +1088,7 @@ func assignLegacyDestinations(tx *gorm.DB, ctx context.Context, catalog []Place,
 				lat: sum.lat / float64(sum.count), lon: sum.lon / float64(sum.count)})
 		}
 	}
+	sort.Slice(centers, func(a, b int) bool { return centers[a].name < centers[b].name })
 	var personPlaces []struct {
 		PlaceID string  `gorm:"column:place_id"`
 		Name    string  `gorm:"column:name"`
@@ -1099,7 +1106,8 @@ func assignLegacyDestinations(tx *gorm.DB, ctx context.Context, catalog []Place,
 	unassigned := []string{}
 	nullDestination := json.RawMessage("null")
 	for _, place := range personPlaces {
-		if previous, ok := snapshots[place.PlaceID]["destination_id"]; ok &&
+		snapshot := snapshots[place.PlaceID]
+		if previous, ok := snapshot.Values["destination_id"]; ok &&
 			normalizedJSON(previous) != normalizedJSON(nullDestination) {
 			unassigned = append(unassigned, place.Name)
 			continue // a person cleared a destination the import had assigned
@@ -1122,15 +1130,12 @@ func assignLegacyDestinations(tx *gorm.DB, ctx context.Context, catalog []Place,
 				bestID, place.PlaceID).Error; err != nil {
 				return nil, fmt.Errorf("assign destination to %s: %w", place.Name, err)
 			}
-			next := make(map[string]json.RawMessage)
-			for key, value := range snapshots[place.PlaceID] {
-				next[key] = append(json.RawMessage(nil), value...)
-			}
+			next := cloneSnapshot(snapshot)
 			raw, err := json.Marshal(bestID)
 			if err != nil {
 				return nil, fmt.Errorf("encode destination of %s: %w", place.Name, err)
 			}
-			next["destination_id"] = raw
+			next.Values["destination_id"] = raw
 			if err := saveImportSnapshot(tx, ctx, snapshotEntityPlace, place.PlaceID, next); err != nil {
 				return nil, err
 			}
@@ -1252,11 +1257,11 @@ func ensureDestinations(tx *gorm.DB, ctx context.Context, state State, apply boo
 func loadExisting(tx *gorm.DB, ctx context.Context) (map[string]existingPlace, error) {
 	var rows []existingPlace
 	if err := tx.WithContext(ctx).Raw(`SELECT p.place_id, p.ref_id, p.name, p.category, p.kind, p.destination_id,
-			d.name AS destination_name, p.province, ST_Y(p.location::geometry) AS lat, ST_X(p.location::geometry) AS lon,
+			p.province, ST_Y(p.location::geometry) AS lat, ST_X(p.location::geometry) AS lon,
 			p.cost, p.fee_state, p.fee_source, p.fee_checked_on, p.website, p.osm_tags, p.is_base, p.held_back,
 			p.visit_duration_min, p.capacity, p.hours_state, p.hours_source, p.hours_checked_on, p.seed_imported,
 			p.operating_status::text AS operating_status, p.verification_status::text AS verification_status
-		FROM places p LEFT JOIN destinations d ON d.destination_id = p.destination_id`).Scan(&rows).Error; err != nil {
+		FROM places p`).Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("read existing places: %w", err)
 	}
 	out := make(map[string]existingPlace, len(rows))
@@ -1388,18 +1393,18 @@ func resolveActivities(place Place, state State, activities []Activity, rules []
 // desiredPlace is the row the import wants for one place; mergedDesiredState applies the
 // person-versus-import ownership rule before it is written.
 type desiredPlace struct {
-	name, category, kind, destination, province string
-	destinationID                               string
-	lat, lon                                    float64
-	cost                                        *int64
-	feeState, feeSource, feeCheckedOn           string
-	website                                     string
-	osmTags                                     string
-	isBase, heldBack, seedImported              bool
-	verificationStatus, operatingStatus         string
-	hoursState, hoursSource, hoursCheckedOn     string
-	spans                                       [model.DaysPerWeek][]Span
-	activities                                  []desiredActivity
+	name, category, kind, province          string
+	destinationID                           string
+	lat, lon                                float64
+	cost                                    *int64
+	feeState, feeSource, feeCheckedOn       string
+	website                                 string
+	osmTags                                 string
+	isBase, heldBack, seedImported          bool
+	verificationStatus, operatingStatus     string
+	hoursState, hoursSource, hoursCheckedOn string
+	spans                                   [model.DaysPerWeek][]Span
+	activities                              []desiredActivity
 }
 
 func desiredState(place Place, activities []desiredActivity, destinationID string) (desiredPlace, error) {
@@ -1409,7 +1414,7 @@ func desiredState(place Place, activities []desiredActivity, destinationID strin
 	}
 	desired := desiredPlace{
 		name: place.Name, category: place.Category, kind: place.Kind,
-		destination: place.Destination, destinationID: destinationID, province: place.Province,
+		destinationID: destinationID, province: place.Province,
 		lat: place.Lat, lon: place.Lon, website: place.Website, osmTags: string(tags),
 		isBase: place.IsBase, heldBack: place.HeldBack, seedImported: true,
 		verificationStatus: map[bool]string{true: model.PlaceVerificationUnverified, false: model.PlaceVerificationVerified}[place.HeldBack],

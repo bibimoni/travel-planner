@@ -173,24 +173,14 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 	for _, id := range requiredIDs {
 		if row, ok := activeByID[id]; ok {
 			if row.VisitMinutes <= 0 {
-				return nil, requiredPlaceInfeasible(row.Name, "chưa có thời lượng tham quan", "must_visit")
+				return nil, requiredPlaceInfeasible(row.Name, "chưa có thời lượng tham quan")
 			}
 			continue
 		}
-		name := id
-		reason := "không còn trong danh bạ địa điểm"
 		if row, ok := lookupByID[id]; ok {
-			name = row.Name
-			switch {
-			case row.OperatingStatus == model.PlaceOperatingClosed:
-				reason = "đã ngừng hoạt động"
-			case row.HeldBack:
-				reason = "đang được giữ lại để xác minh"
-			default:
-				reason = "không còn hoạt động"
-			}
+			return nil, requiredPlaceInfeasible(row.Name, unavailableReason(row))
 		}
-		return nil, requiredPlaceInfeasible(name, reason, "must_visit")
+		return nil, requiredPlaceInfeasible("địa điểm không xác định", "không còn trong danh bạ địa điểm")
 	}
 	keep := make(map[string]bool, len(in.Request.MustVisit))
 	for _, placeID := range in.Request.MustVisit {
@@ -393,6 +383,23 @@ func (s *planService) apply(ctx context.Context, output SolveOutput) error {
 	if err != nil {
 		return err
 	}
+	var built solverInstance
+	if err := json.Unmarshal(instanceSnapshot(solve), &built); err != nil {
+		return fmt.Errorf("decode plan instance places: %w", err)
+	}
+	places, err := s.places.List(ctx)
+	if err != nil {
+		return err
+	}
+	byID := make(map[string]repository.PlaceRow, len(places))
+	for _, place := range places {
+		byID[place.PlaceID] = place
+	}
+	members, err := s.preferences.ForTrip(ctx, solve.TripID)
+	if err != nil {
+		return err
+	}
+	preferredIDs := uniqueIDs(nil, members, false)
 	encoded, err := json.Marshal(output)
 	if err != nil {
 		return err
@@ -403,14 +410,14 @@ func (s *planService) apply(ctx context.Context, output SolveOutput) error {
 		if err != nil {
 			return err
 		}
-		if err := s.placesByName(ctx, days); err != nil {
-			return err
-		}
+		fillPlaceInfo(days, byID)
+		notes := append([]string{}, solve.Notes...)
+		notes = append(notes, leftOutPreferredNotes(preferredIDs, built, days)...)
 		params := repository.SavePlanParams{
 			PlanID: output.PlanID, TripID: solve.TripID, RequestID: solve.RequestID,
 			StartDate: instance.StartDate, EndDate: instance.StartDate.AddDate(0, 0, len(days)-1),
 			TotalCost: vndOf(solved.Objective), Instance: instanceSnapshot(solve), Itinerary: days,
-			Notes: solve.Notes, Output: encoded, SolveStatus: repository.SolveSolved,
+			Notes: notes, Output: encoded, SolveStatus: repository.SolveSolved,
 		}
 		if index == 0 {
 			primary = params
@@ -422,16 +429,8 @@ func (s *planService) apply(ctx context.Context, output SolveOutput) error {
 	return s.plans.SavePlan(ctx, primary)
 }
 
-// placesByName fills in the names and costs the member reads, from the stored places.
-func (s *planService) placesByName(ctx context.Context, days []model.PlanDay) error {
-	places, err := s.places.List(ctx)
-	if err != nil {
-		return err
-	}
-	byID := make(map[string]repository.PlaceRow, len(places))
-	for _, place := range places {
-		byID[place.PlaceID] = place
-	}
+// fillPlaceInfo fills in the names and costs the member reads, from the stored places.
+func fillPlaceInfo(days []model.PlanDay, byID map[string]repository.PlaceRow) {
 	for dayIndex := range days {
 		for itemIndex := range days[dayIndex].Items {
 			item := &days[dayIndex].Items[itemIndex]
@@ -444,7 +443,30 @@ func (s *planService) placesByName(ctx context.Context, days []model.PlanDay) er
 			item.FeeUnknown = place.FeeState == model.PlaceFactUnknown
 		}
 	}
-	return nil
+}
+
+// leftOutPreferredNotes names each shortlisted place the solver left out of this plan;
+// places dropped before the solve already have their note from the suggestion.
+func leftOutPreferredNotes(preferredIDs []string, built solverInstance, days []model.PlanDay) []string {
+	scheduled := map[string]bool{}
+	for _, day := range days {
+		for _, item := range day.Items {
+			scheduled[item.PlaceID] = true
+		}
+	}
+	notes := []string{}
+	for _, id := range preferredIDs {
+		if scheduled[id] {
+			continue
+		}
+		for _, place := range built.Places {
+			if place.ID == id {
+				notes = append(notes, "Địa điểm đã chọn '"+place.Name+"' không được xếp vào lịch trình này.")
+				break
+			}
+		}
+	}
+	return notes
 }
 
 // instanceSnapshot is the instance stored with the plan row when it was created.
@@ -582,7 +604,7 @@ func infeasibleOutcome(output SolveOutput, fallback string) *model.InfeasiblePla
 			}
 		}
 	case "must_visit":
-		outcome.Reason = "MUST_VISIT_UNSCHEDULABLE"
+		outcome.Reason = model.PlanReasonMustVisitUnschedulable
 		outcome.Detail = "Không xếp được các địa điểm bắt buộc vào lịch trình."
 		for _, relax := range output.Relax {
 			if relax.Field == "must_visit" && relax.Drop != "" {
@@ -643,11 +665,22 @@ func mustVisitAdvice(name string) string {
 	return "có thể bỏ '" + name + "' khỏi các địa điểm bắt buộc"
 }
 
-func requiredPlaceInfeasible(name, reason, field string) *model.InfeasiblePlan {
+func requiredPlaceInfeasible(name, reason string) *model.InfeasiblePlan {
 	return &model.InfeasiblePlan{
-		Reason: "MUST_VISIT_UNSCHEDULABLE",
+		Reason: model.PlanReasonMustVisitUnschedulable,
 		Detail: "Địa điểm bắt buộc '" + name + "' " + reason + "; " + mustVisitAdvice(name) + ".",
-		Relax:  []model.PlanRelaxation{{Field: field, Drop: name}},
+		Relax:  []model.PlanRelaxation{{Field: "must_visit", Drop: name}},
+	}
+}
+
+func unavailableReason(row repository.PlaceRow) string {
+	switch {
+	case row.OperatingStatus == model.PlaceOperatingClosed:
+		return "đã ngừng hoạt động"
+	case row.HeldBack:
+		return "đang được giữ lại để xác minh"
+	default:
+		return "không còn hoạt động"
 	}
 }
 
@@ -667,23 +700,9 @@ func (s *planService) suggestionNotes(destination model.Destination, rows []repo
 		if builtIDs[id] {
 			continue
 		}
-		name := id
+		name := "địa điểm không xác định"
 		reason := "không còn trong danh bạ địa điểm"
-		row, active := activeByID[id]
-		if !active {
-			if found, ok := lookupByID[id]; ok {
-				row = found
-				switch {
-				case found.OperatingStatus == model.PlaceOperatingClosed:
-					reason = "đã ngừng hoạt động"
-				case found.HeldBack:
-					reason = "đang được giữ lại để xác minh"
-				default:
-					reason = "không còn hoạt động"
-				}
-				name = found.Name
-			}
-		} else {
+		if row, active := activeByID[id]; active {
 			name = row.Name
 			switch {
 			case row.VisitMinutes <= 0:
@@ -693,6 +712,9 @@ func (s *planService) suggestionNotes(destination model.Destination, rows []repo
 			default:
 				reason = "bị loại theo điều kiện của chuyến đi"
 			}
+		} else if found, ok := lookupByID[id]; ok {
+			name = found.Name
+			reason = unavailableReason(found)
 		}
 		notes = append(notes, "Địa điểm đã chọn '"+name+"' không được xếp vào lịch trình: "+reason+".")
 	}
@@ -715,13 +737,17 @@ func (s *planService) suggestionNotes(destination model.Destination, rows []repo
 }
 
 func rowHasOpenWindow(row repository.PlaceRow, startDate time.Time, days int, defaults InstanceDefaults) bool {
-	if row.HoursState == model.PlaceFactUnknown {
-		return defaults.UnknownHoursOpenMinute < defaults.UnknownHoursCloseMinute
-	}
 	for day := 1; day <= days; day++ {
 		weekday := tripWeekday(startDate, day)
+		if row.HoursState == model.PlaceFactUnknown {
+			if max(defaults.UnknownHoursOpenMinute, defaults.DayStartMinute) <
+				min(defaults.UnknownHoursCloseMinute, defaults.DayEndMinute) {
+				return true
+			}
+			continue
+		}
 		for _, window := range row.WeekdayWindows[weekday] {
-			if window.CloseMinute > window.OpenMinute {
+			if max(window.OpenMinute, defaults.DayStartMinute) < min(window.CloseMinute, defaults.DayEndMinute) {
 				return true
 			}
 		}

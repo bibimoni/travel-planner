@@ -55,6 +55,7 @@ ALTER TABLE "places"
   DROP COLUMN IF EXISTS "fee_checked_on",
   DROP COLUMN IF EXISTS "seed_imported";
 
+DROP TABLE IF EXISTS "import_snapshots";
 DROP TABLE IF EXISTS "legacy_unreadable_hours";
 DROP TABLE IF EXISTS "activities";
 DROP TABLE IF EXISTS "destinations";
