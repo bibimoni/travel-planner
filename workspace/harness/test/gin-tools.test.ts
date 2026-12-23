@@ -137,6 +137,15 @@ test("suggest_itinerary exposes the requested plan count", () => {
   assert.equal(schema.properties.plan_count.type, "integer");
 });
 
+test("suggest_itinerary knows the ways of travelling Gin accepts", () => {
+  const tools = new Map<string, any>();
+  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  const { travel_modes, own_vehicle, own_vehicle_days } = tools.get("suggest_itinerary").parameters.properties;
+  assert.deepEqual(travel_modes.items.anyOf.map((mode: any) => mode.const), ["walk", "motorbike", "car"]);
+  assert.deepEqual(own_vehicle.anyOf.map((mode: any) => mode.const), ["own_motorbike", "own_car"]);
+  assert.equal(own_vehicle_days.items.type, "integer");
+});
+
 test("suggest_itinerary accepts exactly five typed condition effects", () => {
   const tools = new Map<string, any>();
   ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
