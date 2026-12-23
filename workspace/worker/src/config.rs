@@ -48,7 +48,13 @@ pub struct Solver {
     pub diversity_top_jitter: usize,
     /// Node budget for retrying required-place insertion when one pass fails.
     pub mandatory_max_nodes: usize,
+    /// ALNS iteration budget: clamp(iterations_per_poi_day * n_pois * days, min_iterations, max_iterations).
+    pub min_iterations: usize,
+    pub max_iterations: usize,
+    pub iterations_per_poi_day: usize,
     pub time_limit_s: f64,
+    /// Wall-clock cap for the no-plan relaxation diagnosis, after the solve budget.
+    pub diagnosis_time_limit_s: f64,
     pub max_days: usize,
     pub money_unit_vnd: u64,
 }
@@ -103,7 +109,11 @@ impl Default for Solver {
             diversity_max_attempts: 8,
             diversity_top_jitter: 3,
             mandatory_max_nodes: 2000,
+            min_iterations: 1500,
+            max_iterations: 5000,
+            iterations_per_poi_day: 40,
             time_limit_s: 10.0,
+            diagnosis_time_limit_s: 2.0,
             max_days: 7,
             money_unit_vnd: 1000,
         }
@@ -144,11 +154,16 @@ impl Config {
             );
         }
         if self.solver.time_limit_s <= 0.0
+            || self.solver.diagnosis_time_limit_s <= 0.0
             || self.solver.max_days == 0
             || self.solver.mandatory_max_nodes == 0
+            || self.solver.min_iterations == 0
+            || self.solver.max_iterations == 0
+            || self.solver.iterations_per_poi_day == 0
+            || self.solver.min_iterations > self.solver.max_iterations
         {
             return Err(
-                "solver.time_limit_s, solver.max_days and solver.mandatory_max_nodes must be positive"
+                "solver time limits, max_days, mandatory_max_nodes and iteration bounds must be positive with min_iterations <= max_iterations"
                     .into(),
             );
         }
@@ -179,6 +194,19 @@ mod tests {
         let mut config = Config::default();
         config.solver.k = 2;
         assert!(config.validate().is_ok());
+    }
+
+    #[test]
+    fn iteration_and_diagnosis_bounds_are_validated() {
+        let mut config = Config::default();
+        config.solver.min_iterations = 0;
+        assert!(config.validate().unwrap_err().contains("iteration"));
+        config.solver.min_iterations = 3000;
+        config.solver.max_iterations = 2000;
+        assert!(config.validate().unwrap_err().contains("min_iterations"));
+        config.solver.min_iterations = 1500;
+        config.solver.diagnosis_time_limit_s = 0.0;
+        assert!(config.validate().unwrap_err().contains("time limits"));
     }
 
     #[test]

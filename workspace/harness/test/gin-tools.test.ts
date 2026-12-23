@@ -22,6 +22,15 @@ const bodies = {
       relax: [{ field: "budget_vnd", to: 620000 }],
     },
   },
+  not_found: {
+    success: true,
+    data: {
+      status: "not_found",
+      reason: "NOT_FOUND_IN_TIME",
+      detail: "Chưa tìm được phương án trong thời gian cho phép. Có thể thử nới ngân sách lên ít nhất 620.000 VND.",
+      relax: [{ field: "budget_vnd", to: 620000 }],
+    },
+  },
 };
 
 async function toolResult(t: test.TestContext, responseBody: unknown, responseStatus = 200) {
@@ -59,6 +68,17 @@ test("an infeasible body reaches the model with relax fields intact", async (t) 
   const result = await toolResult(t, bodies.infeasible);
   const text = JSON.parse(result.content[0].text);
   assert.deepEqual(text, bodies.infeasible.data);
+  assert.equal(text.relax[0]!.field, "budget_vnd");
+  assert.equal(text.relax[0]!.to, 620000);
+  assert.deepEqual(result.details, text);
+});
+
+test("a not_found body reaches the model with relax options intact", async (t) => {
+  const result = await toolResult(t, bodies.not_found);
+  const text = JSON.parse(result.content[0].text);
+  assert.deepEqual(text, bodies.not_found.data);
+  assert.equal(text.status, "not_found");
+  assert.equal(text.reason, "NOT_FOUND_IN_TIME");
   assert.equal(text.relax[0]!.field, "budget_vnd");
   assert.equal(text.relax[0]!.to, 620000);
   assert.deepEqual(result.details, text);

@@ -36,6 +36,10 @@ like the Go suite) and `go run .` in `scripts/smoke` for one real job end to end
 | `solver.diversity_max_attempts` | `8` | fresh-seed attempts per alternative before honestly returning a shortfall |
 | `solver.diversity_top_jitter` | `3` | greedy insertion fan-out used by later alternatives/retries |
 | `solver.mandatory_max_nodes` | `2000` | node budget for retrying required-place insertion when the first pass fails |
+| `solver.min_iterations` | `1500` | ALNS iteration floor |
+| `solver.max_iterations` | `5000` | ALNS iteration cap (chosen from ticket 01 measurements) |
+| `solver.iterations_per_poi_day` | `40` | ALNS iteration budget per POI-day |
+| `solver.diagnosis_time_limit_s` | `2` | wall-clock cap for no-plan relaxation diagnosis |
 | `solver.time_limit_s` | `10` | wall-clock budget for the whole sequential-K job, shared by alternatives/retries |
 | `solver.max_days` | `7` | longer instances are dead-lettered |
 | `solver.money_unit_vnd` | `1000` | VND per instance money unit (fees, budget, lodging) |

@@ -228,8 +228,7 @@ func NotFoundInTime(detail string) *Error {
 	if detail == "" || detail == NotFoundInTimeFallback {
 		return ErrNotFoundInTime
 	}
-	return &Error{KindConflict, ErrNotFoundInTime.Code,
-		notFoundInTimePrefix + ": " + detail + "."}
+	return &Error{KindConflict, ErrNotFoundInTime.Code, detail}
 }
 
 // Errors lists every client error a cause may be looked up in, for wrapping errors that

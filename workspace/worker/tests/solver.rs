@@ -41,6 +41,10 @@ fn solver(method: Method, time_limit_s: f64) -> Solver {
         diversity_max_attempts: 8,
         diversity_top_jitter: 3,
         mandatory_max_nodes: 2000,
+        min_iterations: 1500,
+        max_iterations: 2000,
+        iterations_per_poi_day: 40,
+        diagnosis_time_limit_s: 2.0,
         time_limit_s,
         max_days: 7,
         money_unit_vnd: 1000,
@@ -371,11 +375,11 @@ fn a_heuristic_that_finds_no_plan_never_claims_it_is_impossible() {
     let output = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
     assert_eq!(output.status, OutputStatus::NotFoundInTime);
     assert!(output.plans.is_empty());
+    assert!(output.constraint.is_some());
     assert!(
-        output.constraint.is_none(),
-        "not-found carries no infeasibility diagnosis"
+        !output.relax.is_empty(),
+        "a found relaxation is offered as an option"
     );
-    assert!(output.relax.is_empty());
 }
 
 #[test]
@@ -579,8 +583,8 @@ fn an_alns_timeout_after_a_failed_greedy_is_not_found_in_time() {
     let output = solve::solve(&instance, &solver(Method::Alns, 0.001)).unwrap();
     assert_eq!(output.status, OutputStatus::NotFoundInTime);
     assert!(output.plans.is_empty());
-    assert!(output.constraint.is_none());
-    assert!(output.relax.is_empty());
+    assert!(output.constraint.is_some());
+    assert!(!output.relax.is_empty());
 }
 
 #[test]
@@ -604,4 +608,33 @@ fn a_day_with_a_positive_stop_and_negative_day_sum_still_counts_for_mu() {
         "day utility must enter mu"
     );
     assert_checker_accepts(&instance, &output);
+}
+
+#[test]
+fn not_found_in_time_still_offers_a_budget_option() {
+    // The mandatory fee + lodging fit the budget, so this is not a static proof; travel
+    // cost makes every plan exceed it, and the diagnosis finds the budget that works.
+    let mut value = tiny_instance(720.0, vec![tiny_place("Need a ride", 60.0, 0.0)]);
+    value["places"][1]["lat"] = serde_json::json!(0.01);
+    value["travel"]["modes"]["walk"]["cost_per_km"] = serde_json::json!(1.0);
+    value["config"]["money_budget"] = serde_json::json!(0.5);
+    value["lodging_cost"] = serde_json::json!({"base": 0.0});
+    let output = solve::solve(&value, &solver(Method::Alns, 5.0)).unwrap();
+    assert_eq!(output.status, OutputStatus::NotFoundInTime);
+    assert!(output.plans.is_empty());
+    assert_eq!(
+        serde_json::to_value(&output).unwrap()["constraint"],
+        "budget"
+    );
+    assert_eq!(output.relax[0].field, "budget_vnd");
+    assert!(output.relax[0].to.unwrap() > 500);
+
+    let mut no_time = solver(Method::Alns, 5.0);
+    no_time.diagnosis_time_limit_s = 0.000001;
+    let timed = solve::solve(&value, &no_time).unwrap();
+    assert_eq!(timed.status, OutputStatus::NotFoundInTime);
+    assert!(
+        timed.relax.is_empty(),
+        "expired diagnosis deadline stops advice"
+    );
 }

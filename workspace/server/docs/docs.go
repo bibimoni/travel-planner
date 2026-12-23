@@ -5119,7 +5119,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_ENDED; NO_FEASIBLE_PLAN",
+                        "description": "TRIP_ENDED; NO_FEASIBLE_PLAN; NOT_FOUND_IN_TIME",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }

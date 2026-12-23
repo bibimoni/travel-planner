@@ -1239,17 +1239,32 @@ pub fn check_output_with_floor(
                     "not_found_in_time output carries plans",
                 ));
             }
-            if output.get("constraint").is_some_and(|v| !v.is_null())
-                || output
-                    .get("relax")
-                    .and_then(Value::as_array)
-                    .is_some_and(|r| !r.is_empty())
+            if let Some(constraint) = output.get("constraint").and_then(Value::as_str)
+                && !matches!(
+                    constraint,
+                    "budget" | "time" | "must_visit" | "max_leg_minutes"
+                )
             {
                 out.push(Violation::new(
                     None,
-                    "TRUST",
-                    "not_found_in_time must not carry an infeasibility diagnosis",
+                    "SCHEMA",
+                    format!("unknown constraint {constraint:?}"),
                 ));
+            }
+            if let Some(relax) = output.get("relax").and_then(Value::as_array) {
+                for item in relax {
+                    let field = item.get("field").and_then(Value::as_str).unwrap_or("");
+                    if !matches!(
+                        field,
+                        "budget_vnd" | "days" | "must_visit" | "max_leg_minutes"
+                    ) {
+                        out.push(Violation::new(
+                            None,
+                            "SCHEMA",
+                            format!("unknown relax field {field:?}"),
+                        ));
+                    }
+                }
             }
             if output
                 .get("metadata")

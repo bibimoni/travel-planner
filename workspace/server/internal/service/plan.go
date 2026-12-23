@@ -397,17 +397,47 @@ func (s *planService) Delete(ctx context.Context, in DeletePlanParams) (DeletePl
 }
 
 // notFoundOutcome maps a not-found-in-time result once for every API replica and both routes.
+// The solver's relaxations are options that produced a plan, never claimed as the cause.
 func notFoundOutcome(output SolveOutput, fallback string) *model.SolverNotFoundInTime {
 	detail := fallback
 	if detail == "" {
 		detail = model.NotFoundInTimeFallback
 	}
-	// The worker's reason is English solver text; members get the localized fallback.
+	if options := relaxOptions(output.Relax); len(options) > 0 {
+		detail = "Chưa tìm được phương án trong thời gian cho phép. Có thể thử " +
+			strings.Join(options, " hoặc ") + "."
+	}
 	relax := output.Relax
 	if relax == nil {
 		relax = []model.PlanRelaxation{}
 	}
 	return &model.SolverNotFoundInTime{Detail: detail, Relax: relax}
+}
+
+func relaxOptions(relax []model.PlanRelaxation) []string {
+	options := make([]string, 0, len(relax))
+	for _, item := range relax {
+		switch item.Field {
+		case "budget_vnd":
+			if item.To != nil {
+				options = append(options, "nới ngân sách lên ít nhất "+formatVND(*item.To)+" VND")
+			}
+		case "days":
+			if item.To != nil {
+				options = append(options, "tăng số ngày lên ít nhất "+strconv.FormatInt(*item.To, 10)+" ngày")
+			}
+		case "must_visit":
+			if item.Drop != "" {
+				options = append(options, "bỏ địa điểm bắt buộc '"+item.Drop+"'")
+			}
+		case "max_leg_minutes":
+			if item.To != nil {
+				options = append(options, "nới giới hạn quãng di chuyển lên ít nhất "+
+					strconv.FormatInt(*item.To, 10)+" phút")
+			}
+		}
+	}
+	return options
 }
 
 // infeasibleOutcome maps the worker's proof-backed no-plan diagnosis once for every API replica and both routes.

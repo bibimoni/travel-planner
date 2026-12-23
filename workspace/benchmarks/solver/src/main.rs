@@ -15,7 +15,9 @@ use harmotrek_worker::solve;
 fn usage() -> ! {
     eprintln!(
         "usage: harmotrek-solver-bench --instances <dir> --method <greedy|local|alns|exact> \
-         [--repeats N] [--seed N] [--time-limit S] [--out <csv>]"
+         [--repeats N] [--seed N] [--seed-from-name] [--time-limit S] \
+         [--min-iterations N] [--max-iterations N] [--iterations-per-poi-day N] \
+         [--alternatives N] [--min-diversity F] [--out <csv>]"
     );
     std::process::exit(2);
 }
@@ -98,6 +100,9 @@ fn main() {
     let time_limit_s: f64 = arg(&args, "--time-limit")
         .and_then(|s| s.parse().ok())
         .unwrap_or(3600.0);
+    let seed_from_name = args.iter().any(|a| a == "--seed-from-name");
+    let alternatives: Option<u64> = arg(&args, "--alternatives").and_then(|s| s.parse().ok());
+    let min_diversity: Option<f64> = arg(&args, "--min-diversity").and_then(|s| s.parse().ok());
     let out_path = arg(&args, "--out");
 
     let files = match collect_instances(Path::new(&instances_dir)) {
@@ -108,15 +113,24 @@ fn main() {
         }
     };
 
-    let config = Solver {
+    let mut config = Solver {
         method,
         seed,
         time_limit_s,
         ..Solver::default()
     };
+    if let Some(v) = arg(&args, "--min-iterations").and_then(|s| s.parse().ok()) {
+        config.min_iterations = v;
+    }
+    if let Some(v) = arg(&args, "--max-iterations").and_then(|s| s.parse().ok()) {
+        config.max_iterations = v;
+    }
+    if let Some(v) = arg(&args, "--iterations-per-poi-day").and_then(|s| s.parse().ok()) {
+        config.iterations_per_poi_day = v;
+    }
 
     let mut csv = String::from(
-        "method,instance,n_pois,days,party,seed,repeat,wall_ms,inprocess_ms,status,complete,plans,l1,l2\n",
+        "method,instance,n_pois,days,party,seed,repeat,wall_ms,inprocess_ms,status,complete,plans,l1,l2,iterations\n",
     );
     for path in files {
         let text = match fs::read_to_string(&path) {
@@ -126,7 +140,7 @@ fn main() {
                 std::process::exit(1);
             }
         };
-        let value: serde_json::Value = match serde_json::from_str(&text) {
+        let mut value: serde_json::Value = match serde_json::from_str(&text) {
             Ok(value) => value,
             Err(error) => {
                 eprintln!("parse {}: {error}", path.display());
@@ -137,6 +151,22 @@ fn main() {
             .file_stem()
             .and_then(|s| s.to_str())
             .unwrap_or("instance");
+        if let Some(k) = alternatives {
+            value["config"]["k_alternatives"] = serde_json::json!(k);
+        }
+        if let Some(floor) = min_diversity {
+            value["config"]["min_diversity"] = serde_json::json!(floor);
+        }
+        let mut run_config = config.clone();
+        if seed_from_name {
+            let parsed = stem
+                .rsplit_once('_')
+                .and_then(|(_, tail)| tail.strip_prefix('s'))
+                .and_then(|n| n.parse::<u64>().ok());
+            if let Some(n) = parsed {
+                run_config.seed = n;
+            }
+        }
         let n_pois = value["places"]
             .as_array()
             .map(|places| {
@@ -154,9 +184,9 @@ fn main() {
 
         for repeat in 1..=repeats {
             let started = Instant::now();
-            let result = solve::solve(&value, &config);
+            let result = solve::solve(&value, &run_config);
             let wall_ms = started.elapsed().as_secs_f64() * 1000.0;
-            let (status, complete, plans, l1, l2, inprocess_ms) = match result {
+            let (status, complete, plans, l1, l2, inprocess_ms, iterations) = match result {
                 Ok(output) => {
                     let (l1, l2) = output
                         .plans
@@ -174,21 +204,26 @@ fn main() {
                         l1,
                         l2,
                         output.metadata.wall_time_s * 1000.0,
+                        output
+                            .metadata
+                            .iterations
+                            .map(|v| v.to_string())
+                            .unwrap_or_default(),
                     )
                 }
                 Err(error) => {
                     eprintln!("solve {} [{method_arg}]: {error}", path.display());
-                    ("error", String::new(), 0, f64::NAN, f64::NAN, f64::NAN)
+                    ("error", String::new(), 0, f64::NAN, f64::NAN, f64::NAN, String::new())
                 }
             };
             csv.push_str(&format!(
-                "{},{},{},{},{},{},{},{:.3},{:.3},{},{},{},{:.9},{:.9}\n",
+                "{},{},{},{},{},{},{},{:.3},{:.3},{},{},{},{:.9},{:.9},{}\n",
                 method_name(method),
                 csv_field(stem),
                 n_pois,
                 days,
                 party,
-                seed,
+                run_config.seed,
                 repeat,
                 wall_ms,
                 inprocess_ms,
@@ -196,7 +231,8 @@ fn main() {
                 complete,
                 plans,
                 l1,
-                l2
+                l2,
+                iterations
             ));
         }
     }

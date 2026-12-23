@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/seed"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
@@ -511,9 +512,13 @@ func TestUC_07_0001_Exception_NotFoundInTimeIsNotImpossible(t *testing.T) {
 	member := seedRequestUser(t, app, "plan-not-found", "Yến")
 	worker.respond(func(job service.SolverJob) any {
 		reason := "the solver did not find a feasible plan within its time budget"
+		constraint := "budget"
+		to := int64(620000)
 		return service.SolveOutput{
 			Schema: "harmotrek-solve-output/1", PlanID: job.PlanID, Status: service.SolverNotFoundInTime,
-			Reason: &reason, Plans: []service.SolvedPlan{},
+			Reason: &reason, Constraint: &constraint,
+			Relax:    []model.PlanRelaxation{{Field: "budget_vnd", To: &to}},
+			Plans:    []service.SolvedPlan{},
 			Metadata: service.SolverRunMetadata{Method: "fake", Seed: 1, WallTimeS: 10},
 		}
 	})
@@ -522,7 +527,7 @@ func TestUC_07_0001_Exception_NotFoundInTimeIsNotImpossible(t *testing.T) {
 	assert.Equal(t, http.StatusConflict, suggested.code())
 	assert.Equal(t, "NOT_FOUND_IN_TIME", suggested.envelope(t).Code)
 	assert.NotEqual(t, "NO_FEASIBLE_PLAN", suggested.envelope(t).Code)
-	assert.Contains(t, suggested.envelope(t).Message, "Chưa tìm được phương án")
+	assert.Contains(t, suggested.envelope(t).Message, "Có thể thử nới ngân sách lên ít nhất 620.000 VND")
 }
 
 // TestUC_07_0001_Extra_AgentNotFoundInTimeIsNotInfeasible keeps the tool's typed outcome
@@ -532,9 +537,13 @@ func TestUC_07_0001_Extra_AgentNotFoundInTimeIsNotInfeasible(t *testing.T) {
 	member := seedRequestUser(t, app, "agent-not-found", "Bình")
 	worker.respond(func(job service.SolverJob) any {
 		reason := "the solver did not find a feasible plan within its time budget"
+		constraint := "budget"
+		to := int64(620000)
 		return service.SolveOutput{
 			Schema: "harmotrek-solve-output/1", PlanID: job.PlanID, Status: service.SolverNotFoundInTime,
-			Reason: &reason, Plans: []service.SolvedPlan{},
+			Reason: &reason, Constraint: &constraint,
+			Relax:    []model.PlanRelaxation{{Field: "budget_vnd", To: &to}},
+			Plans:    []service.SolvedPlan{},
 			Metadata: service.SolverRunMetadata{Method: "fake", Seed: 1, WallTimeS: 10},
 		}
 	})
@@ -545,7 +554,9 @@ func TestUC_07_0001_Extra_AgentNotFoundInTimeIsNotInfeasible(t *testing.T) {
 	outcome := answer.outcome(t)
 	assert.Equal(t, "not_found", outcome.Status)
 	assert.Equal(t, "NOT_FOUND_IN_TIME", outcome.Reason)
-	assert.Contains(t, outcome.Detail, "thử lại")
+	assert.Contains(t, outcome.Detail, "Có thể thử nới ngân sách lên ít nhất 620.000 VND")
+	require.Len(t, outcome.Relax, 1)
+	assert.Equal(t, "budget_vnd", outcome.Relax[0].Field)
 	assert.NotEqual(t, "infeasible", outcome.Status)
 }
 

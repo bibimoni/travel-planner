@@ -16,6 +16,10 @@ fn solver(method: Method) -> Solver {
         diversity_max_attempts: 8,
         diversity_top_jitter: 3,
         mandatory_max_nodes: 2000,
+        min_iterations: 1500,
+        max_iterations: 2000,
+        iterations_per_poi_day: 40,
+        diagnosis_time_limit_s: 2.0,
         time_limit_s: 5.0,
         max_days: 7,
         money_unit_vnd: 1000,
@@ -336,7 +340,7 @@ fn solver_and_checker_agree_when_member_weights_are_not_normalized() {
 }
 
 #[test]
-fn checker_rejects_not_found_with_diagnosis_and_honors_floor_when_null() {
+fn checker_allows_not_found_relaxation_options_and_honors_floor_when_null() {
     let (instance, output) = baseline();
     let mut not_found = output.clone();
     not_found["status"] = json!("not_found_in_time");
@@ -344,10 +348,13 @@ fn checker_rejects_not_found_with_diagnosis_and_honors_floor_when_null() {
     not_found["found"] = json!(0);
     not_found["diversity_satisfied"] = json!(false);
     not_found["constraint"] = json!("budget");
-    assert!(has(&violations(&instance, &not_found), "TRUST"));
-    not_found["constraint"] = json!(null);
-    not_found["relax"] = json!([{"field": "budget_vnd", "to": 1}]);
-    assert!(has(&violations(&instance, &not_found), "TRUST"));
+    not_found["relax"] = json!([{"field": "budget_vnd", "to": 620000}]);
+    assert!(violations(&instance, &not_found).is_empty());
+    not_found["constraint"] = json!("not_a_constraint");
+    assert!(has(&violations(&instance, &not_found), "SCHEMA"));
+    not_found["constraint"] = json!("budget");
+    not_found["relax"] = json!([{"field": "bogus", "to": 1}]);
+    assert!(has(&violations(&instance, &not_found), "SCHEMA"));
 
     let (mut instance, output) = baseline();
     instance["config"]["min_diversity"] = json!(null);

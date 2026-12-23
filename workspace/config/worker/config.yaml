@@ -39,8 +39,15 @@ solver:
   diversity_top_jitter: 3
   # Node budget for retrying required-place insertion when the first pass fails.
   mandatory_max_nodes: 2000
+  # ALNS iteration budget: clamp(iterations_per_poi_day * n_pois * days, min_iterations, max_iterations).
+  # Measured 2026-12-23: 5000 lets 20/40/60 use 1500-4800 iterations within the 10 s budget.
+  min_iterations: 1500
+  max_iterations: 5000
+  iterations_per_poi_day: 40
   # Wall-clock budget per job; a job solved faster keeps its best plan.
   time_limit_s: 10
+  # Wall-clock cap for the no-plan relaxation diagnosis after the solve budget.
+  diagnosis_time_limit_s: 2
   # Longer requests are dead-lettered (the instance builder never plans beyond a week).
   max_days: 7
   # Instance money unit → VND; the seed's fees, budget and lodging use it.

@@ -109,6 +109,9 @@ pub struct Metadata {
     /// Set by the exact solver: false means enumeration stopped on its budget.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub complete: Option<bool>,
+    /// ALNS iterations actually run (useful to see whether the iteration or time cap stopped it).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub iterations: Option<usize>,
 }
 
 impl Output {
@@ -164,6 +167,7 @@ mod tests {
                 seed: 1,
                 wall_time_s: 0.0,
                 complete: None,
+                iterations: None,
             },
         );
         let text = serde_json::to_string(&out).unwrap();

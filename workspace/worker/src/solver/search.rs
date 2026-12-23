@@ -867,11 +867,11 @@ fn roulette3(weights: &[f64; 3], rng: &mut Rng) -> usize {
 pub fn alns_solve(
     inst: &Instance,
     seed: u64,
-    max_iter: Option<usize>,
+    max_iter: usize,
     time_limit_s: Option<f64>,
     progress: bool,
     mandatory_max_nodes: usize,
-) -> (Vec<Vec<usize>>, Vec<usize>, Eval, bool) {
+) -> (Vec<Vec<usize>>, Vec<usize>, Eval, bool, usize) {
     alns_solve_with_jitter(
         inst,
         seed,
@@ -886,17 +886,14 @@ pub fn alns_solve(
 pub fn alns_solve_with_jitter(
     inst: &Instance,
     seed: u64,
-    max_iter: Option<usize>,
+    max_iter: usize,
     time_limit_s: Option<f64>,
     progress: bool,
     initial_jitter: usize,
     mandatory_max_nodes: usize,
-) -> (Vec<Vec<usize>>, Vec<usize>, Eval, bool) {
+) -> (Vec<Vec<usize>>, Vec<usize>, Eval, bool, usize) {
     let mut rng = Rng::new(seed);
     let s = Searcher::new(inst);
-    let n = s.poi_idx.len().max(1);
-    let d = inst.config.days;
-    let max_iter = max_iter.unwrap_or_else(|| (2000usize).min((1500usize).max(40 * n * d)));
     let t_start = Instant::now();
     let deadline = time_limit_s.map(|limit| t_start + Duration::from_secs_f64(limit.max(0.0)));
 
@@ -924,6 +921,7 @@ pub fn alns_solve_with_jitter(
     let cooling = (1e-3f64).powf(1.0 / max_iter as f64);
     let pstep = (max_iter / 100).max(1);
     let mut timed_out = greedy_timed_out;
+    let mut iterations_done = 0;
 
     for it in 0..max_iter {
         if let Some(limit) = time_limit_s
@@ -932,6 +930,7 @@ pub fn alns_solve_with_jitter(
             timed_out = true;
             break;
         }
+        iterations_done = it + 1;
         let dop = roulette(&w_d, &mut rng);
         let rop = roulette3(&w_r, &mut rng);
         seg_used_d[dop] += 1;
@@ -1009,7 +1008,13 @@ pub fn alns_solve_with_jitter(
 
     // strict final evaluation (mandatory coverage + night pins enforced)
     let final_ev = s.evaluate(inst, &best_routes, &best_bases);
-    (best_routes, best_bases, final_ev, timed_out)
+    (
+        best_routes,
+        best_bases,
+        final_ev,
+        timed_out,
+        iterations_done,
+    )
 }
 
 #[cfg(test)]
