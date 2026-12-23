@@ -1268,3 +1268,83 @@ fn fatigue_limit_and_normalizers_refuse_unknown_member_ids() {
         "normalizer keys must be member ids"
     );
 }
+
+/// Base and "near" on one bank, "across" 550 m away in a straight line on the other one.
+fn river_instance(matrix: serde_json::Value, matrix_km: serde_json::Value) -> serde_json::Value {
+    let mut near = tiny_place("near", 60.0, 0.0);
+    near["lat"] = serde_json::json!(0.001);
+    let mut across = tiny_place("across", 60.0, 0.0);
+    across["lat"] = serde_json::json!(0.005);
+    let mut value = tiny_instance(720.0, vec![near, across]);
+    value["travel"]["matrix"] = matrix;
+    value["travel"]["matrix_km"] = matrix_km;
+    value
+}
+
+#[test]
+fn a_plan_follows_the_road_over_the_bridge_and_not_the_straight_line() {
+    let pairs = |near: f64, bridge: f64| {
+        serde_json::json!({"walk": {
+            "base|near": near, "near|base": near,
+            "base|across": bridge, "across|base": bridge,
+            "near|across": bridge, "across|near": bridge,
+        }})
+    };
+    let instance = river_instance(pairs(2.0, 100.0), pairs(0.15, 7.5));
+    for method in [Method::Greedy, Method::Local, Method::Alns, Method::Exact] {
+        let output = solve::solve(&instance, &solver(method, 10.0)).unwrap();
+        assert_eq!(output.status, OutputStatus::Feasible, "{method:?}");
+        assert_checker_accepts(&instance, &output);
+        // base-near-across-base or its reverse: one short leg and the bridge twice.
+        let travel = output.plans[0].objective.travel_minutes;
+        assert!((travel - 202.0).abs() < 1e-6, "{method:?}: {travel}");
+    }
+}
+
+#[test]
+fn a_pair_without_a_road_is_never_travelled() {
+    // "across" can be reached from "near" only, and left towards the base only.
+    let mut instance = river_instance(
+        serde_json::json!({"walk": {
+            "base|near": 2.0, "near|base": 2.0, "near|across": 100.0, "across|base": 100.0,
+        }}),
+        serde_json::json!({"walk": {}}),
+    );
+    for method in [Method::Greedy, Method::Local, Method::Alns, Method::Exact] {
+        let output = solve::solve(&instance, &solver(method, 10.0)).unwrap();
+        assert_eq!(output.status, OutputStatus::Feasible, "{method:?}");
+        assert_checker_accepts(&instance, &output);
+        let order: Vec<&str> = output.plans[0].days[0]
+            .visits
+            .iter()
+            .map(|visit| visit.place_id.as_str())
+            .collect();
+        assert_eq!(order, ["near", "across"], "{method:?}");
+    }
+
+    // Without any way there the required place cannot be planned, however close it looks.
+    instance["travel"]["matrix"]["walk"]
+        .as_object_mut()
+        .unwrap()
+        .remove("near|across");
+    let output = solve::solve(&instance, &solver(Method::Alns, 2.0)).unwrap();
+    assert_ne!(output.status, OutputStatus::Feasible);
+}
+
+#[test]
+fn the_hourly_factors_of_the_chosen_mode_are_used() {
+    let mut place = tiny_place("far", 60.0, 0.0);
+    place["lat"] = serde_json::json!(0.02);
+    let mut instance = tiny_instance(720.0, vec![place]);
+    let mut other = instance["travel"]["modes"]["walk"].clone();
+    other["buckets"] = serde_json::json!([[0.0, 1440.0, 2.0]]);
+    instance["travel"]["modes"]["motorbike"] = other;
+    let minutes = |instance: &serde_json::Value| {
+        let output = solve::solve(instance, &solver(Method::Greedy, 2.0)).unwrap();
+        assert_checker_accepts(instance, &output);
+        output.plans[0].objective.travel_minutes
+    };
+    let flat = minutes(&instance);
+    instance["config"]["travel_mode"] = serde_json::json!("motorbike");
+    assert!((minutes(&instance) - 2.0 * flat).abs() < 1e-6);
+}

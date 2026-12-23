@@ -82,7 +82,7 @@ struct CheckInstance {
     night_pins: HashMap<usize, String>,
     mode: ModeRec,
     buckets: Vec<(f64, f64, f64)>,
-    matrix: HashMap<String, f64>,
+    matrix: Option<HashMap<String, f64>>,
     matrix_km: HashMap<String, f64>,
     members: Vec<String>,
     weights: HashMap<String, f64>,
@@ -209,8 +209,10 @@ impl CheckInstance {
             cost_kind: text(mm, "cost_kind").unwrap_or("flat").to_string(),
             fatigue_per_min: mm.get("fatigue_per_min").cloned().unwrap_or(Value::Null),
         };
-        let buckets = travel
+        let buckets = mm
             .get("buckets")
+            .filter(|own| !own.is_null())
+            .or_else(|| travel.get("buckets"))
             .and_then(Value::as_array)
             .map(|rows| {
                 rows.iter()
@@ -225,7 +227,10 @@ impl CheckInstance {
                     .collect::<Vec<_>>()
             })
             .unwrap_or_default();
-        let matrix = flatten_matrix(travel.get("matrix"), &mode_id);
+        let matrix = travel
+            .get("matrix")
+            .filter(|roads| !roads.is_null())
+            .map(|roads| flatten_matrix(Some(roads), &mode_id));
         let matrix_km = flatten_matrix(travel.get("matrix_km"), &mode_id);
 
         let party = raw.get("party").ok_or("missing party")?;
@@ -430,9 +435,14 @@ impl CheckInstance {
     }
 
     fn base_min(&self, i: &str, j: &str) -> Result<f64, String> {
-        let key = format!("{i}|{j}");
-        if let Some(minutes) = self.matrix.get(&key) {
-            return Ok(*minutes);
+        if let Some(roads) = &self.matrix {
+            if i == j {
+                return Ok(0.0);
+            }
+            return roads
+                .get(&format!("{i}|{j}"))
+                .copied()
+                .ok_or_else(|| format!("no road {i}->{j}"));
         }
         let a = self
             .places
@@ -550,12 +560,14 @@ impl CheckInstance {
     }
 
     fn dist(&self, i: &str, j: &str) -> f64 {
-        let key = format!("{i}|{j}");
-        if let Some(minutes) = self.matrix.get(&key) {
-            if let Some(real_km) = self.matrix_km.get(&key) {
-                return *real_km;
-            }
-            return *minutes * self.mode.speed_kmh / 60.0;
+        if let Some(roads) = &self.matrix {
+            let key = format!("{i}|{j}");
+            // A pair without a road is already a violation in base_min; it has no length.
+            return match (roads.get(&key), self.matrix_km.get(&key)) {
+                (Some(_), Some(real_km)) => *real_km,
+                (Some(minutes), None) => *minutes * self.mode.speed_kmh / 60.0,
+                (None, _) => 0.0,
+            };
         }
         let (Some(a), Some(b)) = (self.places.get(i), self.places.get(j)) else {
             return 0.0;

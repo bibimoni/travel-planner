@@ -559,3 +559,29 @@ fn checker_runs_the_energy_ledger_in_visiting_order_with_meals() {
         "negative fatigue needs recovers: {vs:?}"
     );
 }
+
+#[test]
+fn checker_rejects_a_leg_without_a_road() {
+    let mut instance = recovery_instance();
+    let mut roads = serde_json::Map::new();
+    for from in ["base", "long", "meal"] {
+        for to in ["base", "long", "meal"] {
+            roads.insert(format!("{from}|{to}"), json!(0.0));
+        }
+    }
+    instance["travel"]["matrix"] = json!({"walk": roads});
+    let output =
+        serde_json::to_value(solve::solve(&instance, &solver(Method::Greedy)).unwrap()).unwrap();
+    assert_eq!(violations(&instance, &output), []);
+
+    instance["travel"]["matrix"]["walk"]
+        .as_object_mut()
+        .unwrap()
+        .remove("meal|long");
+    let vs = violations(&instance, &output);
+    assert!(
+        vs.iter()
+            .any(|v| v.constraint == "F3" && v.detail.contains("no road meal->long")),
+        "the places lie on one spot, still nobody may cross: {vs:?}"
+    );
+}

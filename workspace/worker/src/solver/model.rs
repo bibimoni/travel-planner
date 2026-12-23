@@ -76,6 +76,9 @@ pub struct RawMode {
     pub cost_kind: String,
     #[serde(default)]
     pub fatigue_per_min: f64,
+    /// Hourly factors of this mode, in the shape of `RawTravel::buckets`.
+    #[serde(default)]
+    pub buckets: Option<Vec<[f64; 3]>>,
 }
 fn flat_kind() -> String {
     "flat".into()
@@ -84,8 +87,11 @@ fn flat_kind() -> String {
 #[derive(Deserialize, Clone)]
 pub struct RawTravel {
     pub modes: HashMap<String, RawMode>,
-    /// [[start_tod, end_tod, factor], ...] covering [0,1440)
+    /// [[start_tod, end_tod, factor], ...] covering [0,1440); the research instances
+    /// carry this one profile for every mode, Gin sends `RawMode::buckets` instead.
+    #[serde(default)]
     pub buckets: Vec<[f64; 3]>,
+    /// Road minutes; when present, a pair it lacks is a leg nobody may take.
     /// flat {"i|j": minutes} or nested per-mode {"<mode>": {"i|j": minutes}}
     #[serde(default)]
     pub matrix: Option<serde_json::Value>,
@@ -169,7 +175,8 @@ pub struct Instance {
     pub config: RawConfig,
     pub mode: RawMode,
     pub buckets: Vec<[f64; 3]>,
-    pub matrix: HashMap<String, f64>,
+    /// None: the instance has no road data and plans on straight lines.
+    pub matrix: Option<HashMap<String, f64>>,
     pub matrix_km: HashMap<String, f64>,
     pub start_base: usize,
     pub end_base_fixed: Option<usize>,
@@ -212,26 +219,33 @@ impl Instance {
     }
 
     pub fn dist_km(&self, i: usize, j: usize) -> f64 {
-        let key = format!("{}|{}", self.places[i].id, self.places[j].id);
-        if let Some(ov) = self.matrix.get(&key) {
-            if let Some(km) = self.matrix_km.get(&key) {
-                return *km; // real road km — immune to speed overrides
-            }
-            return ov * self.mode.speed_kmh / 60.0;
+        let Some(matrix) = &self.matrix else {
+            return self.haversine_km(i, j);
+        };
+        if i == j {
+            return 0.0;
         }
-        self.haversine_km(i, j)
+        let key = format!("{}|{}", self.places[i].id, self.places[j].id);
+        match (matrix.get(&key), self.matrix_km.get(&key)) {
+            (Some(_), Some(km)) => *km, // real road km — immune to speed overrides
+            (Some(minutes), None) => minutes * self.mode.speed_kmh / 60.0,
+            (None, _) => f64::INFINITY,
+        }
     }
 
-    /// base travel minutes at full speed (bucket factor NOT applied)
+    /// base travel minutes at full speed (bucket factor NOT applied); infinite
+    /// when the road data has no way from i to j
     pub fn base_time_min(&self, i: usize, j: usize) -> f64 {
         if let Some(v) = self.base_cache.borrow().get(&(i, j)) {
             return *v;
         }
-        let key = format!("{}|{}", self.places[i].id, self.places[j].id);
-        let val = if let Some(ov) = self.matrix.get(&key) {
-            *ov
-        } else {
-            60.0 * self.haversine_km(i, j) / self.mode.speed_kmh
+        let val = match &self.matrix {
+            None => 60.0 * self.haversine_km(i, j) / self.mode.speed_kmh,
+            Some(_) if i == j => 0.0,
+            Some(matrix) => {
+                let key = format!("{}|{}", self.places[i].id, self.places[j].id);
+                matrix.get(&key).copied().unwrap_or(f64::INFINITY)
+            }
         };
         self.base_cache.borrow_mut().insert((i, j), val);
         val
@@ -250,6 +264,9 @@ impl Instance {
     /// trav_min(i,j,tau): exact traversal minutes under v(t)=speed/factor(t mod 1440).
     pub fn travel_min(&self, i: usize, j: usize, tau: f64) -> f64 {
         let mut remaining = self.base_time_min(i, j);
+        if remaining.is_infinite() {
+            return remaining;
+        }
         let mut t = tau;
         let mut dur = 0.0;
         for _ in 0..100 {
@@ -396,6 +413,10 @@ impl RawInstance {
         if mode.speed_kmh <= 0.0 {
             return Err("mode speed must be > 0".into());
         }
+        let buckets = mode.buckets.clone().unwrap_or(self.travel.buckets);
+        if buckets.is_empty() {
+            return Err(format!("travel mode {travel_mode_name} has no buckets"));
+        }
         let start_base = *place_index
             .get(&self.start_base)
             .ok_or_else(|| "start_base not a place".to_string())?;
@@ -460,8 +481,11 @@ impl RawInstance {
             max_leg_minutes,
             config: self.config,
             mode,
-            buckets: self.travel.buckets,
-            matrix: flatten_matrix(self.travel.matrix, &travel_mode_name),
+            buckets,
+            matrix: self
+                .travel
+                .matrix
+                .map(|matrix| flatten_matrix(Some(matrix), &travel_mode_name)),
             matrix_km: flatten_matrix(self.travel.matrix_km, &travel_mode_name),
             start_base,
             end_base_fixed,

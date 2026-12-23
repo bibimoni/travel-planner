@@ -62,6 +62,11 @@ Rust twin: `src/contract.rs`):
 }
 ```
 
+`travel.modes.<mode>.buckets` holds the hourly factors of a mode; the research instances carry one
+`travel.buckets` for every mode instead. With `travel.matrix` (minutes, `{"<mode>": {"from|to": x}}`)
+and `travel.matrix_km` the solver and the checker use the road only: a pair that is missing is a leg
+nobody may take. Without `travel.matrix` both use the straight line.
+
 The instance already carries everything the solver needs: party members with equal
 weights, per-member values and fatigue limits derived from their yêu cầu cá nhân, the
 optional group `party.max_leg_minutes` (absent means uncapped), the Hoàn Kiếm places,

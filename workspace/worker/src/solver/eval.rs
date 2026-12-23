@@ -224,6 +224,11 @@ impl Evaluator {
         for &idx in seq {
             let p = &inst.places[idx];
             let leg = inst.travel_min(cur, idx, t);
+            if leg.is_infinite() {
+                de.feasible = false; // no road: nothing after it can be timed
+                windows_ok = false;
+                break;
+            }
             if inst.max_leg_minutes.is_some_and(|max| leg > max + EPS) {
                 de.feasible = false;
             }
@@ -280,8 +285,10 @@ impl Evaluator {
             t = depart;
             cur = idx;
         }
-        if windows_ok {
-            let leg_end = inst.travel_min(cur, end_base, t);
+        let leg_end = inst.travel_min(cur, end_base, t);
+        if leg_end.is_infinite() {
+            de.feasible = false;
+        } else if windows_ok {
             if inst.max_leg_minutes.is_some_and(|max| leg_end > max + EPS) {
                 de.feasible = false;
             }

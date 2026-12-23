@@ -784,6 +784,12 @@ fn destroy_worst(
         };
         let detour = inst.travel_min(prev_idx, i, tau_mid) + inst.travel_min(i, next_idx, tau_mid)
             - inst.travel_min(prev_idx, next_idx, tau_mid);
+        // No road between its neighbours: the day needs this stop, so it goes last.
+        let detour = if detour.is_nan() {
+            f64::NEG_INFINITY
+        } else {
+            detour
+        };
         let net = s.ev.gval[i]
             - inst.config.cost_weight_time * detour
             - inst.config.cost_weight_money * s.fee_eff[i];
