@@ -164,10 +164,59 @@
    "wikipedia": "vi:Nhà hát Lớn Hà Nội",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "prepared",
+    "source": "https://visithanoi.hanoi.gov.vn/hanoi-heritage/hanoi-opera-house-a-symbol-of-the-capitals-architecture-culture-and-art",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "09:00",
+       "17:00"
+      ]
+     ],
+     "tue": [
+      [
+       "09:00",
+       "17:00"
+      ]
+     ],
+     "wed": [
+      [
+       "09:00",
+       "17:00"
+      ]
+     ],
+     "thu": [
+      [
+       "09:00",
+       "17:00"
+      ]
+     ],
+     "fri": [
+      [
+       "09:00",
+       "17:00"
+      ]
+     ],
+     "sat": [
+      [
+       "09:00",
+       "17:00"
+      ]
+     ],
+     "sun": [
+      [
+       "09:00",
+       "17:00"
+      ]
+     ]
+    }
    },
    "fee": {
-    "state": "unknown"
+    "state": "prepared",
+    "amount_vnd": 120000,
+    "source": "https://visithanoi.hanoi.gov.vn/hanoi-heritage/hanoi-opera-house-a-symbol-of-the-capitals-architecture-culture-and-art",
+    "checked_on": "2026-12-23"
    },
    "osm_tags": {
     "tourism": "attraction",
@@ -188,7 +237,73 @@
    "wikipedia": "vi:Phủ Chủ tịch",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "prepared",
+    "source": "https://nhasanbacho.vn/tham-quan",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "08:00",
+       "11:00"
+      ]
+     ],
+     "fri": [
+      [
+       "08:00",
+       "11:00"
+      ]
+     ],
+     "tue": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "13:30",
+       "16:00"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "13:30",
+       "16:00"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "13:30",
+       "16:00"
+      ]
+     ],
+     "sat": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "13:30",
+       "16:00"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "13:30",
+       "16:00"
+      ]
+     ]
+    }
    },
    "fee": {
     "state": "unknown"
@@ -308,10 +423,49 @@
    "wikipedia": "vi:Lăng Chủ tịch Hồ Chí Minh",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "prepared",
+    "source": "https://xaydungchinhsach.chinhphu.vn/tiep-tuc-to-chuc-le-vieng-chu-tich-ho-chi-minh-tu-2-8-2025-119250729235835166.htm",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [],
+     "tue": [
+      [
+       "08:00",
+       "10:30"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "10:30"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "10:30"
+      ]
+     ],
+     "fri": [],
+     "sat": [
+      [
+       "08:00",
+       "11:00"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "11:00"
+      ]
+     ]
+    }
    },
    "fee": {
-    "state": "unknown"
+    "state": "prepared",
+    "amount_vnd": 0,
+    "source": "https://hanoigo.hanoi.gov.vn/place/lang-chu-tich-ho-chi-minh-va-quang-truong-ba-dinh-ctv-nvs1mv",
+    "checked_on": "2026-12-23"
    },
    "osm_tags": {
     "tourism": "attraction",
@@ -529,10 +683,87 @@
    "wikipedia": "vi:Nhà thờ Lớn Hà Nội",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "prepared",
+    "source": "https://visithanoi.hanoi.gov.vn/hanoi-heritage/st-josephs-cathedral-hanoi-history-architecture-mass",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "14:00",
+       "17:00"
+      ]
+     ],
+     "tue": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "14:00",
+       "17:00"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "14:00",
+       "17:00"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "14:00",
+       "17:00"
+      ]
+     ],
+     "fri": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "14:00",
+       "17:00"
+      ]
+     ],
+     "sat": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "14:00",
+       "17:00"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "14:00",
+       "17:00"
+      ]
+     ]
+    }
    },
    "fee": {
-    "state": "unknown"
+    "state": "prepared",
+    "amount_vnd": 0,
+    "source": "https://visithanoi.hanoi.gov.vn/hanoi-heritage/st-josephs-cathedral-hanoi-history-architecture-mass",
+    "checked_on": "2026-12-23"
    },
    "osm_tags": {
     "amenity": "place_of_worship",
@@ -601,10 +832,59 @@
    "wikipedia": "vi:Đền Ngọc Sơn",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "prepared",
+    "source": "https://visithanoi.hanoi.gov.vn/hanoi-heritage/ngoc-son-temple-renowned-religious-and-cultural-landmark",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "tue": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "wed": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "thu": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "fri": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ],
+     "sat": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ],
+     "sun": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ]
+    }
    },
    "fee": {
-    "state": "unknown"
+    "state": "prepared",
+    "amount_vnd": 50000,
+    "source": "https://visithanoi.hanoi.gov.vn/hanoi-heritage/ngoc-son-temple-renowned-religious-and-cultural-landmark",
+    "checked_on": "2026-12-23"
    },
    "osm_tags": {
     "amenity": "place_of_worship",
@@ -1043,7 +1323,7 @@
    },
    "fee": {
     "state": "prepared",
-    "amount_vnd": 40000,
+    "amount_vnd": 0,
     "source": "https://baotanghochiminh.vn/thong-tin-ve-tham-quan.htm",
     "checked_on": "2026-12-23"
    },
@@ -1164,10 +1444,68 @@
    "wikipedia": "",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "prepared",
+    "source": "http://baotangchienthangb52.com.vn/bao-tang/noi-quy-bao-tang",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [],
+     "tue": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "13:30",
+       "16:30"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "13:30",
+       "16:30"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "13:30",
+       "16:30"
+      ]
+     ],
+     "fri": [],
+     "sat": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "13:30",
+       "16:30"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "11:00"
+      ],
+      [
+       "13:30",
+       "16:30"
+      ]
+     ]
+    }
    },
    "fee": {
-    "state": "unknown"
+    "state": "unknown",
+    "source": "http://baotangchienthangb52.com.vn/bao-tang/thoi-gian-tham-quan-gia-ve",
+    "checked_on": "2026-12-23"
    },
    "osm_tags": {
     "tourism": "museum",
@@ -1187,13 +1525,53 @@
    "wikipedia": "vi:Bảo tàng Dân tộc học Việt Nam",
    "website": "https://www.vme.org.vn/",
    "hours": {
-    "state": "unknown",
-    "source": "https://www.vme.org.vn/",
-    "checked_on": "2026-12-23"
+    "state": "prepared",
+    "source": "https://visithanoi.hanoi.gov.vn/hanoi-heritage/vietnam-museum-of-ethnology-explore-vietnams-54-ethnic-cultures",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [],
+     "tue": [
+      [
+       "08:30",
+       "17:30"
+      ]
+     ],
+     "wed": [
+      [
+       "08:30",
+       "17:30"
+      ]
+     ],
+     "thu": [
+      [
+       "08:30",
+       "17:30"
+      ]
+     ],
+     "fri": [
+      [
+       "08:30",
+       "17:30"
+      ]
+     ],
+     "sat": [
+      [
+       "08:30",
+       "17:30"
+      ]
+     ],
+     "sun": [
+      [
+       "08:30",
+       "17:30"
+      ]
+     ]
+    }
    },
    "fee": {
-    "state": "unknown",
-    "source": "https://www.vme.org.vn/",
+    "state": "prepared",
+    "amount_vnd": 40000,
+    "source": "https://visithanoi.hanoi.gov.vn/hanoi-heritage/vietnam-museum-of-ethnology-explore-vietnams-54-ethnic-cultures",
     "checked_on": "2026-12-23"
    },
    "osm_tags": {
@@ -1216,13 +1594,48 @@
    "wikipedia": "vi:Bảo tàng Lịch sử Quân sự Việt Nam",
    "website": "https://btlsqsvn.mod.gov.vn/",
    "hours": {
-    "state": "unknown",
-    "source": "https://btlsqsvn.mod.gov.vn/",
-    "checked_on": "2026-12-23"
+    "state": "prepared",
+    "source": "https://btlsqsvn.mod.gov.vn/api/v1/abouts/open_time?lang=vn",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [],
+     "tue": [
+      [
+       "08:00",
+       "16:30"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "16:30"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "16:30"
+      ]
+     ],
+     "fri": [],
+     "sat": [
+      [
+       "08:00",
+       "16:30"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "16:30"
+      ]
+     ]
+    }
    },
    "fee": {
-    "state": "unknown",
-    "source": "https://btlsqsvn.mod.gov.vn/",
+    "state": "prepared",
+    "amount_vnd": 40000,
+    "source": "https://btlsqsvn.mod.gov.vn/api/v1/ticket_types",
     "checked_on": "2026-12-23"
    },
    "osm_tags": {
@@ -1669,7 +2082,81 @@
    "wikipedia": "en:Hanoi Garden",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "prepared",
+    "source": "https://hanoigarden.vn/contact.html",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "11:00",
+       "14:00"
+      ],
+      [
+       "17:00",
+       "22:00"
+      ]
+     ],
+     "tue": [
+      [
+       "11:00",
+       "14:00"
+      ],
+      [
+       "17:00",
+       "22:00"
+      ]
+     ],
+     "wed": [
+      [
+       "11:00",
+       "14:00"
+      ],
+      [
+       "17:00",
+       "22:00"
+      ]
+     ],
+     "thu": [
+      [
+       "11:00",
+       "14:00"
+      ],
+      [
+       "17:00",
+       "22:00"
+      ]
+     ],
+     "fri": [
+      [
+       "11:00",
+       "14:00"
+      ],
+      [
+       "17:00",
+       "22:00"
+      ]
+     ],
+     "sat": [
+      [
+       "11:00",
+       "14:00"
+      ],
+      [
+       "17:00",
+       "22:00"
+      ]
+     ],
+     "sun": [
+      [
+       "11:00",
+       "14:00"
+      ],
+      [
+       "17:00",
+       "22:00"
+      ]
+     ]
+    }
    },
    "fee": {
     "state": "unknown"
@@ -1858,13 +2345,57 @@
    "wikipedia": "en:Bến Thành Market",
    "website": "https://benthanhmarket.vn/",
    "hours": {
-    "state": "unknown",
-    "source": "https://benthanhmarket.vn/",
-    "checked_on": "2026-12-23"
+    "state": "prepared",
+    "source": "https://benthanhmarket.vn/about/noi-quy-cho.html",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ],
+     "tue": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ],
+     "wed": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ],
+     "thu": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ],
+     "fri": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ],
+     "sat": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ],
+     "sun": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ]
+    }
    },
    "fee": {
     "state": "unknown",
-    "source": "https://benthanhmarket.vn/",
+    "source": "https://benthanhmarket.vn/about/noi-quy-cho.html",
     "checked_on": "2026-12-23"
    },
    "osm_tags": {
@@ -1916,10 +2447,15 @@
    "wikipedia": "vi:Nhà thờ chính tòa Đức Bà Sài Gòn",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "unknown",
+    "source": "https://www.chinhtoasaigon.org/",
+    "checked_on": "2026-12-23"
    },
    "fee": {
-    "state": "unknown"
+    "state": "prepared",
+    "amount_vnd": 0,
+    "source": "https://hello.hochiminhcity.gov.vn/vi/discover/nha-tho-duc-ba",
+    "checked_on": "2026-12-23"
    },
    "osm_tags": {
     "tourism": "attraction",
@@ -1940,10 +2476,59 @@
    "wikipedia": "en:Saigon Central Post Office",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "prepared",
+    "source": "https://sodulich.hochiminhcity.gov.vn/Home/moduleId/564/id/4365/ngonnguid/vi/act/Home/ctr/HomeDuKhach/controller/HomeDuKhach/action/ChiTietTinTucByIdWithDiaDiem",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "07:00",
+       "19:00"
+      ]
+     ],
+     "tue": [
+      [
+       "07:00",
+       "19:00"
+      ]
+     ],
+     "wed": [
+      [
+       "07:00",
+       "19:00"
+      ]
+     ],
+     "thu": [
+      [
+       "07:00",
+       "19:00"
+      ]
+     ],
+     "fri": [
+      [
+       "07:00",
+       "19:00"
+      ]
+     ],
+     "sat": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "sun": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ]
+    }
    },
    "fee": {
-    "state": "unknown"
+    "state": "prepared",
+    "amount_vnd": 0,
+    "source": "https://hello.hochiminhcity.gov.vn/vi/discover/buu-dien-thanh-pho",
+    "checked_on": "2026-12-23"
    },
    "osm_tags": {
     "tourism": "attraction",
@@ -2017,10 +2602,15 @@
    "wikipedia": "en:Giác Lâm Pagoda",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "unknown",
+    "source": "https://hello.hochiminhcity.gov.vn/vi/discover/chua-giac-lam",
+    "checked_on": "2026-12-23"
    },
    "fee": {
-    "state": "unknown"
+    "state": "prepared",
+    "amount_vnd": 0,
+    "source": "https://hello.hochiminhcity.gov.vn/vi/discover/chua-giac-lam",
+    "checked_on": "2026-12-23"
    },
    "osm_tags": {
     "amenity": "place_of_worship",
@@ -2065,10 +2655,59 @@
    "wikipedia": "en:Jade Emperor Pagoda",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "prepared",
+    "source": "https://hello.hochiminhcity.gov.vn/vi/discover/chua-ngoc-hoang",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "tue": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "wed": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "thu": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "fri": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "sat": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ],
+     "sun": [
+      [
+       "07:00",
+       "18:00"
+      ]
+     ]
+    }
    },
    "fee": {
-    "state": "unknown"
+    "state": "prepared",
+    "amount_vnd": 0,
+    "source": "https://hello.hochiminhcity.gov.vn/vi/discover/chua-ngoc-hoang",
+    "checked_on": "2026-12-23"
    },
    "osm_tags": {
     "amenity": "place_of_worship",
@@ -2089,10 +2728,94 @@
    "wikipedia": "vi:Nhà thờ Tân Định",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "prepared",
+    "source": "https://www.giaoxutandinh.net/2023/12/20/gio-tham-quan/",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "07:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "17:00"
+      ],
+      [
+       "20:00",
+       "21:00"
+      ]
+     ],
+     "tue": [
+      [
+       "07:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "17:00"
+      ],
+      [
+       "20:00",
+       "21:00"
+      ]
+     ],
+     "wed": [
+      [
+       "07:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "17:00"
+      ],
+      [
+       "20:00",
+       "21:00"
+      ]
+     ],
+     "thu": [
+      [
+       "07:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "17:00"
+      ],
+      [
+       "20:00",
+       "21:00"
+      ]
+     ],
+     "fri": [
+      [
+       "07:00",
+       "12:00"
+      ],
+      [
+       "14:00",
+       "17:00"
+      ],
+      [
+       "20:00",
+       "21:00"
+      ]
+     ],
+     "sat": [
+      [
+       "07:00",
+       "12:00"
+      ]
+     ],
+     "sun": []
+    }
    },
    "fee": {
-    "state": "unknown"
+    "state": "prepared",
+    "amount_vnd": 0,
+    "source": "https://hello.hochiminhcity.gov.vn/vi/discover/nha-tho-tan-dinh",
+    "checked_on": "2026-12-23"
    },
    "osm_tags": {
     "amenity": "place_of_worship",
@@ -2138,49 +2861,49 @@
    "website": "https://www.vinhnghiemvn.com/",
    "hours": {
     "state": "prepared",
-    "source": "https://www.vinhnghiemvn.com/",
+    "source": "https://vinhnghiemhcm.com/lien-he/",
     "checked_on": "2026-12-23",
     "weekdays": {
      "mon": [
       [
-       "07:00",
-       "21:00"
+       "06:00",
+       "22:00"
       ]
      ],
      "tue": [
       [
-       "07:00",
-       "21:00"
+       "06:00",
+       "22:00"
       ]
      ],
      "wed": [
       [
-       "07:00",
-       "21:00"
+       "06:00",
+       "22:00"
       ]
      ],
      "thu": [
       [
-       "07:00",
-       "21:00"
+       "06:00",
+       "22:00"
       ]
      ],
      "fri": [
       [
-       "07:00",
-       "21:00"
+       "06:00",
+       "22:00"
       ]
      ],
      "sat": [
       [
-       "07:00",
-       "21:00"
+       "06:00",
+       "22:00"
       ]
      ],
      "sun": [
       [
-       "07:00",
-       "21:00"
+       "06:00",
+       "22:00"
       ]
      ]
     }
@@ -2188,7 +2911,7 @@
    "fee": {
     "state": "prepared",
     "amount_vnd": 0,
-    "source": "https://www.vinhnghiemvn.com/",
+    "source": "https://vinhnghiemhcm.com/lien-he/",
     "checked_on": "2026-12-23"
    },
    "osm_tags": {
@@ -2597,10 +3320,14 @@
    "wikipedia": "en:Dragon House (Ho Chi Minh City)",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "unknown",
+    "source": "https://bennharong.vn/",
+    "checked_on": "2026-12-23"
    },
    "fee": {
-    "state": "unknown"
+    "state": "unknown",
+    "source": "https://bennharong.vn/",
+    "checked_on": "2026-12-23"
    },
    "osm_tags": {
     "tourism": "museum",
@@ -2621,13 +3348,58 @@
    "wikipedia": "en:War Remnants Museum",
    "website": "https://www.baotangchungtichchientranh.vn/contact.html",
    "hours": {
-    "state": "unknown",
-    "source": "https://www.baotangchungtichchientranh.vn/",
-    "checked_on": "2026-12-23"
+    "state": "prepared",
+    "source": "https://baotangchungtichchientranh.vn/api/api/thong-tin-chung?locale=vi",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "07:30",
+       "17:30"
+      ]
+     ],
+     "tue": [
+      [
+       "07:30",
+       "17:30"
+      ]
+     ],
+     "wed": [
+      [
+       "07:30",
+       "17:30"
+      ]
+     ],
+     "thu": [
+      [
+       "07:30",
+       "17:30"
+      ]
+     ],
+     "fri": [
+      [
+       "07:30",
+       "17:30"
+      ]
+     ],
+     "sat": [
+      [
+       "07:30",
+       "17:30"
+      ]
+     ],
+     "sun": [
+      [
+       "07:30",
+       "17:30"
+      ]
+     ]
+    }
    },
    "fee": {
-    "state": "unknown",
-    "source": "https://www.baotangchungtichchientranh.vn/",
+    "state": "prepared",
+    "amount_vnd": 60000,
+    "source": "https://ticket.baotangchungtichchientranh.vn/vi/",
     "checked_on": "2026-12-23"
    },
    "osm_tags": {
@@ -2700,8 +3472,8 @@
    },
    "fee": {
     "state": "prepared",
-    "amount_vnd": 30000,
-    "source": "http://baotangmythuattphcm.com.vn/dat-ve",
+    "amount_vnd": 60000,
+    "source": "http://baotangmythuattphcm.com.vn/tham-quan",
     "checked_on": "2026-12-23"
    },
    "osm_tags": {
@@ -2772,10 +3544,59 @@
    "wikipedia": "en:Tao Đàn Park",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "prepared",
+    "source": "https://hello.hochiminhcity.gov.vn/vi/discover/cong-vien-tao-dan",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ],
+     "tue": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ],
+     "wed": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ],
+     "thu": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ],
+     "fri": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ],
+     "sat": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ],
+     "sun": [
+      [
+       "07:00",
+       "22:00"
+      ]
+     ]
+    }
    },
    "fee": {
-    "state": "unknown"
+    "state": "prepared",
+    "amount_vnd": 0,
+    "source": "https://hello.hochiminhcity.gov.vn/vi/discover/cong-vien-tao-dan",
+    "checked_on": "2026-12-23"
    },
    "osm_tags": {
     "leisure": "park",
@@ -2844,7 +3665,7 @@
    "website": "https://www.saigonzoo.net/",
    "hours": {
     "state": "prepared",
-    "source": "https://www.saigonzoo.net/p/bang-gia-ve-hp14.html",
+    "source": "https://saigonzoo.vn/p/bang-gia-ve-hp14.html",
     "checked_on": "2026-12-23",
     "weekdays": {
      "mon": [
@@ -2894,7 +3715,7 @@
    "fee": {
     "state": "prepared",
     "amount_vnd": 60000,
-    "source": "https://www.saigonzoo.net/ve-tham-quan",
+    "source": "https://saigonzoo.vn/ve-tham-quan",
     "checked_on": "2026-12-23"
    },
    "osm_tags": {
@@ -3379,10 +4200,59 @@
    "wikipedia": "",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "prepared",
+    "source": "https://nguhanhson.org/news/thong-tin-can-biet/gia-ve-tham-quan/",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "07:00",
+       "17:00"
+      ]
+     ],
+     "tue": [
+      [
+       "07:00",
+       "17:00"
+      ]
+     ],
+     "wed": [
+      [
+       "07:00",
+       "17:00"
+      ]
+     ],
+     "thu": [
+      [
+       "07:00",
+       "17:00"
+      ]
+     ],
+     "fri": [
+      [
+       "07:00",
+       "17:00"
+      ]
+     ],
+     "sat": [
+      [
+       "07:00",
+       "17:00"
+      ]
+     ],
+     "sun": [
+      [
+       "07:00",
+       "17:00"
+      ]
+     ]
+    }
    },
    "fee": {
-    "state": "unknown"
+    "state": "prepared",
+    "amount_vnd": 40000,
+    "source": "https://nguhanhson.org/news/thong-tin-can-biet/gia-ve-tham-quan/",
+    "checked_on": "2026-12-23"
    },
    "osm_tags": {
     "tourism": "attraction"
@@ -3621,10 +4491,59 @@
    "wikipedia": "",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "prepared",
+    "source": "https://danangfantasticity.com/kham-pha/cho-dem-helio-thien-duong-am-thuc-ve-dem-lon-nhat-da-nang.html",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "17:00",
+       "22:30"
+      ]
+     ],
+     "tue": [
+      [
+       "17:00",
+       "22:30"
+      ]
+     ],
+     "wed": [
+      [
+       "17:00",
+       "22:30"
+      ]
+     ],
+     "thu": [
+      [
+       "17:00",
+       "22:30"
+      ]
+     ],
+     "fri": [
+      [
+       "17:00",
+       "22:30"
+      ]
+     ],
+     "sat": [
+      [
+       "17:00",
+       "22:30"
+      ]
+     ],
+     "sun": [
+      [
+       "17:00",
+       "22:30"
+      ]
+     ]
+    }
    },
    "fee": {
-    "state": "unknown"
+    "state": "prepared",
+    "amount_vnd": 0,
+    "source": "https://danangfantasticity.com/en/cung-kham-pha/helio-center-vn",
+    "checked_on": "2026-12-23"
    },
    "osm_tags": {
     "tourism": "attraction"
@@ -3875,7 +4794,53 @@
    "wikipedia": "",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "prepared",
+    "source": "https://baotanghochiminh.vn/bao-tang-ho-chi-minh-chi-nhanh-quan-khu-5.htm",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "07:30",
+       "16:30"
+      ]
+     ],
+     "tue": [
+      [
+       "07:30",
+       "16:30"
+      ]
+     ],
+     "wed": [
+      [
+       "07:30",
+       "16:30"
+      ]
+     ],
+     "thu": [
+      [
+       "07:30",
+       "16:30"
+      ]
+     ],
+     "fri": [
+      [
+       "07:30",
+       "16:30"
+      ]
+     ],
+     "sat": [
+      [
+       "07:30",
+       "16:30"
+      ]
+     ],
+     "sun": [
+      [
+       "07:30",
+       "16:30"
+      ]
+     ]
+    }
    },
    "fee": {
     "state": "unknown"
@@ -3919,13 +4884,77 @@
    "wikipedia": "",
    "website": "https://nhatrungbayhoangsa.danang.gov.vn/",
    "hours": {
-    "state": "unknown",
-    "source": "https://nhatrungbayhoangsa.danang.gov.vn/chi-tiet-tin-tuc?d=895&c=4",
-    "checked_on": "2026-12-23"
+    "state": "prepared",
+    "source": "https://nhatrungbayhoangsa.danang.gov.vn/",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [],
+     "tue": [
+      [
+       "08:00",
+       "11:30"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "11:30"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "11:30"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ],
+     "fri": [
+      [
+       "08:00",
+       "11:30"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ],
+     "sat": [
+      [
+       "08:00",
+       "11:30"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "11:30"
+      ],
+      [
+       "13:30",
+       "17:00"
+      ]
+     ]
+    }
    },
    "fee": {
-    "state": "unknown",
-    "source": "https://nhatrungbayhoangsa.danang.gov.vn/chi-tiet-tin-tuc?d=895&c=4",
+    "state": "prepared",
+    "amount_vnd": 0,
+    "source": "https://nhatrungbayhoangsa.danang.gov.vn/",
     "checked_on": "2026-12-23"
    },
    "osm_tags": {
@@ -3968,10 +4997,59 @@
    "wikipedia": "",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "prepared",
+    "source": "http://dongdinhmuseum.vn/",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "tue": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "wed": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "thu": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "fri": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "sat": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ],
+     "sun": [
+      [
+       "08:00",
+       "17:00"
+      ]
+     ]
+    }
    },
    "fee": {
-    "state": "unknown"
+    "state": "prepared",
+    "amount_vnd": 35000,
+    "source": "http://dongdinhmuseum.vn/",
+    "checked_on": "2026-12-23"
    },
    "osm_tags": {
     "tourism": "museum"
@@ -4039,7 +5117,8 @@
     }
    },
    "fee": {
-    "state": "unknown",
+    "state": "prepared",
+    "amount_vnd": 40000,
     "source": "https://www.baotangdanang.vn/thong-bao-gia-ve-tham-quan",
     "checked_on": "2026-12-23"
    },
@@ -4061,7 +5140,53 @@
    "wikipedia": "",
    "website": "",
    "hours": {
-    "state": "unknown"
+    "state": "prepared",
+    "source": "https://artinparadise.com.vn/",
+    "checked_on": "2026-12-23",
+    "weekdays": {
+     "mon": [
+      [
+       "08:30",
+       "18:00"
+      ]
+     ],
+     "tue": [
+      [
+       "08:30",
+       "18:00"
+      ]
+     ],
+     "wed": [
+      [
+       "08:30",
+       "18:00"
+      ]
+     ],
+     "thu": [
+      [
+       "08:30",
+       "18:00"
+      ]
+     ],
+     "fri": [
+      [
+       "08:30",
+       "18:00"
+      ]
+     ],
+     "sat": [
+      [
+       "08:30",
+       "18:00"
+      ]
+     ],
+     "sun": [
+      [
+       "08:30",
+       "18:00"
+      ]
+     ]
+    }
    },
    "fee": {
     "state": "unknown"

@@ -29,8 +29,8 @@ const (
 	activitiesCSV  = "../../../seed/compendium/activities.csv"
 	countPlaces    = 142
 	countHotels    = 3
-	countHeldBack  = 43
-	countActivePoi = 99
+	countHeldBack  = 38
+	countActivePoi = 104
 	wholeTableRows = 1111
 )
 
@@ -124,11 +124,22 @@ func TestReadKeepsRealFactsAndActivityTable(t *testing.T) {
 	assert.Len(t, dinh.Hours.Spans[6], 1, "Dinh opens on Sunday too")
 	assert.Equal(t, 80000, int(*dinh.Fee.AmountVND))
 	for _, place := range state.Places {
-		if place.Name == "Bảo tàng Hồ Chí Minh" && place.Destination != "Hà Nội" {
-			assert.Equal(t, "unknown", place.Hours.State, "%s %s has no Hanoi museum hours", place.Destination, place.Name)
+		if place.Name != "Bảo tàng Hồ Chí Minh" {
+			continue
+		}
+		switch place.Destination {
+		case "Hà Nội":
+			assert.Equal(t, "prepared", place.Hours.State)
+			assert.Equal(t, "prepared", place.Fee.State)
+			assert.Equal(t, 0, int(*place.Fee.AmountVND), "Vietnamese adults enter free")
+		case "TP. Hồ Chí Minh":
+			assert.Equal(t, "unknown", place.Hours.State, "Bến Nhà Rồng is temporarily closed, no visitor hours")
 			assert.Equal(t, "unknown", place.Fee.State)
-			assert.Empty(t, place.Hours.Source)
-			assert.Empty(t, place.Fee.Source)
+			assert.NotEmpty(t, place.Hours.Source)
+		case "Đà Nẵng":
+			assert.Equal(t, "prepared", place.Hours.State, "the Quân khu 5 branch has its own hours")
+			assert.Equal(t, "unknown", place.Fee.State)
+			assert.Equal(t, "https://baotanghochiminh.vn/bao-tang-ho-chi-minh-chi-nhanh-quan-khu-5.htm", place.Hours.Source)
 		}
 	}
 	daNangMuseum := byName["Bảo tàng Đà Nẵng"]
