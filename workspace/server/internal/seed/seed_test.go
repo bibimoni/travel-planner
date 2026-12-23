@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -936,6 +937,157 @@ func TestPersonGroupEditsSurviveNewerDataForEveryFieldKind(t *testing.T) {
 	}
 }
 
+// placeGroups lists what the import owns or leaves alone together, as the database stores it.
+var placeGroups = map[string]string{
+	"name": "name", "category": "category", "kind": "kind", "destination": "destination_id", "province": "province",
+	"position": "ST_AsText(location)", "website": "website", "tags": "osm_tags", "status": "operating_status",
+	"held back": "held_back, verification_status",
+	"fee":       "cost, fee_state, fee_source, fee_checked_on",
+	"hours": `hours_state, hours_source, hours_checked_on, (SELECT string_agg(concat_ws(' ', weekday, open_minute, close_minute), ',' ORDER BY weekday, open_minute)
+		FROM place_opening_windows w WHERE w.place_id = p.place_id)`,
+	"activities": `(SELECT string_agg(concat_ws(' ', activity_code, minutes, origin, nearest_match), ',' ORDER BY activity_code)
+		FROM place_activities a WHERE a.place_id = p.place_id)`,
+}
+
+func storedGroups(t *testing.T, db *gorm.DB, refID string) map[string]string {
+	t.Helper()
+	out := map[string]string{}
+	for group, columns := range placeGroups {
+		var value string
+		require.NoError(t, db.Raw(`SELECT jsonb_build_array(`+columns+`)::text FROM places p WHERE ref_id = ?`, refID).Scan(&value).Error)
+		out[group] = value
+	}
+	return out
+}
+
+// newerCatalog changes every imported value of every place.
+func newerCatalog(state seed.State) seed.State {
+	newer := state
+	newer.Places = append([]seed.Place(nil), state.Places...)
+	newer.AIActivities = map[string][]seed.ActivityChoice{}
+	for i := range newer.Places {
+		place := &newer.Places[i]
+		amount := int64(99000)
+		place.Name += " (mới)"
+		place.Category, place.Kind, place.Province, place.Website = "newer", "newer", "Tỉnh mới", "https://new.example"
+		place.OSMTags = map[string]string{"newer": "yes"}
+		place.Lat, place.Lon = place.Lat+0.01, place.Lon+0.01
+		place.Destination = map[bool]string{true: "Hà Nội", false: "Đà Nẵng"}[place.Destination == "Đà Nẵng"]
+		place.HeldBack = !place.HeldBack
+		place.OperatingStatus = map[bool]string{true: model.PlaceOperatingActive, false: model.PlaceOperatingClosed}[place.OperatingStatus == model.PlaceOperatingClosed]
+		place.Fee = seed.FeeFact{State: model.PlaceFactPrepared, Source: "https://new.example/fee", CheckedOn: "2027-02-01", AmountVND: &amount}
+		place.Hours = seed.HoursFact{State: model.PlaceFactPrepared, Source: "https://new.example/hours", CheckedOn: "2027-02-01"}
+		for day := range place.Hours.Spans {
+			place.Hours.Spans[day] = []seed.Span{{OpenMinute: 601, CloseMinute: 661}}
+		}
+		newer.AIActivities[place.OSMKey] = []seed.ActivityChoice{{Code: "17190", Minutes: 7}}
+	}
+	return newer
+}
+
+func TestOneEditedMemberKeepsItsWholeGroupAndOnlyThatGroup(t *testing.T) {
+	state, err := seed.Read(dataDir)
+	require.NoError(t, err)
+	activities, err := seed.ReadActivities(activitiesCSV)
+	require.NoError(t, err)
+
+	set := func(assignment string) string { return "UPDATE places SET " + assignment + " WHERE place_id = @id" }
+	edits := []struct{ group, sql string }{
+		{"name", set("name = 'team'")}, {"category", set("category = NULL")}, {"kind", set("kind = 'team'")},
+		{"destination", set("destination_id = (SELECT destination_id FROM destinations WHERE name = 'TP. Hồ Chí Minh')")},
+		{"province", set("province = 'team'")}, {"website", set("website = 'https://team.example'")},
+		{"tags", set(`osm_tags = osm_tags || '{"team":"yes"}'`)}, {"status", set("operating_status = 'closed'")},
+		{"position", set("location = ST_MakePoint(ST_X(location::geometry), 10.5)::geography")},
+		{"position", set("location = ST_MakePoint(106.5, ST_Y(location::geometry))::geography")},
+		{"held back", set("held_back = NOT held_back")},
+		{"held back", set("verification_status = CASE verification_status WHEN 'verified' THEN 'unverified' ELSE 'verified' END::verification_status")},
+		{"fee", set("cost = 1234")}, {"fee", set("fee_state = 'confirmed'")},
+		{"fee", set("fee_source = 'team'")}, {"fee", set("fee_checked_on = '2026-12-24'")},
+		{"hours", set("hours_state = 'confirmed'")}, {"hours", set("hours_source = 'team'")},
+		{"hours", set("hours_checked_on = '2026-12-24'")},
+		{"hours", "UPDATE place_opening_windows SET open_minute = 1 WHERE place_id = @id AND weekday = 2"},
+		{"hours", "DELETE FROM place_opening_windows WHERE place_id = @id AND weekday = 2"},
+		{"activities", "UPDATE place_activities SET minutes = minutes + 1 WHERE place_id = @id"},
+		{"activities", "UPDATE place_activities SET origin = 'confirmed' WHERE place_id = @id"},
+	}
+	var rows []seed.Place
+	for _, place := range state.Places {
+		if place.Destination == "Hà Nội" && place.Hours.State == model.PlaceFactPrepared && place.Fee.State == model.PlaceFactPrepared {
+			rows = append(rows, place)
+		}
+	}
+	require.Greater(t, len(rows), 1)
+	// Each edit runs on its own database, so one place with prepared hours and fee serves them all.
+	target, control := rows[0], rows[1]
+	for _, edit := range edits {
+		t.Run(edit.group+": "+edit.sql, func(t *testing.T) {
+			ctx, db := testContext(t)
+			importer := seed.NewImporter(db)
+			_, err := importer.Import(ctx, state, activities, shippedOptions(t, true))
+			require.NoError(t, err)
+			imported := storedGroups(t, db, target.RefID)
+			var id string
+			require.NoError(t, db.Raw(`SELECT place_id FROM places WHERE ref_id = ?`, target.RefID).Scan(&id).Error)
+			require.NoError(t, db.Exec(edit.sql, map[string]any{"id": id}).Error)
+			edited := storedGroups(t, db, target.RefID)
+			require.NotEqual(t, imported[edit.group], edited[edit.group], "the edit does something")
+
+			newer := newerCatalog(state)
+			if edit.group == "status" { // only two values: the newer file must disagree with the person
+				at := slices.IndexFunc(newer.Places, func(place seed.Place) bool { return place.RefID == target.RefID })
+				newer.Places[at].OperatingStatus = target.OperatingStatus
+			}
+			untouched := storedGroups(t, db, control.RefID)
+			for round := 1; round <= 2; round++ {
+				report, err := importer.Import(ctx, newer, activities, shippedOptions(t, true))
+				require.NoError(t, err)
+				require.Empty(t, report.Failed)
+				after, controlAfter := storedGroups(t, db, target.RefID), storedGroups(t, db, control.RefID)
+				for group := range placeGroups {
+					if group == edit.group {
+						assert.Equal(t, edited[group], after[group], "round %d: %s stays as the person left it", round, group)
+					} else {
+						assert.NotEqual(t, edited[group], after[group], "round %d: %s takes the newer data", round, group)
+					}
+					assert.NotEqual(t, untouched[group], controlAfter[group], "round %d: an untouched place takes the newer %s", round, group)
+				}
+			}
+		})
+	}
+}
+
+func TestImportWaitsForAnEditInProgress(t *testing.T) {
+	ctx, db := testContext(t)
+	state, err := seed.Read(dataDir)
+	require.NoError(t, err)
+	activities, err := seed.ReadActivities(activitiesCSV)
+	require.NoError(t, err)
+	importer := seed.NewImporter(db)
+	_, err = importer.Import(ctx, state, activities, shippedOptions(t, true))
+	require.NoError(t, err)
+	museum := placeIDNamed(t, db, "Bảo tàng Hà Nội")
+
+	edit := db.Begin()
+	require.NoError(t, edit.Error)
+	defer edit.Rollback()
+	require.NoError(t, edit.Exec(`UPDATE places SET website = 'https://team.example' WHERE place_id = ?`, museum).Error)
+	done := make(chan error, 1)
+	options := shippedOptions(t, true)
+	go func() {
+		_, err := importer.Import(ctx, newerCatalog(state), activities, options)
+		done <- err
+	}()
+	require.Eventually(t, func() bool {
+		var waiting int64
+		return edit.Raw(`SELECT count(*) FROM pg_locks WHERE relation = 'places'::regclass AND NOT granted`).Scan(&waiting).Error == nil && waiting > 0
+	}, 5*time.Second, 10*time.Millisecond, "the import waits for the person's edit")
+	require.NoError(t, edit.Commit().Error)
+	require.NoError(t, <-done)
+	var website string
+	require.NoError(t, db.Raw(`SELECT website FROM places WHERE place_id = ?`, museum).Scan(&website).Error)
+	assert.Equal(t, "https://team.example", website)
+}
+
 func TestBadRowsOnInsertRemoveAndDestinationPathsAreContained(t *testing.T) {
 	ctx, db := testContext(t)
 	state, err := seed.Read(dataDir)
@@ -963,7 +1115,7 @@ func TestBadRowsOnInsertRemoveAndDestinationPathsAreContained(t *testing.T) {
 	}
 	report, err := importer.Import(ctx, removed, activities, shippedOptions(t, true))
 	require.NoError(t, err, "a failing close is contained")
-	assert.Contains(t, report.Failed, "Chùa Quán Sứ: close removed place Chùa Quán Sứ: ERROR: bad close (SQLSTATE P0001)")
+	assert.Contains(t, report.Failed, "Chùa Quán Sứ: update place Chùa Quán Sứ: ERROR: bad close (SQLSTATE P0001)")
 	assert.Contains(t, report.Removed, "Đền Bạch Mã")
 	var status string
 	require.NoError(t, db.Raw(`SELECT operating_status::text FROM places WHERE name = 'Chùa Quán Sứ'`).Scan(&status).Error)
@@ -1042,7 +1194,7 @@ func TestUnknownDestinationHotelRefKeepsExistingHotel(t *testing.T) {
 	}
 	report, err := importer.Import(ctx, broken, activities, shippedOptions(t, true))
 	require.NoError(t, err)
-	assert.Contains(t, report.Failed, "TP. Hồ Chí Minh (điểm đến): hotel aaaaaaaa-0000-5000-8000-000000000099 is not in the catalog")
+	assert.Contains(t, report.Failed, "TP. Hồ Chí Minh (điểm đến): hotel aaaaaaaa-0000-5000-8000-000000000099 was not imported")
 	var after string
 	require.NoError(t, db.Raw(`SELECT hotel_place_id::text FROM destinations WHERE name = 'TP. Hồ Chí Minh'`).Scan(&after).Error)
 	assert.Equal(t, before, after, "an unknown hotel ref must not clear the existing hotel")

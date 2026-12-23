@@ -12,9 +12,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -495,33 +498,12 @@ type Report struct {
 	Failed            []string
 }
 
-type existingPlace struct {
-	PlaceID            string                    `gorm:"column:place_id"`
-	RefID              string                    `gorm:"column:ref_id"`
-	Name               string                    `gorm:"column:name"`
-	Category           *string                   `gorm:"column:category"`
-	Kind               *string                   `gorm:"column:kind"`
-	DestinationID      *string                   `gorm:"column:destination_id"`
-	Province           *string                   `gorm:"column:province"`
-	VisitDurationMin   *int                      `gorm:"column:visit_duration_min"`
-	Lat                float64                   `gorm:"column:lat"`
-	Lon                float64                   `gorm:"column:lon"`
-	Cost               *int64                    `gorm:"column:cost"`
-	FeeState           string                    `gorm:"column:fee_state"`
-	FeeSource          *string                   `gorm:"column:fee_source"`
-	FeeCheckedOn       *time.Time                `gorm:"column:fee_checked_on"`
-	Website            *string                   `gorm:"column:website"`
-	OSMTags            []byte                    `gorm:"column:osm_tags"`
-	IsBase             bool                      `gorm:"column:is_base"`
-	HeldBack           bool                      `gorm:"column:held_back"`
-	HoursState         string                    `gorm:"column:hours_state"`
-	HoursSource        *string                   `gorm:"column:hours_source"`
-	HoursCheckedOn     *time.Time                `gorm:"column:hours_checked_on"`
-	SeedImported       bool                      `gorm:"column:seed_imported"`
-	OperatingStatus    string                    `gorm:"column:operating_status"`
-	VerificationStatus string                    `gorm:"column:verification_status"`
-	Activities         []placeActivityValue      `gorm:"-"`
-	Windows            [model.DaysPerWeek][]Span `gorm:"-"`
+// placeRow is one stored place: its keys and the values the import may write.
+type placeRow struct {
+	PlaceID          string
+	RefID            string
+	VisitDurationMin *int
+	Values           placeImportValues `gorm:"embedded"`
 }
 
 // Importer writes the place catalog.
@@ -557,7 +539,7 @@ type placeImportValues struct {
 	Lat                float64                   `json:"lat"`
 	Lon                float64                   `json:"lon"`
 	Website            string                    `json:"website"`
-	OSMTags            json.RawMessage           `json:"osm_tags"`
+	OSMTags            json.RawMessage           `json:"osm_tags" gorm:"column:osm_tags"`
 	Cost               *int64                    `json:"cost"`
 	FeeState           string                    `json:"fee_state"`
 	FeeSource          string                    `json:"fee_source"`
@@ -570,8 +552,8 @@ type placeImportValues struct {
 	HoursState         string                    `json:"hours_state"`
 	HoursSource        string                    `json:"hours_source"`
 	HoursCheckedOn     string                    `json:"hours_checked_on"`
-	Windows            [model.DaysPerWeek][]Span `json:"windows"`
-	Activities         []placeActivityValue      `json:"activities"`
+	Windows            [model.DaysPerWeek][]Span `json:"windows" gorm:"-"`
+	Activities         []placeActivityValue      `json:"activities" gorm:"-"`
 }
 
 type destinationImportValues struct {
@@ -580,27 +562,8 @@ type destinationImportValues struct {
 }
 
 type importSnapshot struct {
-	Values  map[string]json.RawMessage `json:"values"`
-	Person  []string                   `json:"person,omitempty"`
-	Invalid bool                       `json:"-"`
-}
-
-func (s importSnapshot) personOwns(key string) bool {
-	for _, owned := range s.Person {
-		if owned == key {
-			return true
-		}
-	}
-	return false
-}
-
-func cloneSnapshot(snapshot importSnapshot) importSnapshot {
-	next := importSnapshot{Values: make(map[string]json.RawMessage, len(snapshot.Values))}
-	for key, value := range snapshot.Values {
-		next.Values[key] = append(json.RawMessage(nil), value...)
-	}
-	next.Person = append([]string(nil), snapshot.Person...)
-	return next
+	Values map[string]json.RawMessage `json:"values"`
+	Person []string                   `json:"person,omitempty"`
 }
 
 func loadImportSnapshots(tx *gorm.DB, ctx context.Context, entity string) (map[string]importSnapshot, error) {
@@ -615,12 +578,8 @@ func loadImportSnapshots(tx *gorm.DB, ctx context.Context, entity string) (map[s
 	out := make(map[string]importSnapshot, len(rows))
 	for _, row := range rows {
 		var snapshot importSnapshot
-		if err := json.Unmarshal(row.Values, &snapshot); err != nil {
-			out[row.EntityID] = importSnapshot{Invalid: true}
-			continue
-		}
-		if snapshot.Values == nil {
-			snapshot.Values = map[string]json.RawMessage{}
+		if json.Unmarshal(row.Values, &snapshot) != nil {
+			snapshot = importSnapshot{} // unreadable: with no known values every field counts as the person's
 		}
 		out[row.EntityID] = snapshot
 	}
@@ -628,9 +587,6 @@ func loadImportSnapshots(tx *gorm.DB, ctx context.Context, entity string) (map[s
 }
 
 func saveImportSnapshot(tx *gorm.DB, ctx context.Context, entity, entityID string, snapshot importSnapshot) error {
-	if snapshot.Values == nil {
-		snapshot.Values = map[string]json.RawMessage{}
-	}
 	raw, err := json.Marshal(snapshot)
 	if err != nil {
 		return fmt.Errorf("encode %s snapshot %s: %w", entity, entityID, err)
@@ -659,8 +615,8 @@ func snapshotFields(value any) (map[string]json.RawMessage, error) {
 // bootstrapPlaceSnapshot records a row that predates import snapshots as import-owned, so
 // newer source data still corrects it. Only a place a person already closed stays person-owned:
 // no import wrote that status and reopening it would undo the person's edit.
-func bootstrapPlaceSnapshot(existing existingPlace) (importSnapshot, error) {
-	fields, err := snapshotFields(placeValuesFromExisting(existing))
+func bootstrapPlaceSnapshot(existing placeImportValues) (importSnapshot, error) {
+	fields, err := snapshotFields(existing)
 	if err != nil {
 		return importSnapshot{}, err
 	}
@@ -682,98 +638,56 @@ var placeImportGroups = [][]string{
 	{"activities"},
 }
 
+var destinationImportGroups = [][]string{{"province"}, {"hotel_place_id"}}
+
+// importMerge is the outcome of one row: the values to store, the snapshot to remember and
+// the fields where newer source data was kept out.
+type importMerge[T any] struct {
+	Values   T
+	Snapshot importSnapshot
+	KeptOut  []string
+	Changed  bool
+}
+
 // mergeImportValues is the one ownership rule: a field group marked person-owned or changed
 // away from the last imported snapshot belongs to the person and is kept whole; every other
-// group takes the new imported value. A confirmed hours/fee state always belongs to the
-// person. keptOut lists the fields where newer source data was kept out.
-func mergeImportValues(current, desired any, snapshot importSnapshot, groups [][]string) (map[string]json.RawMessage, importSnapshot, []string, error) {
+// group takes the new imported value. A confirmed hours/fee state always belongs to the person.
+func mergeImportValues[T any](current, desired T, snapshot importSnapshot, groups [][]string) (importMerge[T], error) {
+	var out importMerge[T]
 	currentFields, err := snapshotFields(current)
 	if err != nil {
-		return nil, importSnapshot{}, nil, err
+		return out, err
 	}
 	desiredFields, err := snapshotFields(desired)
 	if err != nil {
-		return nil, importSnapshot{}, nil, err
+		return out, err
 	}
-	next := cloneSnapshot(snapshot)
-	effective := make(map[string]json.RawMessage, len(desiredFields))
-	keptOut := []string{}
-	processed := make(map[string]bool, len(desiredFields))
-	mergeGroup := func(group []string) {
-		personOwned := false
+	merged := maps.Clone(currentFields)
+	out.Snapshot = importSnapshot{Values: maps.Clone(snapshot.Values), Person: snapshot.Person}
+	confirmed := strconv.Quote(model.PlaceFactConfirmed)
+	for _, group := range groups {
+		personOwned := slices.ContainsFunc(group, func(key string) bool {
+			isConfirmed := (key == "hours_state" || key == "fee_state") && string(currentFields[key]) == confirmed
+			return isConfirmed || slices.Contains(snapshot.Person, key) || !sameJSON(currentFields[key], snapshot.Values[key])
+		})
 		for _, key := range group {
-			if _, ok := desiredFields[key]; !ok {
-				continue
-			}
-			if snapshot.personOwns(key) || ((key == "hours_state" || key == "fee_state") && rawIsString(currentFields[key], model.PlaceFactConfirmed)) {
-				personOwned = true
-				break
-			}
-			previous, ok := snapshot.Values[key]
-			if !ok || normalizedJSON(currentFields[key]) != normalizedJSON(previous) {
-				personOwned = true
-				break
-			}
-		}
-		for _, key := range group {
-			desiredValue, ok := desiredFields[key]
-			if !ok || processed[key] {
-				continue
-			}
-			processed[key] = true
+			differs := !sameJSON(currentFields[key], desiredFields[key])
 			if personOwned {
-				effective[key] = currentFields[key]
-				if normalizedJSON(currentFields[key]) != normalizedJSON(desiredValue) {
-					keptOut = append(keptOut, key)
+				if differs {
+					out.KeptOut = append(out.KeptOut, key)
 				}
 				continue
 			}
-			effective[key] = desiredValue
-			next.Values[key] = append(json.RawMessage(nil), desiredValue...)
+			merged[key] = desiredFields[key]
+			out.Snapshot.Values[key] = desiredFields[key]
+			out.Changed = out.Changed || differs
 		}
 	}
-	for _, group := range groups {
-		mergeGroup(group)
-	}
-	for key := range desiredFields {
-		if !processed[key] {
-			mergeGroup([]string{key})
-		}
-	}
-	sort.Strings(keptOut)
-	return effective, next, keptOut, nil
-}
-
-func rawIsString(raw json.RawMessage, want string) bool {
-	var value string
-	return json.Unmarshal(raw, &value) == nil && value == want
-}
-
-func decodeSnapshot(fields map[string]json.RawMessage, target any) error {
-	raw, err := json.Marshal(fields)
+	raw, err := json.Marshal(merged)
 	if err != nil {
-		return err
+		return out, err
 	}
-	return json.Unmarshal(raw, target)
-}
-
-func placeValuesFromExisting(existing existingPlace) placeImportValues {
-	osm := existing.OSMTags
-	if len(osm) == 0 {
-		osm = []byte("{}")
-	}
-	activities := append([]placeActivityValue(nil), existing.Activities...)
-	return placeImportValues{
-		Name: existing.Name, Category: deref(existing.Category), Kind: deref(existing.Kind),
-		DestinationID: deref(existing.DestinationID), Province: deref(existing.Province),
-		Lat: existing.Lat, Lon: existing.Lon, Website: deref(existing.Website), OSMTags: append(json.RawMessage(nil), osm...),
-		Cost: existing.Cost, FeeState: existing.FeeState, FeeSource: deref(existing.FeeSource),
-		FeeCheckedOn: formatDate(existing.FeeCheckedOn), IsBase: existing.IsBase, HeldBack: existing.HeldBack,
-		SeedImported: existing.SeedImported, VerificationStatus: existing.VerificationStatus,
-		OperatingStatus: existing.OperatingStatus, HoursState: existing.HoursState,
-		HoursSource: deref(existing.HoursSource), HoursCheckedOn: formatDate(existing.HoursCheckedOn),
-		Windows: existing.Windows, Activities: activities,
-	}
+	return out, json.Unmarshal(raw, &out.Values)
 }
 
 func desiredImportValues(place Place, activities []placeActivityValue, destinationID string) (placeImportValues, error) {
@@ -781,17 +695,9 @@ func desiredImportValues(place Place, activities []placeActivityValue, destinati
 	if err != nil {
 		return placeImportValues{}, fmt.Errorf("encode osm tags of %s: %w", place.Name, err)
 	}
-	heldBack := place.HeldBack
-	verification := model.PlaceVerificationUnverified
-	if place.IsBase || !heldBack {
-		verification = model.PlaceVerificationVerified
-	}
-	if place.IsBase {
-		heldBack = false
-	}
-	operating := place.OperatingStatus
-	if operating == "" {
-		operating = model.PlaceOperatingActive
+	verification := model.PlaceVerificationVerified
+	if place.HeldBack {
+		verification = model.PlaceVerificationUnverified
 	}
 	var cost *int64
 	if place.Fee.State != model.PlaceFactUnknown && place.Fee.AmountVND != nil {
@@ -803,57 +709,11 @@ func desiredImportValues(place Place, activities []placeActivityValue, destinati
 		DestinationID: destinationID, Province: place.Province, Lat: place.Lat, Lon: place.Lon,
 		Website: place.Website, OSMTags: tags, Cost: cost,
 		FeeState: place.Fee.State, FeeSource: place.Fee.Source, FeeCheckedOn: place.Fee.CheckedOn,
-		IsBase: place.IsBase, HeldBack: heldBack, SeedImported: true,
-		VerificationStatus: verification, OperatingStatus: operating,
+		IsBase: place.IsBase, HeldBack: place.HeldBack, SeedImported: true,
+		VerificationStatus: verification, OperatingStatus: place.OperatingStatus,
 		HoursState: place.Hours.State, HoursSource: place.Hours.Source, HoursCheckedOn: place.Hours.CheckedOn,
 		Windows: place.Hours.Spans, Activities: activities,
 	}, nil
-}
-
-func sameImportFields(current, effective map[string]json.RawMessage) bool {
-	if len(current) != len(effective) {
-		return false
-	}
-	for key, value := range current {
-		if normalizedJSON(value) != normalizedJSON(effective[key]) {
-			return false
-		}
-	}
-	return true
-}
-
-func snapshotNeedsSave(previous, next importSnapshot) bool {
-	if len(next.Values) != len(previous.Values) || len(next.Person) != len(previous.Person) {
-		return true
-	}
-	for key, value := range next.Values {
-		if normalizedJSON(value) != normalizedJSON(previous.Values[key]) {
-			return true
-		}
-	}
-	for index := range next.Person {
-		if next.Person[index] != previous.Person[index] {
-			return true
-		}
-	}
-	return false
-}
-
-// withSavepoint keeps one bad row from aborting the whole import transaction.
-func withSavepoint(tx *gorm.DB, name string, run func() error) error {
-	if err := tx.Exec("SAVEPOINT " + name).Error; err != nil {
-		return err
-	}
-	if err := run(); err != nil {
-		if rollbackErr := tx.Exec("ROLLBACK TO SAVEPOINT " + name).Error; rollbackErr != nil {
-			return fmt.Errorf("%w (rollback failed: %v)", err, rollbackErr)
-		}
-		if releaseErr := tx.Exec("RELEASE SAVEPOINT " + name).Error; releaseErr != nil {
-			return fmt.Errorf("%w (release savepoint: %v)", err, releaseErr)
-		}
-		return err
-	}
-	return tx.Exec("RELEASE SAVEPOINT " + name).Error
 }
 
 func distanceKM(lat1, lon1, lat2, lon2 float64) float64 {
@@ -864,452 +724,286 @@ func distanceKM(lat1, lon1, lat2, lon2 float64) float64 {
 	return 2 * earthRadiusKM * math.Asin(math.Sqrt(a))
 }
 
+// importRun is one import inside its transaction.
+type importRun struct {
+	apply          bool
+	report         *Report
+	rows           map[string]placeRow // by ref_id
+	snapshots      map[string]importSnapshot
+	destinationIDs map[string]string
+	placeIDs       map[string]string // by ref_id
+	written        []string
+}
+
 func (i *Importer) Import(ctx context.Context, state State, activities []Activity, opts ImportOptions) (Report, error) {
 	report := Report{Applied: opts.Apply}
 	if err := validateActivityFile(activities); err != nil {
 		return report, err
 	}
-	var changedIDs []string
+	run := importRun{apply: opts.Apply, report: &report, placeIDs: map[string]string{}}
 	err := i.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.WithContext(ctx).Exec("SELECT pg_advisory_xact_lock(hashtextextended('harmotrek-place-import', 0))").Error; err != nil {
+		if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended('harmotrek-place-import', 0))").Error; err != nil {
 			return fmt.Errorf("lock place import: %w", err)
+		}
+		if opts.Apply {
+			// A person's edit waits for the import or is read by it, so none is written over.
+			if err := tx.Exec(`LOCK TABLE places, place_activities, place_opening_windows, destinations
+				IN SHARE ROW EXCLUSIVE MODE`).Error; err != nil {
+				return fmt.Errorf("lock place tables: %w", err)
+			}
 		}
 		if err := ensureActivities(tx, ctx, activities, opts.Apply, &report); err != nil {
 			return err
 		}
-		unreadable, err := loadUnreadableHours(tx, ctx)
-		if err != nil {
+		var err error
+		if report.UnreadableHours, err = loadUnreadableHours(tx, ctx); err != nil {
 			return err
 		}
-		report.UnreadableHours = unreadable
-		destinationIDs, err := ensureDestinations(tx, ctx, state, opts.Apply, &report)
-		if err != nil {
+		if run.destinationIDs, err = ensureDestinations(tx, ctx, state, opts.Apply); err != nil {
 			return err
 		}
-		existingByRef, err := loadExisting(tx, ctx)
-		if err != nil {
+		if run.rows, err = loadExisting(tx, ctx); err != nil {
 			return err
 		}
-		placeSnapshots, err := loadImportSnapshots(tx, ctx, snapshotEntityPlace)
-		if err != nil {
+		if run.snapshots, err = loadImportSnapshots(tx, ctx, snapshotEntityPlace); err != nil {
 			return err
 		}
-		all := make([]Place, 0, len(state.Places)+len(state.Hotels))
-		all = append(all, state.Places...)
-		all = append(all, state.Hotels...)
-		desiredRefs := map[string]bool{}
-		placeIDsByRef := map[string]string{}
-		for _, place := range all {
-			desiredRefs[place.RefID] = true
-		}
-		for ref, existing := range existingByRef {
-			placeIDsByRef[ref] = existing.PlaceID
-		}
-		for index, place := range all {
-			existing, exists := existingByRef[place.RefID]
-			desiredActivities, missing, err := resolveActivities(place, state, activities, opts.ActivityRules)
+		catalog := slices.Concat(state.Places, state.Hotels)
+		inCatalog := map[string]bool{}
+		for _, place := range catalog {
+			inCatalog[place.RefID] = true
+			picked, missing, err := resolveActivities(place, state, activities, opts.ActivityRules)
 			if err != nil {
 				return err
 			}
-			noVisitTime := false
-			if missing {
-				report.MissingActivities = append(report.MissingActivities, place.Name)
-				duration := 0
-				if exists && existing.VisitDurationMin != nil {
-					duration = *existing.VisitDurationMin
-				}
-				if !place.IsBase && duration <= 0 {
-					report.NoVisitTime = append(report.NoVisitTime, place.Name)
-					noVisitTime = true
-				}
-			}
-			if noVisitTime && !exists {
+			if missing && !run.reportMissingActivities(place) {
 				continue
 			}
-			desiredDestinationID := destinationIDs[place.Destination]
-			if opts.Apply && place.Destination != "" && desiredDestinationID == "" {
-				if exists {
-					desiredDestinationID = deref(existing.DestinationID)
-				} else {
-					report.Failed = append(report.Failed, place.Name+": destination "+place.Destination+" unavailable")
-					continue
-				}
-			}
-			desired, err := desiredImportValues(place, desiredActivities, desiredDestinationID)
-			if err != nil {
-				return err
-			}
-			if !exists {
-				if opts.Apply {
-					var placeID string
-					err := withSavepoint(tx, fmt.Sprintf("place_insert_%d", index), func() error {
-						inserted, err := insertPlace(tx, ctx, place.RefID, desired)
-						if err != nil {
-							return err
-						}
-						fields, err := snapshotFields(desired)
-						if err != nil {
-							return fmt.Errorf("encode new place snapshot %s: %w", place.Name, err)
-						}
-						snapshot := importSnapshot{Values: fields}
-						if err := saveImportSnapshot(tx, ctx, snapshotEntityPlace, inserted, snapshot); err != nil {
-							return err
-						}
-						placeID = inserted
-						changedIDs = append(changedIDs, inserted)
-						return nil
-					})
-					if err != nil {
-						report.Failed = append(report.Failed, place.Name+": "+err.Error())
-						continue
-					}
-					placeIDsByRef[place.RefID] = placeID
-				}
-				if place.HeldBack {
-					report.HeldBack = append(report.HeldBack, place.Name)
-				}
-				report.Added = append(report.Added, place.Name)
-				continue
-			}
-			fresh, found, err := loadExistingByRef(tx, ctx, place.RefID)
-			if err != nil {
-				return err
-			}
-			if !found {
-				continue
-			}
-			existing = fresh
-			snapshot, hasSnapshot := placeSnapshots[existing.PlaceID]
-			if hasSnapshot && snapshot.Invalid {
-				report.Failed = append(report.Failed, place.Name+": invalid snapshot")
-				continue
-			}
-			if !hasSnapshot {
-				snapshot, err = bootstrapPlaceSnapshot(existing)
-				if err != nil {
-					return fmt.Errorf("bootstrap place snapshot %s: %w", place.Name, err)
-				}
-			}
-			current := placeValuesFromExisting(existing)
-			currentFields, err := snapshotFields(current)
-			if err != nil {
-				return fmt.Errorf("encode current place %s: %w", place.Name, err)
-			}
-			effectiveFields, nextSnapshot, keptOut, err := mergeImportValues(current, desired, snapshot, placeImportGroups)
-			if err != nil {
-				return fmt.Errorf("merge place %s: %w", place.Name, err)
-			}
-			for _, field := range keptOut {
-				report.KeptPersonValues = append(report.KeptPersonValues, place.Name+": "+field)
-			}
-			if sameImportFields(currentFields, effectiveFields) {
-				if opts.Apply && (!hasSnapshot || snapshotNeedsSave(snapshot, nextSnapshot)) {
-					err := withSavepoint(tx, fmt.Sprintf("place_snapshot_%d", index), func() error {
-						return saveImportSnapshot(tx, ctx, snapshotEntityPlace, existing.PlaceID, nextSnapshot)
-					})
-					if err != nil {
-						report.Failed = append(report.Failed, place.Name+": write snapshot: "+err.Error())
-						continue
-					}
-				}
-				if place.HeldBack {
-					report.HeldBack = append(report.HeldBack, place.Name)
-				}
-				continue
-			}
-			var merged placeImportValues
-			if err := decodeSnapshot(effectiveFields, &merged); err != nil {
-				return fmt.Errorf("decode merged place %s: %w", place.Name, err)
-			}
-			if opts.Apply {
-				var placeID string
-				err := withSavepoint(tx, fmt.Sprintf("place_update_%d", index), func() error {
-					updated, err := updatePlace(tx, ctx, existing, merged)
-					if err != nil {
-						return err
-					}
-					if err := saveImportSnapshot(tx, ctx, snapshotEntityPlace, updated, nextSnapshot); err != nil {
-						return err
-					}
-					placeID = updated
-					changedIDs = append(changedIDs, updated)
-					return nil
-				})
-				if err != nil {
-					report.Failed = append(report.Failed, place.Name+": "+err.Error())
-					continue
-				}
-				placeIDsByRef[place.RefID] = placeID
-			}
-			if place.HeldBack {
-				report.HeldBack = append(report.HeldBack, place.Name)
-			}
-			report.Changed = append(report.Changed, place.Name)
+			run.contain(tx, place.Name, func(tx *gorm.DB) error { return run.importPlace(tx, ctx, place, picked) })
 		}
-		if err := reconcileDestinations(tx, ctx, state, destinationIDs, placeIDsByRef, &report, opts.Apply); err != nil {
+		if err := run.reconcileDestinations(tx, ctx, state); err != nil {
 			return err
 		}
-		unassigned, err := assignLegacyDestinations(tx, ctx, all, destinationIDs, opts, &report)
-		if err != nil {
-			return err
-		}
-		report.Unassigned = unassigned
-		var removable []existingPlace
-		hadSnapshots := len(placeSnapshots) > 0
-		for _, loaded := range existingByRef {
-			if !loaded.SeedImported || desiredRefs[loaded.RefID] {
-				continue
-			}
-			existing, found, err := loadExistingByRef(tx, ctx, loaded.RefID)
-			if err != nil {
-				return err
-			}
-			if !found || existing.OperatingStatus != model.PlaceOperatingActive {
-				continue
-			}
-			snapshot, hasSnapshot := placeSnapshots[existing.PlaceID]
-			if !hasSnapshot {
-				if hadSnapshots {
-					report.Failed = append(report.Failed, existing.Name+": missing snapshot")
-					continue
-				}
-				snapshot, err = bootstrapPlaceSnapshot(existing)
-				if err != nil {
-					return fmt.Errorf("bootstrap place snapshot %s: %w", existing.Name, err)
-				}
-				placeSnapshots[existing.PlaceID] = snapshot
-			}
-			if snapshot.Invalid {
-				report.Failed = append(report.Failed, existing.Name+": invalid snapshot")
-				continue
-			}
-			previous, ok := snapshot.Values["operating_status"]
-			if !ok {
-				report.Failed = append(report.Failed, existing.Name+": missing operating_status snapshot")
-				continue
-			}
-			currentRaw, err := json.Marshal(existing.OperatingStatus)
-			if err != nil {
-				return fmt.Errorf("encode status of %s: %w", existing.Name, err)
-			}
-			if snapshot.personOwns("operating_status") || normalizedJSON(currentRaw) != normalizedJSON(previous) {
-				continue // a person changed the status; keep it
-			}
-			removable = append(removable, existing)
-		}
-		sort.Slice(removable, func(a, b int) bool { return removable[a].Name < removable[b].Name })
-		for index, existing := range removable {
-			if opts.Apply {
-				err := withSavepoint(tx, fmt.Sprintf("place_remove_%d", index), func() error {
-					if err := tx.Exec(`UPDATE places SET operating_status = ?::operating_status, updated_at = now() WHERE place_id = ?`,
-						model.PlaceOperatingClosed, existing.PlaceID).Error; err != nil {
-						return fmt.Errorf("close removed place %s: %w", existing.Name, err)
-					}
-					next := cloneSnapshot(placeSnapshots[existing.PlaceID])
-					raw, err := json.Marshal(model.PlaceOperatingClosed)
-					if err != nil {
-						return fmt.Errorf("encode closed status of %s: %w", existing.Name, err)
-					}
-					next.Values["operating_status"] = raw
-					return saveImportSnapshot(tx, ctx, snapshotEntityPlace, existing.PlaceID, next)
-				})
-				if err != nil {
-					report.Failed = append(report.Failed, existing.Name+": "+err.Error())
-					continue
-				}
-			}
-			report.Removed = append(report.Removed, existing.Name)
-		}
+		run.assignLegacyDestinations(tx, ctx, catalog, opts.LegacyDestinationRadiusKM)
+		run.closeRemoved(tx, ctx, inCatalog)
 		return nil
 	})
 	if err != nil {
 		return report, err
 	}
-	if opts.Apply {
-		for _, placeID := range changedIDs {
-			for _, hook := range i.onCommit {
-				hook(ctx, placeID)
-			}
+	if !opts.Apply {
+		return report, nil
+	}
+	for _, placeID := range run.written {
+		for _, hook := range i.onCommit {
+			hook(ctx, placeID)
 		}
 	}
 	return report, nil
 }
 
-func reconcileDestinations(tx *gorm.DB, ctx context.Context, state State, destinationIDs, placeIDsByRef map[string]string, report *Report, apply bool) error {
+// contain runs one row in a savepoint, so a bad row is reported instead of aborting the import.
+func (r *importRun) contain(tx *gorm.DB, name string, write func(tx *gorm.DB) error) {
+	if err := tx.Transaction(write); err != nil {
+		r.report.Failed = append(r.report.Failed, name+": "+err.Error())
+	}
+}
+
+// reportMissingActivities tells whether a place without activities may still be imported: a new
+// place with no visit time at all is left out.
+func (r *importRun) reportMissingActivities(place Place) bool {
+	r.report.MissingActivities = append(r.report.MissingActivities, place.Name)
+	existing, exists := r.rows[place.RefID]
+	if place.IsBase || (exists && existing.VisitDurationMin != nil && *existing.VisitDurationMin > 0) {
+		return true
+	}
+	r.report.NoVisitTime = append(r.report.NoVisitTime, place.Name)
+	return exists
+}
+
+func (r *importRun) importPlace(tx *gorm.DB, ctx context.Context, place Place, activities []placeActivityValue) error {
+	desired, err := desiredImportValues(place, activities, r.destinationIDs[place.Destination])
+	if err != nil {
+		return err
+	}
+	existing, exists := r.rows[place.RefID]
+	if exists {
+		r.placeIDs[place.RefID] = existing.PlaceID
+		changed, err := r.mergePlace(tx, ctx, existing, desired)
+		if err != nil {
+			return err
+		}
+		if changed {
+			r.report.Changed = append(r.report.Changed, place.Name)
+			r.written = append(r.written, existing.PlaceID)
+		}
+	} else {
+		if r.apply {
+			placeID, err := insertPlace(tx, ctx, place.RefID, desired)
+			if err != nil {
+				return err
+			}
+			r.placeIDs[place.RefID] = placeID
+			r.written = append(r.written, placeID)
+		}
+		r.report.Added = append(r.report.Added, place.Name)
+	}
+	if place.HeldBack {
+		r.report.HeldBack = append(r.report.HeldBack, place.Name)
+	}
+	return nil
+}
+
+// mergePlace applies the ownership rule to one stored place and tells whether it changed.
+func (r *importRun) mergePlace(tx *gorm.DB, ctx context.Context, existing placeRow, desired placeImportValues) (bool, error) {
+	snapshot, ok := r.snapshots[existing.PlaceID]
+	if !ok {
+		var err error
+		if snapshot, err = bootstrapPlaceSnapshot(existing.Values); err != nil {
+			return false, fmt.Errorf("bootstrap place snapshot %s: %w", existing.Values.Name, err)
+		}
+	}
+	merge, err := mergeImportValues(existing.Values, desired, snapshot, placeImportGroups)
+	if err != nil {
+		return false, fmt.Errorf("merge place %s: %w", existing.Values.Name, err)
+	}
+	if r.apply {
+		if merge.Changed {
+			if err := updatePlace(tx, ctx, existing.PlaceID, merge.Values); err != nil {
+				return false, err
+			}
+		}
+		if err := saveImportSnapshot(tx, ctx, snapshotEntityPlace, existing.PlaceID, merge.Snapshot); err != nil {
+			return false, err
+		}
+	}
+	for _, field := range merge.KeptOut {
+		r.report.KeptPersonValues = append(r.report.KeptPersonValues, existing.Values.Name+": "+field)
+	}
+	return merge.Changed, nil
+}
+
+// closeRemoved closes imported places the catalog no longer lists, unless a person set the status.
+func (r *importRun) closeRemoved(tx *gorm.DB, ctx context.Context, inCatalog map[string]bool) {
+	var removed []placeRow
+	for ref, existing := range r.rows {
+		if existing.Values.SeedImported && !inCatalog[ref] && existing.Values.OperatingStatus == model.PlaceOperatingActive {
+			removed = append(removed, existing)
+		}
+	}
+	sort.Slice(removed, func(a, b int) bool { return removed[a].Values.Name < removed[b].Values.Name })
+	for _, existing := range removed {
+		r.contain(tx, existing.Values.Name, func(tx *gorm.DB) error {
+			desired := existing.Values
+			desired.OperatingStatus = model.PlaceOperatingClosed
+			changed, err := r.mergePlace(tx, ctx, existing, desired)
+			if changed {
+				r.report.Removed = append(r.report.Removed, existing.Values.Name)
+			}
+			return err
+		})
+	}
+}
+
+func (r *importRun) reconcileDestinations(tx *gorm.DB, ctx context.Context, state State) error {
 	snapshots, err := loadImportSnapshots(tx, ctx, snapshotEntityDestination)
 	if err != nil {
 		return err
 	}
-	for index, destination := range state.Destinations {
-		destinationID := destinationIDs[destination.Name]
+	for _, destination := range state.Destinations {
+		destinationID := r.destinationIDs[destination.Name]
 		if destinationID == "" {
-			continue
+			continue // a preview does not create it
 		}
-		var current struct {
-			Province     string  `gorm:"column:province"`
-			HotelPlaceID *string `gorm:"column:hotel_place_id"`
-		}
-		if err := tx.WithContext(ctx).Raw(`SELECT province, hotel_place_id FROM destinations
-			WHERE destination_id = ? FOR UPDATE`, destinationID).Scan(&current).Error; err != nil {
+		label := destination.Name + " (điểm đến)"
+		var existing destinationImportValues
+		if err := tx.WithContext(ctx).Raw(`SELECT province, COALESCE(hotel_place_id::text, '') AS hotel_place_id
+			FROM destinations WHERE destination_id = ?`, destinationID).Scan(&existing).Error; err != nil {
 			return fmt.Errorf("read destination %s: %w", destination.Name, err)
 		}
-		existing := destinationImportValues{Province: current.Province, HotelPlaceID: deref(current.HotelPlaceID)}
-		desired := destinationImportValues{Province: destination.Province}
-		if destination.HotelRefID == "" {
-			desired.HotelPlaceID = ""
-		} else if hotelID := placeIDsByRef[destination.HotelRefID]; hotelID != "" {
-			desired.HotelPlaceID = hotelID
-		} else {
-			hotelInCatalog := false
-			for _, hotel := range state.Hotels {
-				if hotel.RefID == destination.HotelRefID {
-					hotelInCatalog = true
-					break
+		desired := destinationImportValues{Province: destination.Province, HotelPlaceID: r.placeIDs[destination.HotelRefID]}
+		if desired.HotelPlaceID == "" {
+			desired.HotelPlaceID = existing.HotelPlaceID
+			if r.apply {
+				r.report.Failed = append(r.report.Failed, label+": hotel "+destination.HotelRefID+" was not imported")
+			}
+		}
+		r.contain(tx, label, func(tx *gorm.DB) error {
+			snapshot, ok := snapshots[destinationID]
+			if !ok {
+				fields, err := snapshotFields(existing)
+				if err != nil {
+					return fmt.Errorf("bootstrap destination snapshot: %w", err)
 				}
+				snapshot = importSnapshot{Values: fields}
 			}
-			if hotelInCatalog {
-				desired.HotelPlaceID = existing.HotelPlaceID
-			} else {
-				report.Failed = append(report.Failed, destination.Name+" (điểm đến): hotel "+destination.HotelRefID+" is not in the catalog")
-				desired.HotelPlaceID = existing.HotelPlaceID
-			}
-		}
-		snapshot, hasSnapshot := snapshots[destinationID]
-		if hasSnapshot && snapshot.Invalid {
-			report.Failed = append(report.Failed, destination.Name+" (điểm đến): invalid snapshot")
-			continue
-		}
-		if !hasSnapshot {
-			fields, err := snapshotFields(existing)
+			merge, err := mergeImportValues(existing, desired, snapshot, destinationImportGroups)
 			if err != nil {
-				return fmt.Errorf("bootstrap destination snapshot %s: %w", destination.Name, err)
+				return fmt.Errorf("merge destination: %w", err)
 			}
-			snapshot = importSnapshot{Values: fields}
-		}
-		effectiveFields, next, keptOut, err := mergeImportValues(existing, desired, snapshot, nil)
-		if err != nil {
-			return fmt.Errorf("merge destination %s: %w", destination.Name, err)
-		}
-		for _, field := range keptOut {
-			report.KeptPersonValues = append(report.KeptPersonValues, destination.Name+" (điểm đến): "+field)
-		}
-		var effective destinationImportValues
-		if err := decodeSnapshot(effectiveFields, &effective); err != nil {
-			return fmt.Errorf("decode destination %s: %w", destination.Name, err)
-		}
-		if apply {
-			err := withSavepoint(tx, fmt.Sprintf("destination_update_%d", index), func() error {
-				if effective != existing {
+			if r.apply {
+				if merge.Changed {
 					if err := tx.WithContext(ctx).Exec(`UPDATE destinations SET province = ?, hotel_place_id = NULLIF(?, '')::uuid
-						WHERE destination_id = ?`, effective.Province, effective.HotelPlaceID, destinationID).Error; err != nil {
+						WHERE destination_id = ?`, merge.Values.Province, merge.Values.HotelPlaceID, destinationID).Error; err != nil {
 						return fmt.Errorf("update destination %s: %w", destination.Name, err)
 					}
 				}
-				if !hasSnapshot || snapshotNeedsSave(snapshot, next) {
-					return saveImportSnapshot(tx, ctx, snapshotEntityDestination, destinationID, next)
+				if err := saveImportSnapshot(tx, ctx, snapshotEntityDestination, destinationID, merge.Snapshot); err != nil {
+					return err
 				}
-				return nil
-			})
-			if err != nil {
-				report.Failed = append(report.Failed, destination.Name+" (điểm đến): "+err.Error())
-				continue
 			}
-		}
+			for _, field := range merge.KeptOut {
+				r.report.KeptPersonValues = append(r.report.KeptPersonValues, label+": "+field)
+			}
+			return nil
+		})
 	}
 	return nil
 }
 
 // assignLegacyDestinations gives person-entered places without a destination the nearest
 // điểm đến within the configured radius; the rest are listed in the import report.
-func assignLegacyDestinations(tx *gorm.DB, ctx context.Context, catalog []Place, destinationIDs map[string]string, opts ImportOptions, report *Report) ([]string, error) {
+func (r *importRun) assignLegacyDestinations(tx *gorm.DB, ctx context.Context, catalog []Place, radiusKM float64) {
 	type center struct {
-		name, id string
 		lat, lon float64
+		count    float64
 	}
-	sums := map[string]struct {
-		lat, lon float64
-		count    int
-	}{}
+	centers := map[string]center{}
 	for _, place := range catalog {
-		if place.Destination == "" {
+		sum := centers[place.Destination]
+		centers[place.Destination] = center{lat: sum.lat + place.Lat, lon: sum.lon + place.Lon, count: sum.count + 1}
+	}
+	for _, existing := range r.rows {
+		if existing.Values.SeedImported || existing.Values.DestinationID != "" {
 			continue
 		}
-		current := sums[place.Destination]
-		current.lat += place.Lat
-		current.lon += place.Lon
-		current.count++
-		sums[place.Destination] = current
-	}
-	centers := make([]center, 0, len(sums))
-	for name, sum := range sums {
-		if sum.count > 0 {
-			centers = append(centers, center{name: name, id: destinationIDs[name],
-				lat: sum.lat / float64(sum.count), lon: sum.lon / float64(sum.count)})
-		}
-	}
-	sort.Slice(centers, func(a, b int) bool { return centers[a].name < centers[b].name })
-	var personPlaces []struct {
-		PlaceID string  `gorm:"column:place_id"`
-		Name    string  `gorm:"column:name"`
-		Lat     float64 `gorm:"column:lat"`
-		Lon     float64 `gorm:"column:lon"`
-	}
-	if err := tx.WithContext(ctx).Raw(`SELECT place_id, name, ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lon
-		FROM places WHERE seed_imported = false AND destination_id IS NULL ORDER BY name FOR UPDATE`).Scan(&personPlaces).Error; err != nil {
-		return nil, fmt.Errorf("read person places without destination: %w", err)
-	}
-	snapshots, err := loadImportSnapshots(tx, ctx, snapshotEntityPlace)
-	if err != nil {
-		return nil, err
-	}
-	unassigned := []string{}
-	nullDestination := json.RawMessage("null")
-	for index, place := range personPlaces {
-		snapshot := snapshots[place.PlaceID]
-		if snapshot.Invalid {
-			report.Failed = append(report.Failed, place.Name+": invalid snapshot")
-			continue
-		}
-		if previous, ok := snapshot.Values["destination_id"]; ok &&
-			normalizedJSON(previous) != normalizedJSON(nullDestination) {
-			unassigned = append(unassigned, place.Name)
-			continue // a person cleared a destination the import had assigned
-		}
-		bestName, bestID, bestDistance := "", "", 0.0
-		if opts.LegacyDestinationRadiusKM > 0 {
-			for _, candidate := range centers {
-				distance := distanceKM(place.Lat, place.Lon, candidate.lat, candidate.lon)
-				if bestName == "" || distance < bestDistance {
-					bestName, bestID, bestDistance = candidate.name, candidate.id, distance
-				}
+		nearest, distance := "", radiusKM
+		for name, sum := range centers {
+			if d := distanceKM(existing.Values.Lat, existing.Values.Lon, sum.lat/sum.count, sum.lon/sum.count); d < distance {
+				nearest, distance = name, d
 			}
 		}
-		if bestName == "" || bestDistance > opts.LegacyDestinationRadiusKM || (opts.Apply && bestID == "") {
-			unassigned = append(unassigned, place.Name)
+		// A snapshot here means an earlier import assigned one and a person cleared it.
+		if _, cleared := r.snapshots[existing.PlaceID]; nearest == "" || cleared {
+			r.report.Unassigned = append(r.report.Unassigned, existing.Values.Name)
 			continue
 		}
-		if opts.Apply {
-			err := withSavepoint(tx, fmt.Sprintf("place_legacy_destination_%d", index), func() error {
-				if err := tx.WithContext(ctx).Exec(`UPDATE places SET destination_id = ?, updated_at = now() WHERE place_id = ?`,
-					bestID, place.PlaceID).Error; err != nil {
-					return fmt.Errorf("assign destination to %s: %w", place.Name, err)
-				}
-				next := cloneSnapshot(snapshot)
-				raw, err := json.Marshal(bestID)
-				if err != nil {
-					return fmt.Errorf("encode destination of %s: %w", place.Name, err)
-				}
-				next.Values["destination_id"] = raw
-				return saveImportSnapshot(tx, ctx, snapshotEntityPlace, place.PlaceID, next)
-			})
-			if err != nil {
-				report.Failed = append(report.Failed, place.Name+": "+err.Error())
-				continue
-			}
+		if !r.apply {
+			continue
 		}
+		r.contain(tx, existing.Values.Name, func(tx *gorm.DB) error {
+			destinationID := r.destinationIDs[nearest]
+			if err := tx.WithContext(ctx).Exec(`UPDATE places SET destination_id = ?, updated_at = now() WHERE place_id = ?`,
+				destinationID, existing.PlaceID).Error; err != nil {
+				return fmt.Errorf("assign destination: %w", err)
+			}
+			return saveImportSnapshot(tx, ctx, snapshotEntityPlace, existing.PlaceID,
+				importSnapshot{Values: map[string]json.RawMessage{"destination_id": json.RawMessage(strconv.Quote(destinationID))}})
+		})
 	}
-	return unassigned, nil
+	sort.Strings(r.report.Unassigned)
 }
+
 func loadUnreadableHours(tx *gorm.DB, ctx context.Context) ([]string, error) {
 	var rows []struct {
 		Name   string `gorm:"column:name"`
@@ -1393,151 +1087,76 @@ func ensureActivities(tx *gorm.DB, ctx context.Context, activities []Activity, a
 	return nil
 }
 
-func ensureDestinations(tx *gorm.DB, ctx context.Context, state State, apply bool, report *Report) (map[string]string, error) {
+func ensureDestinations(tx *gorm.DB, ctx context.Context, state State, apply bool) (map[string]string, error) {
+	if apply {
+		for _, destination := range state.Destinations {
+			if err := tx.WithContext(ctx).Exec(`INSERT INTO destinations (name, province) VALUES (?, ?) ON CONFLICT (name) DO NOTHING`,
+				destination.Name, destination.Province).Error; err != nil {
+				return nil, fmt.Errorf("insert destination %s: %w", destination.Name, err)
+			}
+		}
+	}
+	var rows []struct {
+		DestinationID string
+		Name          string
+	}
+	if err := tx.WithContext(ctx).Table("destinations").Select("destination_id, name").Find(&rows).Error; err != nil {
+		return nil, fmt.Errorf("read destinations: %w", err)
+	}
 	ids := map[string]string{}
-	for index, destination := range state.Destinations {
-		var row struct {
-			DestinationID string `gorm:"column:destination_id"`
-		}
-		err := tx.WithContext(ctx).Table("destinations").Select("destination_id").
-			Where("name = ?", destination.Name).Take(&row).Error
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			if !apply {
-				continue
-			}
-			err = withSavepoint(tx, fmt.Sprintf("destination_insert_%d", index), func() error {
-				if err := tx.WithContext(ctx).Exec(`INSERT INTO destinations (name, province) VALUES (?, ?)`,
-					destination.Name, destination.Province).Error; err != nil {
-					return fmt.Errorf("insert destination %s: %w", destination.Name, err)
-				}
-				return tx.WithContext(ctx).Table("destinations").Select("destination_id").
-					Where("name = ?", destination.Name).Take(&row).Error
-			})
-			if err != nil {
-				report.Failed = append(report.Failed, destination.Name+" (điểm đến): "+err.Error())
-				continue
-			}
-		} else if err != nil {
-			return nil, fmt.Errorf("read destination %s: %w", destination.Name, err)
-		}
-		ids[destination.Name] = row.DestinationID
+	for _, row := range rows {
+		ids[row.Name] = row.DestinationID
 	}
 	return ids, nil
 }
 
-func loadExisting(tx *gorm.DB, ctx context.Context) (map[string]existingPlace, error) {
-	var rows []existingPlace
-	if err := tx.WithContext(ctx).Raw(`SELECT p.place_id, p.ref_id, p.name, p.category, p.kind, p.destination_id,
-			p.province, ST_Y(p.location::geometry) AS lat, ST_X(p.location::geometry) AS lon,
-			p.cost, p.fee_state, p.fee_source, p.fee_checked_on, p.website, p.osm_tags, p.is_base, p.held_back,
-			p.visit_duration_min, p.hours_state, p.hours_source, p.hours_checked_on, p.seed_imported,
-			p.operating_status::text AS operating_status, p.verification_status::text AS verification_status
-		FROM places p`).Scan(&rows).Error; err != nil {
+func loadExisting(tx *gorm.DB, ctx context.Context) (map[string]placeRow, error) {
+	var rows []placeRow
+	if err := tx.WithContext(ctx).Raw(`SELECT place_id, ref_id, visit_duration_min, name,
+			COALESCE(category, '') AS category, COALESCE(kind, '') AS kind,
+			COALESCE(destination_id::text, '') AS destination_id, COALESCE(province, '') AS province,
+			ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lon,
+			COALESCE(website, '') AS website, COALESCE(osm_tags, '{}'::jsonb) AS osm_tags,
+			cost, fee_state, COALESCE(fee_source, '') AS fee_source, COALESCE(fee_checked_on::text, '') AS fee_checked_on,
+			is_base, held_back, seed_imported, verification_status::text AS verification_status,
+			operating_status::text AS operating_status, hours_state, COALESCE(hours_source, '') AS hours_source,
+			COALESCE(hours_checked_on::text, '') AS hours_checked_on
+		FROM places`).Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("read existing places: %w", err)
 	}
-	out := make(map[string]existingPlace, len(rows))
-	ids := make([]string, 0, len(rows))
-	for _, place := range rows {
-		ids = append(ids, place.PlaceID)
-		out[place.RefID] = place
-	}
 	var activityRows []struct {
-		PlaceID      string `gorm:"column:place_id"`
-		Code         string `gorm:"column:activity_code"`
-		Minutes      int    `gorm:"column:minutes"`
-		Origin       string `gorm:"column:origin"`
-		NearestMatch bool   `gorm:"column:nearest_match"`
+		PlaceID string
+		Value   placeActivityValue `gorm:"embedded"`
 	}
-	if len(ids) > 0 {
-		if err := tx.WithContext(ctx).Table("place_activities").
-			Select("place_id, activity_code, minutes, origin, nearest_match").
-			Where("place_id IN ?", ids).Order("place_id, activity_code").Find(&activityRows).Error; err != nil {
-			return nil, fmt.Errorf("read existing place activities: %w", err)
-		}
+	if err := tx.WithContext(ctx).Raw(`SELECT place_id, activity_code AS code, minutes, origin, nearest_match
+		FROM place_activities ORDER BY place_id, activity_code`).Scan(&activityRows).Error; err != nil {
+		return nil, fmt.Errorf("read existing place activities: %w", err)
 	}
-	byID := map[string]string{}
-	for ref, place := range out {
-		byID[place.PlaceID] = ref
-	}
+	activities := map[string][]placeActivityValue{}
 	for _, row := range activityRows {
-		ref := byID[row.PlaceID]
-		place := out[ref]
-		place.Activities = append(place.Activities, placeActivityValue{
-			Code: row.Code, Minutes: row.Minutes, Origin: row.Origin, NearestMatch: row.NearestMatch,
-		})
-		out[ref] = place
+		activities[row.PlaceID] = append(activities[row.PlaceID], row.Value)
 	}
 	var windowRows []struct {
-		PlaceID     string `gorm:"column:place_id"`
-		Weekday     int    `gorm:"column:weekday"`
-		OpenMinute  int    `gorm:"column:open_minute"`
-		CloseMinute int    `gorm:"column:close_minute"`
+		PlaceID string
+		Weekday int
+		Span
 	}
-	if len(ids) > 0 {
-		if err := tx.WithContext(ctx).Table("place_opening_windows").
-			Select("place_id, weekday, open_minute, close_minute").
-			Where("place_id IN ?", ids).Order("place_id, weekday, open_minute, close_minute").Find(&windowRows).Error; err != nil {
-			return nil, fmt.Errorf("read existing opening windows: %w", err)
-		}
+	if err := tx.WithContext(ctx).Raw(`SELECT place_id, weekday, open_minute, close_minute
+		FROM place_opening_windows ORDER BY place_id, weekday, open_minute, close_minute`).Scan(&windowRows).Error; err != nil {
+		return nil, fmt.Errorf("read existing opening windows: %w", err)
 	}
+	windows := map[string][model.DaysPerWeek][]Span{}
 	for _, row := range windowRows {
-		ref := byID[row.PlaceID]
-		place := out[ref]
-		if row.Weekday >= 0 && row.Weekday < model.DaysPerWeek {
-			place.Windows[row.Weekday] = append(place.Windows[row.Weekday],
-				Span{OpenMinute: row.OpenMinute, CloseMinute: row.CloseMinute})
-		}
-		out[ref] = place
+		week := windows[row.PlaceID]
+		week[row.Weekday] = append(week[row.Weekday], row.Span)
+		windows[row.PlaceID] = week
+	}
+	out := make(map[string]placeRow, len(rows))
+	for _, row := range rows {
+		row.Values.Activities, row.Values.Windows = activities[row.PlaceID], windows[row.PlaceID]
+		out[row.RefID] = row
 	}
 	return out, nil
-}
-
-func loadExistingByRef(tx *gorm.DB, ctx context.Context, refID string) (existingPlace, bool, error) {
-	var place existingPlace
-	if err := tx.WithContext(ctx).Raw(`SELECT p.place_id, p.ref_id, p.name, p.category, p.kind, p.destination_id,
-			p.province, ST_Y(p.location::geometry) AS lat, ST_X(p.location::geometry) AS lon,
-			p.cost, p.fee_state, p.fee_source, p.fee_checked_on, p.website, p.osm_tags, p.is_base, p.held_back,
-			p.visit_duration_min, p.hours_state, p.hours_source, p.hours_checked_on, p.seed_imported,
-			p.operating_status::text AS operating_status, p.verification_status::text AS verification_status
-		FROM places p WHERE p.ref_id = ? FOR UPDATE`, refID).Scan(&place).Error; err != nil {
-		return existingPlace{}, false, fmt.Errorf("re-read place %s: %w", refID, err)
-	}
-	if place.PlaceID == "" {
-		return existingPlace{}, false, nil
-	}
-	var activityRows []struct {
-		Code         string `gorm:"column:activity_code"`
-		Minutes      int    `gorm:"column:minutes"`
-		Origin       string `gorm:"column:origin"`
-		NearestMatch bool   `gorm:"column:nearest_match"`
-	}
-	if err := tx.WithContext(ctx).Raw(`SELECT activity_code, minutes, origin, nearest_match
-		FROM place_activities WHERE place_id = ? ORDER BY activity_code FOR UPDATE`, place.PlaceID).
-		Scan(&activityRows).Error; err != nil {
-		return existingPlace{}, false, fmt.Errorf("re-read place activities %s: %w", refID, err)
-	}
-	for _, row := range activityRows {
-		place.Activities = append(place.Activities, placeActivityValue{
-			Code: row.Code, Minutes: row.Minutes, Origin: row.Origin, NearestMatch: row.NearestMatch,
-		})
-	}
-	var windowRows []struct {
-		Weekday     int `gorm:"column:weekday"`
-		OpenMinute  int `gorm:"column:open_minute"`
-		CloseMinute int `gorm:"column:close_minute"`
-	}
-	if err := tx.WithContext(ctx).Raw(`SELECT weekday, open_minute, close_minute
-		FROM place_opening_windows WHERE place_id = ? ORDER BY weekday, open_minute, close_minute FOR UPDATE`, place.PlaceID).
-		Scan(&windowRows).Error; err != nil {
-		return existingPlace{}, false, fmt.Errorf("re-read place windows %s: %w", refID, err)
-	}
-	for _, row := range windowRows {
-		if row.Weekday >= 0 && row.Weekday < model.DaysPerWeek {
-			place.Windows[row.Weekday] = append(place.Windows[row.Weekday],
-				Span{OpenMinute: row.OpenMinute, CloseMinute: row.CloseMinute})
-		}
-	}
-	return place, true, nil
 }
 
 func matchRule(rule config.PlaceActivityRule, place Place) bool {
@@ -1609,33 +1228,13 @@ func resolveActivities(place Place, state State, activities []Activity, rules []
 	return chosen, false, nil
 }
 
-func deref(value *string) string {
-	if value == nil {
-		return ""
+// sameJSON compares by value, because jsonb does not keep key order or spacing.
+func sameJSON(a, b json.RawMessage) bool {
+	var left, right any
+	if json.Unmarshal(a, &left) != nil || json.Unmarshal(b, &right) != nil {
+		return false
 	}
-	return *value
-}
-
-func formatDate(value *time.Time) string {
-	if value == nil {
-		return ""
-	}
-	return value.Format(time.DateOnly)
-}
-
-func normalizedJSON(raw []byte) string {
-	if len(raw) == 0 {
-		return "{}"
-	}
-	var value any
-	if err := json.Unmarshal(raw, &value); err != nil {
-		return string(raw)
-	}
-	encoded, err := json.Marshal(value)
-	if err != nil {
-		return string(raw)
-	}
-	return string(encoded)
+	return reflect.DeepEqual(left, right)
 }
 
 func insertPlace(tx *gorm.DB, ctx context.Context, refID string, desired placeImportValues) (string, error) {
@@ -1644,43 +1243,26 @@ func insertPlace(tx *gorm.DB, ctx context.Context, refID string, desired placeIm
 		return "", fmt.Errorf("insert reference object of %s: %w", desired.Name, err)
 	}
 	var placeID string
-	var cost any
-	if desired.Cost != nil {
-		cost = *desired.Cost
+	if err := tx.WithContext(ctx).Raw(`INSERT INTO places (ref_id, name, location) VALUES (?, ?, ST_GeogFromText(?))
+		RETURNING place_id`, refID, desired.Name, pointText(desired)).Scan(&placeID).Error; err != nil {
+		return "", fmt.Errorf("insert place %s: %w", desired.Name, err)
 	}
-	result := tx.WithContext(ctx).Raw(`INSERT INTO places
-		(ref_id, name, category, kind, destination_id, province, location, website, osm_tags, cost,
-		 fee_state, fee_source, fee_checked_on, is_base, held_back, capacity,
-		 hours_state, hours_source, hours_checked_on, seed_imported, verification_status, operating_status)
-		VALUES (?, ?, NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, '')::uuid, NULLIF(?, ''),
-			ST_GeogFromText(?), NULLIF(?, ''), ?::jsonb, ?,
-			?, NULLIF(?, ''), NULLIF(?, '')::date, ?, ?, NULL,
-			?, NULLIF(?, ''), NULLIF(?, '')::date, true, ?::verification_status, ?::operating_status)
-		RETURNING place_id`,
-		refID, desired.Name, desired.Category, desired.Kind, desired.DestinationID, desired.Province,
-		fmt.Sprintf("SRID=4326;POINT(%v %v)", desired.Lon, desired.Lat), desired.Website,
-		string(desired.OSMTags), cost,
-		desired.FeeState, desired.FeeSource, desired.FeeCheckedOn, desired.IsBase, desired.HeldBack,
-		desired.HoursState, desired.HoursSource, desired.HoursCheckedOn,
-		desired.VerificationStatus, desired.OperatingStatus).Scan(&placeID).Error
-	if result != nil {
-		return "", fmt.Errorf("insert place %s: %w", desired.Name, result)
-	}
-	if err := replaceWindows(tx, ctx, placeID, desired.Windows); err != nil {
+	if err := updatePlace(tx, ctx, placeID, desired); err != nil {
 		return "", err
 	}
-	if err := replaceActivities(tx, ctx, placeID, desired.Activities); err != nil {
-		return "", err
+	fields, err := snapshotFields(desired)
+	if err != nil {
+		return "", fmt.Errorf("encode new place snapshot %s: %w", desired.Name, err)
 	}
-	return placeID, nil
+	return placeID, saveImportSnapshot(tx, ctx, snapshotEntityPlace, placeID, importSnapshot{Values: fields})
 }
 
-func updatePlace(tx *gorm.DB, ctx context.Context, existing existingPlace, desired placeImportValues) (string, error) {
-	var cost any
-	if desired.Cost != nil {
-		cost = *desired.Cost
-	}
-	result := tx.WithContext(ctx).Exec(`UPDATE places SET
+func pointText(values placeImportValues) string {
+	return fmt.Sprintf("SRID=4326;POINT(%v %v)", values.Lon, values.Lat)
+}
+
+func updatePlace(tx *gorm.DB, ctx context.Context, placeID string, desired placeImportValues) error {
+	if err := tx.WithContext(ctx).Exec(`UPDATE places SET
 		name = ?, category = NULLIF(?, ''), kind = NULLIF(?, ''), destination_id = NULLIF(?, '')::uuid,
 		province = NULLIF(?, ''), location = ST_GeogFromText(?), website = NULLIF(?, ''),
 		osm_tags = ?::jsonb, cost = ?, fee_state = ?, fee_source = NULLIF(?, ''),
@@ -1691,21 +1273,17 @@ func updatePlace(tx *gorm.DB, ctx context.Context, existing existingPlace, desir
 		updated_at = now()
 		WHERE place_id = ?`,
 		desired.Name, desired.Category, desired.Kind, desired.DestinationID, desired.Province,
-		fmt.Sprintf("SRID=4326;POINT(%v %v)", desired.Lon, desired.Lat), desired.Website,
-		string(desired.OSMTags), cost, desired.FeeState, desired.FeeSource, desired.FeeCheckedOn,
+		pointText(desired), desired.Website,
+		string(desired.OSMTags), desired.Cost, desired.FeeState, desired.FeeSource, desired.FeeCheckedOn,
 		desired.IsBase, desired.HeldBack,
 		desired.HoursState, desired.HoursSource, desired.HoursCheckedOn,
-		desired.SeedImported, desired.VerificationStatus, desired.OperatingStatus, existing.PlaceID)
-	if result.Error != nil {
-		return "", fmt.Errorf("update place %s: %w", desired.Name, result.Error)
+		desired.SeedImported, desired.VerificationStatus, desired.OperatingStatus, placeID).Error; err != nil {
+		return fmt.Errorf("update place %s: %w", desired.Name, err)
 	}
-	if err := replaceWindows(tx, ctx, existing.PlaceID, desired.Windows); err != nil {
-		return "", err
+	if err := replaceWindows(tx, ctx, placeID, desired.Windows); err != nil {
+		return err
 	}
-	if err := replaceActivities(tx, ctx, existing.PlaceID, desired.Activities); err != nil {
-		return "", err
-	}
-	return existing.PlaceID, nil
+	return replaceActivities(tx, ctx, placeID, desired.Activities)
 }
 
 func replaceWindows(tx *gorm.DB, ctx context.Context, placeID string, spans [model.DaysPerWeek][]Span) error {
