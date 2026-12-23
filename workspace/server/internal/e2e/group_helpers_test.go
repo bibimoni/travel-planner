@@ -19,20 +19,21 @@ type groupReply struct {
 }
 
 type groupTrip struct {
-	ID          string `json:"id"`
-	GroupID     string `json:"group_id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Status      string `json:"status"`
-	Role        string `json:"role"`
-	StartDate   string `json:"start_date"`
-	EndDate     string `json:"end_date"`
-	Archived    bool   `json:"archived"`
-	Existing    bool   `json:"existing"`
-	Revision    string `json:"revision"`
-	ScheduleID  string `json:"schedule_id"`
-	MemberCount int    `json:"member_count"`
-	Members     []struct {
+	ID            string `json:"id"`
+	GroupID       string `json:"group_id"`
+	Name          string `json:"name"`
+	Description   string `json:"description"`
+	Status        string `json:"status"`
+	Role          string `json:"role"`
+	StartDate     string `json:"start_date"`
+	EndDate       string `json:"end_date"`
+	Archived      bool   `json:"archived"`
+	Existing      bool   `json:"existing"`
+	Revision      string `json:"revision"`
+	ScheduleID    string `json:"schedule_id"`
+	DestinationID string `json:"destination_id"`
+	MemberCount   int    `json:"member_count"`
+	Members       []struct {
 		UserID string `json:"user_id"`
 		Role   string `json:"role"`
 	} `json:"members"`

@@ -106,10 +106,11 @@ type SystemRequestConfig struct {
 	DefaultPage int
 	MaxPageSize int
 	// StreamBuffer holds relayed events between the Harness and the browser.
-	StreamBuffer int
-	RunTimeout   time.Duration
-	Context      ContextConfig
-	SystemPrompt string
+	StreamBuffer       int
+	RunTimeout         time.Duration
+	Context            ContextConfig
+	DefaultDestination string
+	SystemPrompt       string
 }
 
 type systemRequestUsecase struct {
@@ -117,6 +118,7 @@ type systemRequestUsecase struct {
 	trips     service.TripService
 	members   service.MemberService
 	plans     service.PlanService
+	places    service.PlaceService
 	harness   service.HarnessService
 	journal   service.EventJournal
 	runTokens service.RunTokenService
@@ -130,6 +132,7 @@ func NewSystemRequestUsecase(
 	trips service.TripService,
 	members service.MemberService,
 	plans service.PlanService,
+	places service.PlaceService,
 	harness service.HarnessService,
 	journal service.EventJournal,
 	runTokens service.RunTokenService,
@@ -142,7 +145,7 @@ func NewSystemRequestUsecase(
 		lifetime = context.Background()
 	}
 	return &systemRequestUsecase{
-		requests: requests, trips: trips, members: members, plans: plans,
+		requests: requests, trips: trips, members: members, plans: plans, places: places,
 		harness: harness, journal: journal, runTokens: runTokens, config: config, stopped: lifetime,
 	}
 }
@@ -902,7 +905,26 @@ func (u *systemRequestUsecase) tripBlock(ctx context.Context, trip model.Trip, s
 	if err != nil {
 		return "", err
 	}
-	return buildTripBlock(trip, len(members), kept, previous, senderID, tripBlockClock{now: time.Now(), area: u.config.Context.ServiceArea}), nil
+	destinationName := ""
+	if trip.DestinationID != "" {
+		destination, err := u.places.Destination(ctx, trip.DestinationID)
+		if err != nil {
+			return "", err
+		}
+		destinationName = destination.Name
+	} else {
+		destinationName = u.config.DefaultDestination
+	}
+	destinations, err := u.places.Destinations(ctx)
+	if err != nil {
+		return "", err
+	}
+	names := make([]string, 0, len(destinations))
+	for _, choice := range destinations {
+		names = append(names, choice.Destination.Name)
+	}
+	return buildTripBlock(trip, len(members), kept, previous, senderID,
+		tripBlockClock{now: time.Now(), destination: destinationName, destinations: names}), nil
 }
 
 func (u *systemRequestUsecase) member(ctx context.Context, tripID, userID string) (model.Trip, error) {

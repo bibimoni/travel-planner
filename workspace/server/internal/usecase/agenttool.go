@@ -134,9 +134,11 @@ func suggestFieldTable(maxDays, maxPlanCount int) []agentFieldDefinition {
 				"AFTER_TRIP":     "Chuyến đi phải kết thúc chậm nhất vào %s.",
 			}},
 		{field: "must_visit", valueType: "place",
-			messages: map[string]string{"UNKNOWN_PLACE": "Không tìm thấy '%s'."}},
+			messages: map[string]string{"UNKNOWN_PLACE": "Không tìm thấy '%s'.",
+				"AMBIGUOUS_PLACE": "Có nhiều địa điểm cùng tên '%s': %s. Hãy nói rõ điểm đến hoặc chọn một địa điểm."}},
 		{field: "avoid", valueType: "place",
-			messages: map[string]string{"UNKNOWN_PLACE": "Không tìm thấy '%s'."}},
+			messages: map[string]string{"UNKNOWN_PLACE": "Không tìm thấy '%s'.",
+				"AMBIGUOUS_PLACE": "Có nhiều địa điểm cùng tên '%s': %s. Hãy nói rõ điểm đến hoặc chọn một địa điểm."}},
 		{field: "plan_count", question: "Bạn muốn mấy phương án?", valueType: "integer", min: 1, max: maxPlanCount,
 			messages: map[string]string{"OUT_OF_RANGE": fmt.Sprintf("Số phương án phải từ 1 đến %d.", maxPlanCount)}},
 	}
@@ -315,12 +317,12 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	}
 	mustVisitSet := sender.MustVisit != nil
 	avoidSet := sender.Avoid != nil
-	sender.MustVisit, invalid, err = u.resolvePlaces(ctx, "must_visit", sender.MustVisit)
+	sender.MustVisit, invalid, err = u.resolvePlaces(ctx, trip, "must_visit", sender.MustVisit)
 	if err != nil {
 		return nil, err
 	}
 	var avoidErrors []AgentFieldError
-	sender.Avoid, avoidErrors, err = u.resolvePlaces(ctx, "avoid", sender.Avoid)
+	sender.Avoid, avoidErrors, err = u.resolvePlaces(ctx, trip, "avoid", sender.Avoid)
 	if err != nil {
 		return nil, err
 	}
@@ -693,7 +695,7 @@ func (u *agentToolUsecase) agentTrip(ctx context.Context, run model.RunPrincipal
 	return trip, nil
 }
 
-func (u *agentToolUsecase) resolvePlaces(ctx context.Context, field string, names []string) ([]string, []AgentFieldError, error) {
+func (u *agentToolUsecase) resolvePlaces(ctx context.Context, trip model.Trip, field string, names []string) ([]string, []AgentFieldError, error) {
 	if len(names) == 0 {
 		return []string{}, nil, nil
 	}
@@ -708,26 +710,58 @@ func (u *agentToolUsecase) resolvePlaces(ctx context.Context, field string, name
 	ids := make([]string, 0, len(names))
 	issues := []AgentFieldError{}
 	for _, name := range names {
-		match, ok := exactPlace(name, choices)
-		if !ok {
+		matches := matchingPlaces(name, choices)
+		if len(matches) == 0 {
 			issue := fieldError(def, "UNKNOWN_PLACE", name, name)
 			issue.Suggestions = placeSuggestions(name, choices)
 			issues = append(issues, issue)
 			continue
 		}
-		ids = append(ids, match.ID)
+		if len(matches) > 1 && trip.DestinationID != "" {
+			inside := make([]service.PlaceChoice, 0, len(matches))
+			for _, match := range matches {
+				if match.DestinationID == trip.DestinationID {
+					inside = append(inside, match)
+				}
+			}
+			if len(inside) == 1 {
+				ids = append(ids, inside[0].ID)
+				continue
+			}
+			if len(inside) > 1 {
+				matches = inside
+			}
+		}
+		if len(matches) > 1 {
+			labels := make([]string, 0, len(matches))
+			seen := map[string]bool{}
+			for _, match := range matches {
+				label := match.Name
+				if match.DestinationName != "" {
+					label += " (" + match.DestinationName + ")"
+				}
+				if !seen[label] {
+					seen[label] = true
+					labels = append(labels, label)
+				}
+			}
+			issues = append(issues, fieldError(def, "AMBIGUOUS_PLACE", name, strings.Join(labels, ", ")))
+			continue
+		}
+		ids = append(ids, matches[0].ID)
 	}
 	return ids, issues, nil
 }
 
-func exactPlace(raw string, choices []service.PlaceChoice) (service.PlaceChoice, bool) {
+func matchingPlaces(raw string, choices []service.PlaceChoice) []service.PlaceChoice {
 	normalized := normalizePlace(raw)
+	matches := []service.PlaceChoice{}
 	for _, choice := range choices {
 		if raw == choice.ID || (normalized != "" && normalized == normalizePlace(choice.Name)) {
-			return choice, true
+			matches = append(matches, choice)
 		}
 	}
-	return service.PlaceChoice{}, false
+	return matches
 }
 
 const maxPlaceSuggestions = 3

@@ -848,3 +848,26 @@ func TestUC_05_0007_Extra_AskUserConcurrentAnswerClosesOnlyOnce(t *testing.T) {
 	assert.ElementsMatch(t, []int{http.StatusOK, http.StatusConflict}, codes)
 	assert.Len(t, requestList(t, app, member).Data.Requests, 2, "only the winning answer creates a run")
 }
+
+func TestUC_05_0007_Extra_TripContextNamesDestinationFromDatabase(t *testing.T) {
+	app, poller, _ := newPlanApp(t)
+	member := seedRequestUser(t, app, "context-destination", "Minh")
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
+		destinationID(t, app, "Đà Nẵng"), member.tripID).Error)
+
+	recorder := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi"),
+		func() {
+			call := poller.next(t)
+			encoded, err := json.Marshal(call.Input)
+			require.NoError(t, err)
+			text := string(encoded)
+			assert.Contains(t, text, "Điểm đến của chuyến đi: Đà Nẵng")
+			assert.Contains(t, text, "Các điểm đến hiện có: ")
+			for _, name := range []string{"Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng"} {
+				assert.Contains(t, text, name)
+			}
+			assert.NotContains(t, text, "quận Hoàn Kiếm, Hà Nội")
+			require.Equal(t, http.StatusOK, answerWith(t, poller, call, "Xin chào"))
+		})
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+}

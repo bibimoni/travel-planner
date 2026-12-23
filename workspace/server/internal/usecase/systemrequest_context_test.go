@@ -138,7 +138,7 @@ func TestRequestContextPrivacyFiltersOtherMembersTurnsAndKeptPlans(t *testing.T)
 		{ID: "mine-plan", KeptBy: "me", Days: []model.PlanDay{{Day: 1}, {Day: 2}}, TotalCostVND: 500000},
 		{ID: "OTHER-MEMBER-PLAN", KeptBy: "other", Days: []model.PlanDay{{Day: 1}}, TotalCostVND: 999999},
 	}
-	block := buildTripBlock(trip, 2, plans, []model.SystemRequest{mine}, "me", tripBlockClock{now: time.Now(), area: "khu vực thử"})
+	block := buildTripBlock(trip, 2, plans, []model.SystemRequest{mine}, "me", tripBlockClock{now: time.Now(), destination: "Hà Nội", destinations: []string{"Hà Nội", "TP. Hồ Chí Minh"}})
 	own := ownHistory([]model.SystemRequest{mine, other}, "me")
 	built := buildRequestContext("system", block, own, nil, "next", true, model.ContextSummary{}, contextTestConfig())
 
@@ -151,11 +151,12 @@ func TestRequestContextPrivacyFiltersOtherMembersTurnsAndKeptPlans(t *testing.T)
 	assert.Contains(t, block, "2026-12-20")
 }
 
-func TestTripBlockStatesTodayAndServiceArea(t *testing.T) {
+func TestTripBlockStatesTodayAndDestination(t *testing.T) {
 	trip := model.Trip{ID: "trip", Status: model.TripPlanning}
 	// 2026-12-12 20:30 UTC is already Sunday 13 in Hà Nội.
 	now := time.Date(2026, 12, 12, 20, 30, 0, 0, time.UTC)
-	block := buildTripBlock(trip, 1, nil, nil, "me", tripBlockClock{now: now, area: "quận Hoàn Kiếm, Hà Nội"})
+	block := buildTripBlock(trip, 1, nil, nil, "me", tripBlockClock{now: now, destination: "Hà Nội", destinations: []string{"Hà Nội", "Đà Nẵng"}})
 	assert.Contains(t, block, "Hôm nay: Chủ nhật, 2026-12-13")
-	assert.Contains(t, block, "quận Hoàn Kiếm, Hà Nội")
+	assert.Contains(t, block, "Điểm đến của chuyến đi: Hà Nội")
+	assert.Contains(t, block, "Các điểm đến hiện có: Hà Nội, Đà Nẵng")
 }

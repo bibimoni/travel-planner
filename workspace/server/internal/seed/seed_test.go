@@ -79,7 +79,7 @@ func withSearchPath(t *testing.T, rawDSN, searchPath string) string {
 	return parsed.String()
 }
 
-func shippedRules(t *testing.T) []config.PlaceActivityRule {
+func shippedPlaces(t *testing.T) config.Places {
 	t.Helper()
 	configPath, err := filepath.Abs("../../../config/api/config.yaml")
 	require.NoError(t, err)
@@ -89,11 +89,16 @@ func shippedRules(t *testing.T) []config.PlaceActivityRule {
 	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", workerConfig)
 	cfg, err := config.Load(configPath, "missing.env")
 	require.NoError(t, err)
-	return cfg.Places.ActivityRules
+	return cfg.Places
+}
+
+func shippedRules(t *testing.T) []config.PlaceActivityRule {
+	t.Helper()
+	return shippedPlaces(t).ActivityRules
 }
 
 func opts(apply bool, rules []config.PlaceActivityRule) seed.ImportOptions {
-	return seed.ImportOptions{Apply: apply, ActivityRules: rules}
+	return seed.ImportOptions{Apply: apply, ActivityRules: rules, LegacyDestinationRadiusKM: 50}
 }
 
 func TestReadKeepsRealFactsAndActivityTable(t *testing.T) {
@@ -580,7 +585,7 @@ func TestMigrationDownCopiesSharedHoursBackAndUpAgain(t *testing.T) {
 		'[{"open_minute":480,"close_minute":600},{"open_minute":780,"close_minute":900}]'::jsonb, 45)
 		RETURNING place_id`, ref).Scan(&placeID).Error)
 
-	require.NoError(t, migration.Up())
+	require.NoError(t, migration.Migrate(14))
 	assert.Equal(t, int64(14), countRows(t, db, `SELECT count(*) FROM place_opening_windows WHERE place_id = ?`, placeID))
 
 	// A place whose weekdays differ cannot fit the old one-list column: make one window
@@ -603,6 +608,315 @@ func TestMigrationDownCopiesSharedHoursBackAndUpAgain(t *testing.T) {
 	require.NoError(t, migration.Up())
 	assert.Equal(t, int64(7), countRows(t, db, `SELECT count(*) FROM place_opening_windows WHERE place_id = ? AND open_minute = 480 AND close_minute = 600`, placeID))
 	assert.Equal(t, int64(0), countRows(t, db, `SELECT count(*) FROM place_opening_windows WHERE place_id = ? AND (open_minute <> 480 OR close_minute <> 600)`, placeID))
+}
+
+func TestPersonEditsSurviveImportAndNewDataStillApplies(t *testing.T) {
+	ctx, db := testContext(t)
+	state, err := seed.Read(dataDir)
+	require.NoError(t, err)
+	activities, err := seed.ReadActivities(activitiesCSV)
+	require.NoError(t, err)
+	rules := shippedRules(t)
+	importer := seed.NewImporter(db)
+	_, err = importer.Import(ctx, state, activities, opts(true, rules))
+	require.NoError(t, err)
+
+	museum := placeIDNamed(t, db, "Bảo tàng Hà Nội")
+	var hcmMuseum string
+	require.NoError(t, db.Raw(`SELECT p.place_id FROM places p JOIN destinations d USING (destination_id)
+		WHERE d.name = 'TP. Hồ Chí Minh' AND p.name = 'Bảo tàng Hồ Chí Minh'`).Scan(&hcmMuseum).Error)
+	heldPlace := placeIDNamed(t, db, "Chùa Trấn Quốc")
+	fpt := placeIDNamed(t, db, "fpt")
+	hoursPlace := placeIDNamed(t, db, "Bảo tàng Phụ nữ Việt Nam")
+	feePlace := placeIDNamed(t, db, "Nhà tù Hỏa Lò")
+	actPlace := placeIDNamed(t, db, "Đoan Môn")
+	var hanoiHotel, hcmHotel string
+	require.NoError(t, db.Raw(`SELECT hotel_place_id FROM destinations WHERE name = 'Hà Nội'`).Scan(&hanoiHotel).Error)
+	require.NoError(t, db.Raw(`SELECT hotel_place_id FROM destinations WHERE name = 'TP. Hồ Chí Minh'`).Scan(&hcmHotel).Error)
+	var hanoiHotelRef string
+	require.NoError(t, db.Raw(`SELECT ref_id FROM places WHERE place_id = ?`, hanoiHotel).Scan(&hanoiHotelRef).Error)
+
+	require.NoError(t, db.Exec(`UPDATE places SET operating_status = 'closed' WHERE place_id = ?`, museum).Error)
+	require.NoError(t, db.Exec(`UPDATE places SET operating_status = 'active' WHERE place_id = ?`, hcmMuseum).Error)
+	require.NoError(t, db.Exec(`UPDATE places SET held_back = true WHERE place_id = ?`, heldPlace).Error)
+	require.NoError(t, db.Exec(`UPDATE places SET held_back = false WHERE place_id = ?`, fpt).Error)
+	require.NoError(t, db.Exec(`UPDATE destinations SET hotel_place_id = ? WHERE name = 'Hà Nội'`, hcmHotel).Error)
+	require.NoError(t, db.Exec(`UPDATE places SET hours_state = 'confirmed', hours_source = 'team',
+		hours_checked_on = '2026-12-23' WHERE place_id = ?`, hoursPlace).Error)
+	require.NoError(t, db.Exec(`DELETE FROM place_opening_windows WHERE place_id = ?`, hoursPlace).Error)
+	require.NoError(t, db.Exec(`INSERT INTO place_opening_windows (place_id, weekday, open_minute, close_minute)
+		VALUES (?, 0, 500, 600)`, hoursPlace).Error)
+	require.NoError(t, db.Exec(`UPDATE places SET fee_state = 'confirmed', fee_source = 'team',
+		fee_checked_on = '2026-12-23', cost = 123000 WHERE place_id = ?`, feePlace).Error)
+	require.NoError(t, db.Exec(`DELETE FROM place_activities WHERE place_id = ?`, actPlace).Error)
+	require.NoError(t, db.Exec(`INSERT INTO place_activities (place_id, activity_code, minutes, origin, nearest_match)
+		VALUES (?, '17190', 15, 'confirmed', false)`, actPlace).Error)
+
+	touched := []string{"Bảo tàng Hà Nội", "Bảo tàng Hồ Chí Minh", "Chùa Trấn Quốc", "fpt",
+		"Bảo tàng Phụ nữ Việt Nam", "Nhà tù Hỏa Lò", "Đoan Môn"}
+	for round := 1; round <= 2; round++ {
+		report, err := importer.Import(ctx, state, activities, opts(true, rules))
+		require.NoError(t, err)
+		for _, name := range touched {
+			assert.NotContains(t, report.Changed, name, "round %d: a person's edit is not changed by the import", round)
+		}
+		var status string
+		require.NoError(t, db.Raw(`SELECT operating_status::text FROM places WHERE place_id = ?`, museum).Scan(&status).Error)
+		assert.Equal(t, "closed", status)
+		require.NoError(t, db.Raw(`SELECT operating_status::text FROM places WHERE place_id = ?`, hcmMuseum).Scan(&status).Error)
+		assert.Equal(t, "active", status)
+		var held bool
+		require.NoError(t, db.Raw(`SELECT held_back FROM places WHERE place_id = ?`, heldPlace).Scan(&held).Error)
+		assert.True(t, held, "a person's held-back stays")
+		require.NoError(t, db.Raw(`SELECT held_back FROM places WHERE place_id = ?`, fpt).Scan(&held).Error)
+		assert.False(t, held, "a person's unheld place stays unheld even without verified")
+		var hotel string
+		require.NoError(t, db.Raw(`SELECT hotel_place_id FROM destinations WHERE name = 'Hà Nội'`).Scan(&hotel).Error)
+		assert.Equal(t, hcmHotel, hotel, "a person's destination hotel stays")
+		var hoursState, feeState string
+		var cost int64
+		var windows int64
+		require.NoError(t, db.Raw(`SELECT hours_state, (SELECT count(*) FROM place_opening_windows WHERE place_id = ?) FROM places WHERE place_id = ?`,
+			hoursPlace, hoursPlace).Row().Scan(&hoursState, &windows))
+		assert.Equal(t, "confirmed", hoursState)
+		assert.Equal(t, int64(1), windows)
+		require.NoError(t, db.Raw(`SELECT fee_state, cost FROM places WHERE place_id = ?`, feePlace).Row().Scan(&feeState, &cost))
+		assert.Equal(t, "confirmed", feeState)
+		assert.Equal(t, int64(123000), cost)
+		var code, origin string
+		var minutes int
+		require.NoError(t, db.Raw(`SELECT activity_code, minutes, origin FROM place_activities WHERE place_id = ?`, actPlace).
+			Row().Scan(&code, &minutes, &origin))
+		assert.Equal(t, []any{"17190", 15, "confirmed"}, []any{code, minutes, origin})
+	}
+
+	// Newer source data still closes, holds back and corrects untouched places.
+	newer := state
+	newer.Places = append([]seed.Place(nil), state.Places...)
+	for i := range newer.Places {
+		switch newer.Places[i].Name {
+		case "Chùa Một Cột":
+			newer.Places[i].OperatingStatus = "closed"
+		case "Thảo Cầm Viên Sài Gòn":
+			newer.Places[i].HeldBack = true
+		case "Dinh Độc Lập":
+			fee := newer.Places[i].Fee
+			amount := int64(85000)
+			fee.AmountVND = &amount
+			newer.Places[i].Fee = fee
+		}
+	}
+	newer.Destinations = append([]seed.Destination(nil), state.Destinations...)
+	for i := range newer.Destinations {
+		if newer.Destinations[i].Name == "TP. Hồ Chí Minh" {
+			newer.Destinations[i].HotelRefID = hanoiHotelRef
+		}
+	}
+	report, err := importer.Import(ctx, newer, activities, opts(true, rules))
+	require.NoError(t, err)
+	assert.Contains(t, report.Changed, "Chùa Một Cột")
+	assert.Contains(t, report.Changed, "Thảo Cầm Viên Sài Gòn")
+	assert.Contains(t, report.Changed, "Dinh Độc Lập")
+	var status string
+	require.NoError(t, db.Raw(`SELECT operating_status::text FROM places WHERE name = 'Chùa Một Cột'`).Scan(&status).Error)
+	assert.Equal(t, "closed", status)
+	var held bool
+	require.NoError(t, db.Raw(`SELECT held_back FROM places WHERE name = 'Thảo Cầm Viên Sài Gòn'`).Scan(&held).Error)
+	assert.True(t, held)
+	var cost int64
+	require.NoError(t, db.Raw(`SELECT cost FROM places WHERE name = 'Dinh Độc Lập'`).Scan(&cost).Error)
+	assert.Equal(t, int64(85000), cost)
+	var hcmHot string
+	require.NoError(t, db.Raw(`SELECT hotel_place_id FROM destinations WHERE name = 'TP. Hồ Chí Minh'`).Scan(&hcmHot).Error)
+	assert.Equal(t, hanoiHotel, hcmHot)
+	report, err = importer.Import(ctx, newer, activities, opts(true, rules))
+	require.NoError(t, err)
+	assert.Empty(t, report.Changed)
+}
+
+func TestImportReportsPlacesWithoutActivitiesOrDuration(t *testing.T) {
+	ctx, db := testContext(t)
+	state, err := seed.Read(dataDir)
+	require.NoError(t, err)
+	activities, err := seed.ReadActivities(activitiesCSV)
+	require.NoError(t, err)
+	var target seed.Place
+	for _, place := range state.Places {
+		if place.Name == "Đoan Môn" {
+			target = place
+			break
+		}
+	}
+	require.NotEmpty(t, target.OSMKey)
+	broken := state
+	broken.AIActivities = map[string][]seed.ActivityChoice{}
+	for key, value := range state.AIActivities {
+		if key != target.OSMKey {
+			broken.AIActivities[key] = value
+		}
+	}
+	report, err := seed.NewImporter(db).Import(ctx, broken, activities, opts(true, shippedRules(t)))
+	require.NoError(t, err)
+	assert.Contains(t, report.MissingActivities, "Đoan Môn")
+	assert.Contains(t, report.NoVisitTime, "Đoan Môn")
+}
+
+func TestImportTakesAdvisoryLock(t *testing.T) {
+	ctx, db := testContext(t)
+	state, err := seed.Read(dataDir)
+	require.NoError(t, err)
+	activities, err := seed.ReadActivities(activitiesCSV)
+	require.NoError(t, err)
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	conn, err := sqlDB.Conn(ctx)
+	require.NoError(t, err)
+	defer conn.Close()
+	tx, err := conn.BeginTx(ctx, nil)
+	require.NoError(t, err)
+	defer tx.Rollback()
+	_, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtextextended('harmotrek-place-import', 0))")
+	require.NoError(t, err)
+
+	waitCtx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+	defer cancel()
+	_, err = seed.NewImporter(db).Import(waitCtx, state, activities, opts(false, shippedRules(t)))
+	require.Error(t, err, "an import waits for the other import's advisory lock")
+	require.NoError(t, tx.Rollback())
+
+	report, err := seed.NewImporter(db).Import(ctx, state, activities, opts(false, shippedRules(t)))
+	require.NoError(t, err)
+	assert.False(t, report.Applied)
+}
+
+func TestImportAssignsNearestDestinationToLegacyPlaces(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	schema := "seed_legacy_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	admin, err := pgx.Connect(ctx, dsn)
+	require.NoError(t, err)
+	_, err = admin.Exec(ctx, "CREATE SCHEMA "+pgx.Identifier{schema}.Sanitize())
+	require.NoError(t, err)
+	require.NoError(t, admin.Close(ctx))
+	t.Cleanup(func() {
+		admin, err := pgx.Connect(context.Background(), dsn)
+		require.NoError(t, err)
+		_, err = admin.Exec(context.Background(), "DROP SCHEMA "+pgx.Identifier{schema}.Sanitize()+" CASCADE")
+		require.NoError(t, err)
+		require.NoError(t, admin.Close(context.Background()))
+	})
+	isolated := withSearchPath(t, dsn, schema+",public")
+	migrations, err := filepath.Abs("../../migrations")
+	require.NoError(t, err)
+	migration, err := migrate.New((&url.URL{Scheme: "file", Path: migrations}).String(), isolated)
+	require.NoError(t, err)
+	t.Cleanup(func() { _, _ = migration.Close() })
+	require.NoError(t, migration.Migrate(13))
+	db, err := database.NewPostgres(ctx, isolated, time.Second, database.PoolConfig{})
+	require.NoError(t, err)
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, sqlDB.Close()) })
+	for _, place := range []struct {
+		name     string
+		lat, lon float64
+	}{
+		{"Person near Hà Nội", 21.03, 105.85},
+		{"Person far away", 0, 0},
+	} {
+		var ref string
+		require.NoError(t, db.Raw(`INSERT INTO reference_objects (ref_id) VALUES (gen_random_uuid()) RETURNING ref_id`).Scan(&ref).Error)
+		require.NoError(t, db.Exec(`INSERT INTO places (ref_id, name, location, osm_tags)
+			VALUES (?, ?, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, '{}'::jsonb)`,
+			ref, place.name, place.lon, place.lat).Error)
+	}
+	require.NoError(t, migration.Up())
+	state, err := seed.Read(dataDir)
+	require.NoError(t, err)
+	activities, err := seed.ReadActivities(activitiesCSV)
+	require.NoError(t, err)
+	placesCfg := shippedPlaces(t)
+	options := seed.ImportOptions{Apply: false, ActivityRules: placesCfg.ActivityRules, LegacyDestinationRadiusKM: placesCfg.LegacyDestinationRadiusKM}
+	preview, err := seed.NewImporter(db).Import(ctx, state, activities, options)
+	require.NoError(t, err)
+	assert.Contains(t, preview.Unassigned, "Person far away")
+	assert.NotContains(t, preview.Unassigned, "Person near Hà Nội")
+
+	options.Apply = true
+	applied, err := seed.NewImporter(db).Import(ctx, state, activities, options)
+	require.NoError(t, err)
+	assert.Contains(t, applied.Unassigned, "Person far away")
+	var nearDestination string
+	require.NoError(t, db.Raw(`SELECT d.name FROM places p JOIN destinations d USING (destination_id)
+		WHERE p.name = 'Person near Hà Nội'`).Scan(&nearDestination).Error)
+	assert.Equal(t, "Hà Nội", nearDestination)
+	var farDestination *string
+	require.NoError(t, db.Raw(`SELECT destination_id::text FROM places WHERE name = 'Person far away'`).Scan(&farDestination).Error)
+	assert.Nil(t, farDestination)
+	second, err := seed.NewImporter(db).Import(ctx, state, activities, options)
+	require.NoError(t, err)
+	assert.Empty(t, second.Added)
+	assert.Empty(t, second.Changed)
+	assert.Empty(t, second.Removed)
+}
+
+func TestMigrationSplitsOvernightHoursAndKeepsUnreadableOnes(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	schema := "seed_hours_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	admin, err := pgx.Connect(ctx, dsn)
+	require.NoError(t, err)
+	_, err = admin.Exec(ctx, "CREATE SCHEMA "+pgx.Identifier{schema}.Sanitize())
+	require.NoError(t, err)
+	require.NoError(t, admin.Close(ctx))
+	t.Cleanup(func() {
+		admin, err := pgx.Connect(context.Background(), dsn)
+		require.NoError(t, err)
+		_, err = admin.Exec(context.Background(), "DROP SCHEMA "+pgx.Identifier{schema}.Sanitize()+" CASCADE")
+		require.NoError(t, err)
+		require.NoError(t, admin.Close(context.Background()))
+	})
+	isolated := withSearchPath(t, dsn, schema+",public")
+	migrations, err := filepath.Abs("../../migrations")
+	require.NoError(t, err)
+	migration, err := migrate.New((&url.URL{Scheme: "file", Path: migrations}).String(), isolated)
+	require.NoError(t, err)
+	t.Cleanup(func() { _, _ = migration.Close() })
+	require.NoError(t, migration.Migrate(13))
+	db, err := database.NewPostgres(ctx, isolated, time.Second, database.PoolConfig{})
+	require.NoError(t, err)
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, sqlDB.Close()) })
+	var ref, placeID string
+	require.NoError(t, db.Raw(`INSERT INTO reference_objects (ref_id) VALUES (gen_random_uuid()) RETURNING ref_id`).Scan(&ref).Error)
+	require.NoError(t, db.Raw(`INSERT INTO places (ref_id, name, location, osm_tags, opening_hours)
+		VALUES (?, 'Overnight place', ST_SetSRID(ST_MakePoint(105.85, 21.03), 4326)::geography, '{}'::jsonb,
+		'[{"open_minute":1320,"close_minute":120},{"open_minute":480,"close_minute":600},{"open_minute":"bad","close_minute":600},{"open_minute":600,"close_minute":600}]'::jsonb)
+		RETURNING place_id`, ref).Scan(&placeID).Error)
+	var badRef, badID string
+	require.NoError(t, db.Raw(`INSERT INTO reference_objects (ref_id) VALUES (gen_random_uuid()) RETURNING ref_id`).Scan(&badRef).Error)
+	require.NoError(t, db.Raw(`INSERT INTO places (ref_id, name, location, osm_tags, opening_hours)
+		VALUES (?, 'Bad hours shape', ST_SetSRID(ST_MakePoint(105.86, 21.04), 4326)::geography, '{}'::jsonb,
+		'"oops"'::jsonb) RETURNING place_id`, badRef).Scan(&badID).Error)
+	require.NoError(t, migration.Up())
+	var overnightCount int64
+	require.NoError(t, db.Raw(`SELECT count(*) FROM place_opening_windows WHERE place_id = ? AND weekday = 0
+		AND ((open_minute = 1320 AND close_minute = 1440) OR (open_minute = 0 AND close_minute = 120)
+		OR (open_minute = 480 AND close_minute = 600))`, placeID).Scan(&overnightCount).Error)
+	assert.Equal(t, int64(3), overnightCount, "every weekday gets the normal, overnight tail and next-day head windows")
+	var total int64
+	require.NoError(t, db.Raw(`SELECT count(*) FROM place_opening_windows WHERE place_id = ?`, placeID).Scan(&total).Error)
+	assert.Equal(t, int64(21), total)
+	var unreadable int64
+	require.NoError(t, db.Raw(`SELECT count(*) FROM legacy_unreadable_hours WHERE place_id IN (?, ?)`, placeID, badID).Scan(&unreadable).Error)
+	assert.Equal(t, int64(3), unreadable, "malformed and zero-length items are kept in the migration list")
 }
 
 func countRows(t *testing.T, db *gorm.DB, query string, args ...any) int64 {

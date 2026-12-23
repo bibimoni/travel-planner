@@ -714,6 +714,94 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/destinations": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. The body is optional.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json",
+                    "application/json"
+                ],
+                "tags": [
+                    "trips",
+                    "trips"
+                ],
+                "summary": "List the destinations and their hotels",
+                "parameters": [
+                    {
+                        "description": "Filters",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/controller.listTripsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/controller.destinationResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.state: NOT_ALLOWED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/friends": {
             "get": {
                 "security": [
@@ -2860,6 +2948,9 @@ const docTemplate = `{
                 "security": [
                     {
                         "BearerAuth": []
+                    },
+                    {
+                        "BearerAuth": []
                     }
                 ],
                 "description": "The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. The body is optional.",
@@ -2867,12 +2958,14 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "produces": [
+                    "application/json",
                     "application/json"
                 ],
                 "tags": [
+                    "trips",
                     "trips"
                 ],
-                "summary": "List the caller's trips",
+                "summary": "List the destinations and their hotels",
                 "parameters": [
                     {
                         "description": "Filters",
@@ -2897,7 +2990,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/controller.tripSummaryResponse"
+                                                "$ref": "#/definitions/controller.destinationResponse"
                                             }
                                         }
                                     }
@@ -3279,13 +3372,13 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_EDIT_CONFLICT; TRIP_ENDED; TRIP_ARCHIVED",
+                        "description": "TRIP_EDIT_CONFLICT; TRIP_ENDED; TRIP_ARCHIVED; TRIP_DATES_LOCKED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
                     },
                     "422": {
-                        "description": "INVALID_INPUT; errors.name: REQUIRED, TOO_LONG",
+                        "description": "INVALID_INPUT; errors.name: REQUIRED, TOO_LONG; errors.destination_id: INVALID",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -6459,6 +6552,12 @@ const docTemplate = `{
                 "end_date": {
                     "type": "string"
                 },
+                "notes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "plan_id": {
                     "type": "string"
                 },
@@ -6629,6 +6728,12 @@ const docTemplate = `{
                     }
                 },
                 "missing_fields": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "notes": {
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -7067,6 +7172,40 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.destinationHotelResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.destinationResponse": {
+            "type": "object",
+            "properties": {
+                "hotel_place_id": {
+                    "type": "string"
+                },
+                "hotels": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.destinationHotelResponse"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "province": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.editTripRequest": {
             "type": "object",
             "properties": {
@@ -7075,6 +7214,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "description": {
+                    "type": "string"
+                },
+                "destination_id": {
                     "type": "string"
                 },
                 "name": {
@@ -7915,6 +8057,12 @@ const docTemplate = `{
                 },
                 "kept_by_name": {
                     "type": "string"
+                },
+                "notes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "plans": {
                     "type": "array",

@@ -76,6 +76,7 @@ graph LR
   MemberService --> GroupUC
   ChatService --> GroupUC
   NotificationService --> GroupUC
+  PlaceService --> GroupUC
 
   InviteService --> InviteUC
   MemberService --> InviteUC
@@ -128,6 +129,7 @@ graph LR
   HarnessService --> SystemRequestUC
   RunTokenService --> SystemRequestUC
   PlanService --> SystemRequestUC
+  PlaceService --> SystemRequestUC
   ChatService --> PlanUC
 
   FAQService --> AgentToolUC

@@ -183,6 +183,7 @@ type InstanceDefaults struct {
 	UnknownHoursOpenMinute  int
 	UnknownHoursCloseMinute int
 	CategoryVarietyShare    float64
+	MinPlacesPerDay         int
 }
 
 // InstanceInput is everything one suggestion is built from.
@@ -272,12 +273,25 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	}
 	places := make([]selectedPlace, 0, len(in.Places))
 	visited := 0
+	type blockedRequired struct {
+		name, reason string
+	}
+	var blocked []blockedRequired
 	for _, place := range in.Places {
 		if place.Kind == "base" {
 			places = append(places, selectedPlace{place: place})
 			continue
 		}
 		if excluded[place.PlaceID] {
+			if mustVisit[place.PlaceID] {
+				blocked = append(blocked, blockedRequired{place.Name, "đang bị loại theo điều kiện của chuyến đi"})
+			}
+			continue
+		}
+		if place.VisitMinutes <= 0 {
+			if mustVisit[place.PlaceID] {
+				blocked = append(blocked, blockedRequired{place.Name, "chưa có thời lượng tham quan"})
+			}
 			continue
 		}
 		placeTags := derivePlaceTags(place, in.Defaults.PlaceTagRules)
@@ -296,10 +310,22 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			}
 		}
 		if !anyOpen {
+			if mustVisit[place.PlaceID] {
+				blocked = append(blocked, blockedRequired{place.Name, "đóng cửa vào các ngày của chuyến đi"})
+			}
 			continue
 		}
 		visited++
 		places = append(places, selectedPlace{place: place, windows: windows})
+	}
+	if len(blocked) > 0 {
+		details := make([]string, 0, len(blocked))
+		relax := make([]model.PlanRelaxation, 0, len(blocked))
+		for _, item := range blocked {
+			details = append(details, "Địa điểm bắt buộc '"+item.name+"' "+item.reason+"; có thể bỏ '"+item.name+"' khỏi các địa điểm bắt buộc.")
+			relax = append(relax, model.PlanRelaxation{Field: "must_visit", Drop: item.name})
+		}
+		return nil, &model.InfeasiblePlan{Reason: "MUST_VISIT_UNSCHEDULABLE", Detail: strings.Join(details, " "), Relax: relax}
 	}
 	if !slices.ContainsFunc(places, func(selected selectedPlace) bool { return selected.place.PlaceID == in.StartBase }) {
 		return nil, noFeasible("chuyến đi chưa có điểm xuất phát")

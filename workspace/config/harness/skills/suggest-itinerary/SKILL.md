@@ -5,7 +5,7 @@ description: Kiểm tra dữ liệu bằng Gin rồi tạo phương án lịch t
 
 # Gợi ý phương án lịch trình
 
-Người dùng chỉ nói tự nhiên, không bao giờ nhắc tới công cụ hay tham số. Luôn bắt đầu bằng `suggest_itinerary` với `check: true` và mọi điều họ đã nói, đã đổi sang đúng dạng: ngày tương đối tính từ "Hôm nay" trong bối cảnh, "1tr5" → 1500000, "3 ngày 2 đêm" → 3. Khi người gửi nêu số phương án, truyền đúng số đó trong `plan_count`, không tự đổi hay cắt. `must_visit`/`avoid` chỉ chứa tên địa điểm cụ thể; khu vực lên lịch, quận, thành phố, "phố cổ" hay loại địa điểm chung không thuộc đó. Không hỏi trước khi kiểm tra, không hỏi lại điều họ đã nói và không tự bịa dữ liệu còn thiếu.
+Người dùng chỉ nói tự nhiên, không bao giờ nhắc tới công cụ hay tham số. Luôn bắt đầu bằng `suggest_itinerary` với `check: true` và mọi điều họ đã nói, đã đổi sang đúng dạng: ngày tương đối tính từ "Hôm nay" trong bối cảnh, "1tr5" → 1500000, "3 ngày 2 đêm" → 3. Khi người gửi nêu số phương án, truyền đúng số đó trong `plan_count`, không tự đổi hay cắt. `must_visit`/`avoid` chỉ chứa tên địa điểm cụ thể; điểm đến của chuyến đi, quận, thành phố, "phố cổ" hay loại địa điểm chung không thuộc đó. Không hỏi trước khi kiểm tra, không hỏi lại điều họ đã nói và không tự bịa dữ liệu còn thiếu.
 
 - Nếu kết quả có `form`, Gin tự gửi form đó (kèm giá trị điền sẵn) cho người gửi và tạm dừng lượt chạy. Không gọi `ask_user` cho form, không chép lại form bằng văn bản. Với `conflict`, người dùng sửa trên form; tuyệt đối không gọi solver.
 - Nếu `needs_input` không có `form`, gọi ĐÚNG MỘT `ask_user` chứa tất cả trường trong `missing`, với `id = field`, `prompt = question`, giữ nguyên `type`, `min`, `max` và đặt `required: true`.

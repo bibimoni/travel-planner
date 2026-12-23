@@ -166,6 +166,7 @@ type agentSuggestResponse struct {
 	EndDate       string                      `json:"end_date,omitempty"`
 	TotalCostVND  int64                       `json:"total_cost_vnd,omitempty"`
 	TotalCostNote string                      `json:"total_cost_note,omitempty"`
+	Notes         []string                    `json:"notes,omitempty"`
 	Days          []planDayResponse           `json:"days,omitempty"`
 	Requested     int                         `json:"requested,omitempty"`
 	Found         int                         `json:"found,omitempty"`
@@ -181,6 +182,7 @@ type agentPlanResponse struct {
 	EndDate       string            `json:"end_date"`
 	TotalCostVND  int64             `json:"total_cost_vnd"`
 	TotalCostNote string            `json:"total_cost_note,omitempty"`
+	Notes         []string          `json:"notes,omitempty"`
 	Days          []planDayResponse `json:"days"`
 }
 
@@ -214,6 +216,7 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 		presented.EndDate = plan.EndDate
 		presented.TotalCostVND = plan.TotalCostVND
 		presented.TotalCostNote = plan.TotalCostNote
+		presented.Notes = plan.Notes
 		presented.Days = plan.Days
 		presented.Requested, presented.Found = out.Requested, out.Found
 		presented.DiversitySatisfied = &out.DiversitySatisfied
@@ -221,7 +224,7 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 			plan := presentPlan(alternative)
 			presented.Plans = append(presented.Plans, agentPlanResponse{
 				PlanID: plan.ID, Title: plan.Title, StartDate: plan.StartDate, EndDate: plan.EndDate,
-				TotalCostVND: plan.TotalCostVND, TotalCostNote: plan.TotalCostNote, Days: plan.Days,
+				TotalCostVND: plan.TotalCostVND, TotalCostNote: plan.TotalCostNote, Notes: plan.Notes, Days: plan.Days,
 			})
 		}
 	}

@@ -34,6 +34,7 @@ type itineraryPlanRow struct {
 	Status          model.PlanStatus `gorm:"column:status"`
 	Feasibility     string           `gorm:"column:feasibility"`
 	InputSnapshot   []byte           `gorm:"column:input_snapshot"`
+	Notes           []byte           `gorm:"column:notes"`
 	Title           *string          `gorm:"column:title"`
 	KeptSeq         *int             `gorm:"column:kept_seq"`
 	DeletedAt       *time.Time       `gorm:"column:deleted_at"`
@@ -88,6 +89,7 @@ type StoreSolveParams struct {
 	TripID     string
 	RequestID  string
 	Instance   json.RawMessage
+	Notes      []string
 	DeadlineAt time.Time
 }
 
@@ -100,6 +102,7 @@ type Solve struct {
 	Reason       string
 	FailedReason string
 	Instance     json.RawMessage
+	Notes        []string
 	Output       json.RawMessage
 	DeadlineAt   time.Time
 }
@@ -114,6 +117,7 @@ type SavePlanParams struct {
 	TotalCost   int64
 	Instance    json.RawMessage
 	Itinerary   []model.PlanDay
+	Notes       []string
 	Title       string
 	Output      json.RawMessage
 	SolveStatus SolveStatus
@@ -207,10 +211,18 @@ func (r *planRepository) StoreSolve(ctx context.Context, p StoreSolveParams) err
 		}
 		// The solve is queued on the plan itself; a queued row is not offered to anyone
 		// (it has no kept_by and no items), so nobody sees a plan before the solver made it.
+		notesInput := p.Notes
+		if notesInput == nil {
+			notesInput = []string{}
+		}
+		notes, err := json.Marshal(notesInput)
+		if err != nil {
+			return fmt.Errorf("encode plan notes: %w", err)
+		}
 		plan := itineraryPlanRow{
 			ItineraryID: p.PlanID, RefID: refID, TripID: p.TripID,
 			RequestID: nullable(p.RequestID), Status: model.PlanSuggested, Feasibility: "feasible",
-			InputSnapshot: p.Instance, SolveStatus: SolveQueued, SolveDeadlineAt: &p.DeadlineAt,
+			InputSnapshot: p.Instance, Notes: notes, SolveStatus: SolveQueued, SolveDeadlineAt: &p.DeadlineAt,
 		}
 		if err := tx.Create(&plan).Error; err != nil {
 			return fmt.Errorf("insert plan: %w", err)
@@ -228,10 +240,11 @@ func (r *planRepository) Solve(ctx context.Context, planID string) (Solve, error
 		Reason        *string     `gorm:"column:solve_reason"`
 		DeadlineAt    *time.Time  `gorm:"column:solve_deadline_at"`
 		InputSnapshot []byte      `gorm:"column:input_snapshot"`
+		Notes         []byte      `gorm:"column:notes"`
 		Output        []byte      `gorm:"column:solve_output"`
 	}
 	err := r.db.WithContext(ctx).Table("itinerary_plans").
-		Select("itinerary_id, trip_id, request_id, solve_status, solve_reason, solve_deadline_at, input_snapshot, solve_output").
+		Select("itinerary_id, trip_id, request_id, solve_status, solve_reason, solve_deadline_at, input_snapshot, notes, solve_output").
 		Where("itinerary_id = ?", planID).Take(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return Solve{}, model.ErrPlanNotFound
@@ -240,6 +253,11 @@ func (r *planRepository) Solve(ctx context.Context, planID string) (Solve, error
 		return Solve{}, fmt.Errorf("read plan solve %s: %w", planID, err)
 	}
 	solve := Solve{PlanID: row.PlanID, TripID: row.TripID, Status: row.Status, Instance: row.InputSnapshot, Output: row.Output}
+	if len(row.Notes) > 0 {
+		if err := json.Unmarshal(row.Notes, &solve.Notes); err != nil {
+			return Solve{}, fmt.Errorf("decode plan notes %s: %w", planID, err)
+		}
+	}
 	if row.RequestID != nil {
 		solve.RequestID = *row.RequestID
 	}
@@ -328,9 +346,17 @@ func insertAlternative(tx *gorm.DB, p SavePlanParams) error {
 	if err := tx.Create(&itinerary).Error; err != nil {
 		return fmt.Errorf("insert alternative itinerary: %w", err)
 	}
+	notesInput := p.Notes
+	if notesInput == nil {
+		notesInput = []string{}
+	}
+	notes, err := json.Marshal(notesInput)
+	if err != nil {
+		return fmt.Errorf("encode alternative plan notes: %w", err)
+	}
 	plan := itineraryPlanRow{
 		ItineraryID: p.PlanID, RefID: refID, TripID: p.TripID, RequestID: nullable(p.RequestID),
-		Status: model.PlanSuggested, Feasibility: "feasible", InputSnapshot: p.Instance,
+		Status: model.PlanSuggested, Feasibility: "feasible", InputSnapshot: p.Instance, Notes: notes,
 		SolveStatus: SolveSolved, SolveOutput: p.Output, SolveFinishedAt: &finished, Title: nullable(p.Title),
 	}
 	if err := tx.Create(&plan).Error; err != nil {
@@ -398,7 +424,7 @@ const notFromProposal = `NOT EXISTS (SELECT 1 FROM adjustments WHERE adjustments
 
 const planColumns = `itinerary_plans.itinerary_id, itinerary_plans.trip_id, itinerary_plans.request_id,
 	itinerary_plans.kept_by, itinerary_plans.kept_at, itinerary_plans.status::text AS status,
-	itinerary_plans.title, itineraries.start_date, itineraries.end_date, itineraries.created_at,
+	itinerary_plans.title, itinerary_plans.notes, itineraries.start_date, itineraries.end_date, itineraries.created_at,
 	travelers.display_name AS kept_by_name`
 
 func (r *planRepository) findPlans(ctx context.Context, condition string, args ...any) ([]model.Plan, error) {
@@ -422,6 +448,7 @@ func (r *planRepository) findWithoutDays(ctx context.Context, condition string, 
 		EndDate     *time.Time `gorm:"column:end_date"`
 		CreatedAt   time.Time  `gorm:"column:created_at"`
 		KeptByName  *string    `gorm:"column:kept_by_name"`
+		Notes       []byte     `gorm:"column:notes"`
 	}
 	err := r.db.WithContext(ctx).Table("itinerary_plans").
 		Select(planColumns).
@@ -449,6 +476,11 @@ func (r *planRepository) findWithoutDays(ctx context.Context, condition string, 
 		}
 		if row.Title != nil {
 			plan.Title = *row.Title
+		}
+		if len(row.Notes) > 0 {
+			if err := json.Unmarshal(row.Notes, &plan.Notes); err != nil {
+				return nil, fmt.Errorf("decode plan notes %s: %w", row.ItineraryID, err)
+			}
 		}
 		plan.KeptAt = row.KeptAt
 		if row.StartDate != nil {

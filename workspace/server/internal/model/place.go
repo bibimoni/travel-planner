@@ -24,6 +24,12 @@ const (
 	PlaceOperatingClosed = "closed"
 )
 
+// Verification state of a place row (matches the verification_status enum on places).
+const (
+	PlaceVerificationVerified   = "verified"
+	PlaceVerificationUnverified = "unverified"
+)
+
 // BodyMassKG is the report's fixed body mass: every member counts as 60 kg.
 const BodyMassKG = 60.0
 

@@ -28,6 +28,7 @@ func importSeed(t *testing.T, app *testApp, state seed.State, apply bool, hooks 
 	_, activities := readSeed(t)
 	report, err := seed.NewImporter(app.DB, hooks...).Import(context.Background(), state, activities, seed.ImportOptions{
 		Apply: apply, ActivityRules: app.config.Places.ActivityRules,
+		LegacyDestinationRadiusKM: app.config.Places.LegacyDestinationRadiusKM,
 	})
 	require.NoError(t, err)
 	return report

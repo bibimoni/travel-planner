@@ -28,41 +28,47 @@ type PlaceActivity struct {
 
 // PlaceRow is one stored ĐỊA ĐIỂM as the instance builder reads it.
 type PlaceRow struct {
-	PlaceID        string
-	RefID          string
-	Name           string
-	Category       string
-	Kind           string
-	DestinationID  string
-	Province       string
-	Lat            float64
-	Lon            float64
-	CostVND        int64
-	FeeState       string
-	FeeSource      string
-	FeeCheckedOn   *time.Time
-	VisitMinutes   int
-	FeeKind        string
-	IsBase         bool
-	Capacity       *int
-	HoursState     string
-	HoursSource    string
-	HoursCheckedOn *time.Time
-	WeekdayWindows [model.DaysPerWeek][]PlaceWindow
-	Activities     []PlaceActivity
-	OSMTagMap      map[string]any
+	PlaceID         string
+	RefID           string
+	Name            string
+	Category        string
+	Kind            string
+	DestinationID   string
+	Province        string
+	Lat             float64
+	Lon             float64
+	CostVND         int64
+	FeeState        string
+	FeeSource       string
+	FeeCheckedOn    *time.Time
+	VisitMinutes    int
+	FeeKind         string
+	IsBase          bool
+	Capacity        *int
+	HoursState      string
+	HoursSource     string
+	HoursCheckedOn  *time.Time
+	WeekdayWindows  [model.DaysPerWeek][]PlaceWindow
+	Activities      []PlaceActivity
+	OSMTagMap       map[string]any
+	HeldBack        bool
+	OperatingStatus string
 }
 
 // PlaceRepository reads the places and destinations a suggestion may use.
 type PlaceRepository interface {
 	// List returns every active place not held back, base first, name order.
 	List(ctx context.Context) ([]PlaceRow, error)
+	// ByIDs returns the given places in any state, including held back and closed.
+	ByIDs(ctx context.Context, placeIDs []string) ([]PlaceRow, error)
 	// Closed returns those of the given places that stopped operating.
 	Closed(ctx context.Context, placeIDs []string) ([]PlaceRow, error)
 	// DestinationByID returns one điểm đến by id.
 	DestinationByID(ctx context.Context, id string) (model.Destination, error)
 	// DestinationByName returns one điểm đến by its display name.
 	DestinationByName(ctx context.Context, name string) (model.Destination, error)
+	// Destinations returns every điểm đến with its hotels.
+	Destinations(ctx context.Context) ([]model.Destination, error)
 	// ActivityMETs returns every stored Compendium activity's MET by code.
 	ActivityMETs(ctx context.Context) (map[string]float64, error)
 }
@@ -96,19 +102,28 @@ type placeReadRow struct {
 	HoursState       string     `gorm:"column:hours_state"`
 	HoursSource      *string    `gorm:"column:hours_source"`
 	HoursCheckedOn   *time.Time `gorm:"column:hours_checked_on"`
+	HeldBack         bool       `gorm:"column:held_back"`
+	OperatingStatus  string     `gorm:"column:operating_status"`
 }
 
 const placeColumns = `place_id, ref_id, name, category, kind, destination_id, province,
 	ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lon, cost, visit_duration_min,
 	fee_state, fee_source, fee_checked_on, osm_tags, is_base, capacity,
-	hours_state, hours_source, hours_checked_on`
+	hours_state, hours_source, hours_checked_on, held_back, operating_status::text AS operating_status`
 
 func (r *placeRepository) List(ctx context.Context) ([]PlaceRow, error) {
-	return r.find(ctx, "operating_status = 'active' AND held_back = false")
+	return r.find(ctx, "operating_status = '"+model.PlaceOperatingActive+"' AND held_back = false")
+}
+
+func (r *placeRepository) ByIDs(ctx context.Context, placeIDs []string) ([]PlaceRow, error) {
+	if len(placeIDs) == 0 {
+		return []PlaceRow{}, nil
+	}
+	return r.find(ctx, "place_id IN ?", placeIDs)
 }
 
 func (r *placeRepository) Closed(ctx context.Context, placeIDs []string) ([]PlaceRow, error) {
-	return r.find(ctx, "operating_status = 'closed' AND place_id IN ?", placeIDs)
+	return r.find(ctx, "operating_status = '"+model.PlaceOperatingClosed+"' AND place_id IN ?", placeIDs)
 }
 
 func (r *placeRepository) find(ctx context.Context, condition string, args ...any) ([]PlaceRow, error) {
@@ -198,6 +213,7 @@ func (r placeReadRow) toModel(activities []PlaceActivity, windows [model.DaysPer
 		PlaceID: r.PlaceID, RefID: r.RefID, Name: r.Name, Lat: r.Lat, Lon: r.Lon,
 		FeeState: r.FeeState, HoursState: r.HoursState, IsBase: r.IsBase, Capacity: r.Capacity,
 		OSMTagMap: map[string]any{}, Activities: activities, WeekdayWindows: windows,
+		HeldBack: r.HeldBack, OperatingStatus: r.OperatingStatus,
 	}
 	if place.FeeState == "" {
 		place.FeeState = model.PlaceFactUnknown
@@ -248,6 +264,29 @@ func (r *placeRepository) DestinationByID(ctx context.Context, id string) (model
 
 func (r *placeRepository) DestinationByName(ctx context.Context, name string) (model.Destination, error) {
 	return r.destination(ctx, "name = ?", name)
+}
+
+func (r *placeRepository) Destinations(ctx context.Context) ([]model.Destination, error) {
+	var rows []struct {
+		DestinationID string  `gorm:"column:destination_id"`
+		Name          string  `gorm:"column:name"`
+		Province      string  `gorm:"column:province"`
+		HotelPlaceID  *string `gorm:"column:hotel_place_id"`
+	}
+	if err := r.db.WithContext(ctx).Table("destinations").
+		Select("destination_id, name, province, hotel_place_id").
+		Order("name").Find(&rows).Error; err != nil {
+		return nil, fmt.Errorf("list destinations: %w", err)
+	}
+	out := make([]model.Destination, 0, len(rows))
+	for _, row := range rows {
+		dest := model.Destination{ID: row.DestinationID, Name: row.Name, Province: row.Province}
+		if row.HotelPlaceID != nil {
+			dest.HotelPlaceID = *row.HotelPlaceID
+		}
+		out = append(out, dest)
+	}
+	return out, nil
 }
 
 func (r *placeRepository) destination(ctx context.Context, condition string, args ...any) (model.Destination, error) {

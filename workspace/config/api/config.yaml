@@ -237,6 +237,8 @@ plans:
     unknown_hours_close_minute: 1080
     # Share of the candidate pool filled across categories before pure score order.
     category_variety_share: 0.25
+    # A destination pool smaller than days * this many places gets a short sparse-day note (0 disables).
+    min_places_per_day: 4
   # The Rust worker's config file: solver.money_unit_vnd and solver.min_diversity are read
   # from there and never copied into this file. k_alternatives comes from each request.
   worker_config_path: /config/worker/config.yaml
@@ -244,6 +246,9 @@ plans:
 # Place catalog import: rules pick Compendium activity codes from a place's kind, category or OSM tags.
 # Places whose kind is not matched here must have an AI pick in the seed data's ai-activities.json.
 places:
+  # Person-entered places from before the migration get the nearest điểm đến within this radius (km),
+  # otherwise they stay unassigned and are listed by the import.
+  legacy_destination_radius_km: 50
   activity_rules:
     - kinds: [museum]
       activities: [{code: "09106", minutes: 60, nearest_match: true}]
@@ -334,9 +339,6 @@ agent:
     system_prompt_path: /config/harness/SYSTEM.md
     # Boot requires max_input_tokens < contextWindow - maxTokens for every deployed model here.
     models_path: /config/harness/models.json
-    # Region every plan is built in (the seeded places); the model reads it so an area name in a
-    # request is understood as the trip's setting rather than a must-visit place.
-    service_area: quận Hoàn Kiếm, Hà Nội
   # run_token_secret comes from HARMOTREK_AGENT__RUN_TOKEN_SECRET.
 
 # redis.url comes from HARMOTREK_REDIS__URL.

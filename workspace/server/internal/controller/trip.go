@@ -97,6 +97,40 @@ func (tc *TripController) QuickCreateTrip() gin.HandlerFunc {
 //	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security		BearerAuth
 //	@Router			/api/v1/trips [get]
+//
+// ListDestinations lists the điểm đến and their hotels so a member can choose one.
+//
+//	@Summary		List the destinations and their hotels
+//	@Tags			trips
+//	@Produce		json
+//	@Success		200	{object}	response.OKBody{data=[]destinationResponse}
+//	@Failure		401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure		403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure		500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security		BearerAuth
+//	@Router			/api/v1/destinations [get]
+func (tc *TripController) ListDestinations() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		choices, err := tc.uc.ListDestinations(c.Request.Context())
+		if err != nil {
+			response.Error(c, err)
+			return
+		}
+		presented := make([]destinationResponse, 0, len(choices))
+		for _, choice := range choices {
+			hotels := make([]destinationHotelResponse, 0, len(choice.Hotels))
+			for _, hotel := range choice.Hotels {
+				hotels = append(hotels, destinationHotelResponse{ID: hotel.ID, Name: hotel.Name})
+			}
+			presented = append(presented, destinationResponse{
+				ID: choice.Destination.ID, Name: choice.Destination.Name, Province: choice.Destination.Province,
+				HotelPlaceID: choice.Destination.HotelPlaceID, Hotels: hotels,
+			})
+		}
+		response.OK(c, presented)
+	}
+}
+
 func (tc *TripController) ListTrips() gin.HandlerFunc {
 	return Invoke(toListTripsInput, tc.uc.ListTrips, writeTripList)
 }
@@ -270,6 +304,19 @@ type tripDetailResponse struct {
 	tripResponse
 	Role    string           `json:"role"`
 	Members []memberResponse `json:"members"`
+}
+
+type destinationHotelResponse struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type destinationResponse struct {
+	ID           string                     `json:"id"`
+	Name         string                     `json:"name"`
+	Province     string                     `json:"province"`
+	HotelPlaceID string                     `json:"hotel_place_id,omitempty"`
+	Hotels       []destinationHotelResponse `json:"hotels"`
 }
 
 func presentTrip(t model.Trip) tripResponse {

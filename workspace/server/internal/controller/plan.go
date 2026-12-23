@@ -411,6 +411,7 @@ type planResponse struct {
 	EndDate       string            `json:"end_date"`
 	TotalCostVND  int64             `json:"total_cost_vnd"`
 	TotalCostNote string            `json:"total_cost_note,omitempty"`
+	Notes         []string          `json:"notes,omitempty"`
 	Days          []planDayResponse `json:"days"`
 	Requested     int               `json:"requested,omitempty"`
 	Found         int               `json:"found,omitempty"`
@@ -445,7 +446,7 @@ func presentPlan(plan model.Plan) planResponse {
 	presented := planResponse{
 		ID: plan.ID, TripID: plan.TripID, RequestID: plan.RequestID, Title: plan.Title,
 		Status: string(plan.Status), KeptBy: plan.KeptBy, KeptByName: plan.KeptByName, KeptAt: plan.KeptAt,
-		TotalCostVND: plan.TotalCostVND, TotalCostNote: planTotalCostNote(plan),
+		TotalCostVND: plan.TotalCostVND, TotalCostNote: planTotalCostNote(plan), Notes: plan.Notes,
 		Days: make([]planDayResponse, 0, len(plan.Days)),
 	}
 	if !plan.StartDate.IsZero() {

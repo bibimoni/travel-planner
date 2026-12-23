@@ -115,6 +115,7 @@ type Plan struct {
 	StartDate    time.Time
 	EndDate      time.Time
 	TotalCostVND int64
+	Notes        []string
 	Days         []PlanDay
 	CreatedAt    time.Time
 }

@@ -271,6 +271,7 @@ type PlanDefaults struct {
 	UnknownHoursOpenMinute int                       `koanf:"unknown_hours_open_minute"`
 	UnknownHoursClose      int                       `koanf:"unknown_hours_close_minute"`
 	CategoryVarietyShare   float64                   `koanf:"category_variety_share"`
+	MinPlacesPerDay        int                       `koanf:"min_places_per_day"`
 }
 
 type PlanTravelMode struct {
@@ -281,7 +282,8 @@ type PlanTravelMode struct {
 
 // Places holds the catalog import's rules: which Compendium activities a kind, category or OSM tag picks.
 type Places struct {
-	ActivityRules []PlaceActivityRule `koanf:"activity_rules"`
+	ActivityRules             []PlaceActivityRule `koanf:"activity_rules"`
+	LegacyDestinationRadiusKM float64             `koanf:"legacy_destination_radius_km"`
 }
 
 type PlaceActivityRule struct {
@@ -396,7 +398,6 @@ type AgentContext struct {
 	RawToolResults   int    `koanf:"raw_tool_results"`
 	SystemPromptPath string `koanf:"system_prompt_path"`
 	ModelsPath       string `koanf:"models_path"`
-	ServiceArea      string `koanf:"service_area"`
 	SystemPrompt     string `koanf:"-"`
 }
 
@@ -639,6 +640,9 @@ func (c Config) validate() error {
 	if c.Plans.Defaults.CategoryVarietyShare < 0 || c.Plans.Defaults.CategoryVarietyShare > 1 {
 		errs = append(errs, errors.New("plans.defaults.category_variety_share must be between 0 and 1"))
 	}
+	if c.Plans.Defaults.MinPlacesPerDay < 0 {
+		errs = append(errs, errors.New("plans.defaults.min_places_per_day must not be negative"))
+	}
 	for mode, code := range c.Plans.Defaults.TravelActivityCodes {
 		if len(code) != 5 || strings.Trim(code, "0123456789") != "" {
 			errs = append(errs, fmt.Errorf("plans.defaults.travel_activity_codes.%s must be a five-digit Compendium code", mode))
@@ -648,6 +652,9 @@ func (c Config) validate() error {
 		if _, ok := c.Plans.Defaults.TravelActivityCodes[mode]; !ok {
 			errs = append(errs, fmt.Errorf("plans.defaults.travel_modes.%s has no travel_activity_codes entry", mode))
 		}
+	}
+	if c.Places.LegacyDestinationRadiusKM < 0 {
+		errs = append(errs, errors.New("places.legacy_destination_radius_km must not be negative"))
 	}
 	for index, rule := range c.Places.ActivityRules {
 		if len(rule.Activities) == 0 {

@@ -94,23 +94,72 @@ SET "opening_hours" = NULL,
 WHERE "seed_imported";
 
 -- Person-entered rows keep their hours and dwell time: the old daily JSON schedule is
--- copied into the weekday table for every weekday, and visit_duration_min stays beside
--- the activity minutes as the fallback for a place without activities.
-INSERT INTO "place_opening_windows" ("place_id", "weekday", "open_minute", "close_minute")
-SELECT p."place_id", weekday."n",
-       (item->>'open_minute')::int, (item->>'close_minute')::int
-FROM "places" p
-CROSS JOIN generate_series(0, 6) AS weekday(n)
-CROSS JOIN LATERAL jsonb_array_elements(
-  CASE WHEN jsonb_typeof(p."opening_hours") = 'array' THEN p."opening_hours" ELSE '[]'::jsonb END) AS item
-WHERE p."seed_imported" = false
-  AND p."opening_hours" IS NOT NULL
-  AND (item->>'open_minute') ~ '^[0-9]+$'
-  AND (item->>'close_minute') ~ '^[0-9]+$'
-  AND (item->>'open_minute')::int >= 0
-  AND (item->>'close_minute')::int <= 1440
-  AND (item->>'open_minute')::int < (item->>'close_minute')::int
-ON CONFLICT DO NOTHING;
+-- copied into the weekday table for every weekday, overnight windows are split over two
+-- weekdays, and items that cannot be read are listed in legacy_unreadable_hours instead of
+-- being dropped. visit_duration_min stays beside the activity minutes as the fallback.
+CREATE TABLE "legacy_unreadable_hours" (
+  "place_id" uuid NOT NULL REFERENCES "places" ("place_id") ON DELETE CASCADE,
+  "raw" jsonb NOT NULL,
+  "reason" text NOT NULL
+);
+
+DO $$
+DECLARE
+  p RECORD;
+  item jsonb;
+  open_min int;
+  close_min int;
+  day int;
+BEGIN
+  FOR p IN SELECT place_id, opening_hours FROM places
+    WHERE seed_imported = false AND opening_hours IS NOT NULL LOOP
+    IF jsonb_typeof(p.opening_hours) <> 'array' THEN
+      INSERT INTO legacy_unreadable_hours (place_id, raw, reason)
+      VALUES (p.place_id, jsonb_build_object('opening_hours', p.opening_hours), 'opening_hours is not an array');
+      CONTINUE;
+    END IF;
+    FOR item IN SELECT value FROM jsonb_array_elements(p.opening_hours) LOOP
+      IF jsonb_typeof(item) <> 'object'
+         OR jsonb_typeof(item->'open_minute') <> 'number'
+         OR jsonb_typeof(item->'close_minute') <> 'number'
+         OR (item->>'open_minute') !~ '^[0-9]+$'
+         OR (item->>'close_minute') !~ '^[0-9]+$' THEN
+        INSERT INTO legacy_unreadable_hours (place_id, raw, reason)
+        VALUES (p.place_id, item, 'missing or non-integer open_minute/close_minute');
+        CONTINUE;
+      END IF;
+      open_min := (item->>'open_minute')::int;
+      close_min := (item->>'close_minute')::int;
+      IF open_min < 0 OR close_min < 0 OR open_min > 1439 OR close_min > 1440 THEN
+        INSERT INTO legacy_unreadable_hours (place_id, raw, reason)
+        VALUES (p.place_id, item, 'minute outside 0..1440');
+      ELSIF open_min = close_min THEN
+        INSERT INTO legacy_unreadable_hours (place_id, raw, reason)
+        VALUES (p.place_id, item, 'zero-length window');
+      ELSIF open_min < close_min THEN
+        FOR day IN 0..6 LOOP
+          INSERT INTO place_opening_windows (place_id, weekday, open_minute, close_minute)
+          VALUES (p.place_id, day, open_min, close_min) ON CONFLICT DO NOTHING;
+        END LOOP;
+      ELSIF close_min = 0 THEN
+        FOR day IN 0..6 LOOP
+          INSERT INTO place_opening_windows (place_id, weekday, open_minute, close_minute)
+          VALUES (p.place_id, day, open_min, 1440) ON CONFLICT DO NOTHING;
+        END LOOP;
+      ELSIF open_min < 1440 AND close_min > 0 THEN
+        FOR day IN 0..6 LOOP
+          INSERT INTO place_opening_windows (place_id, weekday, open_minute, close_minute)
+          VALUES (p.place_id, day, open_min, 1440) ON CONFLICT DO NOTHING;
+          INSERT INTO place_opening_windows (place_id, weekday, open_minute, close_minute)
+          VALUES (p.place_id, (day + 1) % 7, 0, close_min) ON CONFLICT DO NOTHING;
+        END LOOP;
+      ELSE
+        INSERT INTO legacy_unreadable_hours (place_id, raw, reason)
+        VALUES (p.place_id, item, 'overnight window cannot be split');
+      END IF;
+    END LOOP;
+  END LOOP;
+END $$;
 
 UPDATE "places" p
 SET "hours_state" = 'confirmed',

@@ -183,6 +183,7 @@ type agentOutcome struct {
 	Found              int          `json:"found"`
 	DiversitySatisfied bool         `json:"diversity_satisfied"`
 	PlanID             string       `json:"plan_id"`
+	Notes              []string     `json:"notes"`
 	Plans              []struct {
 		PlanID string `json:"plan_id"`
 		Days   []struct {

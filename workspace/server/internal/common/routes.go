@@ -67,6 +67,7 @@ const (
 	PathRevoke           = "/revoke"
 	PathRequirements     = "/requirements"
 
+	PathDestinations = "/destinations"
 	PathTrips        = "/trips"
 	PathUploadImages = "/uploads/images"
 	PathTripID       = "/:" + ParamTripID

@@ -568,3 +568,18 @@ func conditionInstancePlace(t *testing.T, instance map[string]any, placeID strin
 	t.Fatalf("place %s is absent from the instance", placeID)
 	return nil
 }
+
+func TestBuildInstanceLeavesOutZeroDurationPlace(t *testing.T) {
+	places := seedTestPlaces()
+	for index := range places {
+		if places[index].PlaceID == "poi_art" {
+			places[index].VisitMinutes = 0
+			places[index].Fatigue = 0
+		}
+	}
+	instance := buildTestInstance(t, []service.PlanMember{{UserID: "u1"}},
+		model.PlanRequest{Days: 2, BudgetVND: 1000000}, places)
+	for _, raw := range instance["places"].([]any) {
+		assert.NotEqual(t, "poi_art", raw.(map[string]any)["id"], "a place with no duration is not scheduled")
+	}
+}

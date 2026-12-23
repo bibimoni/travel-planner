@@ -18,6 +18,7 @@ type TripUsecase interface {
 	GetTrip(ctx context.Context, in *GetTripInput) (*TripDetailOutput, error)
 	QuickCreateTrip(ctx context.Context, in *QuickCreateTripInput) (*QuickCreateTripOutput, error)
 	ListTrips(ctx context.Context, in *ListTripsInput) (*ListTripsOutput, error)
+	ListDestinations(ctx context.Context) ([]service.DestinationChoice, error)
 	EndTrip(ctx context.Context, in *TripActionInput) (*TripDetailOutput, error)
 }
 
@@ -114,9 +115,6 @@ func (u *tripUsecase) CreateTrip(ctx context.Context, in *CreateTripInput) (*Tri
 	}
 	draft.CoverURL = in.CoverURL
 	if in.DestinationID != "" {
-		if u.places == nil {
-			return nil, model.InvalidFields{"destination_id": model.RuleInvalid}
-		}
 		if _, err := uuid.Parse(in.DestinationID); err != nil {
 			return nil, model.InvalidFields{"destination_id": model.RuleInvalid}
 		}
@@ -234,6 +232,10 @@ func (u *tripUsecase) ListTrips(ctx context.Context, in *ListTripsInput) (*ListT
 }
 
 // EndTrip is UC-08-0006: it closes a chuyến đi in any state, expires its pending đề xuất điều chỉnh and tells the nhóm.
+func (u *tripUsecase) ListDestinations(ctx context.Context) ([]service.DestinationChoice, error) {
+	return u.places.Destinations(ctx)
+}
+
 func (u *tripUsecase) EndTrip(ctx context.Context, in *TripActionInput) (*TripDetailOutput, error) {
 	trip, role, err := memberTrip(ctx, u.trips, u.members, in.TripID, in.UserID)
 	if err != nil {

@@ -92,7 +92,7 @@ func (s *tripService) List(ctx context.Context, userID string, state model.TripS
 }
 
 func (s *tripService) Update(ctx context.Context, old model.Trip, draft model.TripDraft) error {
-	return s.trips.Update(ctx, old, draft.Name, draft.Description, draft.CoverURL)
+	return s.trips.Update(ctx, old, draft.Name, draft.Description, draft.CoverURL, draft.DestinationID)
 }
 
 func (s *tripService) SetSchedule(ctx context.Context, tripID, planID, userID string, now time.Time) (model.Trip, error) {

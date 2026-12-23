@@ -43,7 +43,7 @@ type TripRepository interface {
 	// List returns the chuyến đi the person is an active member of, newest first.
 	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
 	// Update writes the new text only if the old one is still stored, else model.ErrTripEditConflict.
-	Update(ctx context.Context, old model.Trip, name, description, coverURL string) error
+	Update(ctx context.Context, old model.Trip, name, description, coverURL, destinationID string) error
 	// SetSchedule makes a kept plan the lịch trình of a trip still being planned, for the person who is Trưởng
 	// nhóm at that moment; today is YYYY-MM-DD.
 	SetSchedule(ctx context.Context, tripID, planID, userID, today string) (model.Trip, error)
@@ -236,11 +236,12 @@ func (r *tripRepository) List(ctx context.Context, userID string, state model.Tr
 	return trips, nil
 }
 
-func (r *tripRepository) Update(ctx context.Context, old model.Trip, name, description, coverURL string) error {
+func (r *tripRepository) Update(ctx context.Context, old model.Trip, name, description, coverURL, destinationID string) error {
 	result := r.db.WithContext(ctx).Table("trips").
-		Where("trip_id = ? AND name = ? AND coalesce(description, '') = ? AND coalesce(cover_url, '') = ? AND status <> 'ended'",
-			old.ID, old.Name, old.Description, old.CoverURL).
-		Updates(map[string]any{"name": name, "description": nullable(description), "cover_url": nullable(coverURL)})
+		Where("trip_id = ? AND name = ? AND coalesce(description, '') = ? AND coalesce(cover_url, '') = ? AND coalesce(destination_id::text, '') = ? AND status <> 'ended'",
+			old.ID, old.Name, old.Description, old.CoverURL, old.DestinationID).
+		Updates(map[string]any{"name": name, "description": nullable(description), "cover_url": nullable(coverURL),
+			"destination_id": nullable(destinationID)})
 	if result.Error != nil {
 		return fmt.Errorf("update trip: %w", result.Error)
 	}

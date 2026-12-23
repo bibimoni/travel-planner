@@ -146,6 +146,9 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			}
 		}
 		protected.POST(common.PathUploadImages, c.Uploads.UploadImage())
+		if c.Trip != nil {
+			protected.GET(common.PathDestinations, c.Trip.ListDestinations())
+		}
 		trips := protected.Group(common.PathTrips)
 		{
 			trips.POST("", c.Trip.CreateTrip())

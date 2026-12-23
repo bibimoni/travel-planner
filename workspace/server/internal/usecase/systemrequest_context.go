@@ -22,8 +22,6 @@ type ContextConfig struct {
 	KeepRecentTokens int
 	SummaryMaxTokens int
 	RawToolResults   int
-	// ServiceArea names the region every plan is built in (agent.context.service_area).
-	ServiceArea string
 }
 
 type historyTurn struct {
@@ -273,8 +271,9 @@ func formatContextVND(value int64) string {
 // tripBlockClock carries what the model needs to resolve "ngày mai" or "cuối tuần này" and
 // to tell the planning area apart from must-visit places.
 type tripBlockClock struct {
-	now  time.Time
-	area string
+	now          time.Time
+	destination  string
+	destinations []string
 }
 
 var vietnameseWeekdays = [...]string{"Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"}
@@ -293,7 +292,8 @@ func buildTripBlock(trip model.Trip, memberCount int, kept []model.Plan, previou
 	}
 	lines := []string{
 		fmt.Sprintf("Hôm nay: %s, %s (giờ Việt Nam).", vietnameseWeekdays[today.Weekday()], today.Format(time.DateOnly)),
-		fmt.Sprintf("Khu vực HarmoTrek lên lịch: %s.", clock.area),
+		fmt.Sprintf("Điểm đến của chuyến đi: %s.", clock.destination),
+		fmt.Sprintf("Các điểm đến hiện có: %s.", strings.Join(clock.destinations, ", ")),
 		fmt.Sprintf("Chuyến đi: %s đến %s; trạng thái: %s; thành viên: %d.", start, end, trip.Status, memberCount),
 		"Phương án đã giữ của thành viên:",
 	}

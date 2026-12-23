@@ -161,6 +161,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 
 	planRepo := repository.NewPlanRepository(db)
 	placeRepo := repository.NewPlaceRepository(db)
+	placeSvc := service.NewPlaceService(placeRepo)
 	preferenceRepo := repository.NewPreferenceRepository(db)
 	preferenceScoreRepo := repository.NewPreferenceScoreRepository(db)
 	requirementRepo := repository.NewRequirementRepository(db)
@@ -173,7 +174,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Defaults: builderDefaults, EmbeddingModel: cfg.Embedding.Model, SuggestTimeout: cfg.Plans.SuggestTimeout,
 			PollInterval: cfg.Plans.Queue.PollInterval,
 		})
-	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, planSvc, harnessSvc, eventJournal, runTokenSvc,
+	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, planSvc, placeSvc, harnessSvc, eventJournal, runTokenSvc,
 		usecase.SystemRequestConfig{
 			ToolNames: cfg.Requests.Tools, DefaultPage: cfg.Requests.DefaultPageSize,
 			MaxPageSize:  cfg.Requests.MaxPageSize,
@@ -182,14 +183,13 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Context: usecase.ContextConfig{
 				MaxInputTokens: cfg.Agent.Context.MaxInputTokens, CompactAtTokens: cfg.Agent.Context.CompactAtTokens,
 				KeepRecentTokens: cfg.Agent.Context.KeepRecentTokens, SummaryMaxTokens: cfg.Agent.Context.SummaryMaxTokens,
-				RawToolResults: cfg.Agent.Context.RawToolResults, ServiceArea: cfg.Agent.Context.ServiceArea,
-			},
+				RawToolResults: cfg.Agent.Context.RawToolResults,
+			}, DefaultDestination: cfg.Plans.Defaults.DefaultDestination,
 		}, lifetime)
 	planCollector := usecase.NewPlanCollector(solveResults{platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg))},
 		planSvc, usecase.PlanCollectorConfig{
 			Batch: cfg.Plans.Queue.CollectBatch, PollInterval: cfg.Plans.Queue.PollInterval,
 		})
-	placeSvc := service.NewPlaceService(placeRepo)
 	requirementUC := usecase.NewRequirementUsecase(tripSvc,
 		service.NewRequirementService(requirementRepo, embeddingQueue), preferenceSvc, placeSvc)
 
@@ -226,7 +226,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	})
 
 	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, chatSvc, inviteSvc, notificationSvc, coverSvc, placeSvc, cfg.Matrix.RequestTimeout)
-	groupUC := usecase.NewGroupUsecase(tripSvc, memberSvc, chatSvc, notificationSvc, coverSvc)
+	groupUC := usecase.NewGroupUsecase(tripSvc, memberSvc, chatSvc, notificationSvc, coverSvc, placeSvc)
 	inviteUC := usecase.NewInviteUsecase(tripSvc, inviteSvc, memberSvc, friendSvc, userSvc, chatSvc, notificationSvc,
 		usecase.InviteUsecaseConfig{SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength, SettleTimeout: cfg.Matrix.RequestTimeout})
 
@@ -378,6 +378,7 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 		MealKinds: defaults.MealKinds, MealCreditKcal: defaults.MealCreditKcal,
 		UnknownHoursOpenMinute: defaults.UnknownHoursOpenMinute, UnknownHoursCloseMinute: defaults.UnknownHoursClose,
 		CategoryVarietyShare: defaults.CategoryVarietyShare,
+		MinPlacesPerDay:      defaults.MinPlacesPerDay,
 	}
 }
 

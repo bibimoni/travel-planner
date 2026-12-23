@@ -92,7 +92,7 @@ func matrixControllers() router.Controllers {
 		Friends: controller.NewFriendController(stubFriends{}), Trip: controller.NewTripController(stubTrips{}),
 		Uploads: controller.NewUploadController(usecase.NewUploadUsecase(nil), 0, 0),
 		// Never called: the request stops at the guard under test.
-		Group:    controller.NewGroupController(usecase.NewGroupUsecase(nil, nil, nil, nil, nil)),
+		Group:    controller.NewGroupController(usecase.NewGroupUsecase(nil, nil, nil, nil, nil, nil)),
 		Invites:  controller.NewInviteController(usecase.NewInviteUsecase(nil, nil, nil, nil, nil, nil, nil, usecase.InviteUsecaseConfig{})),
 		Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{Usecase: stubRequests{}}),
 		Plans:    controller.NewPlanController(stubPlans{}), Agent: controller.NewAgentController(stubAgent{}),

@@ -148,6 +148,50 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 	if err != nil {
 		return nil, err
 	}
+	activeByID := make(map[string]repository.PlaceRow, len(rows))
+	for _, row := range rows {
+		activeByID[row.PlaceID] = row
+	}
+	requiredIDs := uniqueIDs(in.Request.MustVisit, members, true)
+	preferredIDs := uniqueIDs(nil, members, false)
+	inactiveIDs := make([]string, 0)
+	for _, id := range append(append([]string{}, requiredIDs...), preferredIDs...) {
+		if _, ok := activeByID[id]; !ok {
+			inactiveIDs = append(inactiveIDs, id)
+		}
+	}
+	lookupByID := make(map[string]repository.PlaceRow)
+	if len(inactiveIDs) > 0 {
+		inactive, err := s.places.ByIDs(ctx, inactiveIDs)
+		if err != nil {
+			return nil, err
+		}
+		for _, row := range inactive {
+			lookupByID[row.PlaceID] = row
+		}
+	}
+	for _, id := range requiredIDs {
+		if row, ok := activeByID[id]; ok {
+			if row.VisitMinutes <= 0 {
+				return nil, requiredPlaceInfeasible(row.Name, "chưa có thời lượng tham quan", "must_visit")
+			}
+			continue
+		}
+		name := id
+		reason := "không còn trong danh bạ địa điểm"
+		if row, ok := lookupByID[id]; ok {
+			name = row.Name
+			switch {
+			case row.OperatingStatus == model.PlaceOperatingClosed:
+				reason = "đã ngừng hoạt động"
+			case row.HeldBack:
+				reason = "đang được giữ lại để xác minh"
+			default:
+				reason = "không còn hoạt động"
+			}
+		}
+		return nil, requiredPlaceInfeasible(name, reason, "must_visit")
+	}
 	keep := make(map[string]bool, len(in.Request.MustVisit))
 	for _, placeID := range in.Request.MustVisit {
 		keep[placeID] = true
@@ -218,10 +262,11 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 	if err != nil {
 		return nil, err
 	}
+	notes := s.suggestionNotes(destination, rows, activeByID, lookupByID, preferredIDs, instance, in.StartDate, in.Request.Days)
 	// The plan and its solve land together, so a queued job always has a row.
 	if err := s.plans.StoreSolve(ctx, repository.StoreSolveParams{
 		PlanID: planID, TripID: in.TripID, RequestID: in.RequestID,
-		Instance: instance, DeadlineAt: time.Now().Add(s.config.SuggestTimeout),
+		Instance: instance, Notes: notes, DeadlineAt: time.Now().Add(s.config.SuggestTimeout),
 	}); err != nil {
 		return nil, err
 	}
@@ -362,7 +407,7 @@ func (s *planService) apply(ctx context.Context, output SolveOutput) error {
 			PlanID: output.PlanID, TripID: solve.TripID, RequestID: solve.RequestID,
 			StartDate: instance.StartDate, EndDate: instance.StartDate.AddDate(0, 0, len(days)-1),
 			TotalCost: vndOf(solved.Objective), Instance: instanceSnapshot(solve), Itinerary: days,
-			Output: encoded, SolveStatus: repository.SolveSolved,
+			Notes: solve.Notes, Output: encoded, SolveStatus: repository.SolveSolved,
 		}
 		if index == 0 {
 			primary = params
@@ -565,6 +610,115 @@ func vndOf(objective SolvedObjective) int64 {
 		return 0
 	}
 	return int64(math.Round(objective.Money * float64(objective.MoneyUnitVND)))
+}
+
+func uniqueIDs(request []string, members []model.PlanMember, mustVisit bool) []string {
+	seen := map[string]bool{}
+	out := []string{}
+	add := func(id string) {
+		if id != "" && !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	for _, id := range request {
+		add(id)
+	}
+	for _, member := range members {
+		ids := member.Preferred
+		if mustVisit {
+			ids = member.MustVisit
+		}
+		for _, id := range ids {
+			add(id)
+		}
+	}
+	return out
+}
+
+func requiredPlaceInfeasible(name, reason, field string) *model.InfeasiblePlan {
+	return &model.InfeasiblePlan{
+		Reason: "MUST_VISIT_UNSCHEDULABLE",
+		Detail: "Địa điểm bắt buộc '" + name + "' " + reason + "; có thể bỏ '" + name + "' khỏi các địa điểm bắt buộc.",
+		Relax:  []model.PlanRelaxation{{Field: field, Drop: name}},
+	}
+}
+
+func (s *planService) suggestionNotes(destination model.Destination, rows []repository.PlaceRow,
+	activeByID, lookupByID map[string]repository.PlaceRow, preferredIDs []string,
+	instance []byte, startDate time.Time, days int) []string {
+	notes := []string{}
+	var built solverInstance
+	if err := json.Unmarshal(instance, &built); err != nil {
+		return notes
+	}
+	builtIDs := make(map[string]bool, len(built.Places))
+	for _, place := range built.Places {
+		builtIDs[place.ID] = true
+	}
+	for _, id := range preferredIDs {
+		if builtIDs[id] {
+			continue
+		}
+		name := id
+		reason := "không còn trong danh bạ địa điểm"
+		row, active := activeByID[id]
+		if !active {
+			if found, ok := lookupByID[id]; ok {
+				row = found
+				switch {
+				case found.OperatingStatus == model.PlaceOperatingClosed:
+					reason = "đã ngừng hoạt động"
+				case found.HeldBack:
+					reason = "đang được giữ lại để xác minh"
+				default:
+					reason = "không còn hoạt động"
+				}
+				name = found.Name
+			}
+		} else {
+			name = row.Name
+			switch {
+			case row.VisitMinutes <= 0:
+				reason = "chưa có thời lượng tham quan"
+			case !rowHasOpenWindow(row, startDate, days, s.config.Defaults):
+				reason = "đóng cửa vào các ngày của chuyến đi"
+			default:
+				reason = "bị loại theo điều kiện của chuyến đi"
+			}
+		}
+		notes = append(notes, "Địa điểm đã chọn '"+name+"' không được xếp vào lịch trình: "+reason+".")
+	}
+	threshold := s.config.Defaults.MinPlacesPerDay
+	if threshold > 0 {
+		pool := 0
+		for _, row := range rows {
+			if !row.IsBase && row.DestinationID == destination.ID && row.VisitMinutes > 0 {
+				pool++
+			}
+		}
+		needed := days * threshold
+		if pool < needed {
+			notes = append(notes, fmt.Sprintf("Điểm đến %s chỉ có %d địa điểm phù hợp, ít hơn %d chỗ cho %d ngày; một số ngày có thể trống.",
+				destination.Name, pool, needed, days))
+		}
+	}
+	return notes
+}
+
+func rowHasOpenWindow(row repository.PlaceRow, startDate time.Time, days int, defaults InstanceDefaults) bool {
+	if row.HoursState == model.PlaceFactUnknown {
+		return true
+	}
+	for day := 1; day <= days; day++ {
+		weekday := tripWeekday(startDate, day)
+		for _, window := range row.WeekdayWindows[weekday] {
+			if window.CloseMinute > window.OpenMinute {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // resolveBase picks the trip's điểm đến and its hotel: a member's chosen hotel wins, else

@@ -61,6 +61,7 @@ func main() {
 	}
 	report, err := seed.NewImporter(db, afterCommit...).Import(ctx, state, activities, seed.ImportOptions{
 		Apply: *apply, ActivityRules: cfg.Places.ActivityRules,
+		LegacyDestinationRadiusKM: cfg.Places.LegacyDestinationRadiusKM,
 	})
 	if err != nil {
 		log.Fatalf("import: %v", err)
@@ -78,6 +79,7 @@ func printReport(report seed.Report) {
 		names []string
 	}{
 		{"add", report.Added}, {"change", report.Changed}, {"remove", report.Removed}, {"hold back", report.HeldBack},
+		{"no destination", report.Unassigned}, {"no visit time", report.NoVisitTime},
 	} {
 		for _, name := range line.names {
 			fmt.Printf("%s %s: %s\n", verb, line.label, name)
