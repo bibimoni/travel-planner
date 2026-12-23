@@ -8,3 +8,7 @@ if (!globalThis.ResizeObserver) {
     disconnect() {}
   };
 }
+
+// jsdom has no layout, so scrolling an element into view is missing too.
+if (!Element.prototype.scrollIntoView)
+  Element.prototype.scrollIntoView = () => {};

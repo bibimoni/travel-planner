@@ -97,6 +97,8 @@ export const useLiveTrip = (tripId: string) => {
   const { id } = useCurrentUser();
   return useQuery({
     retry: false,
+    // A đề xuất may be waiting right after the last look, so opening /live reads it again.
+    staleTime: 0,
     refetchInterval: 60_000,
     queryKey: liveKey(tripId),
     queryFn: () => trackingApi.live(tripId, id),
@@ -128,6 +130,7 @@ export const useMarkArrived = (tripId: string) => {
 export const useAlternatives = (tripId: string) =>
   useMutation({
     meta: inline,
+    onSettled: useRefresh(tripId),
     mutationFn: (input: Parameters<typeof trackingApi.alternatives>[1]) =>
       trackingApi.alternatives(tripId, input),
   });

@@ -67,6 +67,7 @@ function useClock() {
 
 const directions = (s: ItineraryStop) =>
   `https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${encodeURIComponent(s.lat === undefined ? `${s.placeName}, Hà Nội` : `${s.lat},${s.lon}`)}`;
+const telHref = (phone: string) => `tel:${phone.replace(/\s/g, '')}`;
 
 /**
  * Trip in progress (UC-08-0001, frame on): today's effective itinerary on the
@@ -211,7 +212,10 @@ export function LivePage({ tripId }: { tripId: string }) {
   const shown = d.adjustments.filter(
     (a, i) => i < 3 || a.status === 'pending' || a.id === highlight
   );
-  const lostLink = !!highlight && !d.adjustments.some(a => a.id === highlight);
+  // A linked proposal is lost only once a read made for this opening has succeeded.
+  const freshList = live.isFetchedAfterMount && !live.isError;
+  const lostLink =
+    !!highlight && freshList && !d.adjustments.some(a => a.id === highlight);
   // What a proposal may still change: not left yet, whichever day is on screen.
   const ahead =
     d.todayIndex < 0
@@ -270,20 +274,22 @@ export function LivePage({ tripId }: { tripId: string }) {
               <ArrowLeftIcon />
             </Link>
           </Button>
-          <p className='flex h-10 flex-1 items-center gap-2 truncate rounded-full bg-card px-4 text-sm font-semibold shadow-card'>
+          <p className='flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-card px-4 text-sm font-semibold shadow-card'>
             <span
               aria-hidden
               className={cn(
-                'size-2 rounded-full',
+                'size-2 shrink-0 rounded-full',
                 ongoing ? 'bg-brand' : 'bg-subtle-foreground'
               )}
             />
-            {ended
-              ? 'Đã kết thúc · chỉ xem'
-              : ongoing
-                ? `Đang diễn ra · Ngày ${dayIndex + 1}/${d.days.length}`
-                : 'Chưa bắt đầu'}{' '}
-            · {t.name}
+            <span className='truncate'>
+              {ended
+                ? 'Đã kết thúc · chỉ xem'
+                : ongoing
+                  ? `Đang diễn ra · Ngày ${dayIndex + 1}/${d.days.length}`
+                  : 'Chưa bắt đầu'}{' '}
+              · {t.name}
+            </span>
           </p>
           <Button
             size='icon'
@@ -386,7 +392,7 @@ export function LivePage({ tripId }: { tripId: string }) {
               </Button>
               {phone ? (
                 <Button asChild variant='outline'>
-                  <a href={`tel:${phone.replace(/\s/g, '')}`}>
+                  <a href={telHref(phone)}>
                     <PhoneIcon /> Gọi điện
                   </a>
                 </Button>
@@ -585,6 +591,16 @@ export function LivePage({ tripId }: { tripId: string }) {
                           : s.detail}
                     </span>
                   </span>
+                  {s.phone && (
+                    <a
+                      href={telHref(s.phone)}
+                      aria-label={`Gọi ${s.placeName}: ${s.phone}`}
+                      className='ml-auto inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold text-primary hover:bg-secondary'
+                    >
+                      <PhoneIcon aria-hidden className='size-3.5' />
+                      {s.phone}
+                    </a>
+                  )}
                 </li>
               );
             })}
