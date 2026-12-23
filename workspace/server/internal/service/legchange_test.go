@@ -213,6 +213,19 @@ func TestAChangedLegOfTheHotelNeedsARoad(t *testing.T) {
 	require.NoError(t, drop(legTestPlan("car"), 2))
 }
 
+func TestALegThatHadToStartAlreadyIsRefused(t *testing.T) {
+	changes, party, _ := legTestChanges(t)
+	change := func(seq int, mode, now string) error {
+		_, err := changes.Alternative(context.Background(), legTestPlan("car"), party,
+			model.AdjustmentChoice{Kind: model.AdjustTravel, Day: 1, Seq: seq, Mode: mode}, at(now))
+		return err
+	}
+	require.NoError(t, change(1, "walk", "08:00"), "an hour on foot to be at A at 09:00")
+	assert.ErrorContains(t, change(1, "walk", "08:01"), "phải đi từ 08:00")
+	require.NoError(t, change(2, "walk", "10:00"))
+	assert.ErrorContains(t, change(2, "walk", "10:05"), "phải đi từ 10:00", "they left A five minutes ago")
+}
+
 func TestEnoughRealPricesReplaceTheAssumedFactor(t *testing.T) {
 	_, _, prices := legTestChanges(t)
 	travel := legTestDefaults()

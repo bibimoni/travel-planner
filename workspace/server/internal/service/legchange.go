@@ -35,8 +35,12 @@ func (s *adjustmentService) legChange(day model.PlanDay, item int, mode string, 
 	case !fromKnown || !toKnown:
 		return "", "Lịch trình này chưa ghi khách sạn nên không tính lại được chặng " + name
 	}
-	if _, ok := s.config.Travel.road(ways.roads, mode, from, to); !ok {
+	road, ok := s.config.Travel.road(ways.roads, mode, from, to)
+	if !ok {
 		return "", "Chặng " + name + " không có đường để " + travelBy(mode)
+	}
+	if leave := s.legLeaves(day, item, mode, road.Minutes); leave.Before(now) {
+		return "", "Chặng " + name + " " + travelBy(mode) + " phải đi từ " + clock(leave) + ", đã quá giờ"
 	}
 	return "Chặng " + name + " " + travelBy(mode), ""
 }
