@@ -580,8 +580,9 @@ type destinationImportValues struct {
 }
 
 type importSnapshot struct {
-	Values map[string]json.RawMessage `json:"values"`
-	Person []string                   `json:"person,omitempty"`
+	Values  map[string]json.RawMessage `json:"values"`
+	Person  []string                   `json:"person,omitempty"`
+	Invalid bool                       `json:"-"`
 }
 
 func (s importSnapshot) personOwns(key string) bool {
@@ -615,7 +616,8 @@ func loadImportSnapshots(tx *gorm.DB, ctx context.Context, entity string) (map[s
 	for _, row := range rows {
 		var snapshot importSnapshot
 		if err := json.Unmarshal(row.Values, &snapshot); err != nil {
-			return nil, fmt.Errorf("decode %s snapshot %s: %w", entity, row.EntityID, err)
+			out[row.EntityID] = importSnapshot{Invalid: true}
+			continue
 		}
 		if snapshot.Values == nil {
 			snapshot.Values = map[string]json.RawMessage{}
@@ -707,7 +709,8 @@ func mergeImportValues(current, desired any, snapshot importSnapshot, groups [][
 				personOwned = true
 				break
 			}
-			if previous, ok := snapshot.Values[key]; ok && normalizedJSON(currentFields[key]) != normalizedJSON(previous) {
+			previous, ok := snapshot.Values[key]
+			if !ok || normalizedJSON(currentFields[key]) != normalizedJSON(previous) {
 				personOwned = true
 				break
 			}
@@ -845,7 +848,9 @@ func withSavepoint(tx *gorm.DB, name string, run func() error) error {
 		if rollbackErr := tx.Exec("ROLLBACK TO SAVEPOINT " + name).Error; rollbackErr != nil {
 			return fmt.Errorf("%w (rollback failed: %v)", err, rollbackErr)
 		}
-		_ = tx.Exec("RELEASE SAVEPOINT " + name).Error
+		if releaseErr := tx.Exec("RELEASE SAVEPOINT " + name).Error; releaseErr != nil {
+			return fmt.Errorf("%w (release savepoint: %v)", err, releaseErr)
+		}
 		return err
 	}
 	return tx.Exec("RELEASE SAVEPOINT " + name).Error
@@ -877,7 +882,7 @@ func (i *Importer) Import(ctx context.Context, state State, activities []Activit
 			return err
 		}
 		report.UnreadableHours = unreadable
-		destinationIDs, err := ensureDestinations(tx, ctx, state, opts.Apply)
+		destinationIDs, err := ensureDestinations(tx, ctx, state, opts.Apply, &report)
 		if err != nil {
 			return err
 		}
@@ -921,9 +926,6 @@ func (i *Importer) Import(ctx context.Context, state State, activities []Activit
 			if noVisitTime && !exists {
 				continue
 			}
-			if place.HeldBack {
-				report.HeldBack = append(report.HeldBack, place.Name)
-			}
 			desired, err := desiredImportValues(place, desiredActivities, destinationIDs[place.Destination])
 			if err != nil {
 				return err
@@ -954,10 +956,17 @@ func (i *Importer) Import(ctx context.Context, state State, activities []Activit
 					}
 					placeIDsByRef[place.RefID] = placeID
 				}
+				if place.HeldBack {
+					report.HeldBack = append(report.HeldBack, place.Name)
+				}
 				report.Added = append(report.Added, place.Name)
 				continue
 			}
 			snapshot, hasSnapshot := placeSnapshots[existing.PlaceID]
+			if hasSnapshot && snapshot.Invalid {
+				report.Failed = append(report.Failed, place.Name+": invalid snapshot")
+				continue
+			}
 			if !hasSnapshot {
 				snapshot, err = bootstrapPlaceSnapshot(existing)
 				if err != nil {
@@ -975,6 +984,9 @@ func (i *Importer) Import(ctx context.Context, state State, activities []Activit
 			}
 			for _, field := range keptOut {
 				report.KeptPersonValues = append(report.KeptPersonValues, place.Name+": "+field)
+			}
+			if place.HeldBack {
+				report.HeldBack = append(report.HeldBack, place.Name)
 			}
 			if sameImportFields(currentFields, effectiveFields) {
 				if opts.Apply && (!hasSnapshot || snapshotNeedsSave(snapshot, nextSnapshot)) {
@@ -1013,7 +1025,7 @@ func (i *Importer) Import(ctx context.Context, state State, activities []Activit
 		if err := reconcileDestinations(tx, ctx, state, destinationIDs, placeIDsByRef, &report, opts.Apply); err != nil {
 			return err
 		}
-		unassigned, err := assignLegacyDestinations(tx, ctx, all, destinationIDs, opts)
+		unassigned, err := assignLegacyDestinations(tx, ctx, all, destinationIDs, opts, &report)
 		if err != nil {
 			return err
 		}
@@ -1035,23 +1047,27 @@ func (i *Importer) Import(ctx context.Context, state State, activities []Activit
 			}
 		}
 		sort.Slice(removable, func(a, b int) bool { return removable[a].Name < removable[b].Name })
-		for _, existing := range removable {
-			report.Removed = append(report.Removed, existing.Name)
+		for index, existing := range removable {
 			if opts.Apply {
-				if err := tx.Exec(`UPDATE places SET operating_status = ?::operating_status, updated_at = now() WHERE place_id = ?`,
-					model.PlaceOperatingClosed, existing.PlaceID).Error; err != nil {
-					return fmt.Errorf("close removed place %s: %w", existing.Name, err)
-				}
-				next := cloneSnapshot(placeSnapshots[existing.PlaceID])
-				raw, err := json.Marshal(model.PlaceOperatingClosed)
+				err := withSavepoint(tx, fmt.Sprintf("place_remove_%d", index), func() error {
+					if err := tx.Exec(`UPDATE places SET operating_status = ?::operating_status, updated_at = now() WHERE place_id = ?`,
+						model.PlaceOperatingClosed, existing.PlaceID).Error; err != nil {
+						return fmt.Errorf("close removed place %s: %w", existing.Name, err)
+					}
+					next := cloneSnapshot(placeSnapshots[existing.PlaceID])
+					raw, err := json.Marshal(model.PlaceOperatingClosed)
+					if err != nil {
+						return fmt.Errorf("encode closed status of %s: %w", existing.Name, err)
+					}
+					next.Values["operating_status"] = raw
+					return saveImportSnapshot(tx, ctx, snapshotEntityPlace, existing.PlaceID, next)
+				})
 				if err != nil {
-					return fmt.Errorf("encode closed status of %s: %w", existing.Name, err)
-				}
-				next.Values["operating_status"] = raw
-				if err := saveImportSnapshot(tx, ctx, snapshotEntityPlace, existing.PlaceID, next); err != nil {
-					return err
+					report.Failed = append(report.Failed, existing.Name+": "+err.Error())
+					continue
 				}
 			}
+			report.Removed = append(report.Removed, existing.Name)
 		}
 		return nil
 	})
@@ -1073,7 +1089,7 @@ func reconcileDestinations(tx *gorm.DB, ctx context.Context, state State, destin
 	if err != nil {
 		return err
 	}
-	for _, destination := range state.Destinations {
+	for index, destination := range state.Destinations {
 		destinationID := destinationIDs[destination.Name]
 		if destinationID == "" {
 			continue
@@ -1090,6 +1106,10 @@ func reconcileDestinations(tx *gorm.DB, ctx context.Context, state State, destin
 		existing := destinationImportValues{Province: current.Province, HotelPlaceID: deref(current.HotelPlaceID)}
 		desired := destinationImportValues{Province: destination.Province, HotelPlaceID: placeIDsByRef[destination.HotelRefID]}
 		snapshot, hasSnapshot := snapshots[destinationID]
+		if hasSnapshot && snapshot.Invalid {
+			report.Failed = append(report.Failed, destination.Name+" (điểm đến): invalid snapshot")
+			continue
+		}
 		if !hasSnapshot {
 			fields, err := snapshotFields(existing)
 			if err != nil {
@@ -1109,16 +1129,21 @@ func reconcileDestinations(tx *gorm.DB, ctx context.Context, state State, destin
 			return fmt.Errorf("decode destination %s: %w", destination.Name, err)
 		}
 		if apply {
-			if effective != existing {
-				if err := tx.WithContext(ctx).Exec(`UPDATE destinations SET province = ?, hotel_place_id = NULLIF(?, '')::uuid
-					WHERE destination_id = ?`, effective.Province, effective.HotelPlaceID, destinationID).Error; err != nil {
-					return fmt.Errorf("update destination %s: %w", destination.Name, err)
+			err := withSavepoint(tx, fmt.Sprintf("destination_update_%d", index), func() error {
+				if effective != existing {
+					if err := tx.WithContext(ctx).Exec(`UPDATE destinations SET province = ?, hotel_place_id = NULLIF(?, '')::uuid
+						WHERE destination_id = ?`, effective.Province, effective.HotelPlaceID, destinationID).Error; err != nil {
+						return fmt.Errorf("update destination %s: %w", destination.Name, err)
+					}
 				}
-			}
-			if !hasSnapshot || snapshotNeedsSave(snapshot, next) {
-				if err := saveImportSnapshot(tx, ctx, snapshotEntityDestination, destinationID, next); err != nil {
-					return err
+				if !hasSnapshot || snapshotNeedsSave(snapshot, next) {
+					return saveImportSnapshot(tx, ctx, snapshotEntityDestination, destinationID, next)
 				}
+				return nil
+			})
+			if err != nil {
+				report.Failed = append(report.Failed, destination.Name+" (điểm đến): "+err.Error())
+				continue
 			}
 		}
 	}
@@ -1127,7 +1152,7 @@ func reconcileDestinations(tx *gorm.DB, ctx context.Context, state State, destin
 
 // assignLegacyDestinations gives person-entered places without a destination the nearest
 // điểm đến within the configured radius; the rest are listed in the import report.
-func assignLegacyDestinations(tx *gorm.DB, ctx context.Context, catalog []Place, destinationIDs map[string]string, opts ImportOptions) ([]string, error) {
+func assignLegacyDestinations(tx *gorm.DB, ctx context.Context, catalog []Place, destinationIDs map[string]string, opts ImportOptions, report *Report) ([]string, error) {
 	type center struct {
 		name, id string
 		lat, lon float64
@@ -1170,8 +1195,12 @@ func assignLegacyDestinations(tx *gorm.DB, ctx context.Context, catalog []Place,
 	}
 	unassigned := []string{}
 	nullDestination := json.RawMessage("null")
-	for _, place := range personPlaces {
+	for index, place := range personPlaces {
 		snapshot := snapshots[place.PlaceID]
+		if snapshot.Invalid {
+			report.Failed = append(report.Failed, place.Name+": invalid snapshot")
+			continue
+		}
 		if previous, ok := snapshot.Values["destination_id"]; ok &&
 			normalizedJSON(previous) != normalizedJSON(nullDestination) {
 			unassigned = append(unassigned, place.Name)
@@ -1191,18 +1220,22 @@ func assignLegacyDestinations(tx *gorm.DB, ctx context.Context, catalog []Place,
 			continue
 		}
 		if opts.Apply {
-			if err := tx.WithContext(ctx).Exec(`UPDATE places SET destination_id = ?, updated_at = now() WHERE place_id = ?`,
-				bestID, place.PlaceID).Error; err != nil {
-				return nil, fmt.Errorf("assign destination to %s: %w", place.Name, err)
-			}
-			next := cloneSnapshot(snapshot)
-			raw, err := json.Marshal(bestID)
+			err := withSavepoint(tx, fmt.Sprintf("place_legacy_destination_%d", index), func() error {
+				if err := tx.WithContext(ctx).Exec(`UPDATE places SET destination_id = ?, updated_at = now() WHERE place_id = ?`,
+					bestID, place.PlaceID).Error; err != nil {
+					return fmt.Errorf("assign destination to %s: %w", place.Name, err)
+				}
+				next := cloneSnapshot(snapshot)
+				raw, err := json.Marshal(bestID)
+				if err != nil {
+					return fmt.Errorf("encode destination of %s: %w", place.Name, err)
+				}
+				next.Values["destination_id"] = raw
+				return saveImportSnapshot(tx, ctx, snapshotEntityPlace, place.PlaceID, next)
+			})
 			if err != nil {
-				return nil, fmt.Errorf("encode destination of %s: %w", place.Name, err)
-			}
-			next.Values["destination_id"] = raw
-			if err := saveImportSnapshot(tx, ctx, snapshotEntityPlace, place.PlaceID, next); err != nil {
-				return nil, err
+				report.Failed = append(report.Failed, place.Name+": "+err.Error())
+				continue
 			}
 		}
 	}
@@ -1291,9 +1324,9 @@ func ensureActivities(tx *gorm.DB, ctx context.Context, activities []Activity, a
 	return nil
 }
 
-func ensureDestinations(tx *gorm.DB, ctx context.Context, state State, apply bool) (map[string]string, error) {
+func ensureDestinations(tx *gorm.DB, ctx context.Context, state State, apply bool, report *Report) (map[string]string, error) {
 	ids := map[string]string{}
-	for _, destination := range state.Destinations {
+	for index, destination := range state.Destinations {
 		var row struct {
 			DestinationID string `gorm:"column:destination_id"`
 		}
@@ -1303,13 +1336,17 @@ func ensureDestinations(tx *gorm.DB, ctx context.Context, state State, apply boo
 			if !apply {
 				continue
 			}
-			if err := tx.WithContext(ctx).Exec(`INSERT INTO destinations (name, province) VALUES (?, ?)`,
-				destination.Name, destination.Province).Error; err != nil {
-				return nil, fmt.Errorf("insert destination %s: %w", destination.Name, err)
-			}
-			if err := tx.WithContext(ctx).Table("destinations").Select("destination_id").
-				Where("name = ?", destination.Name).Take(&row).Error; err != nil {
-				return nil, fmt.Errorf("read destination %s: %w", destination.Name, err)
+			err = withSavepoint(tx, fmt.Sprintf("destination_insert_%d", index), func() error {
+				if err := tx.WithContext(ctx).Exec(`INSERT INTO destinations (name, province) VALUES (?, ?)`,
+					destination.Name, destination.Province).Error; err != nil {
+					return fmt.Errorf("insert destination %s: %w", destination.Name, err)
+				}
+				return tx.WithContext(ctx).Table("destinations").Select("destination_id").
+					Where("name = ?", destination.Name).Take(&row).Error
+			})
+			if err != nil {
+				report.Failed = append(report.Failed, destination.Name+" (điểm đến): "+err.Error())
+				continue
 			}
 		} else if err != nil {
 			return nil, fmt.Errorf("read destination %s: %w", destination.Name, err)

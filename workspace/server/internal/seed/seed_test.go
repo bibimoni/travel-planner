@@ -936,6 +936,90 @@ func TestPersonGroupEditsSurviveNewerDataForEveryFieldKind(t *testing.T) {
 	}
 }
 
+func TestBadRowsOnInsertRemoveAndDestinationPathsAreContained(t *testing.T) {
+	ctx, db := testContext(t)
+	state, err := seed.Read(dataDir)
+	require.NoError(t, err)
+	activities, err := seed.ReadActivities(activitiesCSV)
+	require.NoError(t, err)
+	importer := seed.NewImporter(db)
+	_, err = importer.Import(ctx, state, activities, shippedOptions(t, true))
+	require.NoError(t, err)
+
+	// A snapshot with a missing key keeps that field as the person left it.
+	require.NoError(t, db.Exec(`UPDATE import_snapshots SET values = jsonb_set(values, '{values}',
+		((values->'values') - 'website')) WHERE entity = 'place' AND entity_id = (SELECT place_id FROM places WHERE name = 'Phủ Chủ Tịch')`).Error)
+
+	// A failing remove path closes the other removed place and reports the failed row.
+	require.NoError(t, db.Exec(`CREATE OR REPLACE FUNCTION fail_close() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN IF OLD.name = 'Chùa Quán Sứ' THEN RAISE EXCEPTION 'bad close'; END IF; RETURN NEW; END $$`).Error)
+	require.NoError(t, db.Exec(`CREATE TRIGGER fail_close BEFORE UPDATE ON places FOR EACH ROW EXECUTE FUNCTION fail_close()`).Error)
+	removed := state
+	removed.Places = nil
+	for _, place := range state.Places {
+		if place.Name != "Chùa Quán Sứ" && place.Name != "Đền Bạch Mã" {
+			removed.Places = append(removed.Places, place)
+		}
+	}
+	report, err := importer.Import(ctx, removed, activities, shippedOptions(t, true))
+	require.NoError(t, err, "a failing close is contained")
+	assert.Contains(t, report.Failed, "Chùa Quán Sứ: close removed place Chùa Quán Sứ: ERROR: bad close (SQLSTATE P0001)")
+	assert.Contains(t, report.Removed, "Đền Bạch Mã")
+	var status string
+	require.NoError(t, db.Raw(`SELECT operating_status::text FROM places WHERE name = 'Chùa Quán Sứ'`).Scan(&status).Error)
+	assert.Equal(t, "active", status)
+	require.NoError(t, db.Raw(`SELECT operating_status::text FROM places WHERE name = 'Đền Bạch Mã'`).Scan(&status).Error)
+	assert.Equal(t, "closed", status)
+	require.NoError(t, db.Exec(`DROP TRIGGER fail_close ON places`).Error)
+
+	// A failing destination update does not block the other destination update.
+	require.NoError(t, db.Exec(`CREATE OR REPLACE FUNCTION fail_destination() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN IF OLD.name = 'Hà Nội' THEN RAISE EXCEPTION 'bad destination'; END IF; RETURN NEW; END $$`).Error)
+	require.NoError(t, db.Exec(`CREATE TRIGGER fail_destination BEFORE UPDATE ON destinations FOR EACH ROW EXECUTE FUNCTION fail_destination()`).Error)
+	moved := state
+	moved.Destinations = append([]seed.Destination(nil), state.Destinations...)
+	moved.Destinations[0].Province = "Hà Nội mới"
+	moved.Destinations[1].Province = "TP.HCM mới"
+	moved.Places = append([]seed.Place(nil), state.Places...)
+	for i := range moved.Places {
+		if moved.Places[i].Name == "Phủ Chủ Tịch" {
+			moved.Places[i].Website = "https://new.example/site"
+		}
+	}
+	report, err = importer.Import(ctx, moved, activities, shippedOptions(t, true))
+	require.NoError(t, err, "a failing destination update is contained")
+	assert.Contains(t, report.Failed, "Hà Nội (điểm đến): update destination Hà Nội: ERROR: bad destination (SQLSTATE P0001)")
+	assert.NotContains(t, report.Changed, "Phủ Chủ Tịch", "a missing snapshot key keeps the person's field")
+	assert.Contains(t, report.KeptPersonValues, "Phủ Chủ Tịch: website")
+	var website *string
+	require.NoError(t, db.Raw(`SELECT website FROM places WHERE name = 'Phủ Chủ Tịch'`).Scan(&website).Error)
+	assert.Nil(t, website)
+	var province string
+	require.NoError(t, db.Raw(`SELECT province FROM destinations WHERE name = 'TP. Hồ Chí Minh'`).Scan(&province).Error)
+	assert.Equal(t, "TP.HCM mới", province)
+	require.NoError(t, db.Exec(`DROP TRIGGER fail_destination ON destinations`).Error)
+
+	// A failing insert row is contained while another row still changes.
+	require.NoError(t, db.Exec(`CREATE OR REPLACE FUNCTION fail_insert_place() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN IF NEW.name = 'Chùa Quán Sứ' THEN RAISE EXCEPTION 'bad insert'; END IF; RETURN NEW; END $$`).Error)
+	require.NoError(t, db.Exec(`CREATE TRIGGER fail_insert_place BEFORE INSERT ON places FOR EACH ROW EXECUTE FUNCTION fail_insert_place()`).Error)
+	require.NoError(t, db.Exec(`DELETE FROM places WHERE name = 'Chùa Quán Sứ'`).Error)
+	inserted := state
+	inserted.Places = append([]seed.Place(nil), state.Places...)
+	for i := range inserted.Places {
+		if inserted.Places[i].Name == "Chùa Sét" {
+			inserted.Places[i].Name = "Chùa Sét (đổi tên)"
+		}
+	}
+	report, err = importer.Import(ctx, inserted, activities, shippedOptions(t, true))
+	require.NoError(t, err, "a failing insert is contained")
+	assert.Contains(t, report.Failed, "Chùa Quán Sứ: insert place Chùa Quán Sứ: ERROR: bad insert (SQLSTATE P0001)")
+	assert.Contains(t, report.Changed, "Chùa Sét (đổi tên)")
+	var count int64
+	require.NoError(t, db.Raw(`SELECT count(*) FROM places WHERE name = 'Chùa Quán Sứ'`).Scan(&count).Error)
+	assert.Zero(t, count)
+}
+
 func TestOneBadRowDoesNotAbortTheWholeImport(t *testing.T) {
 	ctx, db := testContext(t)
 	state, err := seed.Read(dataDir)
