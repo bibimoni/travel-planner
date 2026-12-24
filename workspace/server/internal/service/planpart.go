@@ -75,7 +75,11 @@ func (p PlanPart) keep(request *model.PlanRequest, people int, lodgingVND int64)
 			if day.Day != p.From || p.Rest == nil || len(p.Rest.Done) == 0 {
 				continue
 			}
-			day.Items, day.Return = p.Rest.Done, nil
+			// With stops of the day still ahead, the way back leaves from another place and is planned again.
+			if len(p.Rest.Done) < len(day.Items) {
+				day.Return = nil
+			}
+			day.Items = p.Rest.Done
 		}
 		kept.Days = append(kept.Days, day)
 	}
@@ -201,6 +205,9 @@ func (k *KeptDays) join(solved []model.PlanDay) []model.PlanDay {
 			}
 		}
 		if begun >= 0 {
+			if len(items) == 0 && days[begun].Return != nil {
+				day.Return = days[begun].Return
+			}
 			items = slices.Concat(days[begun].Items, items)
 			day.StartBase = days[begun].StartBase
 			days = slices.Delete(days, begun, begun+1)

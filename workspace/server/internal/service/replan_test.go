@@ -130,3 +130,17 @@ func TestTheRestBeginsInTheNextCityOnceTheGroupLeavesForIt(t *testing.T) {
 		assert.Equal(t, from == 2, part.Rest.Leave.IsZero(), now)
 	}
 }
+
+func TestARestThatAddsNoStopLeavesTheWayBackAsPlanned(t *testing.T) {
+	plan := restPlan()
+	ride := &model.TravelLeg{Mode: "car", Minutes: 10}
+	plan.Days[0].Return = ride
+	part := PlanPart{Plan: plan, From: 1, To: 2, Rest: &RestOfTrip{Done: plan.Days[0].Items, Leave: onDay(20, 13, 0)}}
+	kept, err := part.keep(&model.PlanRequest{BudgetVND: 10_000_000}, 2, 0)
+	require.NoError(t, err)
+
+	days := kept.join([]model.PlanDay{{Day: 1, StartBase: "C", EndBase: "hotel", Return: &model.TravelLeg{Mode: "walk", Minutes: 40}}})
+	require.Len(t, days, 1)
+	assert.Equal(t, ride, days[0].Return)
+	assert.Len(t, days[0].Items, 3)
+}
