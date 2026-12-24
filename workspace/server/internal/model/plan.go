@@ -152,6 +152,21 @@ type Plan struct {
 	Served []MemberServed
 }
 
+// EveryDay are the days of the plan from the first to the last, those without a stop included.
+func (p Plan) EveryDay() []PlanDay {
+	planned := map[int]PlanDay{}
+	for _, day := range p.Days {
+		planned[day.Day] = day
+	}
+	days := make([]PlanDay, 0, p.DayCount())
+	for number := 1; number <= p.DayCount(); number++ {
+		day := planned[number]
+		day.Day = number
+		days = append(days, day)
+	}
+	return days
+}
+
 // MemberServed compares the places of a phương án with the ones that suit this member best.
 type MemberServed struct {
 	UserID string

@@ -1,12 +1,16 @@
 package e2e
 
 import (
+	"encoding/json"
 	"net/http"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
 type outlineStay struct {
@@ -20,6 +24,7 @@ type outlineStay struct {
 }
 
 type outlineTransfer struct {
+	Day            int    `json:"day"`
 	From           string `json:"from"`
 	To             string `json:"to"`
 	Mode           string `json:"mode"`
@@ -196,4 +201,61 @@ func TestUC_07_0001_Exception_OutlineSaysWhatDoesNotFit(t *testing.T) {
 	bad = twoCities(t, app, 10)
 	bad["version"], bad["transfers"] = version+1, []map[string]any{{"mode": "teleport"}}
 	assert.Equal(t, map[string]string{"transfers.0.mode": "NOT_ALLOWED"}, expect(t, saveOutline(t, app, leader, bad), http.StatusUnprocessableEntity, "INVALID_INPUT").Errors)
+}
+
+func TestUC_08_0005_Extra_TransfersAndRestDaysAreShownBesideTheStops(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	worker.answerFeasible(suggestedPlan{visitMin: 60})
+	leader := seedRequestUser(t, app, "outline-shown", "An")
+	plan := finalizedPlan(t, app, leader, 0)
+	before := planByID(t, app, leader, plan.Data.ID)
+	assert.Empty(t, before.Stays, "a trip in one city has no khung")
+	assert.Len(t, before.Days, 1)
+
+	price := int64(3_000_000)
+	depart, err := time.Parse(time.RFC3339, tripDate(1)+"T09:00:00+07:00")
+	require.NoError(t, err)
+	arrive := depart.Add(80 * time.Minute)
+	outline := model.Outline{Version: 4, StartDate: depart.AddDate(0, 0, -1), Stays: []model.Stay{
+		{Destination: "Hà Nội", Days: 1}, {Destination: "Đà Nẵng", Days: 1, RestDays: []int{1}}},
+		Transfers: []model.Transfer{{FromID: "a", From: "Hà Nội", ToID: "b", To: "Đà Nẵng", Mode: model.TransferFlight, Code: "VN 181",
+			DepartAt: &depart, ArriveAt: &arrive, PriceVND: &price}}}
+	store := func() {
+		encoded, err := json.Marshal(outline)
+		require.NoError(t, err)
+		require.NoError(t, app.DB.Exec(`UPDATE itinerary_plans SET outline = CAST(? AS jsonb) WHERE itinerary_id = ?`, string(encoded), plan.Data.ID).Error)
+	}
+	store()
+
+	shown := planByID(t, app, leader, plan.Data.ID)
+	assert.Equal(t, before.Total+price, shown.Total, "the ticket is part of the cost")
+	require.Len(t, shown.Days, 2, "a ngày nghỉ without a stop is still a day")
+	assert.Equal(t, []bool{false, true}, []bool{shown.Days[0].Rest, shown.Days[1].Rest})
+	live := openLive(t, app, leader)
+	assert.Equal(t, shown.Transfers, live.Transfers)
+	assert.Equal(t, shown.Stays, live.Stays)
+	assert.True(t, live.Days[1].Rest)
+	require.Len(t, live.Transfers, 1)
+	assert.Equal(t, []any{2, "VN 181", tripDate(1) + "T09:00:00+07:00"}, []any{live.Transfers[0].Day, live.Transfers[0].Code, live.Transfers[0].DepartAt})
+
+	event := func(summary string) map[string]string {
+		for _, event := range download(t, app, leader).events {
+			if event["SUMMARY"] == summary {
+				return event
+			}
+		}
+		require.Fail(t, "no event", summary)
+		return nil
+	}
+	assert.Equal(t, depart.UTC().Format("20060102T150405Z"), event("Hà Nội → Đà Nẵng bằng máy bay VN 181")["DTSTART"])
+	assert.Equal(t, depart.Format("20060102"), event("Ngày nghỉ ở Đà Nẵng")["DTSTART;VALUE=DATE"])
+
+	// Nobody booked anything: no hour and no price are made up.
+	outline.Transfers[0] = model.Transfer{FromID: "a", From: "Hà Nội", ToID: "b", To: "Đà Nẵng", Mode: model.TransferTrain, TypicalMinutes: 960, Source: "nguồn"}
+	store()
+	train := event("Hà Nội → Đà Nẵng bằng tàu hỏa")
+	assert.Equal(t, depart.Format("20060102"), train["DTSTART;VALUE=DATE"])
+	assert.Contains(t, train["DESCRIPTION"], "960 phút")
+	assert.NotContains(t, train, "DTSTART")
+	assert.Equal(t, before.Total, planByID(t, app, leader, plan.Data.ID).Total)
 }

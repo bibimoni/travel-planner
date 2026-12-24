@@ -126,16 +126,19 @@ type liveDayResponse struct {
 	Items []liveStopResponse `json:"items"`
 	// ReturnTravel is the chặng from the last stop back to the hotel.
 	ReturnTravel *travelLegResponse `json:"return_travel,omitempty"`
+	// Rest marks a ngày nghỉ.
+	Rest bool `json:"rest,omitempty"`
 }
 
 type liveResponse struct {
-	PlanID     string                   `json:"plan_id"`
-	Title      string                   `json:"title"`
-	Status     string                   `json:"status" enums:"not_started,in_progress,ended"`
-	ServerTime time.Time                `json:"server_time"`
-	Today      *int                     `json:"today" extensions:"x-nullable"`
-	Days       []liveDayResponse        `json:"days"`
-	Settings   trackingSettingsResponse `json:"settings"`
+	PlanID     string            `json:"plan_id"`
+	Title      string            `json:"title"`
+	Status     string            `json:"status" enums:"not_started,in_progress,ended"`
+	ServerTime time.Time         `json:"server_time"`
+	Today      *int              `json:"today" extensions:"x-nullable"`
+	Days       []liveDayResponse `json:"days"`
+	planOutlineResponse
+	Settings trackingSettingsResponse `json:"settings"`
 	// Adjustments are the pending đề xuất điều chỉnh and the latest applied or expired ones, newest first.
 	Adjustments []adjustmentResponse `json:"adjustments"`
 }
@@ -146,6 +149,9 @@ func writeLive(c *gin.Context, out *usecase.LiveOutput) {
 		Days: make([]liveDayResponse, 0, len(out.Plan.Days)), Settings: trackingSettingsResponse(out.Settings),
 		Adjustments: make([]adjustmentResponse, 0, len(out.Adjustments)),
 	}
+	if out.Plan.Outline != nil {
+		live.planOutlineResponse = presentPlanOutline(out.Plan.Outline)
+	}
 	for _, proposal := range out.Adjustments {
 		live.Adjustments = append(live.Adjustments, presentAdjustment(proposal))
 	}
@@ -154,7 +160,7 @@ func writeLive(c *gin.Context, out *usecase.LiveOutput) {
 	}
 	for _, day := range out.Plan.Days {
 		presented := liveDayResponse{Day: day.Day, Date: out.Plan.StartDate.AddDate(0, 0, day.Day-1).Format(time.DateOnly),
-			Items: make([]liveStopResponse, 0, len(day.Items)), ReturnTravel: presentLeg(day.Return)}
+			Items: make([]liveStopResponse, 0, len(day.Items)), ReturnTravel: presentLeg(day.Return), Rest: out.Plan.Outline.RestDay(day.Day)}
 		for _, item := range day.Items {
 			presented.Items = append(presented.Items, liveStopResponse{
 				Seq: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName, Category: item.Category,

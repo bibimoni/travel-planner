@@ -44,6 +44,7 @@ type itineraryPlanRow struct {
 	SolveFinishedAt *time.Time       `gorm:"column:solve_finished_at"`
 	PartySize       int              `gorm:"column:party_size;default:1"`
 	LodgingCost     int64            `gorm:"column:lodging_cost"`
+	Outline         []byte           `gorm:"column:outline"`
 }
 
 func (itineraryPlanRow) TableName() string { return "itinerary_plans" }
@@ -142,6 +143,8 @@ type SavePlanParams struct {
 	Title       string
 	Output      json.RawMessage
 	SolveStatus SolveStatus
+	// Outline is the khung the plan was made from; nil without one.
+	Outline *model.Outline
 	// Alternatives are new plan rows written with the primary row in the same transaction.
 	Alternatives []SavePlanParams
 }
@@ -366,9 +369,13 @@ func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
 		if err != nil {
 			return fmt.Errorf("encode plan notes: %w", err)
 		}
+		outline, err := encodeOutline(p.Outline)
+		if err != nil {
+			return err
+		}
 		if err := tx.Table("itinerary_plans").Where("itinerary_id = ?", p.PlanID).Updates(map[string]any{
 			"input_snapshot": p.Instance, "solve_output": p.Output, "notes": notes,
-			"party_size": p.People, "lodging_cost": p.LodgingVND,
+			"party_size": p.People, "lodging_cost": p.LodgingVND, "outline": outline,
 		}).Error; err != nil {
 			return fmt.Errorf("store plan snapshot: %w", err)
 		}
@@ -413,16 +420,32 @@ func insertAlternative(tx *gorm.DB, p SavePlanParams) error {
 	if err != nil {
 		return fmt.Errorf("encode alternative plan notes: %w", err)
 	}
+	outline, err := encodeOutline(p.Outline)
+	if err != nil {
+		return err
+	}
 	plan := itineraryPlanRow{
 		ItineraryID: p.PlanID, RefID: refID, TripID: p.TripID, RequestID: nullable(p.RequestID),
 		Status: model.PlanSuggested, Feasibility: "feasible", InputSnapshot: p.Instance, Notes: notes,
 		SolveStatus: SolveSolved, SolveOutput: p.Output, SolveFinishedAt: &finished, Title: nullable(p.Title),
-		PartySize: p.People, LodgingCost: p.LodgingVND,
+		PartySize: p.People, LodgingCost: p.LodgingVND, Outline: outline,
 	}
 	if err := tx.Create(&plan).Error; err != nil {
 		return fmt.Errorf("insert alternative plan: %w", err)
 	}
 	return insertPlanItems(tx, p)
+}
+
+// encodeOutline is nil, stored as NULL, for a plan without a khung.
+func encodeOutline(outline *model.Outline) ([]byte, error) {
+	if outline == nil {
+		return nil, nil
+	}
+	encoded, err := json.Marshal(outline)
+	if err != nil {
+		return nil, fmt.Errorf("encode plan outline: %w", err)
+	}
+	return encoded, nil
 }
 
 func insertPlanItems(tx *gorm.DB, p SavePlanParams) error {
@@ -496,7 +519,7 @@ const notFromProposal = `NOT EXISTS (SELECT 1 FROM adjustments WHERE adjustments
 
 const planColumns = `itinerary_plans.itinerary_id, itinerary_plans.trip_id, itinerary_plans.request_id,
 	itinerary_plans.kept_by, itinerary_plans.kept_at, itinerary_plans.status::text AS status,
-	itinerary_plans.title, itinerary_plans.notes, itinerary_plans.party_size, itinerary_plans.lodging_cost, itineraries.start_date, itineraries.end_date, itineraries.created_at,
+	itinerary_plans.title, itinerary_plans.notes, itinerary_plans.party_size, itinerary_plans.lodging_cost, itinerary_plans.outline, itineraries.start_date, itineraries.end_date, itineraries.created_at,
 	travelers.display_name AS kept_by_name`
 
 func (r *planRepository) findPlans(ctx context.Context, condition string, args ...any) ([]model.Plan, error) {
@@ -523,6 +546,7 @@ func (r *planRepository) findWithoutDays(ctx context.Context, condition string, 
 		Notes       []byte     `gorm:"column:notes"`
 		PartySize   int        `gorm:"column:party_size"`
 		LodgingCost int64      `gorm:"column:lodging_cost"`
+		Outline     []byte     `gorm:"column:outline"`
 	}
 	err := r.db.WithContext(ctx).Table("itinerary_plans").
 		Select(planColumns).
@@ -554,6 +578,11 @@ func (r *planRepository) findWithoutDays(ctx context.Context, condition string, 
 		if len(row.Notes) > 0 {
 			if err := json.Unmarshal(row.Notes, &plan.Notes); err != nil {
 				return nil, fmt.Errorf("decode plan notes %s: %w", row.ItineraryID, err)
+			}
+		}
+		if len(row.Outline) > 0 {
+			if err := json.Unmarshal(row.Outline, &plan.Outline); err != nil {
+				return nil, fmt.Errorf("decode plan outline %s: %w", row.ItineraryID, err)
 			}
 		}
 		plan.KeptAt = row.KeptAt

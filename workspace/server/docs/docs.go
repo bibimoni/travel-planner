@@ -8297,6 +8297,10 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.liveStopResponse"
                     }
                 },
+                "rest": {
+                    "description": "Rest marks a ngày nghỉ.",
+                    "type": "boolean"
+                },
                 "return_travel": {
                     "description": "ReturnTravel is the chặng from the last stop back to the hotel.",
                     "allOf": [
@@ -8323,6 +8327,17 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.liveDayResponse"
                     }
                 },
+                "dropped_transfers": {
+                    "description": "DroppedTransfers are not taken any more; the nhóm still has to change or cancel what it booked.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
+                },
+                "outline_version": {
+                    "description": "OutlineVersion is the version of the khung the plan was made from.",
+                    "type": "integer"
+                },
                 "plan_id": {
                     "type": "string"
                 },
@@ -8340,12 +8355,24 @@ const docTemplate = `{
                         "ended"
                     ]
                 },
+                "stays": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.stayResponse"
+                    }
+                },
                 "title": {
                     "type": "string"
                 },
                 "today": {
                     "type": "integer",
                     "x-nullable": true
+                },
+                "transfers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
                 }
             }
         },
@@ -8708,6 +8735,10 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.planItemResponse"
                     }
                 },
+                "rest": {
+                    "description": "Rest marks a ngày nghỉ.",
+                    "type": "boolean"
+                },
                 "return_travel": {
                     "description": "ReturnTravel is the chặng from the last stop back to the hotel.",
                     "allOf": [
@@ -8954,6 +8985,13 @@ const docTemplate = `{
                     "description": "A pointer keeps the shortfall's false visible while non-suggest responses omit it.",
                     "type": "boolean"
                 },
+                "dropped_transfers": {
+                    "description": "DroppedTransfers are not taken any more; the nhóm still has to change or cancel what it booked.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
+                },
                 "end_date": {
                     "type": "string"
                 },
@@ -8998,6 +9036,10 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "outline_version": {
+                    "description": "OutlineVersion is the version of the khung the plan was made from.",
+                    "type": "integer"
+                },
                 "people": {
                     "type": "integer"
                 },
@@ -9019,6 +9061,12 @@ const docTemplate = `{
                 "status": {
                     "type": "string"
                 },
+                "stays": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.stayResponse"
+                    }
+                },
                 "title": {
                     "type": "string"
                 },
@@ -9028,6 +9076,12 @@ const docTemplate = `{
                 "total_cost_vnd": {
                     "description": "TotalCostVND is for the whole nhóm: the fees of People, the fares at FareHighVND and LodgingVND.",
                     "type": "integer"
+                },
+                "transfers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
                 },
                 "trip_id": {
                     "type": "string"
@@ -9768,6 +9822,10 @@ const docTemplate = `{
                 },
                 "code": {
                     "type": "string"
+                },
+                "day": {
+                    "description": "Day is the day of the chuyến đi it leaves on; without times, the first day in the next điểm đến.",
+                    "type": "integer"
                 },
                 "depart_at": {
                     "description": "DepartAt and ArriveAt are null while the nhóm has booked nothing.",

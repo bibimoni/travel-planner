@@ -19,9 +19,13 @@ type liveTrip struct {
 		Day   int        `json:"day"`
 		Date  string     `json:"date"`
 		Items []liveStop `json:"items"`
+		Rest  bool       `json:"rest"`
 	} `json:"days"`
-	Settings    trackingSettings `json:"settings"`
-	Adjustments []adjustment     `json:"adjustments"`
+	Stays       []outlineStay     `json:"stays"`
+	Transfers   []outlineTransfer `json:"transfers"`
+	Dropped     []outlineTransfer `json:"dropped_transfers"`
+	Settings    trackingSettings  `json:"settings"`
+	Adjustments []adjustment      `json:"adjustments"`
 }
 
 type liveStop struct {

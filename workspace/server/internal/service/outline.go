@@ -277,7 +277,7 @@ func (d InstanceDefaults) checkTransfer(outline *model.Outline, index int) strin
 	}
 	_, last := outline.Range(index)
 	_, end := outline.Range(index + 1)
-	leaves, arrives := outlineDay(*outline, *transfer.DepartAt), outlineDay(*outline, *transfer.ArriveAt)
+	leaves, arrives := outline.DayOn(transfer.DepartAt.In(tripLocation)), outline.DayOn(transfer.ArriveAt.In(tripLocation))
 	date := func(day int) string { return outline.StartDate.AddDate(0, 0, day-1).Format(viDate) }
 	if leaves != last && leaves != last+1 {
 		return fmt.Sprintf("Chặng %s phải đi vào ngày cuối ở %s (%s) hoặc ngày đầu ở %s (%s)", way, from.Destination, date(last), to.Destination, date(last+1))
@@ -302,14 +302,6 @@ func (d InstanceDefaults) typical(transfer *model.Transfer) bool {
 // dayMidnight is when a day begins on the trip's clock, counted from 1.
 func dayMidnight(start time.Time, day int) time.Time {
 	return time.Date(start.Year(), start.Month(), start.Day()+day-1, 0, 0, 0, 0, tripLocation)
-}
-
-// outlineDay is the day of the khung an instant falls on, below 1 before it.
-func outlineDay(outline model.Outline, at time.Time) int {
-	local := at.In(tripLocation)
-	day := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
-	start := time.Date(outline.StartDate.Year(), outline.StartDate.Month(), outline.StartDate.Day(), 0, 0, 0, 0, time.UTC)
-	return int(day.Sub(start).Hours()/24) + 1
 }
 
 // stayWindow is when the nhóm is at the hotel of a stay for the first time and has to leave it for good; zero where no

@@ -196,6 +196,8 @@ type stayResponse struct {
 }
 
 type transferResponse struct {
+	// Day is the day of the chuyến đi it leaves on; without times, the first day in the next điểm đến.
+	Day      int    `json:"day,omitempty"`
 	From     string `json:"from"`
 	To       string `json:"to"`
 	Mode     string `json:"mode"`
@@ -233,7 +235,7 @@ type outlineResponse struct {
 func writeOutline(c *gin.Context, out *usecase.OutlineOutput) {
 	outline := out.Outline
 	body := outlineResponse{Version: outline.Version, Status: string(outline.Status), BudgetVND: outline.BudgetVND,
-		Stays: presentStays(outline.Outline), Transfers: presentTransfers(outline.Transfers, ""), Problems: []outlineProblemResponse{},
+		Stays: presentStays(outline.Outline), Transfers: presentTransfers(outline.Outline), Problems: []outlineProblemResponse{},
 		UpdatedBy: outline.UpdatedBy, UpdatedAt: outline.UpdatedAt.Format(time.RFC3339)}
 	if !outline.StartDate.IsZero() {
 		body.StartDate, body.EndDate = outline.StartDate.Format(time.DateOnly), outline.EndDate().Format(time.DateOnly)
@@ -255,16 +257,47 @@ func presentStays(outline model.Outline) []stayResponse {
 	return stays
 }
 
-func presentTransfers(transfers []model.Transfer, note string) []transferResponse {
-	shown := make([]transferResponse, 0, len(transfers))
-	for _, transfer := range transfers {
-		entry := transferResponse{From: transfer.From, To: transfer.To, Mode: transfer.Mode, ModeName: model.TransferName(transfer.Mode),
-			Code: transfer.Code, PriceVND: transfer.PriceVND, TypicalMinutes: transfer.TypicalMinutes, Source: transfer.Source, Note: note}
-		if transfer.Booked() {
-			depart, arrive := transfer.DepartAt.In(tripClock).Format(time.RFC3339), transfer.ArriveAt.In(tripClock).Format(time.RFC3339)
-			entry.DepartAt, entry.ArriveAt = &depart, &arrive
+// planOutlineResponse is what a phương án or lịch trình over several điểm đến has beside its stops; absent for any other.
+type planOutlineResponse struct {
+	// OutlineVersion is the version of the khung the plan was made from.
+	OutlineVersion int                `json:"outline_version,omitempty"`
+	Stays          []stayResponse     `json:"stays,omitempty"`
+	Transfers      []transferResponse `json:"transfers,omitempty"`
+	// DroppedTransfers are not taken any more; the nhóm still has to change or cancel what it booked.
+	DroppedTransfers []transferResponse `json:"dropped_transfers,omitempty"`
+}
+
+func presentPlanOutline(outline *model.Outline) planOutlineResponse {
+	presented := planOutlineResponse{OutlineVersion: outline.Version, Stays: presentStays(*outline), Transfers: presentTransfers(*outline)}
+	for _, transfer := range outline.Dropped {
+		entry := presentTransfer(transfer)
+		entry.Note = model.TransferChangeNote
+		presented.DroppedTransfers = append(presented.DroppedTransfers, entry)
+	}
+	return presented
+}
+
+func presentTransfers(outline model.Outline) []transferResponse {
+	shown := make([]transferResponse, 0, len(outline.Transfers))
+	for index, transfer := range outline.Transfers {
+		entry := presentTransfer(transfer)
+		if index+1 < len(outline.Stays) {
+			first, _ := outline.Range(index + 1)
+			if entry.Day = first; transfer.Booked() && !outline.StartDate.IsZero() {
+				entry.Day = outline.DayOn(transfer.DepartAt.In(tripClock))
+			}
 		}
 		shown = append(shown, entry)
 	}
 	return shown
+}
+
+func presentTransfer(transfer model.Transfer) transferResponse {
+	entry := transferResponse{From: transfer.From, To: transfer.To, Mode: transfer.Mode, ModeName: model.TransferName(transfer.Mode),
+		Code: transfer.Code, PriceVND: transfer.PriceVND, TypicalMinutes: transfer.TypicalMinutes, Source: transfer.Source}
+	if transfer.Booked() {
+		depart, arrive := transfer.DepartAt.In(tripClock).Format(time.RFC3339), transfer.ArriveAt.In(tripClock).Format(time.RFC3339)
+		entry.DepartAt, entry.ArriveAt = &depart, &arrive
+	}
+	return entry
 }

@@ -81,8 +81,6 @@ type Transfer struct {
 	// TypicalMinutes and Source are from config.
 	TypicalMinutes int    `json:"typical_minutes,omitempty"`
 	Source         string `json:"source,omitempty"`
-	// Date is the day of a dropped transfer that has no times.
-	Date string `json:"date,omitempty"`
 }
 
 // Booked tells whether the nhóm typed in the times.
@@ -95,6 +93,11 @@ func (t Transfer) Name() string {
 		name += " " + t.Code
 	}
 	return name
+}
+
+// TypicalText says how long a transfer nobody booked usually takes, and that it is only that.
+func (t Transfer) TypicalText() string {
+	return fmt.Sprintf("Chưa đặt vé; thường mất khoảng %d phút (nguồn: %s)", t.TypicalMinutes, t.Source)
 }
 
 // OutlineAsked is what planning a part of the phương án again has to respect as well.
@@ -149,6 +152,12 @@ func (o Outline) StayOn(day int) int {
 		day -= stay.Days
 		return day <= 0
 	})
+}
+
+// DayOn is the day of the chuyến đi on the date of a local time, below 1 before it begins.
+func (o Outline) DayOn(local time.Time) int {
+	date := func(at time.Time) time.Time { return time.Date(at.Year(), at.Month(), at.Day(), 0, 0, 0, 0, time.UTC) }
+	return int(date(local).Sub(date(o.StartDate)).Hours()/24) + 1
 }
 
 // RestDay tells whether a day of the chuyến đi is a ngày nghỉ.

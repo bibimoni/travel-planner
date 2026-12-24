@@ -156,17 +156,7 @@ func (u *tripRunUsecase) Live(ctx context.Context, in *TripRunInput) (*LiveOutpu
 		return nil, err
 	}
 	now := u.now()
-	planned := map[int]model.PlanDay{}
-	for _, day := range plan.Days {
-		planned[day.Day] = day
-	}
-	plan.Days = nil
-	for date := plan.StartDate; !date.After(plan.EndDate); date = date.AddDate(0, 0, 1) {
-		number := len(plan.Days) + 1
-		day := planned[number]
-		day.Day = number
-		plan.Days = append(plan.Days, day)
-	}
+	plan.Days = plan.EveryDay()
 	return &LiveOutput{Trip: trip, Plan: plan, Today: service.DayOfPlan(plan, now), Now: now, Settings: settings, Adjustments: proposals}, nil
 }
 

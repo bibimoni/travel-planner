@@ -523,6 +523,8 @@ type planDayResponse struct {
 	Items     []planItemResponse `json:"items"`
 	// ReturnTravel is the chặng from the last stop back to the hotel.
 	ReturnTravel *travelLegResponse `json:"return_travel,omitempty"`
+	// Rest marks a ngày nghỉ.
+	Rest bool `json:"rest,omitempty"`
 }
 
 type planResponse struct {
@@ -545,8 +547,9 @@ type planResponse struct {
 	TotalCostNote string            `json:"total_cost_note,omitempty"`
 	Notes         []string          `json:"notes,omitempty"`
 	Days          []planDayResponse `json:"days"`
-	Requested     int               `json:"requested,omitempty"`
-	Found         int               `json:"found,omitempty"`
+	planOutlineResponse
+	Requested int `json:"requested,omitempty"`
+	Found     int `json:"found,omitempty"`
 	// A pointer keeps the shortfall's false visible while non-suggest responses omit it.
 	DiversitySatisfied *bool `json:"diversity_satisfied,omitempty"`
 	// FoundNote is the sentence a member reads when fewer plans than requested exist.
@@ -591,8 +594,14 @@ func presentPlan(plan model.Plan) planResponse {
 	if !plan.EndDate.IsZero() {
 		presented.EndDate = plan.EndDate.Format(time.DateOnly)
 	}
-	for _, day := range plan.Days {
-		presented.Days = append(presented.Days, presentDay(day))
+	days := plan.Days
+	if plan.Outline != nil {
+		presented.planOutlineResponse, days = presentPlanOutline(plan.Outline), plan.EveryDay()
+	}
+	for _, day := range days {
+		shown := presentDay(day)
+		shown.Rest = plan.Outline.RestDay(day.Day)
+		presented.Days = append(presented.Days, shown)
 	}
 	return presented
 }

@@ -920,6 +920,9 @@ definitions:
         items:
           $ref: '#/definitions/controller.liveStopResponse'
         type: array
+      rest:
+        description: Rest marks a ngày nghỉ.
+        type: boolean
       return_travel:
         allOf:
         - $ref: '#/definitions/controller.travelLegResponse'
@@ -937,6 +940,16 @@ definitions:
         items:
           $ref: '#/definitions/controller.liveDayResponse'
         type: array
+      dropped_transfers:
+        description: DroppedTransfers are not taken any more; the nhóm still has to
+          change or cancel what it booked.
+        items:
+          $ref: '#/definitions/controller.transferResponse'
+        type: array
+      outline_version:
+        description: OutlineVersion is the version of the khung the plan was made
+          from.
+        type: integer
       plan_id:
         type: string
       server_time:
@@ -949,11 +962,19 @@ definitions:
         - in_progress
         - ended
         type: string
+      stays:
+        items:
+          $ref: '#/definitions/controller.stayResponse'
+        type: array
       title:
         type: string
       today:
         type: integer
         x-nullable: true
+      transfers:
+        items:
+          $ref: '#/definitions/controller.transferResponse'
+        type: array
     type: object
   controller.liveStopResponse:
     properties:
@@ -1189,6 +1210,9 @@ definitions:
         items:
           $ref: '#/definitions/controller.planItemResponse'
         type: array
+      rest:
+        description: Rest marks a ngày nghỉ.
+        type: boolean
       return_travel:
         allOf:
         - $ref: '#/definitions/controller.travelLegResponse'
@@ -1350,6 +1374,12 @@ definitions:
         description: A pointer keeps the shortfall's false visible while non-suggest
           responses omit it.
         type: boolean
+      dropped_transfers:
+        description: DroppedTransfers are not taken any more; the nhóm still has to
+          change or cancel what it booked.
+        items:
+          $ref: '#/definitions/controller.transferResponse'
+        type: array
       end_date:
         type: string
       fare_high_vnd:
@@ -1382,6 +1412,10 @@ definitions:
         items:
           type: string
         type: array
+      outline_version:
+        description: OutlineVersion is the version of the khung the plan was made
+          from.
+        type: integer
       people:
         type: integer
       plans:
@@ -1396,6 +1430,10 @@ definitions:
         type: string
       status:
         type: string
+      stays:
+        items:
+          $ref: '#/definitions/controller.stayResponse'
+        type: array
       title:
         type: string
       total_cost_note:
@@ -1404,6 +1442,10 @@ definitions:
         description: 'TotalCostVND is for the whole nhóm: the fees of People, the
           fares at FareHighVND and LodgingVND.'
         type: integer
+      transfers:
+        items:
+          $ref: '#/definitions/controller.transferResponse'
+        type: array
       trip_id:
         type: string
     type: object
@@ -1913,6 +1955,10 @@ definitions:
         type: string
       code:
         type: string
+      day:
+        description: Day is the day of the chuyến đi it leaves on; without times,
+          the first day in the next điểm đến.
+        type: integer
       depart_at:
         description: DepartAt and ArriveAt are null while the nhóm has booked nothing.
         type: string

@@ -591,7 +591,7 @@ func (s *planService) SaveChanged(ctx context.Context, base, changed model.Plan)
 	}
 	copied := repository.SavePlanParams{
 		PlanID: uuid.NewString(), TripID: base.TripID, Title: base.Title, StartDate: base.StartDate, EndDate: base.EndDate,
-		People: base.People, LodgingVND: base.LodgingVND, Itinerary: changed.Days, Notes: changed.Notes, Output: solve.Output,
+		People: base.People, LodgingVND: base.LodgingVND, Itinerary: changed.Days, Notes: changed.Notes, Output: solve.Output, Outline: base.Outline,
 	}
 	// A copy of a lịch trình adjusted during the trip has no instance, so nobody knows its budget.
 	if snapshot := instanceSnapshot(solve); snapshot != nil {

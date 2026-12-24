@@ -32,6 +32,8 @@ type travelPlan struct {
 	Lodging int64    `json:"lodging_vnd"`
 	Notes   []string `json:"notes"`
 	Days    []struct {
+		Day   int  `json:"day"`
+		Rest  bool `json:"rest"`
 		Items []struct {
 			PlaceID  string     `json:"place_id"`
 			ArriveAt time.Time  `json:"arrive_at"`
@@ -40,6 +42,9 @@ type travelPlan struct {
 		} `json:"items"`
 		Return *travelLeg `json:"return_travel"`
 	} `json:"days"`
+	Stays     []outlineStay     `json:"stays"`
+	Transfers []outlineTransfer `json:"transfers"`
+	Dropped   []outlineTransfer `json:"dropped_transfers"`
 }
 
 // answerWithRide plans one day: a walk to the first place, a ride of 5 km to the second and the same ride back.
