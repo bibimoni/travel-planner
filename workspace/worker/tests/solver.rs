@@ -259,7 +259,7 @@ fn an_easy_stop_on_a_rest_day_is_better_than_none() {
     for method in [Method::Alns, Method::Exact] {
         for (rest, stops) in [(serde_json::json!([]), 0), (serde_json::json!([2]), 1)] {
             instance["config"]["rest_days"] = rest;
-            let output = solve::solve(&instance, &solver(method.clone(), 5.0)).unwrap();
+            let output = solve::solve(&instance, &solver(method, 5.0)).unwrap();
             assert_eq!(output.status, OutputStatus::Feasible, "{:?}", output.reason);
             assert_checker_accepts(&instance, &output);
             assert_eq!(output.plans[0].days[1].visits.len(), stops);
