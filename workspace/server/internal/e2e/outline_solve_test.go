@@ -1,0 +1,280 @@
+package e2e
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"slices"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
+)
+
+// stayInstance is what the tests read from the instance of one stay.
+type stayInstance struct {
+	EndBase string `json:"end_base_fixed"`
+	Config  struct {
+		Days          int       `json:"days"`
+		KAlternatives int       `json:"k_alternatives"`
+		DayStartAbs   []float64 `json:"day_start_abs"`
+		DayBudget     []float64 `json:"day_budget"`
+		DayMaxStops   []int     `json:"day_max_stops"`
+		MoneyBudget   float64   `json:"money_budget"`
+	} `json:"config"`
+	Places []stayPlace `json:"places"`
+}
+
+type stayPlace struct {
+	ID        string                  `json:"id"`
+	Kind      string                  `json:"kind"`
+	Duration  float64                 `json:"duration"`
+	Mandatory bool                    `json:"mandatory"`
+	Windows   map[string][][2]float64 `json:"windows"`
+}
+
+var tripZone = time.FixedZone("Asia/Ho_Chi_Minh", 7*3600)
+
+func readStay(job service.SolverJob) (instance stayInstance) {
+	_ = json.Unmarshal(job.Instance, &instance)
+	return instance
+}
+
+// answerStays plans up to two stops on every day the way the solver would: inside the day, the opening hours and the
+// limit of stops, no place twice. A hotel in failing gets that reason instead.
+func (w *fakeWorker) answerStays(failing map[string]string) {
+	w.respond(func(job service.SolverJob) any {
+		instance := readStay(job)
+		output := service.SolveOutput{Schema: "harmotrek-solve-output/1", PlanID: job.PlanID, Status: service.SolverFeasible, DiversitySatisfied: true}
+		if reason := failing[instance.EndBase]; reason != "" {
+			output.Status, output.Reason, output.Plans = service.SolverNoFeasiblePlan, &reason, []service.SolvedPlan{}
+			return output
+		}
+		leg := service.SolvedLeg{Mode: "walk", Minutes: 5, KM: 0.3}
+		slices.SortStableFunc(instance.Places, func(a, b stayPlace) int {
+			switch {
+			case a.Mandatory == b.Mandatory:
+				return 0
+			case a.Mandatory:
+				return -1
+			}
+			return 1
+		})
+		for answer := range max(instance.Config.KAlternatives, 1) {
+			solved, used := service.SolvedPlan{Objective: service.SolvedObjective{Money: 700, MoneyUnitVND: 1000}}, map[string]bool{}
+			for index := range instance.Config.Days {
+				day := service.SolvedDay{Day: uint32(index + 1), StartBase: instance.EndBase, EndBase: instance.EndBase, ReturnTravel: leg}
+				clock := instance.Config.DayStartAbs[index]
+				end, most := clock+instance.Config.DayBudget[index], 2
+				if index < len(instance.Config.DayMaxStops) {
+					most = min(most, instance.Config.DayMaxStops[index])
+				}
+				for position, place := range instance.Places {
+					if place.Kind == "base" || used[place.ID] || len(day.Visits) >= most || (!place.Mandatory && position%(answer+1) != 0) {
+						continue
+					}
+					for _, window := range place.Windows[strconv.Itoa(index+1)] {
+						arrive := max(clock+leg.Minutes, window[0])
+						if depart := arrive + place.Duration; depart <= window[1] && depart+leg.Minutes <= end {
+							day.Visits = append(day.Visits, service.SolvedVisit{PlaceID: place.ID, Arrive: arrive, Start: arrive, Depart: depart, Travel: leg})
+							clock, used[place.ID] = depart, true
+							break
+						}
+					}
+				}
+				solved.Days = append(solved.Days, day)
+			}
+			output.Plans = append(output.Plans, solved)
+		}
+		output.Requested, output.Found = len(output.Plans), len(output.Plans)
+		return output
+	})
+}
+
+func (w *fakeWorker) stays() map[string]stayInstance {
+	w.mutex.Lock()
+	defer w.mutex.Unlock()
+	found := map[string]stayInstance{}
+	for _, job := range w.jobs {
+		instance := readStay(job)
+		found[instance.EndBase] = instance
+	}
+	return found
+}
+
+// planOutline confirms this khung and plans it.
+func planOutline(t *testing.T, app *testApp, who planUser, body map[string]any, fields map[string]any) groupReply {
+	t.Helper()
+	saved := read[outlineView](t, expect(t, saveOutline(t, app, who, body), http.StatusOK, ""))
+	require.Empty(t, saved.Problems)
+	confirmed := read[outlineView](t, expect(t, confirmOutline(t, app, who, saved.Version), http.StatusOK, ""))
+	asked := map[string]any{"outline_version": confirmed.Version}
+	for name, value := range fields {
+		asked[name] = value
+	}
+	return call(t, app, who.asFriend(), http.MethodPost, "/trips/"+who.tripID+"/plans/suggest", asked)
+}
+
+type suggestedTrip struct {
+	travelPlan
+	Plans []suggestedTrip `json:"plans"`
+}
+
+func placeIn(t *testing.T, app *testApp, destination string) (id string) {
+	t.Helper()
+	require.NoError(t, app.DB.Raw(`SELECT p.place_id FROM places p JOIN destinations d USING (destination_id)
+		WHERE d.name = ? AND NOT p.is_base ORDER BY p.name LIMIT 1`, destination).Scan(&id).Error)
+	require.NotEmpty(t, id)
+	return id
+}
+
+func destinationOfPlace(t *testing.T, app *testApp, placeID string) (name string) {
+	t.Helper()
+	require.NoError(t, app.DB.Raw(`SELECT d.name FROM places p JOIN destinations d USING (destination_id) WHERE p.place_id = ?`, placeID).Scan(&name).Error)
+	return name
+}
+
+func TestUC_07_0001_Extra_ALongTripIsPlannedStayByStay(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	worker.answerStays(nil)
+	leader := seedRequestUser(t, app, "stays-leader", "An")
+	addTripMember(t, app, leader, "stays-member", "Bình")
+	body := twoCities(t, app, 10)
+	body["stays"].([]map[string]any)[1]["rest_days"] = []int{}
+	trip := read[suggestedTrip](t, expect(t, planOutline(t, app, leader, body, map[string]any{"plan_count": 2}), http.StatusOK, ""))
+
+	require.Len(t, trip.Plans, 2, "the n-th answers of both stays make the n-th phương án")
+	for number, plan := range trip.Plans {
+		require.Len(t, plan.Days, 5)
+		seen := map[string]bool{}
+		for index, day := range plan.Days {
+			assert.Equal(t, index+1, day.Day)
+			require.NotEmpty(t, day.Items, "phương án %d day %d", number+1, day.Day)
+			for _, stop := range day.Items {
+				assert.False(t, seen[stop.PlaceID], "no place twice")
+				seen[stop.PlaceID] = true
+				assert.Equal(t, tripDate(10+index), stop.ArriveAt.In(tripZone).Format("2006-01-02"))
+				assert.Equal(t, []string{"Hà Nội", "Hà Nội", "Hà Nội", "Đà Nẵng", "Đà Nẵng"}[index], destinationOfPlace(t, app, stop.PlaceID))
+			}
+		}
+		// 18:00 from the airport, 90 minutes early and 45 minutes away: out by 15:45.
+		last := plan.Days[2].Items[len(plan.Days[2].Items)-1]
+		assert.LessOrEqual(t, last.ArriveAt.In(tripZone).Format("15:04"), "15:45")
+		assert.Equal(t, plan.Stays, trip.Stays)
+		assert.LessOrEqual(t, plan.Total, int64(20_000_000))
+		assert.Equal(t, 5*app.config.Plans.Defaults.LodgingVND, plan.Lodging)
+	}
+	assert.NotEqual(t, trip.Plans[0].Days[0].Items[0].PlaceID, trip.Plans[1].Days[0].Items[0].PlaceID)
+
+	instances := worker.stays()
+	hanoi, danang := instances[hotelOf(t, app, "Hà Nội")], instances[hotelOf(t, app, "Đà Nẵng")]
+	assert.Equal(t, []int{3, 2}, []int{hanoi.Config.Days, danang.Config.Days})
+	assert.Equal(t, 15.75*60, hanoi.Config.DayStartAbs[2]+hanoi.Config.DayBudget[2]-2*1440)
+	// One budget: the 17 million after the tickets, by the number of days.
+	unit := float64(app.config.Plans.WorkerMoneyUnitVND)
+	assert.InDelta(t, 17_000_000*3/5, hanoi.Config.MoneyBudget*unit, unit)
+	assert.InDelta(t, 17_000_000*2/5, danang.Config.MoneyBudget*unit, unit)
+
+	// The whole goes the usual way: kept, chốt and shown while the trip runs.
+	keep := keepPlanRaw(t, app, leader, trip.Plans[1].ID, map[string]any{"name": "Bắc Trung"})
+	require.Equal(t, http.StatusOK, keep.Code, keep.Body.String())
+	expect(t, finalize(t, app, leader, trip.Plans[1].ID), http.StatusOK, "")
+	assert.Len(t, openLive(t, app, leader).Transfers, 1)
+}
+
+func TestUC_07_0001_Extra_AnUnbookedTransferTakesItsTypicalTime(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	worker.answerStays(nil)
+	leader := seedRequestUser(t, app, "stays-train", "An")
+	body := twoCities(t, app, 10)
+	body["transfers"] = []map[string]any{{"mode": "train"}}
+	trip := read[suggestedTrip](t, expect(t, planOutline(t, app, leader, body, nil), http.StatusOK, ""))
+	assert.Empty(t, trip.Days[3].Items, "16 hours on the train from the morning leave nothing of the fourth day")
+	assert.NotEmpty(t, trip.Days[4].Items)
+	assert.Nil(t, trip.Transfers[0].PriceVND)
+	assert.Empty(t, trip.Transfers[0].DepartAt)
+}
+
+func TestUC_07_0001_Exception_AFailedStayKeepsTheOthersAndIsPlannedAgainAlone(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "stays-failed", "An")
+	danang := hotelOf(t, app, "Đà Nẵng")
+	worker.answerStays(map[string]string{danang: "không đủ thời gian"})
+	trip := read[suggestedTrip](t, expect(t, planOutline(t, app, leader, twoCities(t, app, 10), nil), http.StatusOK, ""))
+	assert.Empty(t, trip.Stays[0].Failed)
+	assert.Equal(t, "không đủ thời gian", trip.Stays[1].Failed)
+	assert.Contains(t, fmt.Sprint(trip.Notes), "Chưa lập được Đà Nẵng: không đủ thời gian.")
+	assert.NotEmpty(t, trip.Days[2].Items)
+	assert.Empty(t, trip.Days[3].Items)
+	require.Equal(t, http.StatusOK, keepPlanRaw(t, app, leader, trip.ID, map[string]any{}).Code)
+	expect(t, finalize(t, app, leader, trip.ID), http.StatusConflict, "PLAN_INCOMPLETE")
+
+	worker.answerStays(nil)
+	plan, err := app.Plans.Get(app.ctx, trip.ID, leader.tripID)
+	require.NoError(t, err)
+	before := worker.tookJobs()
+	again, err := app.Plans.Suggest(app.ctx, service.SuggestParams{TripID: leader.tripID, StartDate: plan.StartDate,
+		Request: model.PlanRequest{Days: 2, PlanCount: 1, BudgetVND: 20_000_000}, Part: &service.PlanPart{Plan: plan, From: 4, To: 5}})
+	require.NoError(t, err)
+	assert.Equal(t, before+1, worker.tookJobs(), "only the failed stay is planned again")
+	whole := planByID(t, app, leader, again[0].ID)
+	assert.Empty(t, whole.Stays[1].Failed)
+	assert.Equal(t, trip.Days[:3], whole.Days[:3], "the other stay is as it was")
+	assert.NotEmpty(t, whole.Days[3].Items)
+	require.Equal(t, http.StatusOK, keepPlanRaw(t, app, leader, whole.ID, map[string]any{}).Code)
+	expect(t, finalize(t, app, leader, whole.ID), http.StatusOK, "")
+}
+
+func TestUC_07_0001_Exception_EveryStayFailsOrTheOutlineIsNotConfirmed(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "stays-none", "An")
+	path := "/trips/" + leader.tripID + "/plans/suggest"
+	suggest := func(version int) groupReply {
+		return call(t, app, leader.asFriend(), http.MethodPost, path, map[string]any{"outline_version": version})
+	}
+	expect(t, suggest(1), http.StatusNotFound, "OUTLINE_NOT_FOUND")
+	expect(t, saveOutline(t, app, leader, twoCities(t, app, 10)), http.StatusOK, "")
+	expect(t, suggest(1), http.StatusConflict, "OUTLINE_NOT_CONFIRMED")
+	expect(t, suggest(2), http.StatusConflict, "OUTLINE_CHANGED")
+	assert.Zero(t, worker.tookJobs())
+
+	worker.answerStays(map[string]string{hotelOf(t, app, "Hà Nội"): "hết chỗ", hotelOf(t, app, "Đà Nẵng"): "hết giờ"})
+	expect(t, confirmOutline(t, app, leader, 1), http.StatusOK, "")
+	refused := authorizedJSON(t, app, leader.token, http.MethodPost, "/api/v1"+path, map[string]any{"outline_version": 2})
+	assert.Equal(t, http.StatusConflict, refused.Code)
+	assert.Contains(t, refused.Body.String(), "NO_FEASIBLE_PLAN")
+	assert.Contains(t, refused.Body.String(), "Hà Nội: hết chỗ. Đà Nẵng: hết giờ.")
+
+	saigon := placeIn(t, app, "TP. Hồ Chí Minh")
+	refused = authorizedJSON(t, app, leader.token, http.MethodPost, "/api/v1"+path, map[string]any{"outline_version": 2, "must_visit": []string{saigon}})
+	assert.Equal(t, http.StatusConflict, refused.Code)
+	assert.Contains(t, refused.Body.String(), "không nằm trong điểm đến nào")
+}
+
+func TestUC_07_0001_Extra_TwoStaysInOneCityShareNoPlace(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	worker.answerStays(nil)
+	leader := seedRequestUser(t, app, "stays-back", "An")
+	body := twoCities(t, app, 10)
+	hanoi, danang, required := destinationID(t, app, "Hà Nội"), destinationID(t, app, "Đà Nẵng"), placeIn(t, app, "Hà Nội")
+	body["stays"] = []map[string]any{{"destination_id": hanoi, "days": 2}, {"destination_id": danang, "days": 2}, {"destination_id": hanoi, "days": 2}}
+	body["transfers"] = []map[string]any{{"mode": "flight"}, {"mode": "flight"}}
+	trip := read[suggestedTrip](t, expect(t, planOutline(t, app, leader, body, map[string]any{"must_visit": []string{required}}), http.StatusOK, ""))
+	seen := map[string]int{}
+	for _, day := range trip.Days {
+		for _, stop := range day.Items {
+			seen[stop.PlaceID]++
+		}
+	}
+	require.Len(t, trip.Days, 6)
+	assert.NotEmpty(t, trip.Days[5].Items)
+	assert.Equal(t, 1, seen[required])
+	for id, times := range seen {
+		assert.Equal(t, 1, times, id)
+	}
+}

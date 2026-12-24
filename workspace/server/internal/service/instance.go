@@ -426,9 +426,9 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		instance.Config.LegModes = ways
 	}
 	for day := 1; day <= days; day++ {
-		open := in.dayStart(day, ways)
+		open, end := in.hours(day, ways)
 		instance.Config.DayStartAbs = append(instance.Config.DayStartAbs, float64((day-1)*minutesPerDay)+open)
-		instance.Config.DayBudget = append(instance.Config.DayBudget, float64(in.Defaults.DayEndMinute)-open)
+		instance.Config.DayBudget = append(instance.Config.DayBudget, end-open)
 		if in.Request.Limits.MaxStopsPerDay > 0 {
 			instance.Config.DayMaxStops = append(instance.Config.DayMaxStops, in.dayMaxStops(day))
 		}

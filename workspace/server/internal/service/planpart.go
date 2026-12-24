@@ -16,6 +16,10 @@ type PlanPart struct {
 	From, To int
 	// Rest is set when the part is what is still ahead of a running chuyến đi.
 	Rest *RestOfTrip
+	// ShareVND is what these days may cost when the other days are being planned as well; 0 gives them all that is left.
+	ShareVND int64
+	// Elsewhere are the places that belong to other stays of the khung.
+	Elsewhere []string
 }
 
 // RestOfTrip tells where the rest begins: on day From, after the stops the nhóm reached or already has to leave for.
@@ -53,16 +57,16 @@ type KeptDays struct {
 	Fixed []model.ItineraryItem `json:"fixed,omitempty"`
 	// Required are the required places the kept days serve.
 	Required []string `json:"required,omitempty"`
+	// Outline is the khung of the whole phương án; nil without one.
+	Outline *model.Outline `json:"outline,omitempty"`
 }
 
 // keep takes the days outside the part out of the budget, counted as the solver counts: the fees of every person,
 // the high fares and one night per day.
 func (p PlanPart) keep(request *model.PlanRequest, people int, lodgingVND int64) (*KeptDays, error) {
-	kept := &KeptDays{StartDate: p.Plan.StartDate, EndDate: p.Plan.EndDate, From: p.From,
-		Notes: []string{fmt.Sprintf("Chỉ lập lại %s; các ngày khác giữ nguyên như phương án trước.", DayRange(p.From, p.To))}}
-	if p.Rest != nil {
-		kept.Rest = p.Rest
-		kept.Notes = []string{fmt.Sprintf("Lập lại %s; những gì diễn ra trước đó giữ nguyên.", p.Label())}
+	kept := &KeptDays{StartDate: p.Plan.StartDate, EndDate: p.Plan.EndDate, From: p.From, Rest: p.Rest, Outline: p.Plan.Outline}
+	if p.ShareVND == 0 {
+		kept.Notes = []string{partNote(p)}
 	}
 	for _, day := range p.Plan.Days {
 		if day.Day >= p.From && day.Day <= p.To {
@@ -74,7 +78,10 @@ func (p PlanPart) keep(request *model.PlanRequest, people int, lodgingVND int64)
 		kept.Days = append(kept.Days, day)
 	}
 	nights := p.Plan.DayCount() - (p.To - p.From + 1)
-	kept.CostVND = model.Plan{Days: kept.Days, People: people, LodgingVND: int64(nights) * lodgingVND}.Cost()
+	kept.CostVND = model.Plan{Days: kept.Days, People: people, LodgingVND: int64(nights) * lodgingVND, Outline: p.Plan.Outline}.Cost()
+	if p.ShareVND > 0 {
+		kept.CostVND = request.BudgetVND - p.ShareVND
+	}
 	if slices.Contains(p.Plan.Notes, longWalkNote) {
 		kept.Notes = append(kept.Notes, longWalkNote)
 	}
@@ -84,6 +91,14 @@ func (p PlanPart) keep(request *model.PlanRequest, people int, lodgingVND int64)
 	}
 	request.BudgetVND -= kept.CostVND
 	return kept, nil
+}
+
+// partNote tells a member which days of the phương án are new.
+func partNote(p PlanPart) string {
+	if p.Rest != nil {
+		return fmt.Sprintf("Lập lại %s; những gì diễn ra trước đó giữ nguyên.", p.Label())
+	}
+	return fmt.Sprintf("Chỉ lập lại %s; các ngày khác giữ nguyên như phương án trước.", DayRange(p.From, p.To))
 }
 
 // Label names the part as a member reads it, with the time when its first day has already begun.

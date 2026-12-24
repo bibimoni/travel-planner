@@ -38,6 +38,12 @@ func (s *planService) Asked(ctx context.Context, part PlanPart) (AskedBefore, er
 			}
 		}
 	}
+	if outline := part.Plan.Outline; outline != nil && outline.Asked != nil {
+		before, ahead := outline.Asked, part.ahead()
+		asked.BudgetVND, asked.MaxLegMinutes, asked.Avoid, asked.TravelModes = outline.BudgetVND, before.MaxLegMinutes, before.Avoid, before.TravelModes
+		asked.MustVisit = slices.DeleteFunc(slices.Clone(before.MustVisit), func(id string) bool { return !visitsPlace(ahead, id) })
+		return asked, nil
+	}
 	snapshot, err := s.plans.SolvedInstance(ctx, part.Plan.ID)
 	if err != nil || snapshot == nil {
 		return asked, err

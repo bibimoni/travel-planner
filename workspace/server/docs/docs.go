@@ -5542,7 +5542,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_ENDED; NO_FEASIBLE_PLAN; NOT_FOUND_IN_TIME",
+                        "description": "TRIP_ENDED; NO_FEASIBLE_PLAN; NOT_FOUND_IN_TIME; OUTLINE_CHANGED; OUTLINE_NOT_CONFIRMED; OUTLINE_INVALID",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -5790,7 +5790,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_ENDED; TRIP_ALREADY_FINALIZED; PLAN_INVALID; PLAN_PAST",
+                        "description": "TRIP_ENDED; TRIP_ALREADY_FINALIZED; PLAN_INCOMPLETE; PLAN_INVALID; PLAN_PAST",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -9607,6 +9607,10 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "outline_version": {
+                    "description": "OutlineVersion plans every điểm đến of the confirmed khung; days, start_date, hotel and budget then come from it.",
+                    "type": "integer"
                 },
                 "own_vehicle": {
                     "description": "OwnVehicle is driven by the nhóm on OwnVehicleDays, or on every day when none is named.",

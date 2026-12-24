@@ -397,7 +397,14 @@ func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
 }
 
 func (r *planRepository) SaveCopy(ctx context.Context, p SavePlanParams) error {
-	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error { return insertAlternative(tx, p) })
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		for _, plan := range append([]SavePlanParams{p}, p.Alternatives...) {
+			if err := insertAlternative(tx, plan); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // insertAlternative writes a solved plan nobody kept: another answer of a solve, or the copy behind a đề xuất.

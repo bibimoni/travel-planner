@@ -215,7 +215,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	})
 	outlineSvc := service.NewOutlineService(repository.NewOutlineRepository(db), placeRepo, builderDefaults)
 	outlineUC := usecase.NewOutlineUsecase(outlineSvc, tripSvc, memberSvc)
-	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, adjustmentSvc, fareSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, adjustmentSvc, fareSvc, outlineSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	clock := options.Clock
 	if clock == nil {
 		clock = time.Now

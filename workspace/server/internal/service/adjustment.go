@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"maps"
 	"math"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -111,7 +112,7 @@ func (s *adjustmentService) Alternatives(ctx context.Context, plan model.Plan, p
 	if !stop.DepartAt.After(now) {
 		return nil, []string{stopLabel(stop) + " đã qua"}, nil
 	}
-	ways, err := s.waysOf(ctx, plan, places)
+	ways, err := s.waysOf(ctx, plan, places, day)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -146,7 +147,7 @@ func (s *adjustmentService) Alternatives(ctx context.Context, plan model.Plan, p
 }
 
 func (s *adjustmentService) Ways(ctx context.Context, plan model.Plan, places []Place, day, seq int, now time.Time) (found []model.Alternative, conflicts []string, err error) {
-	ways, err := s.waysOf(ctx, plan, places)
+	ways, err := s.waysOf(ctx, plan, places, day)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -179,7 +180,7 @@ func (s *adjustmentService) Ways(ctx context.Context, plan model.Plan, places []
 }
 
 func (s *adjustmentService) Retravel(ctx context.Context, plan model.Plan, places []Place, choice model.AdjustmentChoice) (model.Alternative, error) {
-	ways, err := s.waysOf(ctx, plan, places)
+	ways, err := s.waysOf(ctx, plan, places, choice.Day)
 	if err != nil {
 		return model.Alternative{}, err
 	}
@@ -200,7 +201,7 @@ func (s *adjustmentService) Retravel(ctx context.Context, plan model.Plan, place
 }
 
 func (s *adjustmentService) Alternative(ctx context.Context, plan model.Plan, places []Place, choice model.AdjustmentChoice, now time.Time) (model.Alternative, error) {
-	ways, err := s.waysOf(ctx, plan, places)
+	ways, err := s.waysOf(ctx, plan, places, choice.Day)
 	if err != nil {
 		return model.Alternative{}, err
 	}
@@ -233,13 +234,14 @@ func (s *adjustmentService) roadsOf(ctx context.Context, plan model.Plan) (RoadT
 	return s.roads.Around(ctx, visited)
 }
 
-func (s *adjustmentService) waysOf(ctx context.Context, plan model.Plan, places []Place) (tripWays, error) {
+// waysOf has the fares of the điểm đến the day is in.
+func (s *adjustmentService) waysOf(ctx context.Context, plan model.Plan, places []Place, day int) (tripWays, error) {
 	roads, err := s.roadsOf(ctx, plan)
 	if err != nil {
 		return tripWays{}, err
 	}
 	ways := tripWays{places: places, roads: roads}
-	for _, stop := range allStops(plan) {
+	for _, stop := range append(slices.Clone(dayNumber(plan, day).Items), allStops(plan)...) {
 		if place, ok := ways.place(stop.PlaceID); ok && place.DestinationID != "" {
 			ways.fares, err = s.fares.For(ctx, place.DestinationID, plan.People)
 			return ways, err
@@ -427,6 +429,16 @@ func (s *adjustmentService) conflicts(current, changed model.Plan, ways tripWays
 			found = append(found, fmt.Sprintf("Không có đường đi từ %s đến %s", stopLabel(previous), stopLabel(stop)))
 		case s.tooLate(ways.roads, previous, stop, stop.ArriveAt):
 			found = append(found, fmt.Sprintf("Không kịp đi từ %s đến %s", stopLabel(previous), stopLabel(stop)))
+		}
+	}
+	for _, day := range changed.Days {
+		if reflect.DeepEqual(day, dayNumber(current, day.Day)) {
+			continue
+		}
+		for index := range day.Items {
+			if missed := s.config.Travel.transferWindow(changed, day, index); missed != "" {
+				found = append(found, missed)
+			}
 		}
 	}
 	return append(found, s.hotelConflicts(current, changed, ways)...)

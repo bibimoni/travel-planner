@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -53,6 +54,8 @@ type (
 		Limits        model.PlanLimits
 		// Part keeps the other days of a phương án; Days, dates and own-vehicle days still speak of the whole trip.
 		Part *service.PlanPart
+		// OutlineVersion plans the whole confirmed khung of this version; it decides the days, the dates and the budget.
+		OutlineVersion int
 	}
 
 	KeepPlanInput struct {
@@ -127,14 +130,15 @@ type planUsecase struct {
 	matrix        service.MatrixService
 	changes       service.AdjustmentService
 	fares         service.FareService
+	outlines      service.OutlineService
 	maxDays       int
 	maxPlanCount  int
 }
 
 func NewPlanUsecase(plans service.PlanService, parameters service.PlanParameterService, trips service.TripService, members service.MemberService, places service.PlaceService, notifications service.NotificationService, matrix service.MatrixService,
-	changes service.AdjustmentService, fares service.FareService, maxDays, maxPlanCount int) PlanUsecase {
+	changes service.AdjustmentService, fares service.FareService, outlines service.OutlineService, maxDays, maxPlanCount int) PlanUsecase {
 	return &planUsecase{plans: plans, parameters: parameters, trips: trips, members: members, places: places, notifications: notifications,
-		matrix: matrix, changes: changes, fares: fares, maxDays: maxDays, maxPlanCount: maxPlanCount}
+		matrix: matrix, changes: changes, fares: fares, outlines: outlines, maxDays: maxDays, maxPlanCount: maxPlanCount}
 }
 
 // Parameters is UC-05-0010's declaration-status view and UC-07-0001's parameter review.
@@ -160,6 +164,18 @@ func (u *planUsecase) Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanO
 	if trip.Status == model.TripEnded {
 		return nil, model.ErrTripEnded
 	}
+	maxDays, budget := u.maxDays, in.BudgetVND
+	if in.OutlineVersion > 0 {
+		outline, err := u.outlines.Confirmed(ctx, trip, in.OutlineVersion)
+		if err != nil {
+			return nil, err
+		}
+		// The khung says where, when and for how much; a part of a phương án has the copy of its own.
+		in.Part, in.StartDate, budget = service.WholeOutline(outline), outline.StartDate.Format(time.DateOnly), outline.BudgetVND
+	}
+	if in.Part != nil && in.Part.Plan.Outline != nil {
+		maxDays = in.Part.Plan.Outline.DayCount()
+	}
 	startDate, err := planStartDate(trip, in.StartDate)
 	if err != nil {
 		return nil, err
@@ -176,14 +192,14 @@ func (u *planUsecase) Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanO
 	if part := in.Part; part != nil {
 		startDate, days = startDate.AddDate(0, 0, part.From-1), part.To-part.From+1
 		hotelID = partHotel(part.Plan)
-		ownVehicle, ownVehicleDays = partVehicle(*part, ownVehicle, ownVehicleDays)
+		ownVehicle, ownVehicleDays = service.VehicleWithin(part.From, part.To, ownVehicle, ownVehicleDays)
 	}
 	request, err := model.NewPlanRequest(model.PlanRequest{
-		Days: days, PlanCount: planCount, BudgetVND: in.BudgetVND, MaxLegMinutes: in.MaxLegMinutes,
+		Days: days, PlanCount: planCount, BudgetVND: budget, MaxLegMinutes: in.MaxLegMinutes,
 		HotelPlaceID: hotelID, MustVisit: in.MustVisit, Avoid: in.Avoid, PlaceIDs: in.PlaceIDs,
 		TravelModes: in.TravelModes, OwnVehicle: ownVehicle, OwnVehicleDays: ownVehicleDays,
 		Limits: in.Limits,
-	}, u.maxDays, u.maxPlanCount)
+	}, maxDays, u.maxPlanCount)
 	if err != nil {
 		return nil, err
 	}
@@ -221,23 +237,6 @@ func partHotel(plan model.Plan) string {
 		}
 	}
 	return ""
-}
-
-// partVehicle counts the own-vehicle days from the first day of the part; no vehicle when none of them is in it.
-func partVehicle(part service.PlanPart, vehicle string, days []int) (string, []int) {
-	if len(days) == 0 {
-		return vehicle, nil
-	}
-	inside := []int{}
-	for _, day := range days {
-		if day >= part.From && day <= part.To {
-			inside = append(inside, day-part.From+1)
-		}
-	}
-	if len(inside) == 0 {
-		return "", nil
-	}
-	return vehicle, inside
 }
 
 // Keep is UC-07-0002: a member of an active chuyến đi keeps a plan, optionally named.
@@ -364,6 +363,9 @@ func (u *planUsecase) Finalize(ctx context.Context, in *GetPlanInput) (*TripOutp
 	plan, err := u.plans.Get(ctx, planID, trip.ID)
 	if err != nil {
 		return nil, err
+	}
+	if plan.Outline != nil && slices.ContainsFunc(plan.Outline.Stays, func(stay model.Stay) bool { return stay.Failed != "" }) {
+		return nil, model.ErrPlanIncomplete
 	}
 	closed, err := u.places.ClosedIn(ctx, plan)
 	if err != nil {

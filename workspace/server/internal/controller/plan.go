@@ -36,7 +36,7 @@ func NewPlanController(uc usecase.PlanUsecase) *PlanController {
 //	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
-//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; NO_FEASIBLE_PLAN; NOT_FOUND_IN_TIME"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; NO_FEASIBLE_PLAN; NOT_FOUND_IN_TIME; OUTLINE_CHANGED; OUTLINE_NOT_CONFIRMED; OUTLINE_INVALID"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd: REQUIRED; errors.start_date: INVALID_FORMAT; errors.plan_count: INVALID"
 //	@Failure	503		{object}	response.ErrorBody	"ASSISTANT_UNAVAILABLE"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
@@ -139,7 +139,7 @@ func (pc *PlanController) GetPlan() gin.HandlerFunc {
 //	@Failure		401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure		403		{object}	response.ErrorBody	"ACCOUNT_LOCKED; FORBIDDEN"
 //	@Failure		404		{object}	response.ErrorBody	"TRIP_NOT_FOUND; PLAN_NOT_FOUND"
-//	@Failure		409		{object}	response.ErrorBody	"TRIP_ENDED; TRIP_ALREADY_FINALIZED; PLAN_INVALID; PLAN_PAST"
+//	@Failure		409		{object}	response.ErrorBody	"TRIP_ENDED; TRIP_ALREADY_FINALIZED; PLAN_INCOMPLETE; PLAN_INVALID; PLAN_PAST"
 //	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.plan_id: INVALID_FORMAT"
 //	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security		BearerAuth
@@ -229,6 +229,8 @@ type suggestPlanRequest struct {
 	// OwnVehicle is driven by the nhóm on OwnVehicleDays, or on every day when none is named.
 	OwnVehicle     string `json:"own_vehicle" enums:"own_motorbike,own_car"`
 	OwnVehicleDays []int  `json:"own_vehicle_days"`
+	// OutlineVersion plans every điểm đến of the confirmed khung; days, start_date, hotel and budget then come from it.
+	OutlineVersion int `json:"outline_version"`
 }
 
 type keepPlanRequest struct {
@@ -309,8 +311,8 @@ func toSuggestPlanInput(c *gin.Context) (*usecase.SuggestPlanInput, error) {
 	return &usecase.SuggestPlanInput{
 		UserID: principal.UserID, TripID: c.Param(common.ParamTripID),
 		Days: req.Days, PlanCount: req.PlanCount, BudgetVND: req.BudgetVND, MaxLegMinutes: req.MaxLegMinutes,
-		HotelPlaceID: req.HotelPlaceID,
-		StartDate:    req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid,
+		HotelPlaceID: req.HotelPlaceID, OutlineVersion: req.OutlineVersion,
+		StartDate: req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid,
 		TravelModes: req.TravelModes, OwnVehicle: req.OwnVehicle, OwnVehicleDays: req.OwnVehicleDays,
 	}, nil
 }

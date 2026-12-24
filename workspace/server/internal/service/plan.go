@@ -140,6 +140,14 @@ func NewPlanService(
 }
 
 func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Plan, error) {
+	if in.Part != nil && in.Part.Plan.Outline != nil {
+		return s.suggestStays(ctx, in)
+	}
+	return s.solve(ctx, in)
+}
+
+// solve plans one stretch of days around one hotel.
+func (s *planService) solve(ctx context.Context, in SuggestParams) ([]model.Plan, error) {
 	trip, err := s.trips.GetByID(ctx, in.TripID)
 	if err != nil {
 		return nil, err
@@ -156,7 +164,7 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 	if err != nil {
 		return nil, err
 	}
-	if trip.DestinationID == "" {
+	if trip.DestinationID == "" || (in.Part != nil && in.Part.Plan.Outline != nil) {
 		trip.DestinationID = in.DestinationID
 	}
 	destination, baseID, err := s.resolveBase(ctx, trip, rows, in.HotelPlaceID)
@@ -168,7 +176,7 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 		if kept, err = in.Part.keep(&in.Request, len(members), s.config.Defaults.LodgingVND); err != nil {
 			return nil, err
 		}
-		rows, members = kept.withoutVisited(rows, members, &in.Request)
+		rows, members = kept.withoutVisited(in.Part.withoutElsewhere(rows, members, &in.Request), members, &in.Request)
 		if in.Part.Rest != nil {
 			kept.followPlan(*in.Part, members, in.Request)
 		}
@@ -469,10 +477,11 @@ func (s *planService) apply(ctx context.Context, output SolveOutput) error {
 		notes := append([]string{}, solve.Notes...)
 		notes = append(notes, leftOutPreferredNotes(preferredIDs, built, days)...)
 		notes = append(notes, longWalkNotes(solved)...)
+		var outline *model.Outline
 		startDate, endDate := instance.StartDate, instance.StartDate.AddDate(0, 0, len(days)-1)
 		if kept := instance.Kept; kept != nil {
 			days, startDate, endDate = kept.join(days), kept.StartDate, kept.EndDate
-			notes = unique(append(notes, kept.Notes...))
+			notes, outline = unique(append(notes, kept.Notes...)), kept.Outline
 		}
 		notes = append(notes, s.fares.Notes(model.Plan{Days: days})...)
 		params := repository.SavePlanParams{
@@ -480,7 +489,7 @@ func (s *planService) apply(ctx context.Context, output SolveOutput) error {
 			StartDate: startDate, EndDate: endDate,
 			People: instance.People, LodgingVND: instance.NightVND * int64(model.Plan{StartDate: startDate, EndDate: endDate}.DayCount()),
 			Instance: instanceSnapshot(solve), Itinerary: days,
-			Notes: notes, Output: encoded, SolveStatus: repository.SolveSolved,
+			Notes: notes, Output: encoded, SolveStatus: repository.SolveSolved, Outline: outline,
 		}
 		if index == 0 {
 			primary = params
@@ -592,6 +601,16 @@ func (s *planService) SaveChanged(ctx context.Context, base, changed model.Plan)
 	copied := repository.SavePlanParams{
 		PlanID: uuid.NewString(), TripID: base.TripID, Title: base.Title, StartDate: base.StartDate, EndDate: base.EndDate,
 		People: base.People, LodgingVND: base.LodgingVND, Itinerary: changed.Days, Notes: changed.Notes, Output: solve.Output, Outline: base.Outline,
+	}
+	if outline := base.Outline; outline != nil {
+		if over := changed.Cost() - outline.BudgetVND; over > 0 {
+			copied.Notes = append(copied.Notes, changeWarning("Chi phí có thể vượt ngân sách "+model.FormatVND(over)+" đ"))
+		}
+		copied.Output = nil
+		if err := s.plans.SaveCopy(ctx, copied); err != nil {
+			return model.Plan{}, err
+		}
+		return s.plans.Get(ctx, copied.PlanID, base.TripID)
 	}
 	// A copy of a lịch trình adjusted during the trip has no instance, so nobody knows its budget.
 	if snapshot := instanceSnapshot(solve); snapshot != nil {
