@@ -146,6 +146,18 @@ type Plan struct {
 	Notes        []string
 	Days         []PlanDay
 	CreatedAt    time.Time
+	// Outline is the khung the plan was made from, with its transfers and ngày nghỉ; nil without one.
+	Outline *Outline
+	// Served tells how well each member is served over the whole chuyến đi; only for a plan with a khung.
+	Served []MemberServed
+}
+
+// MemberServed compares the places of a phương án with the ones that suit this member best.
+type MemberServed struct {
+	UserID string
+	Name   string
+	// Percent is what the visited places are worth to them, of what as many of their own favourites would be.
+	Percent int
 }
 
 // Fares is what all chặng of the plan cost the nhóm, from low to high.
@@ -165,10 +177,10 @@ func (p Plan) Fares() (low, high int64) {
 }
 
 // Cost is the total a member reads, for the whole nhóm as the budget counts it: the fees of every person, the high end
-// of the fares and the hotel.
+// of the fares, the hotel and the tickets the nhóm typed in.
 func (p Plan) Cost() int64 {
 	_, total := p.Fares()
-	total += p.LodgingVND
+	total += p.LodgingVND + p.Outline.TransferCost()
 	for _, day := range p.Days {
 		for _, stop := range day.Items {
 			total += stop.EstCostVND * int64(p.People)

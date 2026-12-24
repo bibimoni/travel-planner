@@ -51,6 +51,9 @@ func TestTripRoleMatrix(t *testing.T) {
 		{http.MethodGet, "/members", 1},
 		{http.MethodPost, "/leave", 1},
 		{http.MethodGet, "/live", 1},
+		{http.MethodGet, "/outline", 1},
+		{http.MethodPut, "/outline", 1},
+		{http.MethodPost, "/outline/confirm", 1},
 		{http.MethodGet, "/itinerary.ics", 1},
 		{http.MethodPost, "/adjustments/a/post", 1},
 		{http.MethodPost, "/plans/p/travel", 1},
@@ -99,6 +102,7 @@ func matrixControllers() router.Controllers {
 		Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{Usecase: stubRequests{}}),
 		Plans:    controller.NewPlanController(stubPlans{}), Agent: controller.NewAgentController(stubAgent{}),
 		TripRun:       controller.NewTripRunController(usecase.NewTripRunUsecase(nil, nil, nil, nil, nil, nil, nil, nil)),
+		Outlines:      controller.NewOutlineController(usecase.NewOutlineUsecase(nil, nil, nil)),
 		Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{Usecase: usecase.NewNotificationUsecase(nil, usecase.NotificationConfig{})}),
 	}
 }

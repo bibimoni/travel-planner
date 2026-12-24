@@ -213,6 +213,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		ReplaceRadiusM: cfg.Trips.Adjustments.ReplaceRadiusM, MaxAlternatives: cfg.Trips.Adjustments.MaxAlternatives,
 		MaxPending: cfg.Trips.Adjustments.MaxPending, Recent: cfg.Trips.Adjustments.Recent, ReplanLead: cfg.Trips.Adjustments.ReplanLead,
 	})
+	outlineSvc := service.NewOutlineService(repository.NewOutlineRepository(db), placeRepo, builderDefaults)
+	outlineUC := usecase.NewOutlineUsecase(outlineSvc, tripSvc, memberSvc)
 	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, adjustmentSvc, fareSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	clock := options.Clock
 	if clock == nil {
@@ -278,7 +280,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Agent:   controller.NewAgentController(agentUC),
 			Harness: controller.NewHarnessController(requestUC),
 			Plans:   controller.NewPlanController(planUC),
-			TripRun: controller.NewTripRunController(tripRunUC),
+			TripRun: controller.NewTripRunController(tripRunUC), Outlines: controller.NewOutlineController(outlineUC),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: notificationUC, HeartbeatInterval: cfg.Notifications.HeartbeatInterval,
 				StillAuthorized: middleware.StillAuthorized(sessionSvc, userSvc),
@@ -400,7 +402,23 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 		UnknownHoursOpenMinute: defaults.UnknownHoursOpenMinute, UnknownHoursCloseMinute: defaults.UnknownHoursClose,
 		CategoryVarietyShare: defaults.CategoryVarietyShare,
 		MinPlacesPerDay:      defaults.MinPlacesPerDay,
+		Outline:              outlineRules(cfg.Trips.Outline),
 	}
+}
+
+func outlineRules(cfg config.Outline) service.OutlineRules {
+	start, _ := time.Parse("15:04", cfg.RestDay.DayStart) // checked when the config was loaded
+	rules := service.OutlineRules{MaxDays: cfg.MaxDays, Transfers: map[string]service.TransferTimes{},
+		RestDay: service.RestDayRules{StartMinute: start.Hour()*60 + start.Minute(), MaxStops: cfg.RestDay.MaxStops,
+			RadiusM: cfg.RestDay.RadiusM, MaxVisitKcal: cfg.RestDay.MaxVisitKcal}}
+	for mode, times := range cfg.Transfers {
+		rules.Transfers[mode] = service.TransferTimes{BeforeMinutes: times.RideMinutes + times.EarlyMinutes, AfterMinutes: times.LeaveMinutes + times.RideMinutes}
+	}
+	for _, typical := range cfg.Typical {
+		rules.Typical = append(rules.Typical, service.TypicalTransfer{Between: [2]string{typical.Between[0], typical.Between[1]},
+			Mode: typical.Mode, Minutes: typical.Minutes, Source: typical.Source})
+	}
+	return rules
 }
 
 // fareConfig gives every way of travelling its price: rides per điểm đến, walking and own vehicles everywhere.

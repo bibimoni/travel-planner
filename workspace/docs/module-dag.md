@@ -181,7 +181,6 @@ graph LR
   OutlineService --> OutlineUC
   TripService --> OutlineUC
   MemberService --> OutlineUC
-  PlaceService --> OutlineUC
   OutlineService --> PlanUC
 
   OutlineService --> TripRunUC
@@ -228,8 +227,7 @@ enqueues claims, `RequireServiceToken` admits only `POST /internal/harness/runs/
 `RequireRunToken` admits only that run's events/status routes. The Harness dials out; Gin never
 dials in.
 
-Planned on `feat/planner-realism`: `OutlineService`, `WarningService`, `TrafficSource`,
-`WeatherSource`, `OutlineUC` and `TripWatcher`.
+Planned on `feat/planner-realism`: `WarningService`, `TrafficSource`, `WeatherSource` and `TripWatcher`.
 
 `RoadJob` is `cmd/roads`, run by hand through `tools/road-matrix.sh`. It is the only part that talks to Valhalla
 (`RoadRouter`); `PlanService` and `AdjustmentService` read the stored road times (`docs/adr/0004`).

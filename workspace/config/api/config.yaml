@@ -131,6 +131,25 @@ trips:
       max_stops_per_day: 3
       day_start: "09:30"
       pace: relaxed           # its pace_fatigue_limit becomes everybody's highest
+  outline:                    # the khung of a trip over several điểm đến; one stay is at most plans.max_days long
+    max_days: 21
+    transfers:                # OUR CHOICE except early_minutes of a flight (decided 2026-12-23; the airlines' limits still need checking by hand)
+      flight: {ride_minutes: 45, early_minutes: 90, leave_minutes: 30}
+      train: {ride_minutes: 20, early_minutes: 30, leave_minutes: 10}
+      coach: {ride_minutes: 20, early_minutes: 30, leave_minutes: 10}
+    # How long an unbooked transfer blocks. Never a timetable and never a price. A pair that is not here needs typed times.
+    typical:
+      - {between: ["Hà Nội", "Đà Nẵng"], mode: train, minutes: 960, source: "https://www.seat61.com/vietnam.htm"}
+      - {between: ["Đà Nẵng", "TP. Hồ Chí Minh"], mode: train, minutes: 1080, source: "https://www.seat61.com/vietnam.htm"}
+      - {between: ["Hà Nội", "TP. Hồ Chí Minh"], mode: train, minutes: 2100, source: "https://www.seat61.com/vietnam.htm"}
+      - {between: ["Hà Nội", "TP. Hồ Chí Minh"], mode: flight, minutes: 130, source: "https://www.vietnamtourism.com/en/transport/hanoi-ho-chi-minh-city"}
+      - {between: ["Hà Nội", "Đà Nẵng"], mode: flight, minutes: 90, source: "ước tính của hệ thống, chưa có nguồn công bố"}
+      - {between: ["Đà Nẵng", "TP. Hồ Chí Minh"], mode: flight, minutes: 90, source: "ước tính của hệ thống, chưa có nguồn công bố"}
+    rest_day:                 # OUR CHOICE: a ngày nghỉ keeps to easy places near the hotel
+      day_start: "10:00"
+      max_stops: 2
+      radius_m: 2000
+      max_visit_kcal: 150
 
 # Phương án lịch trình: the instance builder, the solve queue and the collection loop
 # (UC-07-0001/0002). Every limit and weight lives here, not in code.

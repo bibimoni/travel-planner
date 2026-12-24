@@ -207,6 +207,39 @@ type Trips struct {
 	// StartInterval is how often each replica starts the trips whose first day has come.
 	StartInterval time.Duration `koanf:"start_interval"`
 	Adjustments   Adjustments   `koanf:"adjustments"`
+	Outline       Outline       `koanf:"outline"`
+}
+
+// Outline bounds the khung of a long chuyến đi and says what a transfer between two điểm đến takes.
+type Outline struct {
+	MaxDays   int                      `koanf:"max_days"`
+	Transfers map[string]TransferTimes `koanf:"transfers"`
+	// Typical is used only while the nhóm has typed in no times.
+	Typical []TypicalTransfer `koanf:"typical"`
+	RestDay RestDay           `koanf:"rest_day"`
+}
+
+type TransferTimes struct {
+	// RideMinutes is the way between a hotel and the airport or station, in either direction.
+	RideMinutes int `koanf:"ride_minutes"`
+	// EarlyMinutes is how long before departure the nhóm has to be there.
+	EarlyMinutes int `koanf:"early_minutes"`
+	// LeaveMinutes is the time from arriving to being outside.
+	LeaveMinutes int `koanf:"leave_minutes"`
+}
+
+type TypicalTransfer struct {
+	Between []string `koanf:"between"`
+	Mode    string   `koanf:"mode"`
+	Minutes int      `koanf:"minutes"`
+	Source  string   `koanf:"source"`
+}
+
+type RestDay struct {
+	DayStart     string  `koanf:"day_start"`
+	MaxStops     int     `koanf:"max_stops"`
+	RadiusM      int     `koanf:"radius_m"`
+	MaxVisitKcal float64 `koanf:"max_visit_kcal"`
 }
 
 // Adjustments bounds the đề xuất điều chỉnh: what a member may choose from and how many are kept in view (UC-08-0003).
@@ -735,6 +768,7 @@ func (c Config) validate() error {
 	if _, ok := c.Plans.Defaults.PaceFatigueLimit[lighter.Pace]; !ok {
 		errs = append(errs, errors.New("trips.adjustments.lighter.pace must be in plans.defaults.pace_fatigue_limit"))
 	}
+	errs = append(errs, c.Trips.Outline.validate(c.Plans)...)
 	for _, way := range c.Plans.Defaults.DefaultWays {
 		if _, ok := c.Plans.Defaults.TravelModes[way]; !ok {
 			errs = append(errs, fmt.Errorf("plans.defaults.default_ways names %s, which is not in travel_modes", way))
@@ -864,4 +898,30 @@ func (f PlanFares) validate() (errs []error) {
 func secretMissing(value string) bool {
 	value = strings.ToLower(strings.TrimSpace(value))
 	return value == "" || value == "change-me" || value == "changeme"
+}
+
+func (o Outline) validate(plans Plans) []error {
+	var errs []error
+	if o.MaxDays < plans.MaxDays {
+		errs = append(errs, errors.New("trips.outline.max_days must be at least plans.max_days"))
+	}
+	for _, mode := range []string{"flight", "train", "coach"} {
+		times, ok := o.Transfers[mode]
+		if !ok || times.RideMinutes < 0 || times.EarlyMinutes < 0 || times.LeaveMinutes < 0 {
+			errs = append(errs, fmt.Errorf("trips.outline.transfers.%s is required and must not be negative", mode))
+		}
+	}
+	for index, typical := range o.Typical {
+		if _, ok := o.Transfers[typical.Mode]; !ok || len(typical.Between) != 2 || typical.Minutes <= 0 || strings.TrimSpace(typical.Source) == "" {
+			errs = append(errs, fmt.Errorf("trips.outline.typical[%d] needs two điểm đến, a known mode, positive minutes and a source", index))
+		}
+	}
+	if start, err := time.Parse("15:04", o.RestDay.DayStart); err != nil ||
+		start.Hour()*60+start.Minute() < plans.Defaults.DayStartMinute || start.Hour()*60+start.Minute() >= plans.Defaults.DayEndMinute {
+		errs = append(errs, errors.New("trips.outline.rest_day.day_start must be a time HH:MM inside the day of plans.defaults"))
+	}
+	if o.RestDay.MaxStops < 1 || o.RestDay.RadiusM < 1 || o.RestDay.MaxVisitKcal <= 0 {
+		errs = append(errs, errors.New("trips.outline.rest_day needs a positive max_stops, radius_m and max_visit_kcal"))
+	}
+	return errs
 }

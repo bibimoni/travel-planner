@@ -44,6 +44,7 @@ type Controllers struct {
 	Requirements  *controller.RequirementController
 	Requests      *controller.SystemRequestController
 	Plans         *controller.PlanController
+	Outlines      *controller.OutlineController
 	TripRun       *controller.TripRunController
 	Agent         *controller.AgentController
 	Notifications *controller.NotificationController
@@ -211,6 +212,9 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			memberTrips.POST(common.PathPlans+common.PathPlanID+common.PathTravel, c.Plans.ChangeTravel())
 			memberTrips.POST(common.PathRidePrices, c.Plans.ReportRidePrice())
 			memberTrips.DELETE(common.PathPlans+common.PathPlanID, c.Plans.DeletePlan())
+			memberTrips.GET(common.PathOutline, c.Outlines.GetOutline())
+			memberTrips.PUT(common.PathOutline, c.Outlines.SaveOutline())
+			memberTrips.POST(common.PathOutline+common.PathConfirm, c.Outlines.ConfirmOutline())
 			memberTrips.GET(common.PathLive, c.TripRun.Live())
 			memberTrips.GET(common.PathItineraryICS, c.TripRun.ExportItinerary())
 			memberTrips.Handle(common.MethodQuery, common.PathAdjustments+common.PathAlternatives, c.TripRun.Alternatives())

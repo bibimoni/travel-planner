@@ -121,6 +121,13 @@ var (
 	// ErrNotFoundInTime means the solver did not find a plan in its budget; it does not prove none exists.
 	ErrNotFoundInTime = &Error{KindConflict, "NOT_FOUND_IN_TIME", NotFoundInTimeFallback}
 
+	ErrOutlineNotFound     = &Error{KindNotFound, "OUTLINE_NOT_FOUND", "Chuyến đi chưa có khung."}
+	ErrOutlineChanged      = &Error{KindConflict, "OUTLINE_CHANGED", "Khung chuyến đi vừa được người khác sửa. Hãy xem bản mới nhất."}
+	ErrOutlineNotConfirmed = &Error{KindConflict, "OUTLINE_NOT_CONFIRMED", "Hãy xác nhận khung chuyến đi trước khi lập lịch trình."}
+	ErrOutlineInvalid      = &Error{KindConflict, "OUTLINE_INVALID", "Khung chuyến đi chưa hợp lệ."}
+	ErrPlanIncomplete      = &Error{KindConflict, "PLAN_INCOMPLETE", "Phương án còn điểm đến chưa lập được. Hãy lập lại phần đó trước khi chốt."}
+	ErrStayNotAhead        = &Error{KindConflict, "STAY_NOT_AHEAD", "Chỉ bỏ được điểm đến mà nhóm chưa lên đường tới."}
+
 	ErrEmailNotRegistered = &Error{KindNotFound, "EMAIL_NOT_REGISTERED", "Email chưa được đăng ký."}
 	ErrPasswordNotSet     = &Error{KindConflict, "PASSWORD_NOT_SET", "Tài khoản này đăng nhập bằng Google."}
 
@@ -194,6 +201,15 @@ func AdjustmentInvalid(conflict string) *Error {
 	return &Error{KindConflict, ErrAdjustmentInvalid.Code, "Phương án điều chỉnh không còn hợp lệ: " + conflict + "."}
 }
 
+// OutlineInvalid is OUTLINE_INVALID naming everything that does not fit.
+func OutlineInvalid(problems []OutlineProblem) *Error {
+	texts := make([]string, 0, len(problems))
+	for _, problem := range problems {
+		texts = append(texts, problem.Text)
+	}
+	return &Error{KindConflict, ErrOutlineInvalid.Code, "Khung chuyến đi chưa hợp lệ: " + strings.Join(texts, "; ") + "."}
+}
+
 // PlanRelaxation is one solver-computed change that may make a plan feasible.
 type PlanRelaxation struct {
 	Field string `json:"field"`
@@ -250,5 +266,6 @@ func Errors() []*Error {
 		ErrTripNotEnded, ErrTripArchived, ErrTripEditConflict, ErrLedgerNotSettled, ErrLeaderMustHandOver,
 		ErrLastMember, ErrCannotRemovePeer, ErrMemberNotFound, ErrAlreadyMember, ErrInvitePending,
 		ErrInviteNotFound, ErrInviteExpired, ErrInviteRevoked, ErrInviteAnswered, ErrNoPendingRecipient, ErrGroupFull,
+		ErrOutlineNotFound, ErrOutlineChanged, ErrOutlineNotConfirmed, ErrOutlineInvalid, ErrPlanIncomplete, ErrStayNotAhead,
 	}
 }

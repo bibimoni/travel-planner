@@ -103,6 +103,8 @@ const (
 	PathPlanID         = "/:" + ParamPlanID
 	PathLive           = "/live"
 	PathItineraryICS   = "/itinerary.ics"
+	PathOutline        = "/outline"
+	PathConfirm        = "/confirm"
 	PathAdjustments    = "/adjustments"
 	PathAlternatives   = "/alternatives"
 	PathAdjustmentID   = "/:" + ParamAdjustmentID

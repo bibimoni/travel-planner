@@ -5033,6 +5033,280 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/trips/{trip_id}/outline": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Where the group stays, how it travels in between and which days are rest days. problems says what stops it from being confirmed.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "outline"
+                ],
+                "summary": "Read the outline of a long trip",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.outlineResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; OUTLINE_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Any member may, while the trip is still being planned. version is the one the member saw, 0 for the first outline; when somebody else wrote meanwhile the answer is OUTLINE_CHANGED and nothing is stored. The result is a draft, also when the outline was confirmed before.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "outline"
+                ],
+                "summary": "Write the outline of a long trip",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The whole outline",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.outlineRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.outlineResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "OUTLINE_CHANGED; TRIP_ALREADY_FINALIZED; TRIP_ENDED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT; errors.start_date, errors.transfers.N.depart_at, errors.transfers.N.arrive_at: INVALID_FORMAT; errors.stays: REQUIRED, TOO_LONG; errors.stays.N.destination_id: INVALID_FORMAT, INVALID; errors.stays.N.days: INVALID; errors.transfers.N.mode: NOT_ALLOWED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/outline/confirm": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Only a confirmed outline is planned. version is the one the member saw.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "outline"
+                ],
+                "summary": "Confirm the outline of a long trip",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The version to confirm",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.confirmOutlineRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.outlineResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; OUTLINE_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "OUTLINE_CHANGED; OUTLINE_INVALID; TRIP_ALREADY_FINALIZED; TRIP_ENDED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT; errors.version: REQUIRED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/trips/{trip_id}/plan-parameters": {
             "get": {
                 "security": [
@@ -7513,6 +7787,17 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.confirmOutlineRequest": {
+            "type": "object",
+            "required": [
+                "version"
+            ],
+            "properties": {
+                "version": {
+                    "type": "integer"
+                }
+            }
+        },
         "controller.createTripRequest": {
             "type": "object",
             "required": [
@@ -8265,6 +8550,92 @@ const docTemplate = `{
                 },
                 "type": {
                     "type": "string"
+                }
+            }
+        },
+        "controller.outlineProblemResponse": {
+            "type": "object",
+            "properties": {
+                "field": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.outlineRequest": {
+            "type": "object",
+            "properties": {
+                "budget_vnd": {
+                    "type": "integer"
+                },
+                "start_date": {
+                    "type": "string",
+                    "example": "2027-01-15"
+                },
+                "stays": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.stayRequest"
+                    }
+                },
+                "transfers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferRequest"
+                    }
+                },
+                "version": {
+                    "type": "integer"
+                }
+            }
+        },
+        "controller.outlineResponse": {
+            "type": "object",
+            "properties": {
+                "budget_vnd": {
+                    "type": "integer"
+                },
+                "end_date": {
+                    "type": "string"
+                },
+                "problems": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.outlineProblemResponse"
+                    }
+                },
+                "start_date": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "draft",
+                        "confirmed"
+                    ]
+                },
+                "stays": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.stayResponse"
+                    }
+                },
+                "transfers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "updated_by": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "integer"
                 }
             }
         },
@@ -9091,6 +9462,71 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.stayRequest": {
+            "type": "object",
+            "properties": {
+                "budget_vnd": {
+                    "type": "integer"
+                },
+                "days": {
+                    "type": "integer"
+                },
+                "destination_id": {
+                    "type": "string"
+                },
+                "hotel_place_id": {
+                    "description": "HotelPlaceID left out means the điểm đến's own hotel.",
+                    "type": "string"
+                },
+                "rest_days": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "controller.stayResponse": {
+            "type": "object",
+            "properties": {
+                "budget_vnd": {
+                    "description": "BudgetVND is 0 when the split is left to the number of days.",
+                    "type": "integer"
+                },
+                "days": {
+                    "type": "integer"
+                },
+                "destination": {
+                    "type": "string"
+                },
+                "destination_id": {
+                    "type": "string"
+                },
+                "failed": {
+                    "description": "Failed says why nothing was planned here; only in a phương án.",
+                    "type": "string"
+                },
+                "from_day": {
+                    "description": "FromDay and ToDay count over the whole chuyến đi.",
+                    "type": "integer"
+                },
+                "hotel": {
+                    "type": "string"
+                },
+                "hotel_place_id": {
+                    "type": "string"
+                },
+                "rest_days": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "to_day": {
+                    "type": "integer"
+                }
+            }
+        },
         "controller.suggestPlanRequest": {
             "type": "object",
             "properties": {
@@ -9294,6 +9730,74 @@ const docTemplate = `{
                         15,
                         30
                     ]
+                }
+            }
+        },
+        "controller.transferRequest": {
+            "type": "object",
+            "properties": {
+                "arrive_at": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "string"
+                },
+                "depart_at": {
+                    "description": "DepartAt and ArriveAt are RFC 3339; both empty while nothing is booked.",
+                    "type": "string"
+                },
+                "mode": {
+                    "type": "string",
+                    "enum": [
+                        "flight",
+                        "train",
+                        "coach"
+                    ]
+                },
+                "price_vnd": {
+                    "description": "PriceVND is what the whole nhóm pays; null when unknown.",
+                    "type": "integer"
+                }
+            }
+        },
+        "controller.transferResponse": {
+            "type": "object",
+            "properties": {
+                "arrive_at": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "string"
+                },
+                "depart_at": {
+                    "description": "DepartAt and ArriveAt are null while the nhóm has booked nothing.",
+                    "type": "string"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "mode_name": {
+                    "type": "string"
+                },
+                "note": {
+                    "description": "Note says what the nhóm still has to do about a transfer the chuyến đi no longer takes.",
+                    "type": "string"
+                },
+                "price_vnd": {
+                    "type": "integer"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "to": {
+                    "type": "string"
+                },
+                "typical_minutes": {
+                    "description": "TypicalMinutes and Source are given when there are no times.",
+                    "type": "integer"
                 }
             }
         },

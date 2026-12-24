@@ -585,6 +585,13 @@ definitions:
     - code
     - email
     type: object
+  controller.confirmOutlineRequest:
+    properties:
+      version:
+        type: integer
+    required:
+    - version
+    type: object
   controller.createTripRequest:
     properties:
       cover_url:
@@ -1079,6 +1086,63 @@ definitions:
         type: string
       type:
         type: string
+    type: object
+  controller.outlineProblemResponse:
+    properties:
+      field:
+        type: string
+      text:
+        type: string
+    type: object
+  controller.outlineRequest:
+    properties:
+      budget_vnd:
+        type: integer
+      start_date:
+        example: "2027-01-15"
+        type: string
+      stays:
+        items:
+          $ref: '#/definitions/controller.stayRequest'
+        type: array
+      transfers:
+        items:
+          $ref: '#/definitions/controller.transferRequest'
+        type: array
+      version:
+        type: integer
+    type: object
+  controller.outlineResponse:
+    properties:
+      budget_vnd:
+        type: integer
+      end_date:
+        type: string
+      problems:
+        items:
+          $ref: '#/definitions/controller.outlineProblemResponse'
+        type: array
+      start_date:
+        type: string
+      status:
+        enum:
+        - draft
+        - confirmed
+        type: string
+      stays:
+        items:
+          $ref: '#/definitions/controller.stayResponse'
+        type: array
+      transfers:
+        items:
+          $ref: '#/definitions/controller.transferResponse'
+        type: array
+      updated_at:
+        type: string
+      updated_by:
+        type: string
+      version:
+        type: integer
     type: object
   controller.personResponse:
     properties:
@@ -1636,6 +1700,50 @@ definitions:
       user_id:
         type: string
     type: object
+  controller.stayRequest:
+    properties:
+      budget_vnd:
+        type: integer
+      days:
+        type: integer
+      destination_id:
+        type: string
+      hotel_place_id:
+        description: HotelPlaceID left out means the điểm đến's own hotel.
+        type: string
+      rest_days:
+        items:
+          type: integer
+        type: array
+    type: object
+  controller.stayResponse:
+    properties:
+      budget_vnd:
+        description: BudgetVND is 0 when the split is left to the number of days.
+        type: integer
+      days:
+        type: integer
+      destination:
+        type: string
+      destination_id:
+        type: string
+      failed:
+        description: Failed says why nothing was planned here; only in a phương án.
+        type: string
+      from_day:
+        description: FromDay and ToDay count over the whole chuyến đi.
+        type: integer
+      hotel:
+        type: string
+      hotel_place_id:
+        type: string
+      rest_days:
+        items:
+          type: integer
+        type: array
+      to_day:
+        type: integer
+    type: object
   controller.suggestPlanRequest:
     properties:
       avoid:
@@ -1777,6 +1885,55 @@ definitions:
         - 10
         - 15
         - 30
+        type: integer
+    type: object
+  controller.transferRequest:
+    properties:
+      arrive_at:
+        type: string
+      code:
+        type: string
+      depart_at:
+        description: DepartAt and ArriveAt are RFC 3339; both empty while nothing
+          is booked.
+        type: string
+      mode:
+        enum:
+        - flight
+        - train
+        - coach
+        type: string
+      price_vnd:
+        description: PriceVND is what the whole nhóm pays; null when unknown.
+        type: integer
+    type: object
+  controller.transferResponse:
+    properties:
+      arrive_at:
+        type: string
+      code:
+        type: string
+      depart_at:
+        description: DepartAt and ArriveAt are null while the nhóm has booked nothing.
+        type: string
+      from:
+        type: string
+      mode:
+        type: string
+      mode_name:
+        type: string
+      note:
+        description: Note says what the nhóm still has to do about a transfer the
+          chuyến đi no longer takes.
+        type: string
+      price_vnd:
+        type: integer
+      source:
+        type: string
+      to:
+        type: string
+      typical_minutes:
+        description: TypicalMinutes and Source are given when there are no times.
         type: integer
     type: object
   controller.travelLegResponse:
@@ -5208,6 +5365,184 @@ paths:
       summary: Promote to Phó nhóm or demote
       tags:
       - trips
+  /api/v1/trips/{trip_id}/outline:
+    get:
+      description: Where the group stays, how it travels in between and which days
+        are rest days. problems says what stops it from being confirmed.
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.outlineResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND; OUTLINE_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Read the outline of a long trip
+      tags:
+      - outline
+    put:
+      consumes:
+      - application/json
+      description: Any member may, while the trip is still being planned. version
+        is the one the member saw, 0 for the first outline; when somebody else wrote
+        meanwhile the answer is OUTLINE_CHANGED and nothing is stored. The result
+        is a draft, also when the outline was confirmed before.
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: The whole outline
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.outlineRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.outlineResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: OUTLINE_CHANGED; TRIP_ALREADY_FINALIZED; TRIP_ENDED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id: INVALID_FORMAT; errors.start_date,
+            errors.transfers.N.depart_at, errors.transfers.N.arrive_at: INVALID_FORMAT;
+            errors.stays: REQUIRED, TOO_LONG; errors.stays.N.destination_id: INVALID_FORMAT,
+            INVALID; errors.stays.N.days: INVALID; errors.transfers.N.mode: NOT_ALLOWED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Write the outline of a long trip
+      tags:
+      - outline
+  /api/v1/trips/{trip_id}/outline/confirm:
+    post:
+      consumes:
+      - application/json
+      description: Only a confirmed outline is planned. version is the one the member
+        saw.
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: The version to confirm
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.confirmOutlineRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.outlineResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND; OUTLINE_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: OUTLINE_CHANGED; OUTLINE_INVALID; TRIP_ALREADY_FINALIZED; TRIP_ENDED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id: INVALID_FORMAT; errors.version:
+            REQUIRED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Confirm the outline of a long trip
+      tags:
+      - outline
   /api/v1/trips/{trip_id}/plan-parameters:
     get:
       parameters:

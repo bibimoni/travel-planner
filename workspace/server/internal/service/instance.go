@@ -211,6 +211,7 @@ type InstanceDefaults struct {
 	UnknownHoursCloseMinute int
 	CategoryVarietyShare    float64
 	MinPlacesPerDay         int
+	Outline                 OutlineRules
 }
 
 // InstanceInput is everything one suggestion is built from.
