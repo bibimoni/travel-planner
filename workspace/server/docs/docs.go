@@ -3422,7 +3422,7 @@ const docTemplate = `{
                         }
                     },
                     "422": {
-                        "description": "INVALID_INPUT; errors.user_ids: REQUIRED, INVALID_FORMAT, INVALID",
+                        "description": "INVALID_INPUT; errors.user_ids: REQUIRED, INVALID_FORMAT, INVALID; errors.expires_at: INVALID",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3597,6 +3597,109 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "trips"
+                ],
+                "summary": "Change when the invite link and its QR code stop working",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "trip_id",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.linkExpiryRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.invitationResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "FORBIDDEN; ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; INVITE_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_ENDED; TRIP_ARCHIVED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "410": {
+                        "description": "INVITE_EXPIRED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.expires_at: REQUIRED, INVALID",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -6221,6 +6324,10 @@ const docTemplate = `{
                 "user_ids"
             ],
             "properties": {
+                "expires_at": {
+                    "description": "ExpiresAt replaces the default deadline.",
+                    "type": "string"
+                },
                 "user_ids": {
                     "type": "array",
                     "items": {
@@ -6257,6 +6364,17 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.linkExpiryRequest": {
+            "type": "object",
+            "required": [
+                "expires_at"
+            ],
+            "properties": {
+                "expires_at": {
                     "type": "string"
                 }
             }

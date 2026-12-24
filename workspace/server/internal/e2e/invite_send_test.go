@@ -3,6 +3,7 @@ package e2e
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -43,6 +44,30 @@ func TestUC_04_0001_Basic_InviteByEmail(t *testing.T) {
 	emails, err := app.EmailQueue.Dequeue(app.ctx, 10)
 	require.NoError(t, err)
 	assert.Len(t, emails, 2)
+}
+
+// 4.1: the inviter picks another deadline; a passed or too distant one sends nothing.
+func TestUC_04_0001_Alternative_ChosenExpiry(t *testing.T) {
+	app := newGroupApp(t)
+	leader, trip := ownTrip(t, app)
+	guest := seedFriendUser(t, app, "guest", "Bình")
+	send := func(expiresAt time.Time) groupReply {
+		return call(t, app, leader, http.MethodPost, "/trips/"+trip.ID+"/invitations",
+			map[string]any{"user_ids": []string{guest.id}, "expires_at": expiresAt})
+	}
+
+	for _, refused := range []time.Time{time.Now().Add(-time.Minute), time.Now().Add(31 * 24 * time.Hour)} {
+		reply := expect(t, send(refused), http.StatusUnprocessableEntity, "INVALID_INPUT")
+		assert.Equal(t, "INVALID", reply.Errors["expires_at"])
+	}
+	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM invitations"))
+
+	chosen := time.Now().Add(48 * time.Hour).Truncate(time.Second)
+	expect(t, send(chosen), http.StatusCreated, "")
+
+	open := openInvitations(t, app, leader, trip.ID)
+	require.Len(t, open, 1)
+	assert.WithinDuration(t, chosen, open[0].ExpiresAt, time.Second)
 }
 
 func TestUC_04_0001_Alternative_FromAPreviousTrip(t *testing.T) {

@@ -118,7 +118,7 @@ func (u *tripUsecase) CreateTrip(ctx context.Context, in *CreateTripInput) (*Tri
 	}
 	out := &TripOutput{Trip: trip}
 	if len(invitees) > 0 {
-		result, err := u.invites.Invite(ctx, trip.GroupID, in.CreatorID, invitees)
+		result, err := u.invites.Invite(ctx, trip.GroupID, in.CreatorID, invitees, nil)
 		if err != nil {
 			// The trip exists; the creator can invite again from its screen.
 			logSideEffect(ctx, err, "invite from the create form")

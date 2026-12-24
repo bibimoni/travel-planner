@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -38,12 +39,13 @@ type groupTrip struct {
 }
 
 type groupInvite struct {
-	ID            string   `json:"id"`
-	InviteIDs     []string `json:"invite_ids"`
-	Token         string   `json:"token"`
-	TripID        string   `json:"trip_id"`
-	TripName      string   `json:"trip_name"`
-	AlreadyMember bool     `json:"already_member"`
+	ID            string    `json:"id"`
+	InviteIDs     []string  `json:"invite_ids"`
+	Token         string    `json:"token"`
+	TripID        string    `json:"trip_id"`
+	TripName      string    `json:"trip_name"`
+	ExpiresAt     time.Time `json:"expires_at"`
+	AlreadyMember bool      `json:"already_member"`
 	Inviter       struct {
 		UserID string `json:"user_id"`
 	} `json:"inviter"`

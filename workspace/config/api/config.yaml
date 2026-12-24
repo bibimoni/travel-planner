@@ -34,6 +34,7 @@ groups:
 invites:
   direct_ttl: 168h
   link_ttl: 168h
+  max_ttl: 720h
 
 users:
   search_result_limit: 50

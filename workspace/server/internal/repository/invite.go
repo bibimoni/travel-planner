@@ -65,6 +65,8 @@ type InviteRepository interface {
 	CreateDirect(ctx context.Context, p CreateInviteParams, invitees []model.Person, newToken func() string) (model.InviteResult, error)
 	// CreateLink revokes the group's live link and stores a new one.
 	CreateLink(ctx context.Context, p CreateInviteParams) (string, error)
+	// MoveLink changes when the group's live link stops working and returns its id.
+	MoveLink(ctx context.Context, groupID string, expiresAt time.Time) (string, error)
 	Get(ctx context.Context, inviteID string) (model.Invitation, error)
 	ByToken(ctx context.Context, token string) (model.Invitation, error)
 	// ListOpen returns the live lời mời of a group: the link, and direct ones someone has not answered.
@@ -219,6 +221,32 @@ func (r *inviteRepository) CreateLink(ctx context.Context, p CreateInviteParams)
 		}
 		id, err = insertInvite(tx, p, model.InviteLink)
 		return err
+	})
+	return id, err
+}
+
+func (r *inviteRepository) MoveLink(ctx context.Context, groupID string, expiresAt time.Time) (string, error) {
+	var id string
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := openGroup(tx, groupID); err != nil {
+			return err
+		}
+		var rows []invitationRow
+		err := tx.Where("group_id = ? AND type = 'link' AND status = 'active'", groupID).Limit(1).Find(&rows).Error
+		if err != nil {
+			return fmt.Errorf("find link: %w", err)
+		}
+		if len(rows) == 0 {
+			return model.ErrInviteNotFound
+		}
+		if err := liveInvite(rows[0]); err != nil {
+			return err
+		}
+		id = rows[0].InviteID
+		if err := tx.Table("invitations").Where("invite_id = ?", id).Update("expires_at", expiresAt).Error; err != nil {
+			return fmt.Errorf("move link expiry: %w", err)
+		}
+		return nil
 	})
 	return id, err
 }

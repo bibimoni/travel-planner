@@ -52,7 +52,7 @@ func (ic *InviteController) Candidates() gin.HandlerFunc {
 //	@Failure	403		{object}	response.ErrorBody	"FORBIDDEN; ACCOUNT_LOCKED"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
 //	@Failure	409		{object}	response.ErrorBody	"ALREADY_MEMBER; INVITE_PENDING; GROUP_FULL; TRIP_ENDED; TRIP_ARCHIVED"
-//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.user_ids: REQUIRED, INVALID_FORMAT, INVALID"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.user_ids: REQUIRED, INVALID_FORMAT, INVALID; errors.expires_at: INVALID"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security	BearerAuth
 //	@Router		/api/v1/trips/{trip_id}/invitations [post]
@@ -77,6 +77,29 @@ func (ic *InviteController) Invite() gin.HandlerFunc {
 //	@Router		/api/v1/trips/{trip_id}/invite-link [post]
 func (ic *InviteController) CreateLink() gin.HandlerFunc {
 	return Invoke(toTripActionInput, ic.uc.CreateLink, writeLink)
+}
+
+// ChangeLinkExpiry implements UC-04-0002 1.2.
+//
+//	@Summary	Change when the invite link and its QR code stop working
+//	@Tags		trips
+//	@Accept		json
+//	@Produce	json
+//	@Param		trip_id	path		string				true	"trip_id"
+//	@Param		body	body		linkExpiryRequest	true	"Request"
+//	@Success	200		{object}	response.OKBody{data=invitationResponse}
+//	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403		{object}	response.ErrorBody	"FORBIDDEN; ACCOUNT_LOCKED"
+//	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND; INVITE_NOT_FOUND"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; TRIP_ARCHIVED"
+//	@Failure	410		{object}	response.ErrorBody	"INVITE_EXPIRED"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.expires_at: REQUIRED, INVALID"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
+//	@Router		/api/v1/trips/{trip_id}/invite-link [patch]
+func (ic *InviteController) ChangeLinkExpiry() gin.HandlerFunc {
+	return Invoke(toLinkExpiryInput, ic.uc.ChangeLinkExpiry, writeLinkExpiry)
 }
 
 // ListTripInvitations implements UC-04-0004 step 1.
@@ -219,6 +242,12 @@ type candidatesRequest struct {
 
 type inviteRequest struct {
 	UserIDs []string `json:"user_ids" binding:"required"`
+	// ExpiresAt replaces the default deadline.
+	ExpiresAt *time.Time `json:"expires_at"`
+}
+
+type linkExpiryRequest struct {
+	ExpiresAt *time.Time `json:"expires_at" binding:"required"`
 }
 
 type personResponse struct {
@@ -294,7 +323,20 @@ func toInviteInput(c *gin.Context) (*usecase.InviteInput, error) {
 	if err := c.ShouldBindJSON(&req); err != nil {
 		return nil, err
 	}
-	return &usecase.InviteInput{UserID: principal.UserID, TripID: c.Param(common.ParamTripID), UserIDs: req.UserIDs}, nil
+	return &usecase.InviteInput{UserID: principal.UserID, TripID: c.Param(common.ParamTripID), UserIDs: req.UserIDs,
+		ExpiresAt: req.ExpiresAt}, nil
+}
+
+func toLinkExpiryInput(c *gin.Context) (*usecase.LinkExpiryInput, error) {
+	principal, err := authPrincipal(c)
+	if err != nil {
+		return nil, err
+	}
+	var req linkExpiryRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		return nil, err
+	}
+	return &usecase.LinkExpiryInput{UserID: principal.UserID, TripID: c.Param(common.ParamTripID), ExpiresAt: *req.ExpiresAt}, nil
 }
 
 func toInvitationInput(c *gin.Context) (*usecase.InvitationInput, error) {
@@ -349,6 +391,10 @@ func writeInviteResult(c *gin.Context, out *usecase.InviteOutput) {
 
 func writeLink(c *gin.Context, out *usecase.InvitationOutput) {
 	response.Created(c, presentManagedInvitation(out.Invitation))
+}
+
+func writeLinkExpiry(c *gin.Context, out *usecase.InvitationOutput) {
+	response.OK(c, presentManagedInvitation(out.Invitation))
 }
 
 func writeTripInvitations(c *gin.Context, out *usecase.InvitationsOutput) {

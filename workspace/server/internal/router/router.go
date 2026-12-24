@@ -169,6 +169,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 					deputy.POST(common.PathInvitations, c.Invites.Invite())
 					deputy.GET(common.PathInvitations, c.Invites.ListTripInvitations())
 					deputy.POST(common.PathInviteLink, c.Invites.CreateLink())
+					deputy.PATCH(common.PathInviteLink, c.Invites.ChangeLinkExpiry())
 				}
 			}
 			leader := memberTrips.Group("")

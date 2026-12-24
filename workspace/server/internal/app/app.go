@@ -127,7 +127,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	memberSvc := service.NewMemberService(memberRepo, tripRepo)
 	chatSvc := service.NewMatrixStub(cfg.Matrix.ServerName)
 	inviteSvc := service.NewInviteService(repository.NewInviteRepository(db), service.InviteConfig{
-		DirectTTL: cfg.Invites.DirectTTL, LinkTTL: cfg.Invites.LinkTTL, MaxMembers: cfg.Groups.MaxMembers,
+		DirectTTL: cfg.Invites.DirectTTL, LinkTTL: cfg.Invites.LinkTTL, MaxTTL: cfg.Invites.MaxTTL,
+		MaxMembers: cfg.Groups.MaxMembers,
 	})
 
 	requestRepo := repository.NewSystemRequestRepository(db)
