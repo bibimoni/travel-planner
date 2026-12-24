@@ -168,7 +168,7 @@ func (gc *GroupController) HandOverDeputy() gin.HandlerFunc {
 //	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403		{object}	response.ErrorBody	"FORBIDDEN; ACCOUNT_LOCKED"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
-//	@Failure	409		{object}	response.ErrorBody	"TRIP_NOT_ENDED; LEDGER_NOT_SETTLED; TRIP_ARCHIVED"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_NOT_ENDED; TRIP_ARCHIVED"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security	BearerAuth

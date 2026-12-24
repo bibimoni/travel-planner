@@ -3247,7 +3247,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_NOT_ENDED; LEDGER_NOT_SETTLED; TRIP_ARCHIVED",
+                        "description": "TRIP_NOT_ENDED; TRIP_ARCHIVED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }

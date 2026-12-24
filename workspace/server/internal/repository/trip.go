@@ -41,7 +41,7 @@ type TripRepository interface {
 	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
 	// End moves a non-ended trip to ended.
 	End(ctx context.Context, tripID string) error
-	// Archive freezes an ended trip whose sổ chi tiêu, if any, is settled.
+	// Archive freezes an ended trip.
 	Archive(ctx context.Context, tripID string) error
 }
 
@@ -197,14 +197,6 @@ func (r *tripRepository) Archive(ctx context.Context, tripID string) error {
 		}
 		if trip.Status != model.TripEnded {
 			return model.ErrTripNotEnded
-		}
-		var open int64
-		err = tx.Table("ledgers").Where("trip_id = ? AND status <> 'settled'", tripID).Count(&open).Error
-		if err != nil {
-			return fmt.Errorf("read ledger: %w", err)
-		}
-		if open > 0 {
-			return model.ErrLedgerNotSettled
 		}
 		if err := tx.Table("trips").Where("trip_id = ?", tripID).Update("archived_at", time.Now()).Error; err != nil {
 			return fmt.Errorf("archive trip: %w", err)

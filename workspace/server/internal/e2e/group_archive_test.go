@@ -26,16 +26,19 @@ func TestUC_03_0006_Basic_ArchiveAnEndedTrip(t *testing.T) {
 	expect(t, leave(t, app, deputy, trip.ID), http.StatusConflict, "TRIP_ARCHIVED")
 }
 
-func TestUC_03_0006_Exception_NotEndedOrLedgerOpen(t *testing.T) {
+func TestUC_03_0006_Extra_OnlyAnEndedTripIsArchived(t *testing.T) {
 	app := newGroupApp(t)
 	leader, _, _, trip := trio(t, app)
-	expect(t, archive(t, app, leader, trip.ID), http.StatusConflict, "TRIP_NOT_ENDED")
 
+	expect(t, archive(t, app, leader, trip.ID), http.StatusConflict, "TRIP_NOT_ENDED")
+}
+
+func TestUC_03_0006_Extra_OpenDebtsDoNotBlockArchiving(t *testing.T) {
+	app := newGroupApp(t)
+	leader, _, _, trip := trio(t, app)
 	endTrip(t, app, leader, trip.ID)
 	require.NoError(t, app.DB.Exec("INSERT INTO ledgers (trip_id) VALUES (?)", trip.ID).Error)
-	expect(t, archive(t, app, leader, trip.ID), http.StatusConflict, "LEDGER_NOT_SETTLED")
 
-	require.NoError(t, app.DB.Exec("UPDATE ledgers SET status = 'settled', settled_at = now() WHERE trip_id = ?", trip.ID).Error)
 	expect(t, archive(t, app, leader, trip.ID), http.StatusOK, "")
 }
 
