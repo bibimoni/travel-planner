@@ -159,6 +159,18 @@ func (d InstanceDefaults) withoutStay(plan model.Plan, stay int, freeDays string
 			refuse("%s sẽ có %d ngày, tối đa là %d", left.Destination, left.Days, d.Days)
 		}
 	}
+	if refused == "" {
+		for index, left := range outline.Stays {
+			if d.freeMinutes(outline, index) <= 0 {
+				refuse("không còn thời gian ở %s sau khi đi đến đó", left.Destination)
+			}
+		}
+	}
+	if arrives := before + 1; before >= 0 && !joins && arrives < len(outline.Stays) {
+		// Until the nhóm is there, no day can stay as it was.
+		from, _ := d.stayWindow(outline, arrives)
+		to = max(to, min(outline.DayOn(from.In(tripLocation)), outline.DayCount()))
+	}
 
 	changed := plan
 	changed.Outline, changed.EndDate, changed.Days = &outline, outline.EndDate(), nil

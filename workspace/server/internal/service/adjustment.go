@@ -440,11 +440,11 @@ func (s *adjustmentService) conflicts(current, changed model.Plan, ways tripWays
 		}
 	}
 	for _, day := range changed.Days {
-		if reflect.DeepEqual(day, dayNumber(current, day.Day)) {
-			continue
-		}
+		same := reflect.DeepEqual(day, dayNumber(current, day.Day))
 		for index := range day.Items {
-			if missed := s.config.Travel.transferWindow(changed, day, index); missed != "" {
+			missed := s.config.Travel.transferWindow(changed, day, index)
+			// A day that stays the same may still not fit the transfers of a changed khung.
+			if missed != "" && (!same || s.config.Travel.transferWindow(current, day, index) == "") {
 				found = append(found, missed)
 			}
 		}
