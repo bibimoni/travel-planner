@@ -111,7 +111,7 @@ export class EventTranslator {
       }
       case "error": {
         const message: string = typeof event.error === "string" ? event.error : "The model stream failed.";
-        if (this.waitingForAnswer && message === "Request aborted") return [];
+        if (this.waitingForAnswer) return [];
         return this.error(message);
       }
       default:
@@ -130,8 +130,8 @@ export class EventTranslator {
       }
       call.open = false;
     }
-    if (message.role === "assistant" && (message.stopReason === "error" || message.errorMessage) &&
-      !(this.waitingForAnswer && message.errorMessage === "Request aborted")) {
+    // After a form is asked the run is being stopped by us, whatever Pi calls the abort.
+    if (message.role === "assistant" && (message.stopReason === "error" || message.errorMessage) && !this.waitingForAnswer) {
       output.push(...this.error(message.errorMessage || "The model failed."));
     }
     return output;

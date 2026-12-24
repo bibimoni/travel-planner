@@ -125,3 +125,19 @@ test("Gin tools use only this run token and return the service data", async () =
     await gin.close();
   }
 });
+
+// Pi words the abort differently when the next model call had not begun to stream yet.
+test("stopping a run for its form is never a run error, however the abort is worded", () => {
+  const translator = new EventTranslator(ids, 8);
+  const translate = (event: any) => translator.translate(event);
+  translate({
+    type: "tool_execution_end", toolCallId: "s1", toolName: "suggest_itinerary", isError: false,
+    result: { content: [{ type: "text", text: "{}" }], details: { status: "needs_review", form: { questions: [] } } },
+  });
+  const output = [
+    ...translate({ type: "message_update", assistantMessageEvent: { type: "error", error: "This operation was aborted" } }),
+    ...translate({ type: "message_end", message: { role: "assistant", stopReason: "error", errorMessage: "This operation was aborted" } }),
+    ...translate({ type: "agent_settled", aborted: true }),
+  ];
+  assert.deepEqual(output.map((event) => event.type), [EventType.RUN_STARTED, EventType.RUN_FINISHED]);
+});
