@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 type groupMember struct {
@@ -33,4 +34,18 @@ func TestUC_03_0002_Exception_JustRemoved(t *testing.T) {
 	expect(t, removeMember(t, app, leader, trip.ID, member), http.StatusOK, "")
 
 	expect(t, call(t, app, member, http.MethodGet, "/trips/"+trip.ID+"/members", nil), http.StatusNotFound, "TRIP_NOT_FOUND")
+}
+
+// 2.1: the content of the extension is UC-05-0010.
+func TestUC_03_0002_Alternative_DeclarationStatuses(t *testing.T) {
+	app := newGroupApp(t)
+	_, _, member, trip := trio(t, app)
+
+	statuses := declarationStatuses(t, app, member, trip.ID)
+
+	require.Len(t, statuses.Members, 3)
+	for _, entry := range statuses.Members {
+		assert.Equal(t, "none", entry.Status)
+		assert.Nil(t, entry.Declaration)
+	}
 }

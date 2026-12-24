@@ -18,7 +18,7 @@ server: {port: 8080}
 database: {slow_query_threshold: 200ms, max_open_conns: 25, max_idle_conns: 10, conn_max_lifetime: 30m}
 users: {search_result_limit: 50, search_query_max_length: 200}
 groups: {max_members: 20}
-invites: {direct_ttl: 168h, link_ttl: 168h}
+invites: {direct_ttl: 168h, link_ttl: 168h, max_ttl: 720h}
 auth:
   session_cleanup_interval: 1h
   session_history_retention: 24h

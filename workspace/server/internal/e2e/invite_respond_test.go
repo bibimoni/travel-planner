@@ -14,7 +14,7 @@ func pendingInvite(t *testing.T, app *testApp) (leader, guest friendTestUser, tr
 	leader, trip = ownTrip(t, app)
 	guest = seedFriendUser(t, app, "guest", "Bình")
 	sent := read[groupInvite](t, expect(t, inviteTo(t, app, leader, trip.ID, guest), http.StatusCreated, ""))
-	return leader, guest, trip, sent.InviteID
+	return leader, guest, trip, sent.InviteIDs[0]
 }
 
 func TestUC_04_0003_Basic_Accept(t *testing.T) {
@@ -69,6 +69,25 @@ func TestUC_04_0003_Alternative_Decline(t *testing.T) {
 	expect(t, answer(t, app, guest, inviteID, "accept"), http.StatusConflict, "INVITE_ANSWERED")
 }
 
+// 2.1 through a link: the answer is recorded and the link stays open for everyone else.
+func TestUC_04_0003_Alternative_DeclineThroughLink(t *testing.T) {
+	app := newGroupApp(t)
+	leader, trip := ownTrip(t, app)
+	guest, other := seedFriendUser(t, app, "guest", "Bình"), seedFriendUser(t, app, "other", "Chi")
+	link := createLink(t, app, leader, trip.ID)
+	decline := "/invitations/by-token/" + link.Token + "/decline"
+
+	expect(t, call(t, app, guest, http.MethodPost, decline, nil), http.StatusOK, "")
+
+	assert.Len(t, listMembers(t, app, leader, trip.ID), 1)
+	assert.Equal(t, int64(1), countRows(t, app,
+		"SELECT count(*) FROM invitation_recipients WHERE user_id = ? AND response_status = 'declined'", guest.id))
+	expect(t, joinByLink(t, app, other, link.Token), http.StatusOK, "")
+	expect(t, call(t, app, other, http.MethodPost, decline, nil), http.StatusConflict, "ALREADY_MEMBER")
+	require.NoError(t, app.DB.Exec("UPDATE invitations SET expires_at = now() - interval '1 minute'").Error)
+	expect(t, call(t, app, guest, http.MethodPost, decline, nil), http.StatusGone, "INVITE_EXPIRED")
+}
+
 func TestUC_04_0003_Exception_ExpiredOrRevoked(t *testing.T) {
 	app := newGroupApp(t)
 	leader, guest, _, inviteID := pendingInvite(t, app)
@@ -84,10 +103,11 @@ func TestUC_04_0003_Exception_GroupFull(t *testing.T) {
 	app := newGroupApp(t, withMaxMembers(2))
 	leader, trip := ownTrip(t, app)
 	a, b := seedFriendUser(t, app, "guest-a", "Bình"), seedFriendUser(t, app, "guest-b", "Chi")
-	sent := read[groupInvite](t, expect(t, inviteTo(t, app, leader, trip.ID, a, b), http.StatusCreated, ""))
-	expect(t, answer(t, app, a, sent.InviteID, "accept"), http.StatusOK, "")
+	expect(t, inviteTo(t, app, leader, trip.ID, a, b), http.StatusCreated, "")
+	ids := invitationByPerson(t, app, leader, trip.ID)
+	expect(t, answer(t, app, a, ids[a.id], "accept"), http.StatusOK, "")
 
-	expect(t, answer(t, app, b, sent.InviteID, "accept"), http.StatusConflict, "GROUP_FULL")
+	expect(t, answer(t, app, b, ids[b.id], "accept"), http.StatusConflict, "GROUP_FULL")
 }
 
 func TestUC_04_0003_Extra_RacingAcceptsNeverExceedTheLimit(t *testing.T) {
