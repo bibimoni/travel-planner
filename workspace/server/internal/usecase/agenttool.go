@@ -657,7 +657,8 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 		field := parameters.Fields[definition.id]
 		question := model.AskUserQuestion{ID: definition.id, Prompt: definition.prompt, Type: definition.valueType,
 			Required: definition.required, ReadOnly: definition.readOnly, Value: field.Value,
-			Source: field.Source, SourceLabel: planParameterSourceLabel(field.Source)}
+			Source: scope.source(definition.id, field.Source)}
+		question.SourceLabel = planParameterSourceLabel(question.Source)
 		if definition.valueType == "multi_choice" {
 			question.Options = placeOptions
 		}
@@ -700,8 +701,8 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 	}
 	places := map[string]int{}
 	for _, place := range append(append([]service.PlanParameterPlace{}, parameters.RequiredPlaces...), parameters.PreferredPlaces...) {
-		view := model.AskUserPlace{PlaceID: place.PlaceID, Name: place.Name, Source: place.Source,
-			SourceLabel: planParameterSourceLabel(place.Source)}
+		view := model.AskUserPlace{PlaceID: place.PlaceID, Name: place.Name, Source: scope.source(place.PlaceID, place.Source)}
+		view.SourceLabel = planParameterSourceLabel(view.Source)
 		if index, ok := places[place.PlaceID]; ok {
 			form.Places[index].Required = form.Places[index].Required || containsPlace(parameters.RequiredPlaces, place.PlaceID)
 			form.Places[index].Preferred = form.Places[index].Preferred || containsPlace(parameters.PreferredPlaces, place.PlaceID)
@@ -793,6 +794,8 @@ func planParameterSourceLabel(source string) string {
 		return "Suy ra từ ghi chú"
 	case service.PlanParameterSourceAssistant:
 		return "Trợ lý gợi ý"
+	case service.PlanParameterSourceSchedule:
+		return "Lịch trình đang dùng"
 	default:
 		return "Mặc định"
 	}

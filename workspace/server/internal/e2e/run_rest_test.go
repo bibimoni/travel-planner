@@ -144,6 +144,9 @@ func TestUC_08_0003_Alternative_TheRestOfTheTripIsPlannedAgainLighter(t *testing
 			assert.False(t, question.ReadOnly, id)
 		}
 		assert.Contains(t, reviewQuestion(outcome.Form, "plan_part").Value, "từ 10:20 ngày 1 đến ngày 3")
+		for _, id := range []string{"budget_vnd", "must_visit"} {
+			assert.Equal(t, "Lịch trình đang dùng", reviewQuestion(outcome.Form, id).SourceLabel, "%s was not said by the sender", id)
+		}
 	}, map[string]any{"budget_vnd": tiredBudget, "max_stops_per_day": 2, "day_start": "09:00"}, func() {
 		assert.Equal(t, jobs, trip.worker.tookJobs(), "nothing is solved before the member saw the limits")
 	})

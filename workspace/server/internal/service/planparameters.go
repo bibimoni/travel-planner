@@ -22,11 +22,13 @@ const (
 	PlanParameterSourceDefault           = "default"
 	PlanParameterSourceInferred          = "inferred"
 	PlanParameterSourceAssistant         = "assistant"
-	PlanParameterStatusNeedsReview       = "needs_review"
-	PlanParameterStatusNeedsInput        = "needs_input"
-	PlanParameterStatusReady             = "ready"
-	PlanParameterStatusConflict          = "conflict"
-	PlanParameterDeclarationNone         = "none"
+	// PlanParameterSourceSchedule is a value kept from the lịch trình in force.
+	PlanParameterSourceSchedule    = "schedule"
+	PlanParameterStatusNeedsReview = "needs_review"
+	PlanParameterStatusNeedsInput  = "needs_input"
+	PlanParameterStatusReady       = "ready"
+	PlanParameterStatusConflict    = "conflict"
+	PlanParameterDeclarationNone   = "none"
 )
 
 type PlanParameterValue struct {

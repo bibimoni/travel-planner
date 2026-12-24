@@ -62,6 +62,16 @@ type suggestScope struct {
 	skipID      string
 	skipOptions []service.SkipOption
 	freeDays    string
+	// carried are the fields and place ids taken from the lịch trình in force, not said by the sender.
+	carried map[string]bool
+}
+
+// source is where a value of the review form is from.
+func (s suggestScope) source(key, source string) string {
+	if source == service.PlanParameterSourceUser && s.carried[key] {
+		return service.PlanParameterSourceSchedule
+	}
+	return source
 }
 
 // SearchPlaces looks only in the system's own catalog, among the places a plan can use.
@@ -267,25 +277,32 @@ func (u *agentToolUsecase) readRest(ctx context.Context, scope *suggestScope, in
 	scope.base, scope.from, scope.to = &found.Part.Plan, found.Part.From, found.Part.To
 	asked, one := found.Asked, 1
 	in.PlanCount = &one
+	scope.carried = map[string]bool{}
 	if in.BudgetVND == nil && asked.BudgetVND > 0 {
-		in.BudgetVND = &asked.BudgetVND
+		in.BudgetVND, scope.carried["budget_vnd"] = &asked.BudgetVND, true
 	}
 	if in.MaxLegMinutes == nil {
-		in.MaxLegMinutes = asked.MaxLegMinutes
+		in.MaxLegMinutes, scope.carried["max_leg_minutes"] = asked.MaxLegMinutes, true
 	}
 	if len(in.TravelModes) == 0 {
-		in.TravelModes = asked.TravelModes
+		in.TravelModes, scope.carried["travel_modes"] = asked.TravelModes, true
 	}
 	if in.OwnVehicle == "" {
-		in.OwnVehicle, in.OwnVehicleDays = asked.OwnVehicle, asked.OwnVehicleDays
+		in.OwnVehicle, in.OwnVehicleDays, scope.carried["own_vehicle"] = asked.OwnVehicle, asked.OwnVehicleDays, true
 	}
 	// Before the form, what the sender names comes on top; afterwards their own answer is complete.
-	if !answered || in.MustVisit == nil {
-		in.MustVisit = slices.Concat([]string{}, asked.MustVisit, in.MustVisit)
+	carry := func(field string, said *[]string, kept []string) {
+		if answered && *said != nil {
+			return
+		}
+		scope.carried[field] = len(*said) == 0
+		for _, id := range kept {
+			scope.carried[id] = !slices.Contains(*said, id)
+		}
+		*said = slices.Concat([]string{}, kept, *said)
 	}
-	if !answered || in.Avoid == nil {
-		in.Avoid = slices.Concat([]string{}, asked.Avoid, in.Avoid)
-	}
+	carry("must_visit", &in.MustVisit, asked.MustVisit)
+	carry("avoid", &in.Avoid, asked.Avoid)
 	return nil, nil
 }
 
