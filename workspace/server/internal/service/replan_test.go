@@ -106,9 +106,13 @@ func TestALaterStartStillReachesARequiredStop(t *testing.T) {
 func TestAStopRightAfterARequiredOneIsInTime(t *testing.T) {
 	s := &adjustmentService{config: AdjustmentConfig{Travel: legTestDefaults()}}
 	from, to := restPlan().Days[1].Items[0], restPlan().Days[1].Items[1]
-	reach := s.reachExactly(RoadTable{}, from, to)
-	assert.False(t, s.tooLate(RoadTable{}, from, to, reach.Add(-1500*time.Millisecond)), "the solver's visit is a second shorter, and times are rounded")
-	assert.True(t, s.tooLate(RoadTable{}, from, to, reach.Add(-3*time.Second)))
+	roads := RoadTable{Legs: map[RoadKey]RoadLeg{
+		{From: from.PlaceID, To: to.PlaceID, Mode: s.config.Travel.roadMode(s.modeTo(to))}: {Minutes: 10, KM: 1},
+	}}
+	reach := s.reachExactly(roads, from, to)
+	assert.True(t, reach.After(from.DepartAt), "the road takes time")
+	assert.False(t, s.tooLate(roads, from, to, reach.Add(-1500*time.Millisecond)), "the solver's visit is a second shorter, and times are rounded")
+	assert.True(t, s.tooLate(roads, from, to, reach.Add(-3*time.Second)))
 }
 
 // Once the nhóm has to leave the hotel for its flight, that điểm đến has no time left to plan.

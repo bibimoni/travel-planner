@@ -83,7 +83,7 @@ type solverMember struct {
 
 type solverTravel struct {
 	Modes map[string]solverMode `json:"modes"`
-	// Matrix and MatrixKM hold road minutes and km per mode, keyed "from|to"; null means straight lines.
+	// Matrix and MatrixKM hold road minutes and km per mode, keyed "from|to".
 	Matrix   map[string]map[string]float64 `json:"matrix"`
 	MatrixKM map[string]map[string]float64 `json:"matrix_km"`
 }
@@ -496,9 +496,7 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		}
 		instance.Travel.Modes[name] = mode
 	}
-	if !in.Roads.Estimated() {
-		instance.Travel.Matrix, instance.Travel.MatrixKM = roadMatrices(in.Roads, places, instance.Travel.Modes)
-	}
+	instance.Travel.Matrix, instance.Travel.MatrixKM = roadMatrices(in.Roads, places, instance.Travel.Modes)
 	instance.LodgingCost[in.EndBaseFixed] = float64(in.Defaults.LodgingVND) / unit
 
 	instance.Party = solverParty{

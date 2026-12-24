@@ -351,8 +351,8 @@ solver result.
 ## Road times
 
 Plans use road times that are computed ahead (`docs/adr/0004`); the running stack has no router. `seed` loads
-them from `seed/roads/roads.json` when that file exists. Until a điểm đến has road rows its plans use straight
-lines and say so. To compute them again after a new map or new places:
+them from `seed/roads/roads.json` when that file exists. A điểm đến without road rows gets no plan, and the member
+reads why. To compute them again after a new map or new places:
 
 ```sh
 tools/road-matrix.sh   # heavy: OpenStreetMap extract of Vietnam, Valhalla tiles, matrices, export
@@ -361,6 +361,8 @@ tools/road-matrix.sh   # heavy: OpenStreetMap extract of Vietnam, Valhalla tiles
 It starts the `roads` profile, which a normal `up` never does, prints the time, disk and peak memory of each step
 and stops the router again. A stopped run continues where it was. `ROADS_CPUS` (4) and `ROADS_MEMORY` (6g) limit
 the router; delete `.roads/` to fetch a newer map. Commit the new `roads.json`.
+Stored pairs of the same map are kept, so after a change of `roads` in `config/api/config.yaml` that moves roads,
+empty the table `road_pairs` first.
 
 ## Scale solver workers
 

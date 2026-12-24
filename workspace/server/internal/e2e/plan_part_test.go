@@ -144,6 +144,11 @@ func TestUC_07_0001_Extra_AssistantSearchesByNameWithoutEmbeddings(t *testing.T)
 			assert.NotContains(t, searchPlaces(t, app, token, map[string]string{"q": name}, http.StatusOK).names(), name)
 		}
 	})
+	// Without road data the assistant is told why, not handed an empty list.
+	noRoads(t, app)
+	duringRun(t, app, poller, member, func(token string) {
+		searchPlaces(t, app, token, map[string]string{"q": "chùa"}, http.StatusConflict)
+	})
 	hotel, reachable := hotelOf(t, app, "Hà Nội"), placeIDNamed(t, app, "Đoan Môn")
 	setRoad(t, app, hotel, reachable, 10, 1)
 	setRoad(t, app, reachable, hotel, 10, 1)

@@ -68,6 +68,9 @@ func (s *placeService) Search(ctx context.Context, query PlaceQuery) (PlaceSearc
 	if err != nil {
 		return PlaceSearch{}, err
 	}
+	if len(roads.Legs) == 0 {
+		return PlaceSearch{}, noRoadData(query.Destination.Name)
+	}
 	modes := slices.Collect(maps.Keys(s.config.Travel.Modes))
 	found := PlaceSearch{Places: []FoundPlace{}, Kinds: map[string]int{}}
 	usable := []repository.PlaceRow{}

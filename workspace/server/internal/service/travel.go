@@ -16,17 +16,15 @@ const (
 // RoadKey names a road by its two places and the way of travelling.
 type RoadKey struct{ From, To, Mode string }
 
-// RoadTable holds the roads of a điểm đến. When it is Known, a missing pair is a chặng nobody may take.
+// RoadTable holds the roads of a điểm đến; a missing pair is a chặng nobody may take.
 type RoadTable struct {
-	Known bool
-	Legs  map[RoadKey]RoadLeg
+	Legs map[RoadKey]RoadLeg
 }
 
-// Estimated tells that the điểm đến has no road data at all and is planned on straight lines.
-//
-// shortcut: straight lines for a điểm đến without any road rows, delete this and every caller's branch once
-// workspace/seed/roads/roads.json is in the repo.
-func (r RoadTable) Estimated() bool { return !r.Known }
+// noRoadData refuses a điểm đến whose roads were never computed.
+func noRoadData(destination string) error {
+	return noFeasible("chưa có dữ liệu đường đi cho %s", destination)
+}
 
 // thereAndBack tells whether a place can be reached from the hotel and left again by any of these modes.
 func (r RoadTable) thereAndBack(baseID, placeID string, modes []string) bool {
@@ -36,13 +34,7 @@ func (r RoadTable) thereAndBack(baseID, placeID string, modes []string) bool {
 			return ok
 		})
 	}
-	return r.Estimated() || (connected(baseID, placeID) && connected(placeID, baseID))
-}
-
-// estimatedNote tells the member that a plan was made on straight lines.
-func estimatedNote(destination string) string {
-	return "Chưa có dữ liệu đường đi thật cho " + destination +
-		"; quãng đường và thời gian di chuyển trong phương án này là ước tính theo đường thẳng, thực tế có thể lâu hơn."
+	return connected(baseID, placeID) && connected(placeID, baseID)
 }
 
 // waysFor are the modes the solver may choose from on every chặng, and those left out because nobody knows their price.
@@ -75,10 +67,6 @@ func (d InstanceDefaults) hourlyFactors(mode string) [][3]float64 {
 
 // road is the way between two places before the hourly factor; false when nobody can go there by this mode.
 func (d InstanceDefaults) road(roads RoadTable, mode string, from, to Place) (RoadLeg, bool) {
-	if roads.Estimated() {
-		km := model.DistanceKM(from.Lat, from.Lon, to.Lat, to.Lon)
-		return RoadLeg{KM: km, Minutes: minutesPerHour * km / d.Modes[mode].SpeedKMH}, true
-	}
 	leg, ok := roads.Legs[RoadKey{From: from.PlaceID, To: to.PlaceID, Mode: d.roadMode(mode)}]
 	return leg, ok
 }

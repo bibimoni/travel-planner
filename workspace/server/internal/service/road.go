@@ -115,11 +115,11 @@ func NewRoadService(roads repository.RoadRepository, places repository.PlaceRepo
 func (s *roadService) modes() []string { return slices.Sorted(maps.Keys(s.config.Costings)) }
 
 func (s *roadService) Around(ctx context.Context, placeIDs []string) (RoadTable, error) {
-	known, pairs, err := s.roads.Around(ctx, placeIDs, s.modes())
+	pairs, err := s.roads.Around(ctx, placeIDs, s.modes())
 	if err != nil {
 		return RoadTable{}, err
 	}
-	table := RoadTable{Known: known, Legs: make(map[RoadKey]RoadLeg, len(pairs))}
+	table := RoadTable{Legs: make(map[RoadKey]RoadLeg, len(pairs))}
 	for _, pair := range pairs {
 		if pair.Minutes != nil && pair.KM != nil {
 			table.Legs[RoadKey{From: pair.FromPlaceID, To: pair.ToPlaceID, Mode: pair.Mode}] = RoadLeg{Minutes: *pair.Minutes, KM: *pair.KM}

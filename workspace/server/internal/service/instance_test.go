@@ -595,7 +595,7 @@ func modesInstance(t *testing.T, request model.PlanRequest, fares map[string]ser
 		"own_motorbike": {SpeedKMH: 20, Seats: 2, Roads: "motorbike"},
 	}
 	defaults.ModeActivityCodes = map[string]string{"walk": "17190", "car": "16015", "motorbike": "16030"}
-	roads := service.RoadTable{Known: true, Legs: map[service.RoadKey]service.RoadLeg{}}
+	roads := service.RoadTable{Legs: map[service.RoadKey]service.RoadLeg{}}
 	for _, mode := range []string{"walk", "car", "motorbike"} {
 		roads.Legs[service.RoadKey{From: "base_1", To: "poi_art", Mode: mode}] = service.RoadLeg{Minutes: 5, KM: 1}
 	}

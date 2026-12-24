@@ -3,6 +3,7 @@ package e2e
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -21,6 +22,7 @@ func expectedPairs(t *testing.T, app *testApp) int {
 
 func TestRoadJobComputesOnlyWhatIsMissing(t *testing.T) {
 	app, _, _ := newPlanApp(t)
+	noRoads(t, app)
 	fake := newFakeValhalla(t)
 	app.config.Roads.BlockPairs = 500
 	roads := roadsWith(app, fake)
@@ -68,6 +70,7 @@ func TestRoadJobComputesOnlyWhatIsMissing(t *testing.T) {
 func TestRoadFileCarriesTheRoadsToAnotherDatabase(t *testing.T) {
 	app, _, _ := newPlanApp(t)
 	ctx := context.Background()
+	noRoads(t, app)
 	roads := roadsWith(app, newFakeValhalla(t))
 	_, err := roads.Export(ctx)
 	require.Error(t, err, "a file with holes would say that there is no road")
@@ -113,4 +116,18 @@ func TestRoadFileCarriesTheRoadsToAnotherDatabase(t *testing.T) {
 	read.Destinations[0].Modes["walk"].Seconds[0] = nil
 	_, err = roads.Import(ctx, read)
 	assert.Error(t, err)
+}
+
+// seed/roads/roads.json is what a fresh database gets, so every place of the catalog needs its roads in it.
+func TestTheShippedRoadFileFitsTheCatalog(t *testing.T) {
+	app, _, _ := newPlanApp(t)
+	noRoads(t, app)
+	content, err := os.ReadFile("../../../seed/roads/roads.json")
+	require.NoError(t, err)
+	var file service.RoadFile
+	require.NoError(t, json.Unmarshal(content, &file))
+	report, err := roadsWith(app, newFakeValhalla(t)).Import(context.Background(), file)
+	require.NoError(t, err)
+	assert.Empty(t, report.Skipped)
+	assert.Equal(t, expectedPairs(t, app), report.Pairs, "a place without roads is in no plan")
 }

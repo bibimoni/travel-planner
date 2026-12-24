@@ -130,6 +130,8 @@ func TestUC_07_0001_Extra_RequiredPlaceOutsideDestinationStays(t *testing.T) {
 	member := seedRequestUser(t, app, "plan-required-outside", "Ngọc")
 	required := placeIDNamed(t, app, "Dinh Độc Lập") // TP. Hồ Chí Minh, trip is Hà Nội
 	worker.answerFeasible()
+	// The road job computes inside one điểm đến only.
+	setRoad(t, app, hotelOf(t, app, "Hà Nội"), required, 30, 5)
 
 	suggested := suggestByButton(t, app, member, map[string]any{
 		"days": 2, "budget_vnd": 1500000, "start_date": "2026-12-20", "must_visit": []string{required},

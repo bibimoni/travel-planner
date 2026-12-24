@@ -58,7 +58,7 @@ func legTestDefaults() InstanceDefaults {
 // each to the next, 4.5 km.
 func legTestChanges(t *testing.T) (AdjustmentService, []Place, *fixedPrices) {
 	t.Helper()
-	table := RoadTable{Known: true, Legs: map[RoadKey]RoadLeg{}}
+	table := RoadTable{Legs: map[RoadKey]RoadLeg{}}
 	var party []Place
 	ids := []string{"hotel", "A", "B", "C"}
 	for i, id := range ids {

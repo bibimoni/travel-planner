@@ -80,6 +80,7 @@ func startWatched(t *testing.T, adjust ...func(*config.Config)) (*testApp, runni
 	app, trip := startRunning(t, adjust...)
 	require.NoError(t, app.DB.Exec("UPDATE itinerary_items SET travel_mode = 'car', travel_minutes = 2, travel_km = 0.4, fare_low = 0, fare_high = 0 WHERE itinerary_id = ?", trip.planID).Error)
 	require.NoError(t, app.DB.Exec(`UPDATE places SET location = ST_SetSRID(ST_MakePoint(105.85, 21.027), 4326)::geography WHERE is_base`).Error)
+	straightRoads(t, app)
 	require.NoError(t, app.DB.Exec(`INSERT INTO itinerary_returns (itinerary_id, day_no, base_place_id, travel_mode, travel_minutes, travel_km, fare_low, fare_high)
 		SELECT ?, 1, place_id, 'car', 4, 1, 0, 0 FROM places WHERE is_base ORDER BY name LIMIT 1`, trip.planID).Error)
 	require.NoError(t, app.DB.Exec("UPDATE places SET category = 'indoor', osm_tags = '{}'").Error)
@@ -395,6 +396,7 @@ func TestUC_08_0001_Extra_SlowWayBackIsChangedItself(t *testing.T) {
 func TestUC_08_0001_Extra_WarningSaysWhenNothingHelps(t *testing.T) {
 	app, trip := wayBackSlow(t)
 	require.NoError(t, app.DB.Exec(`UPDATE places SET location = ST_SetSRID(ST_MakePoint(ST_X(location::geometry) + 1, ST_Y(location::geometry)), 4326)::geography WHERE is_base`).Error)
+	straightRoads(t, app)
 
 	require.NoError(t, app.TripWatcher.Step(t.Context(), app.now))
 

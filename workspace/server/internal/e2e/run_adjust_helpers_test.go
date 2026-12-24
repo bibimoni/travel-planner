@@ -97,6 +97,7 @@ func startRunning(t *testing.T, adjust ...func(*config.Config)) (*testApp, runni
 		setPlaceHours(t, app, ids[i], [2]int{420, 1320})
 		setPlaceVisitMinutes(t, app, ids[i], place.stay)
 	}
+	straightRoads(t, app)
 	worker.answerFeasible(suggestedPlan{placeIDs: ids[:3], visitMin: 60})
 	trip.planID = finalizedPlan(t, app, leader, 0).Data.ID
 	trip.room = conversationOf(t, app, leader.tripID)

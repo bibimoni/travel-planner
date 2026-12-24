@@ -80,6 +80,7 @@ func newPlanApp(t *testing.T, adjust ...func(*config.Config)) (*testApp, *fakePo
 	app, harness := newRequestApp(t, adjust...)
 	worker := newFakeWorker(t, app)
 	seedPlanPlaces(t, app)
+	straightRoads(t, app)
 	return app, harness, worker
 }
 

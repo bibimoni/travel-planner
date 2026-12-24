@@ -88,6 +88,7 @@ func TestUC_08_0003_Exception_NothingFits(t *testing.T) {
 		require.NoError(t, app.DB.Exec("UPDATE places SET operating_status = 'closed' WHERE place_id = ?", trip.place["Quán"]).Error)
 		require.NoError(t, app.DB.Exec(`UPDATE places SET location = ST_SetSRID(ST_MakePoint(105.85, 21.1), 4326)::geography
 			WHERE place_id = ?`, trip.place["Đền"]).Error)
+		straightRoads(t, app)
 		setPlaceHours(t, app, trip.place["Đền"], [2]int{420, 705})
 		require.NoError(t, app.DB.Exec(`UPDATE itinerary_items SET arrive_at = arrive_at - interval '1 hour', depart_at = depart_at - interval '1 hour'
 			WHERE itinerary_id = ? AND seq_no = 3`, trip.planID).Error)
@@ -292,6 +293,7 @@ func TestUC_08_0003_Extra_TheRoadIsSlowerLater(t *testing.T) {
 	})
 	// 1 km between Chùa and Đền: 13.3 minutes before 09:30 and 15.3 after it.
 	require.NoError(t, app.DB.Exec(`UPDATE places SET location = ST_SetSRID(ST_MakePoint(105.85, 21.042), 4326)::geography WHERE place_id = ?`, trip.place["Đền"]).Error)
+	straightRoads(t, app)
 
 	options := offered(t, app, trip.member, trip.planID, 2)
 

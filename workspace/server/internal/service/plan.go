@@ -240,6 +240,9 @@ func (s *planService) solve(ctx context.Context, in SuggestParams) ([]model.Plan
 	if err != nil {
 		return nil, err
 	}
+	if len(roads.Legs) == 0 {
+		return nil, noRoadData(destination.Name)
+	}
 	fares, err := s.fares.For(ctx, destination.ID, len(members))
 	if err != nil {
 		return nil, err
@@ -313,9 +316,6 @@ func (s *planService) solve(ctx context.Context, in SuggestParams) ([]model.Plan
 	notes, err := s.suggestionNotes(destination, candidates, activeByID, lookupByID, preferredIDs, noRoad, instance, in.StartDate, in.Request, kept)
 	if err != nil {
 		return nil, err
-	}
-	if roads.Estimated() {
-		notes = append(notes, estimatedNote(destination.Name))
 	}
 	for _, mode := range withoutFare {
 		notes = append(notes, noFareNote(mode, destination.Name))
@@ -842,9 +842,6 @@ const noRoadReason = "không có đường đi từ khách sạn bằng cách di
 // reachablePlaces leaves out every place without a road from the hotel and back; a required one ends the suggestion.
 func reachablePlaces(places []repository.PlaceRow, roads RoadTable, baseID string, modes []string, required []string) ([]repository.PlaceRow, map[string]bool, error) {
 	noRoad := map[string]bool{}
-	if roads.Estimated() {
-		return places, noRoad, nil
-	}
 	reachable := make([]repository.PlaceRow, 0, len(places))
 	for _, place := range places {
 		switch {
