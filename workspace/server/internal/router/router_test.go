@@ -234,7 +234,7 @@ func get(docs router.Docs, path string) int {
 			Agent:    controller.NewAgentController(stubAgent{}),
 			Harness:  controller.NewHarnessController(stubRequests{}),
 			Plans:    controller.NewPlanController(stubPlans{}),
-			TripRun:  controller.NewTripRunController(usecase.NewTripRunUsecase(nil, nil, nil, nil, nil, nil, nil, nil)),
+			TripRun:  controller.NewTripRunController(usecase.NewTripRunUsecase(nil, nil, nil, nil, nil, nil, nil, nil, nil)),
 			Outlines: controller.NewOutlineController(usecase.NewOutlineUsecase(nil, nil, nil)),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: stubNotifications{}, HeartbeatInterval: time.Second,

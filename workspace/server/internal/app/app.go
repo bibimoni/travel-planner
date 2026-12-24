@@ -55,6 +55,7 @@ type Application struct {
 	SolveCollector   platform.SolveCollector
 	PlanCollector    *usecase.PlanCollector
 	TripStarter      *usecase.TripStarter
+	TripWatcher      *usecase.TripWatcher
 	EmbeddingJobs    service.EmbeddingService
 	EmbeddingQueue   service.EmbeddingJobQueue
 }
@@ -213,6 +214,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		Travel: builderDefaults, LaterBy: cfg.Trips.Adjustments.LaterBy,
 		ReplaceRadiusM: cfg.Trips.Adjustments.ReplaceRadiusM, MaxAlternatives: cfg.Trips.Adjustments.MaxAlternatives,
 		MaxPending: cfg.Trips.Adjustments.MaxPending, Recent: cfg.Trips.Adjustments.Recent, ReplanLead: cfg.Trips.Adjustments.ReplanLead,
+		Outlook: service.OutlookRules{LateAfter: cfg.Trips.Warnings.LateAfter, IgnoreDelay: cfg.Trips.Warnings.IgnoreDelay, OutdoorTag: cfg.Trips.Warnings.OutdoorTag},
 	})
 	outlineUC := usecase.NewOutlineUsecase(outlineSvc, tripSvc, memberSvc)
 	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, adjustmentSvc, fareSvc, outlineSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
@@ -220,7 +222,13 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	if clock == nil {
 		clock = time.Now
 	}
-	tripRunUC := usecase.NewTripRunUsecase(tripSvc, memberSvc, planSvc, userSvc, placeSvc, adjustmentSvc, chatSvc, clock)
+	warningSvc := service.NewWarningService(repository.NewWarningRepository(db),
+		platform.NewTomTom(platform.TomTomConfig{LiveSource: liveSource(cfg.Live.Traffic.LiveSource),
+			APIKey: cfg.Live.Traffic.APIKey, Modes: cfg.Live.Traffic.Modes}, rateLimiter),
+		platform.NewOpenMeteo(platform.OpenMeteoConfig{LiveSource: liveSource(cfg.Live.Weather.LiveSource),
+			CellDegrees: cfg.Live.Weather.CellDegrees, CacheTTL: cfg.Live.Weather.CacheTTL, RetryAfter: cfg.Live.Weather.RetryAfter}, redisClient, rateLimiter),
+		rateLimiter, warningConfig(cfg, builderDefaults))
+	tripRunUC := usecase.NewTripRunUsecase(tripSvc, memberSvc, planSvc, userSvc, placeSvc, adjustmentSvc, warningSvc, chatSvc, clock)
 	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, requestSvc, userSvc,
 		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount, cfg.Plans.Defaults.DefaultDestination, cfg.Places.Search.QueryMaxLength,
 		tripRunUC, usecase.ReplanConfig{
@@ -280,7 +288,10 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Agent:   controller.NewAgentController(agentUC),
 			Harness: controller.NewHarnessController(requestUC),
 			Plans:   controller.NewPlanController(planUC),
-			TripRun: controller.NewTripRunController(tripRunUC), Outlines: controller.NewOutlineController(outlineUC),
+			TripRun: controller.NewTripRunController(tripRunUC,
+				controller.LiveCredit{Source: string(model.FromTraffic), Text: cfg.Live.Traffic.Credit, URL: cfg.Live.Traffic.CreditURL},
+				controller.LiveCredit{Source: string(model.FromWeather), Text: cfg.Live.Weather.Credit, URL: cfg.Live.Weather.CreditURL}),
+			Outlines: controller.NewOutlineController(outlineUC),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: notificationUC, HeartbeatInterval: cfg.Notifications.HeartbeatInterval,
 				StillAuthorized: middleware.StillAuthorized(sessionSvc, userSvc),
@@ -294,6 +305,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		SolveCollector:   platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg)),
 		SolveQueue:       solveQueue, PlanCollector: planCollector,
 		TripStarter:   usecase.NewTripStarter(tripSvc, cfg.Trips.StartInterval),
+		TripWatcher:   usecase.NewTripWatcher(tripSvc, memberSvc, planSvc, placeSvc, adjustmentSvc, warningSvc, notificationSvc, chatSvc, watcherConfig(cfg)),
 		EmbeddingJobs: embeddingJobs, EmbeddingQueue: redisEmbeddingQueue}, nil
 }
 
@@ -419,6 +431,32 @@ func outlineRules(cfg config.Outline) service.OutlineRules {
 			Mode: typical.Mode, Minutes: typical.Minutes, Source: typical.Source})
 	}
 	return rules
+}
+
+func liveSource(cfg config.LiveSource) platform.LiveSource {
+	return platform.LiveSource{BaseURL: cfg.BaseURL, Timeout: cfg.Timeout, MaxResponseBytes: cfg.MaxResponseBytes,
+		MaxCalls: cfg.MaxCalls, CallWindow: cfg.CallWindow}
+}
+
+func warningConfig(cfg config.Config, travel service.InstanceDefaults) service.WarningConfig {
+	rules := cfg.Trips.Warnings
+	built := service.WarningConfig{Travel: travel, OutdoorTag: rules.OutdoorTag, MaxMinorPerDay: rules.MaxMinorPerDay,
+		LegWindow: 2 * rules.TrafficLead, DeliveryLease: rules.DeliveryLease,
+		Rain:  service.RainRule{Probability: rules.Rain.Probability, MMPerHour: rules.Rain.MMPerHour},
+		Storm: service.StormRule{Codes: rules.Storm.Codes, GustKMH: rules.Storm.GustKMH}}
+	for _, holiday := range rules.Holidays {
+		built.Holidays = append(built.Holidays, service.Holiday{Name: holiday.Name, From: holiday.From, To: holiday.To})
+	}
+	return built
+}
+
+func watcherConfig(cfg config.Config) usecase.TripWatcherConfig {
+	rules := cfg.Trips.Warnings
+	evening, _ := time.Parse("15:04", rules.EveningBefore) // checked when the config was loaded
+	credit := func(source config.LiveSource) string { return source.Credit + " (" + source.CreditURL + ")" }
+	return usecase.TripWatcherConfig{Interval: rules.TrafficInterval, CheckInterval: rules.CheckInterval, TrafficLead: rules.TrafficLead,
+		EveningBefore: evening.Hour()*60 + evening.Minute(),
+		Credits:       map[model.WarningSource]string{model.FromTraffic: credit(cfg.Live.Traffic.LiveSource), model.FromWeather: credit(cfg.Live.Weather.LiveSource)}}
 }
 
 // fareConfig gives every way of travelling its price: rides per điểm đến, walking and own vehicles everywhere.

@@ -1,5 +1,17 @@
 basePath: /
 definitions:
+  controller.LiveCredit:
+    properties:
+      source:
+        enum:
+        - traffic
+        - weather
+        type: string
+      text:
+        type: string
+      url:
+        type: string
+    type: object
   controller.adjustmentResponse:
     properties:
       applied_at:
@@ -1044,12 +1056,41 @@ definitions:
       state:
         type: string
     type: object
+  controller.liveDataResponse:
+    properties:
+      checked_at:
+        description: CheckedAt is the last look at time and weather, null before the
+          first one.
+        type: string
+        x-nullable: true
+      credits:
+        items:
+          $ref: '#/definitions/controller.LiveCredit'
+        type: array
+      traffic:
+        description: Traffic is "live" when the last chặng asked about had live traffic;
+          every travel time shown stays an estimate.
+        enum:
+        - live
+        - estimate
+        type: string
+      weather:
+        description: Weather "unavailable" means that nobody knows the forecast, so
+          there is no warning about it either.
+        enum:
+        - available
+        - unavailable
+        - not_needed
+        type: string
+    type: object
   controller.liveDayResponse:
     properties:
       date:
         type: string
       day:
         type: integer
+      holiday:
+        type: string
       items:
         items:
           $ref: '#/definitions/controller.liveStopResponse'
@@ -1061,6 +1102,12 @@ definitions:
         allOf:
         - $ref: '#/definitions/controller.travelLegResponse'
         description: ReturnTravel is the chặng from the last stop back to the hotel.
+      sunrise:
+        description: Sunrise and Sunset are at the first stop of the day; Holiday
+          is the public holiday, when opening hours may differ.
+        type: string
+      sunset:
+        type: string
     type: object
   controller.liveResponse:
     properties:
@@ -1080,6 +1127,8 @@ definitions:
         items:
           $ref: '#/definitions/controller.transferResponse'
         type: array
+      live_data:
+        $ref: '#/definitions/controller.liveDataResponse'
       outline_version:
         description: OutlineVersion is the version of the khung the plan was made
           from.
@@ -1108,6 +1157,12 @@ definitions:
       transfers:
         items:
           $ref: '#/definitions/controller.transferResponse'
+        type: array
+      warnings:
+        description: Warnings are the cảnh báo hành trình that still matter, newest
+          first; only while the trip runs.
+        items:
+          $ref: '#/definitions/controller.warningResponse'
         type: array
     type: object
   controller.liveStopResponse:
@@ -2282,6 +2337,60 @@ definitions:
       id:
         type: string
     type: object
+  controller.warningProblemResponse:
+    properties:
+      day:
+        type: integer
+      kind:
+        enum:
+        - booking
+        - unfit
+        - late
+        - storm
+        - rain
+        - holiday
+        type: string
+      options:
+        description: |-
+          Options were possible when the warning was made. Send one as a proposal with its kind, day, seq, place_id,
+          travel_mode and revision; ITINERARY_CHANGED means that the alternatives have to be asked again.
+        items:
+          $ref: '#/definitions/model.WarningOption'
+        type: array
+      place_id:
+        type: string
+      seq:
+        description: Seq and PlaceID are missing for a holiday, which has no stop.
+        type: integer
+      source:
+        description: Source is what it comes from; "estimate" is a road time without
+          live traffic.
+        enum:
+        - traffic
+        - weather
+        - estimate
+        type: string
+      text:
+        type: string
+      urgent:
+        type: boolean
+    type: object
+  controller.warningResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      plan_id:
+        description: PlanID is the plan_id to send an option with.
+        type: string
+      problems:
+        items:
+          $ref: '#/definitions/controller.warningProblemResponse'
+        type: array
+      urgent:
+        type: boolean
+    type: object
   model.AdjustmentChange:
     properties:
       kind:
@@ -2564,6 +2673,25 @@ definitions:
       typical_minutes:
         description: TypicalMinutes and Source are from config.
         type: integer
+    type: object
+  model.WarningOption:
+    properties:
+      cost_delta_vnd:
+        type: integer
+      day:
+        type: integer
+      kind:
+        $ref: '#/definitions/model.AdjustmentKind'
+      place_id:
+        type: string
+      revision:
+        type: string
+      seq:
+        type: integer
+      summary:
+        type: string
+      travel_mode:
+        type: string
     type: object
   response.ErrorBody:
     properties:
@@ -5481,9 +5609,10 @@ paths:
       - trips
   /api/v1/trips/{trip_id}/live:
     get:
-      description: Works in every state of the trip, before its first day and after
+      description: 'Works in every state of the trip, before its first day and after
         its end. today is the number of the day that is now in Vietnam, null when
-        none is.
+        none is. warnings never change the itinerary: a member sends one of their
+        options as a proposal.'
       parameters:
       - description: Trip id (UUID)
         in: path

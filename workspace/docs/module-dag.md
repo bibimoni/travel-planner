@@ -190,11 +190,12 @@ graph LR
   PlanService --> TripWatcher
   AdjustmentService --> TripWatcher
   WarningService --> TripWatcher
-  RoadService --> TripWatcher
+  MemberService --> TripWatcher
+  PlaceService --> TripWatcher
   NotificationService --> TripWatcher
   ChatService --> TripWatcher
-  TrafficSource --> TripWatcher
-  WeatherSource --> TripWatcher
+  TrafficSource --> WarningService
+  WeatherSource --> WarningService
 
   OutlineUC --> AgentToolUC
   TripRunUC --> AgentToolUC
@@ -227,7 +228,10 @@ enqueues claims, `RequireServiceToken` admits only `POST /internal/harness/runs/
 `RequireRunToken` admits only that run's events/status routes. The Harness dials out; Gin never
 dials in.
 
-Planned on `feat/planner-realism`: `WarningService`, `TrafficSource`, `WeatherSource` and `TripWatcher`.
+`TripWatcher` runs in every api replica and looks at the running chuyến đi. `WarningService` stores a cảnh báo hành trình under
+the nhóm's lock and lends it to one replica to send, so the nhóm hears of a problem once. `TrafficSource` is TomTom, whose
+answers are neither cached nor stored (its terms, 11.4); `WeatherSource` is Open-Meteo, cached for an hour. Only positions
+and a time leave the app. Without them the trip goes on with the stored road times.
 
 `RoadJob` is `cmd/roads`, run by hand through `tools/road-matrix.sh`. It is the only part that talks to Valhalla
 (`RoadRouter`); `PlanService` and `AdjustmentService` read the stored road times (`docs/adr/0004`).

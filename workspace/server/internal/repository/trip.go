@@ -40,6 +40,8 @@ type TripRepository interface {
 	GetByID(ctx context.Context, id string) (model.Trip, error)
 	// IDs lists every chuyến đi, ended and archived included, oldest first.
 	IDs(ctx context.Context) ([]string, error)
+	// Running lists every chuyến đi that is đang diễn ra and follows a lịch trình, oldest first.
+	Running(ctx context.Context) ([]model.Trip, error)
 	// List returns the chuyến đi the person is an active member of, newest first.
 	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
 	// Update writes the new text only if the old one is still stored, else model.ErrTripEditConflict.
@@ -204,6 +206,20 @@ func (r *tripRepository) IDs(ctx context.Context) ([]string, error) {
 		return nil, fmt.Errorf("list trip ids: %w", err)
 	}
 	return ids, nil
+}
+
+func (r *tripRepository) Running(ctx context.Context) ([]model.Trip, error) {
+	var rows []tripRow
+	err := r.db.WithContext(ctx).Preload("Conversation").Where("status = ? AND schedule_id IS NOT NULL", model.TripInProgress).
+		Order("created_at").Order("trip_id").Find(&rows).Error
+	if err != nil {
+		return nil, fmt.Errorf("list running trips: %w", err)
+	}
+	trips := make([]model.Trip, 0, len(rows))
+	for _, row := range rows {
+		trips = append(trips, row.toModel())
+	}
+	return trips, nil
 }
 
 func (r *tripRepository) List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error) {

@@ -101,7 +101,7 @@ func matrixControllers() router.Controllers {
 		Invites:  controller.NewInviteController(usecase.NewInviteUsecase(nil, nil, nil, nil, nil, nil, nil, usecase.InviteUsecaseConfig{})),
 		Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{Usecase: stubRequests{}}),
 		Plans:    controller.NewPlanController(stubPlans{}), Agent: controller.NewAgentController(stubAgent{}),
-		TripRun:       controller.NewTripRunController(usecase.NewTripRunUsecase(nil, nil, nil, nil, nil, nil, nil, nil)),
+		TripRun:       controller.NewTripRunController(usecase.NewTripRunUsecase(nil, nil, nil, nil, nil, nil, nil, nil, nil)),
 		Outlines:      controller.NewOutlineController(usecase.NewOutlineUsecase(nil, nil, nil)),
 		Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{Usecase: usecase.NewNotificationUsecase(nil, usecase.NotificationConfig{})}),
 	}

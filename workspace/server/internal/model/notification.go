@@ -19,6 +19,7 @@ const (
 	NotificationEventRoleChanged           NotificationEventType = "group.role_changed"
 	NotificationEventMemberRemoved         NotificationEventType = "group.member_removed"
 	NotificationEventTripEnded             NotificationEventType = "trip.ended"
+	NotificationEventTripWarning           NotificationEventType = "trip.warning"
 )
 
 // NotificationPayload is producer-supplied public content; private member fields are not accepted here.

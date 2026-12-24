@@ -14,16 +14,18 @@ import (
 // TripRunController serves the lịch trình in force and how each person follows it.
 type TripRunController struct {
 	uc usecase.TripRunUsecase
+	// credits name the live sources, as their terms ask wherever their data is shown.
+	credits []LiveCredit
 }
 
-func NewTripRunController(uc usecase.TripRunUsecase) *TripRunController {
-	return &TripRunController{uc: uc}
+func NewTripRunController(uc usecase.TripRunUsecase, credits ...LiveCredit) *TripRunController {
+	return &TripRunController{uc: uc, credits: credits}
 }
 
 // Live supports UC-08-0001: the device works out the progress, so positions and "đã đến" never leave it.
 //
 //	@Summary		Read the itinerary the trip follows
-//	@Description	Works in every state of the trip, before its first day and after its end. today is the number of the day that is now in Vietnam, null when none is.
+//	@Description	Works in every state of the trip, before its first day and after its end. today is the number of the day that is now in Vietnam, null when none is. warnings never change the itinerary: a member sends one of their options as a proposal.
 //	@Tags			trips
 //	@Produce		json
 //	@Param			trip_id	path		string	true	"Trip id (UUID)"
@@ -37,7 +39,7 @@ func NewTripRunController(uc usecase.TripRunUsecase) *TripRunController {
 //	@Security		BearerAuth
 //	@Router			/api/v1/trips/{trip_id}/live [get]
 func (tc *TripRunController) Live() gin.HandlerFunc {
-	return Invoke(toTripRunInput, tc.uc.Live, writeLive)
+	return Invoke(toTripRunInput, tc.uc.Live, tc.writeLive)
 }
 
 // ExportItinerary implements UC-08-0005; sharing the file is the device's part.
@@ -128,6 +130,52 @@ type liveDayResponse struct {
 	ReturnTravel *travelLegResponse `json:"return_travel,omitempty"`
 	// Rest marks a ngày nghỉ.
 	Rest bool `json:"rest,omitempty"`
+	// Sunrise and Sunset are at the first stop of the day; Holiday is the public holiday, when opening hours may differ.
+	Sunrise *time.Time `json:"sunrise,omitempty"`
+	Sunset  *time.Time `json:"sunset,omitempty"`
+	Holiday string     `json:"holiday,omitempty"`
+}
+
+// LiveCredit names one live source next to its data.
+type LiveCredit struct {
+	Source string `json:"source" enums:"traffic,weather"`
+	Text   string `json:"text"`
+	URL    string `json:"url"`
+}
+
+// liveDataResponse tells what the cảnh báo rest on, so that nobody takes an estimate for a fact.
+type liveDataResponse struct {
+	// Traffic is "live" when the last chặng asked about had live traffic; every travel time shown stays an estimate.
+	Traffic string `json:"traffic" enums:"live,estimate"`
+	// Weather "unavailable" means that nobody knows the forecast, so there is no warning about it either.
+	Weather string `json:"weather" enums:"available,unavailable,not_needed"`
+	// CheckedAt is the last look at time and weather, null before the first one.
+	CheckedAt *time.Time   `json:"checked_at" extensions:"x-nullable"`
+	Credits   []LiveCredit `json:"credits"`
+}
+
+type warningResponse struct {
+	ID string `json:"id"`
+	// PlanID is the plan_id to send an option with.
+	PlanID    string                   `json:"plan_id"`
+	Urgent    bool                     `json:"urgent"`
+	CreatedAt time.Time                `json:"created_at"`
+	Problems  []warningProblemResponse `json:"problems"`
+}
+
+type warningProblemResponse struct {
+	Kind   string `json:"kind" enums:"booking,unfit,late,storm,rain,holiday"`
+	Text   string `json:"text"`
+	Urgent bool   `json:"urgent"`
+	// Source is what it comes from; "estimate" is a road time without live traffic.
+	Source string `json:"source,omitempty" enums:"traffic,weather,estimate"`
+	Day    int    `json:"day"`
+	// Seq and PlaceID are missing for a holiday, which has no stop.
+	Seq     int    `json:"seq,omitempty"`
+	PlaceID string `json:"place_id,omitempty"`
+	// Options were possible when the warning was made. Send one as a proposal with its kind, day, seq, place_id,
+	// travel_mode and revision; ITINERARY_CHANGED means that the alternatives have to be asked again.
+	Options []model.WarningOption `json:"options"`
 }
 
 type liveResponse struct {
@@ -141,13 +189,20 @@ type liveResponse struct {
 	Settings trackingSettingsResponse `json:"settings"`
 	// Adjustments are the pending đề xuất điều chỉnh and the latest applied or expired ones, newest first.
 	Adjustments []adjustmentResponse `json:"adjustments"`
+	// Warnings are the cảnh báo hành trình that still matter, newest first; only while the trip runs.
+	Warnings []warningResponse `json:"warnings"`
+	LiveData liveDataResponse  `json:"live_data"`
 }
 
-func writeLive(c *gin.Context, out *usecase.LiveOutput) {
+func (tc *TripRunController) writeLive(c *gin.Context, out *usecase.LiveOutput) {
 	live := liveResponse{
 		PlanID: out.Plan.ID, Title: out.Plan.Title, Status: string(out.Trip.Status), ServerTime: out.Now.In(tripClock),
 		Days: make([]liveDayResponse, 0, len(out.Plan.Days)), Settings: trackingSettingsResponse(out.Settings),
-		Adjustments: make([]adjustmentResponse, 0, len(out.Adjustments)),
+		Adjustments: make([]adjustmentResponse, 0, len(out.Adjustments)), Warnings: make([]warningResponse, 0, len(out.Warnings)),
+		LiveData: liveDataResponse{Traffic: out.Watch.Traffic, Weather: out.Watch.Weather, CheckedAt: out.Watch.CheckedAt, Credits: tc.credits},
+	}
+	for _, warning := range out.Warnings {
+		live.Warnings = append(live.Warnings, presentWarning(warning))
 	}
 	if out.Plan.Outline != nil {
 		live.planOutlineResponse = presentPlanOutline(out.Plan.Outline)
@@ -161,6 +216,9 @@ func writeLive(c *gin.Context, out *usecase.LiveOutput) {
 	for _, day := range out.Plan.Days {
 		presented := liveDayResponse{Day: day.Day, Date: out.Plan.StartDate.AddDate(0, 0, day.Day-1).Format(time.DateOnly),
 			Items: make([]liveStopResponse, 0, len(day.Items)), ReturnTravel: presentLeg(day.Return), Rest: out.Plan.Outline.RestDay(day.Day)}
+		if facts, ok := out.Facts[day.Day]; ok {
+			presented.Sunrise, presented.Sunset, presented.Holiday = &facts.Sunrise, &facts.Sunset, facts.Holiday
+		}
 		for _, item := range day.Items {
 			presented.Items = append(presented.Items, liveStopResponse{
 				Seq: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName, Category: item.Category,
@@ -172,6 +230,20 @@ func writeLive(c *gin.Context, out *usecase.LiveOutput) {
 		live.Days = append(live.Days, presented)
 	}
 	response.OK(c, live)
+}
+
+func presentWarning(warning model.Warning) warningResponse {
+	presented := warningResponse{ID: warning.ID, PlanID: warning.PlanID, Urgent: warning.Urgent(), CreatedAt: warning.CreatedAt.In(tripClock),
+		Problems: make([]warningProblemResponse, 0, len(warning.Problems))}
+	for _, problem := range warning.Problems {
+		options := problem.Options
+		if options == nil {
+			options = []model.WarningOption{}
+		}
+		presented.Problems = append(presented.Problems, warningProblemResponse{Kind: string(problem.Kind), Text: problem.Text, Urgent: problem.Urgent,
+			Source: string(problem.Source), Day: problem.Day, Seq: problem.Seq, PlaceID: problem.PlaceID, Options: options})
+	}
+	return presented
 }
 
 func writeCalendar(c *gin.Context, out *usecase.ExportOutput) {

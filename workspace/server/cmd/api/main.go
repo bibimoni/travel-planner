@@ -104,10 +104,11 @@ func run() error {
 		go func() { workerDone <- application.EmbeddingJobs.Run(workerCtx) }()
 		workersRunning++
 	}
-	// Every api replica collects solver results and starts due trips; these loops log their own
+	// Every api replica collects solver results, starts due trips and watches the running ones; these loops log their own
 	// failures and only end with the process, so they never count as a worker that stopped.
 	go func() { _ = application.PlanCollector.Run(workerCtx) }()
 	go func() { _ = application.TripStarter.Run(workerCtx) }()
+	go func() { _ = application.TripWatcher.Run(workerCtx) }()
 	errc := make(chan error, 1)
 	go func() {
 		log.Info().Str("addr", cfg.Addr()).Str("env", cfg.Environment).Msg("HarmoTrek API listening")

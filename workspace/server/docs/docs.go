@@ -4695,7 +4695,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Works in every state of the trip, before its first day and after its end. today is the number of the day that is now in Vietnam, null when none is.",
+                "description": "Works in every state of the trip, before its first day and after its end. today is the number of the day that is now in Vietnam, null when none is. warnings never change the itinerary: a member sends one of their options as a proposal.",
                 "produces": [
                     "application/json"
                 ],
@@ -7035,6 +7035,24 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "controller.LiveCredit": {
+            "type": "object",
+            "properties": {
+                "source": {
+                    "type": "string",
+                    "enum": [
+                        "traffic",
+                        "weather"
+                    ]
+                },
+                "text": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.adjustmentResponse": {
             "type": "object",
             "properties": {
@@ -8560,6 +8578,39 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.liveDataResponse": {
+            "type": "object",
+            "properties": {
+                "checked_at": {
+                    "description": "CheckedAt is the last look at time and weather, null before the first one.",
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "credits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.LiveCredit"
+                    }
+                },
+                "traffic": {
+                    "description": "Traffic is \"live\" when the last chặng asked about had live traffic; every travel time shown stays an estimate.",
+                    "type": "string",
+                    "enum": [
+                        "live",
+                        "estimate"
+                    ]
+                },
+                "weather": {
+                    "description": "Weather \"unavailable\" means that nobody knows the forecast, so there is no warning about it either.",
+                    "type": "string",
+                    "enum": [
+                        "available",
+                        "unavailable",
+                        "not_needed"
+                    ]
+                }
+            }
+        },
         "controller.liveDayResponse": {
             "type": "object",
             "properties": {
@@ -8568,6 +8619,9 @@ const docTemplate = `{
                 },
                 "day": {
                     "type": "integer"
+                },
+                "holiday": {
+                    "type": "string"
                 },
                 "items": {
                     "type": "array",
@@ -8586,6 +8640,13 @@ const docTemplate = `{
                             "$ref": "#/definitions/controller.travelLegResponse"
                         }
                     ]
+                },
+                "sunrise": {
+                    "description": "Sunrise and Sunset are at the first stop of the day; Holiday is the public holiday, when opening hours may differ.",
+                    "type": "string"
+                },
+                "sunset": {
+                    "type": "string"
                 }
             }
         },
@@ -8611,6 +8672,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/controller.transferResponse"
                     }
+                },
+                "live_data": {
+                    "$ref": "#/definitions/controller.liveDataResponse"
                 },
                 "outline_version": {
                     "description": "OutlineVersion is the version of the khung the plan was made from.",
@@ -8650,6 +8714,13 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/controller.transferResponse"
+                    }
+                },
+                "warnings": {
+                    "description": "Warnings are the cảnh báo hành trình that still matter, newest first; only while the trip runs.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.warningResponse"
                     }
                 }
             }
@@ -10376,6 +10447,78 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.warningProblemResponse": {
+            "type": "object",
+            "properties": {
+                "day": {
+                    "type": "integer"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "booking",
+                        "unfit",
+                        "late",
+                        "storm",
+                        "rain",
+                        "holiday"
+                    ]
+                },
+                "options": {
+                    "description": "Options were possible when the warning was made. Send one as a proposal with its kind, day, seq, place_id,\ntravel_mode and revision; ITINERARY_CHANGED means that the alternatives have to be asked again.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.WarningOption"
+                    }
+                },
+                "place_id": {
+                    "type": "string"
+                },
+                "seq": {
+                    "description": "Seq and PlaceID are missing for a holiday, which has no stop.",
+                    "type": "integer"
+                },
+                "source": {
+                    "description": "Source is what it comes from; \"estimate\" is a road time without live traffic.",
+                    "type": "string",
+                    "enum": [
+                        "traffic",
+                        "weather",
+                        "estimate"
+                    ]
+                },
+                "text": {
+                    "type": "string"
+                },
+                "urgent": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "controller.warningResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "plan_id": {
+                    "description": "PlanID is the plan_id to send an option with.",
+                    "type": "string"
+                },
+                "problems": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.warningProblemResponse"
+                    }
+                },
+                "urgent": {
+                    "type": "boolean"
+                }
+            }
+        },
         "model.AdjustmentChange": {
             "type": "object",
             "properties": {
@@ -10773,6 +10916,35 @@ const docTemplate = `{
                 "typical_minutes": {
                     "description": "TypicalMinutes and Source are from config.",
                     "type": "integer"
+                }
+            }
+        },
+        "model.WarningOption": {
+            "type": "object",
+            "properties": {
+                "cost_delta_vnd": {
+                    "type": "integer"
+                },
+                "day": {
+                    "type": "integer"
+                },
+                "kind": {
+                    "$ref": "#/definitions/model.AdjustmentKind"
+                },
+                "place_id": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "string"
+                },
+                "seq": {
+                    "type": "integer"
+                },
+                "summary": {
+                    "type": "string"
+                },
+                "travel_mode": {
+                    "type": "string"
                 }
             }
         },

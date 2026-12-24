@@ -8,12 +8,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 )
 
 // runLongTrip starts a trip over these cities and stands on its first morning.
-func runLongTrip(t *testing.T, body func(app *testApp) map[string]any) (*testApp, tired) {
+func runLongTrip(t *testing.T, body func(app *testApp) map[string]any, adjust ...func(*config.Config)) (*testApp, tired) {
 	t.Helper()
-	app, poller, worker := newPlanApp(t)
+	app, poller, worker := newPlanApp(t, adjust...)
 	worker.answerStays(nil)
 	leader := seedRequestUser(t, app, "skip-leader", "Hà")
 	trip := tired{leader: leader, member: addTripMember(t, app, leader, "skip-member", "Linh"), poller: poller, worker: worker}

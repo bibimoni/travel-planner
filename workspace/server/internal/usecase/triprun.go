@@ -43,6 +43,11 @@ type (
 		// Adjustments are the pending proposals and the latest others, newest first; a note the reader may not see is
 		// left out.
 		Adjustments []model.Adjustment
+		// Warnings are the cảnh báo that still matter, newest first, and Watch is the last look they come from.
+		Warnings []model.Warning
+		Watch    model.TripWatch
+		// Facts are the sun and the holiday of each day with a stop.
+		Facts map[int]model.DayFacts
 	}
 
 	ExportOutput struct {
@@ -134,13 +139,14 @@ type tripRunUsecase struct {
 	users   service.UserService
 	places  service.PlaceService
 	changes service.AdjustmentService
+	alerts  service.WarningService
 	chat    service.MatrixService
 	now     func() time.Time
 }
 
 func NewTripRunUsecase(trips service.TripService, members service.MemberService, plans service.PlanService, users service.UserService,
-	places service.PlaceService, changes service.AdjustmentService, chat service.MatrixService, now func() time.Time) TripRunUsecase {
-	return &tripRunUsecase{trips: trips, members: members, plans: plans, users: users, places: places, changes: changes, chat: chat, now: now}
+	places service.PlaceService, changes service.AdjustmentService, alerts service.WarningService, chat service.MatrixService, now func() time.Time) TripRunUsecase {
+	return &tripRunUsecase{trips: trips, members: members, plans: plans, users: users, places: places, changes: changes, alerts: alerts, chat: chat, now: now}
 }
 
 // Live supports UC-08-0001: what the device needs to work out the progress by itself.
@@ -161,8 +167,18 @@ func (u *tripRunUsecase) Live(ctx context.Context, in *TripRunInput) (*LiveOutpu
 		return nil, err
 	}
 	now := u.now()
+	out := &LiveOutput{Trip: trip, Today: service.DayOfPlan(plan, now), Now: now, Settings: settings, Adjustments: proposals, Facts: u.alerts.Facts(plan)}
+	if out.Watch, err = u.alerts.Watch(ctx, trip.ID); err != nil {
+		return nil, err
+	}
+	if trip.Status == model.TripInProgress {
+		if out.Warnings, err = u.alerts.Open(ctx, plan, now); err != nil {
+			return nil, err
+		}
+	}
 	plan.Days = plan.EveryDay()
-	return &LiveOutput{Trip: trip, Plan: plan, Today: service.DayOfPlan(plan, now), Now: now, Settings: settings, Adjustments: proposals}, nil
+	out.Plan = plan
+	return out, nil
 }
 
 // Export is UC-08-0005: the lịch trình in force, for the member's own calendar.

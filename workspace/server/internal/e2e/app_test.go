@@ -54,6 +54,7 @@ type testApp struct {
 	Plans            service.PlanService
 	PlanCollector    *usecase.PlanCollector
 	TripStarter      *usecase.TripStarter
+	TripWatcher      *usecase.TripWatcher
 	Embeddings       *recordingEmbeddingQueue
 	EmbeddingJobs    service.EmbeddingService
 	EmbeddingRedis   service.EmbeddingJobQueue
@@ -207,6 +208,9 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 	cfg.Harness.QueueLease = time.Minute
 	// Tests which intentionally leave a retry unanswered must not wait the production deadline.
 	cfg.Harness.Timeout = 5 * time.Second
+	// No test reaches a real source; one that needs an answer starts its own server.
+	cfg.Live.Traffic.BaseURL, cfg.Live.Weather.BaseURL = "http://127.0.0.1:1", "http://127.0.0.1:1"
+	cfg.Live.Traffic.APIKey = ""
 	for _, change := range adjust {
 		change(&cfg)
 	}
@@ -284,6 +288,7 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 		Plans:            application.Plans,
 		PlanCollector:    application.PlanCollector,
 		TripStarter:      application.TripStarter,
+		TripWatcher:      application.TripWatcher,
 		Embeddings:       embeddings,
 		EmbeddingJobs:    application.EmbeddingJobs,
 		EmbeddingRedis:   application.EmbeddingQueue,
