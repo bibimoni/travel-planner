@@ -226,9 +226,21 @@ func (s *adjustmentService) leavesTooLate(current, changed model.Plan, now time.
 		}) {
 			continue
 		}
-		if leave := stop.ArriveAt.Add(-minutesLong(stop.Travel.Minutes)); leave.Before(now) {
-			return "phải đi đến " + stopLabel(stop) + " từ " + clock(leave) + ", đã quá giờ"
+		if late := hadToLeave(stop, now); late != "" {
+			return late
 		}
+	}
+	return ""
+}
+
+// hadToLeave says that the way to a stop had to start before now.
+func hadToLeave(stop model.ItineraryItem, now time.Time) string {
+	// A lịch trình from before the ways were stored has no way to it.
+	if stop.Travel == nil {
+		return ""
+	}
+	if leave := stop.ArriveAt.Add(-minutesLong(stop.Travel.Minutes)); leave.Before(now) {
+		return "phải đi đến " + stopLabel(stop) + " từ " + clock(leave) + ", đã quá giờ"
 	}
 	return ""
 }

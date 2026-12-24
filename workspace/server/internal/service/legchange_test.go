@@ -226,6 +226,23 @@ func TestALegThatHadToStartAlreadyIsRefused(t *testing.T) {
 	assert.ErrorContains(t, change(2, "walk", "10:05"), "phải đi từ 10:00", "they left A five minutes ago")
 }
 
+func TestAFirstStopThatNeedsAnEarlierStartThanNowIsRefused(t *testing.T) {
+	changes, party, _ := legTestChanges(t)
+	other := party[1]
+	other.PlaceID, other.Name = "D", "D"
+	party = append(party, other)
+	legs := changes.(*adjustmentService).roads.(fixedRoads).table.Legs
+	legs[RoadKey{From: "hotel", To: "D", Mode: "car"}] = RoadLeg{Minutes: 45, KM: 20}
+	legs[RoadKey{From: "D", To: "B", Mode: "car"}] = RoadLeg{Minutes: 9, KM: 4.5}
+	replace := func(now string) error {
+		_, err := changes.Alternative(context.Background(), legTestPlan("car"), party,
+			model.AdjustmentChoice{Kind: model.AdjustReplace, Day: 1, Seq: 1, PlaceID: "D"}, at(now))
+		return err
+	}
+	require.NoError(t, replace("08:15"), "45 minutes by car to be at D at 09:00")
+	assert.ErrorContains(t, replace("08:16"), "từ 08:15, đã quá giờ")
+}
+
 func TestAStopWithoutDestinationDoesNotBreakTheOthers(t *testing.T) {
 	changes, party, _ := legTestChanges(t)
 	party[1].DestinationID = ""

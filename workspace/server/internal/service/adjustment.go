@@ -382,6 +382,12 @@ func (s *adjustmentService) build(plan model.Plan, ways tripWays, choice model.A
 	changed := &chosen.Plan.Days[position.day]
 	changed.Items, changed.Return = stops, back
 	s.travelAgain(plan.Days[position.day], changed, ways)
+	// Another first stop may be farther from the hotel than the nhóm still has time for.
+	if choice.Kind == model.AdjustReplace && position.item == 0 {
+		if late := hadToLeave(stops[0], now); late != "" {
+			return chosen, late, nil
+		}
+	}
 	if choice.Kind == model.AdjustTravel {
 		leg := changed.Return
 		if position.item < len(stops) {
