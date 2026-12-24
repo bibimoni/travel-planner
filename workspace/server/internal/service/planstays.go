@@ -49,7 +49,7 @@ func (s *planService) suggestStays(ctx context.Context, in SuggestParams) ([]mod
 	stays := staysOf(whole)
 	if len(stays) == 1 && !whole.fresh() {
 		stay := stays[0]
-		if first, last := outline.Range(stay.index); whole.From == first && whole.To == last {
+		if stay.whole() {
 			outline.Stays[stay.index].Failed = ""
 		}
 		if stay.part.Elsewhere, err = s.elsewhere(ctx, outline, stays, stay, in.Request, members, nil); err != nil {
@@ -120,6 +120,12 @@ func staysOf(whole PlanPart) (stays []*stayPart) {
 		stays = append(stays, &stayPart{index: index, part: part})
 	}
 	return stays
+}
+
+// whole tells that every day of the stay is planned, so that nothing of an earlier failure is left.
+func (p *stayPart) whole() bool {
+	first, last := p.part.Plan.Outline.Range(p.index)
+	return p.part.From == first && p.part.To == last
 }
 
 // params are those of the whole suggestion, for the days and the hotel of this stay alone. Only the joined phương án
@@ -286,11 +292,17 @@ func (s *planService) joined(whole PlanPart, stays []*stayPart, answer, people i
 	}
 	for _, stay := range stays {
 		target := &outline.Stays[stay.index]
-		target.Failed = stayFailure(stay.err)
-		if stay.err == nil {
+		if stay.err != nil {
+			target.Failed = stayFailure(stay.err)
+		} else {
 			found := stay.plans[min(answer, len(stay.plans)-1)]
 			days := slices.DeleteFunc(slices.Clone(found.Days), func(day model.PlanDay) bool { return day.Day < stay.part.From || day.Day > stay.part.To })
-			if target.Failed = s.joint(plan, days); target.Failed == "" {
+			if problem := s.joint(plan, days); problem != "" {
+				target.Failed = problem
+			} else {
+				if stay.whole() {
+					target.Failed = ""
+				}
 				plan.Days = append(plan.Days, days...)
 				plan.Notes = append(plan.Notes, found.Notes...)
 				continue
