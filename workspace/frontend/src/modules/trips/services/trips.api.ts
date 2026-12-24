@@ -1,5 +1,5 @@
 import type { Paginated } from '@/shared/types/api';
-import type { UserBrief, GroupRole } from '@/shared/types/domain';
+import type { UserBrief, GroupRole, TripStatus } from '@/shared/types/domain';
 import type {
   Trip,
   Contact,
@@ -21,7 +21,11 @@ import { ginStatuses } from '@/modules/declarations/services/declarations.gin';
 
 import { ginInvitesApi } from './invites.gin';
 
-export type TripListFilter = { q?: string; status?: 'ended' | 'active' };
+export type TripListFilter = {
+  q?: string;
+  /** 'active' is every trip that has not ended. */
+  status?: 'active' | TripStatus;
+};
 
 /** Gin's trip: only name, description and status exist so far (first slice). */
 type WireTrip = {
@@ -156,12 +160,13 @@ export const tripsApi = {
         archived: row.archived ?? false,
       }))
     );
-    const items = all.filter(
-      trip =>
-        !filter.status ||
-        (filter.status === 'ended') ===
-          (trip.status === 'ended' || trip.archived)
-    );
+    const items = all.filter(trip => {
+      const state = trip.archived ? 'ended' : trip.status;
+      if (!filter.status) return true;
+      return filter.status === 'active'
+        ? state !== 'ended'
+        : state === filter.status;
+    });
     return {
       items,
       meta: {
