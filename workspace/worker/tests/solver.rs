@@ -1658,6 +1658,38 @@ fn a_trip_without_any_stop_is_not_called_found() {
     assert_checker_accepts(&instance, &output);
 }
 
+// The rest of today starts where the group is: with nothing left that fits, going back is still an answer.
+#[test]
+fn a_trip_without_any_stop_that_starts_away_from_the_hotel_goes_back() {
+    let mut instance = far_stop_without_ride_money(50.0);
+    let mut here = instance["places"][0].clone();
+    here["id"] = "here".into();
+    instance["places"].as_array_mut().unwrap().push(here);
+    instance["start_base"] = "here".into();
+    for matrices in ["matrix", "matrix_km"] {
+        for mode in ["walk", "car"] {
+            let roads = instance["travel"][matrices][mode]
+                .as_object_mut()
+                .unwrap();
+            roads.insert("here|base".into(), 1.0.into());
+            roads.insert("here|far".into(), 1.0.into());
+        }
+    }
+    // One way of travelling, and a mixed trip.
+    for mixed in [true, false] {
+        if !mixed {
+            instance["config"]
+                .as_object_mut()
+                .unwrap()
+                .remove("leg_modes");
+        }
+        let output = solve::solve(&instance, &solver(Method::Alns, 5.0)).unwrap();
+        assert_eq!(output.status, OutputStatus::Feasible, "mixed: {mixed}");
+        assert!(output.plans[0].days[0].visits.is_empty());
+        assert_checker_accepts(&instance, &output);
+    }
+}
+
 #[test]
 fn a_pair_without_a_road_in_one_mode_is_travelled_in_the_other() {
     let mut instance = mixed_instance(1, 1000.0);

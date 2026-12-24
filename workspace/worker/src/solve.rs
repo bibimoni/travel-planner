@@ -224,8 +224,11 @@ pub fn solve(instance_json: &serde_json::Value, config: &SolverConfig) -> Result
         }
     }
 
-    // A plan without a single stop is nothing to show.
-    plans.retain(|plan| plan.days.iter().any(|day| !day.visits.is_empty()));
+    // A plan without a single stop is nothing to show, unless it takes a group that is out back to the hotel.
+    let away = instance
+        .end_base_fixed
+        .is_some_and(|hotel| hotel != instance.start_base);
+    plans.retain(|plan| away || plan.days.iter().any(|day| !day.visits.is_empty()));
     if plans.is_empty() {
         let mut output = Output::not_found_in_time(
             "no stop fits the budget and the time of the trip",
