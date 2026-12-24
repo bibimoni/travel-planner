@@ -15,13 +15,15 @@ import (
 type InviteUsecase interface {
 	Candidates(ctx context.Context, in *CandidatesInput) (*CandidatesOutput, error)
 	Invite(ctx context.Context, in *InviteInput) (*InviteOutput, error)
-	CreateLink(ctx context.Context, in *CreateLinkInput) (*InvitationOutput, error)
+	CreateLink(ctx context.Context, in *TripActionInput) (*InvitationOutput, error)
+	ChangeLinkExpiry(ctx context.Context, in *LinkExpiryInput) (*InvitationOutput, error)
 	ListTripInvitations(ctx context.Context, in *TripActionInput) (*InvitationsOutput, error)
 	ListMyInvitations(ctx context.Context, in *InvitationInput) (*InvitationsOutput, error)
 	Preview(ctx context.Context, in *InvitationInput) (*PreviewOutput, error)
 	Accept(ctx context.Context, in *InvitationInput) (*AcceptOutput, error)
 	AcceptByToken(ctx context.Context, in *InvitationInput) (*AcceptOutput, error)
 	Decline(ctx context.Context, in *InvitationInput) error
+	DeclineByToken(ctx context.Context, in *InvitationInput) error
 	Revoke(ctx context.Context, in *InvitationInput) error
 }
 
@@ -34,11 +36,6 @@ const (
 )
 
 type (
-	CreateLinkInput struct {
-		TripActionInput
-		ExpiresInDays *int
-	}
-
 	CandidatesInput struct {
 		UserID string
 		TripID string
@@ -64,6 +61,14 @@ type (
 		UserID  string
 		TripID  string
 		UserIDs []string
+		// ExpiresAt is nil for the default deadline (UC-04-0001 4.1).
+		ExpiresAt *time.Time
+	}
+
+	LinkExpiryInput struct {
+		UserID    string
+		TripID    string
+		ExpiresAt time.Time
 	}
 
 	InviteOutput struct{ Result model.InviteResult }
@@ -229,7 +234,7 @@ func (u *inviteUsecase) Invite(ctx context.Context, in *InviteInput) (*InviteOut
 	if err != nil {
 		return nil, err
 	}
-	result, err := u.invites.Invite(ctx, trip.GroupID, in.UserID, invitees)
+	result, err := u.invites.Invite(ctx, trip.GroupID, in.UserID, invitees, in.ExpiresAt)
 	if err != nil {
 		return nil, err
 	}
@@ -237,22 +242,26 @@ func (u *inviteUsecase) Invite(ctx context.Context, in *InviteInput) (*InviteOut
 	return &InviteOutput{Result: result}, nil
 }
 
-// CreateLink is UC-04-0002: deputies open the link, only the Trưởng nhóm chooses its expiry.
-func (u *inviteUsecase) CreateLink(ctx context.Context, in *CreateLinkInput) (*InvitationOutput, error) {
+// CreateLink is UC-04-0002; the previous link stops working.
+func (u *inviteUsecase) CreateLink(ctx context.Context, in *TripActionInput) (*InvitationOutput, error) {
 	trip, err := u.manageTrip(ctx, in.TripID, in.UserID)
 	if err != nil {
 		return nil, err
 	}
-	if in.ExpiresInDays != nil {
-		_, role, err := memberTrip(ctx, u.trips, u.members, in.TripID, in.UserID)
-		if err != nil {
-			return nil, err
-		}
-		if !role.AtLeast(model.MemberLeader) {
-			return nil, model.ErrForbidden
-		}
+	link, err := u.invites.CreateLink(ctx, trip.GroupID, in.UserID)
+	if err != nil {
+		return nil, err
 	}
-	link, err := u.invites.SetLink(ctx, trip.GroupID, in.UserID, in.ExpiresInDays)
+	return &InvitationOutput{Invitation: link}, nil
+}
+
+// ChangeLinkExpiry is UC-04-0002 1.2.
+func (u *inviteUsecase) ChangeLinkExpiry(ctx context.Context, in *LinkExpiryInput) (*InvitationOutput, error) {
+	trip, err := u.manageTrip(ctx, in.TripID, in.UserID)
+	if err != nil {
+		return nil, err
+	}
+	link, err := u.invites.MoveLink(ctx, trip.GroupID, in.ExpiresAt)
 	if err != nil {
 		return nil, err
 	}
@@ -383,4 +392,16 @@ func (u *inviteUsecase) accept(ctx context.Context, invitation model.Invitation,
 // Decline changes only the caller's own answer.
 func (u *inviteUsecase) Decline(ctx context.Context, in *InvitationInput) error {
 	return u.invites.Decline(ctx, in.InviteID, in.UserID)
+}
+
+// DeclineByToken is UC-04-0003 2.1 through a link or QR code.
+func (u *inviteUsecase) DeclineByToken(ctx context.Context, in *InvitationInput) error {
+	invitation, err := u.invites.ByToken(ctx, in.Token)
+	if err != nil {
+		return err
+	}
+	if invitation.Type == model.InviteDirect {
+		return u.invites.Decline(ctx, invitation.ID, in.UserID)
+	}
+	return u.invites.DeclineLink(ctx, invitation.ID, in.UserID)
 }

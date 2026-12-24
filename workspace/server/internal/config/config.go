@@ -101,6 +101,7 @@ type Groups struct {
 type Invites struct {
 	DirectTTL time.Duration `koanf:"direct_ttl"`
 	LinkTTL   time.Duration `koanf:"link_ttl"`
+	MaxTTL    time.Duration `koanf:"max_ttl"`
 }
 
 type Users struct {
@@ -180,6 +181,8 @@ type Notifications struct {
 	DefaultPageSize   int               `koanf:"default_page_size"`
 	MaxPageSize       int               `koanf:"max_page_size"`
 	HeartbeatInterval time.Duration     `koanf:"heartbeat_interval"`
+	SendAttempts      int               `koanf:"send_attempts"`
+	ResendWait        time.Duration     `koanf:"resend_wait"`
 	Email             NotificationEmail `koanf:"email"`
 }
 
@@ -483,6 +486,7 @@ func (c Config) validate() error {
 		"notifications.default_page_size":        c.Notifications.DefaultPageSize,
 		"notifications.stream_buffer_size":       c.Notifications.StreamBufferSize,
 		"notifications.max_page_size":            c.Notifications.MaxPageSize,
+		"notifications.send_attempts":            c.Notifications.SendAttempts,
 		"notifications.email.max_attempts":       c.Notifications.Email.MaxAttempts,
 		"requests.default_page_size":             c.Requests.DefaultPageSize,
 		"requests.max_page_size":                 c.Requests.MaxPageSize,
@@ -539,8 +543,10 @@ func (c Config) validate() error {
 		"smtp.dial_timeout":                            c.SMTP.DialTimeout,
 		"invites.direct_ttl":                           c.Invites.DirectTTL,
 		"invites.link_ttl":                             c.Invites.LinkTTL,
+		"invites.max_ttl":                              c.Invites.MaxTTL,
 		"smtp.io_timeout":                              c.SMTP.IOTimeout,
 		"notifications.heartbeat_interval":             c.Notifications.HeartbeatInterval,
+		"notifications.resend_wait":                    c.Notifications.ResendWait,
 		"notifications.email.poll_interval":            c.Notifications.Email.PollInterval,
 		"notifications.email.visibility_timeout":       c.Notifications.Email.VisibilityTimeout,
 		"cors.max_age":                                 c.CORS.MaxAge,

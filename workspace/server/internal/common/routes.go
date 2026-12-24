@@ -58,6 +58,7 @@ const (
 	PathRole    = "/role"
 	PathLeader  = "/leader"
 	PathPlaces  = "/map/places"
+	PathDeputy  = "/deputy"
 
 	PathInviteCandidates = "/invite-candidates"
 	PathInviteLink       = "/invite-link"

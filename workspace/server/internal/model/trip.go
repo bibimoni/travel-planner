@@ -42,7 +42,8 @@ type Trip struct {
 
 // Revision changes with the editable fields, so an edit based on stale text can be refused (UC-03-0001).
 func (t Trip) Revision() string {
-	sum := sha256.Sum256([]byte(t.Name + "\x00" + t.Description + "\x00" + t.CoverURL))
+	sum := sha256.Sum256([]byte(t.Name + "\x00" + t.Description + "\x00" + t.CoverURL + "\x00" +
+		t.StartDate.Format(time.DateOnly) + "\x00" + t.EndDate.Format(time.DateOnly)))
 	return hex.EncodeToString(sum[:8])
 }
 

@@ -61,10 +61,12 @@ type InviteRepository interface {
 	Travelers(ctx context.Context, ids []string) ([]model.Person, error)
 	// PendingInvitees lists who has a live direct lời mời to the group.
 	PendingInvitees(ctx context.Context, groupID string) (map[string]bool, error)
-	// CreateDirect writes one lời mời for those who are neither members nor already pending.
-	CreateDirect(ctx context.Context, p CreateInviteParams, invitees []model.Person) (model.InviteResult, error)
-	// SetLink stores the group's first link or renews an expired one; move changes a live one's expiry.
-	SetLink(ctx context.Context, p CreateInviteParams, move bool) (string, error)
+	// CreateDirect writes a lời mời for each person who is neither a member nor already pending.
+	CreateDirect(ctx context.Context, p CreateInviteParams, invitees []model.Person, newToken func() string) (model.InviteResult, error)
+	// CreateLink revokes the group's live link and stores a new one.
+	CreateLink(ctx context.Context, p CreateInviteParams) (string, error)
+	// MoveLink changes when the group's live link stops working and returns its id.
+	MoveLink(ctx context.Context, groupID string, expiresAt time.Time) (string, error)
 	Get(ctx context.Context, inviteID string) (model.Invitation, error)
 	ByToken(ctx context.Context, token string) (model.Invitation, error)
 	// ListOpen returns the live lời mời of a group: the link, and direct ones someone has not answered.
@@ -76,6 +78,8 @@ type InviteRepository interface {
 	// Accept re-checks the lời mời, capacity and membership in one transaction and starts a stint.
 	Accept(ctx context.Context, inviteID, userID string, maxMembers int) error
 	Decline(ctx context.Context, inviteID, userID string) error
+	// DeclineLink records that this person turned the link down; it stays open for the others.
+	DeclineLink(ctx context.Context, inviteID, userID string) error
 }
 
 type inviteRepository struct{ db *gorm.DB }
@@ -147,7 +151,8 @@ func insertInvite(tx *gorm.DB, p CreateInviteParams, kind model.InviteType) (str
 	return row.InviteID, nil
 }
 
-func (r *inviteRepository) CreateDirect(ctx context.Context, p CreateInviteParams, invitees []model.Person) (model.InviteResult, error) {
+func (r *inviteRepository) CreateDirect(ctx context.Context, p CreateInviteParams, invitees []model.Person,
+	newToken func() string) (model.InviteResult, error) {
 	var result model.InviteResult
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		result = model.InviteResult{}
@@ -183,15 +188,19 @@ func (r *inviteRepository) CreateDirect(ctx context.Context, p CreateInviteParam
 			}
 			return model.ErrInvitePending
 		}
-		if result.InviteID, err = insertInvite(tx, p, model.InviteDirect); err != nil {
-			return err
-		}
 		for _, userID := range result.Invited {
-			err := tx.Exec(`INSERT INTO invitation_recipients (invite_id, user_id, channel) VALUES (?, ?, 'in_app')`,
-				result.InviteID, userID).Error
+			own := p
+			own.Token = newToken()
+			inviteID, err := insertInvite(tx, own, model.InviteDirect)
+			if err != nil {
+				return err
+			}
+			err = tx.Exec(`INSERT INTO invitation_recipients (invite_id, user_id, channel) VALUES (?, ?, 'in_app')`,
+				inviteID, userID).Error
 			if err != nil {
 				return fmt.Errorf("insert recipient: %w", err)
 			}
+			result.InviteIDs = append(result.InviteIDs, inviteID)
 		}
 		return nil
 	})
@@ -201,31 +210,43 @@ func (r *inviteRepository) CreateDirect(ctx context.Context, p CreateInviteParam
 	return result, nil
 }
 
-func (r *inviteRepository) SetLink(ctx context.Context, p CreateInviteParams, move bool) (string, error) {
+func (r *inviteRepository) CreateLink(ctx context.Context, p CreateInviteParams) (string, error) {
 	var id string
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := openGroup(tx, p.GroupID); err != nil {
 			return err
 		}
+		err := tx.Table("invitations").Where("group_id = ? AND type = 'link' AND status = 'active'", p.GroupID).
+			Update("status", inviteRevoked).Error
+		if err != nil {
+			return fmt.Errorf("revoke old link: %w", err)
+		}
+		id, err = insertInvite(tx, p, model.InviteLink)
+		return err
+	})
+	return id, err
+}
+
+func (r *inviteRepository) MoveLink(ctx context.Context, groupID string, expiresAt time.Time) (string, error) {
+	var id string
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := openGroup(tx, groupID); err != nil {
+			return err
+		}
 		var rows []invitationRow
-		err := tx.Where("group_id = ? AND type = 'link' AND status = 'active'", p.GroupID).Find(&rows).Error
+		err := tx.Where("group_id = ? AND type = 'link' AND status = 'active'", groupID).Limit(1).Find(&rows).Error
 		if err != nil {
 			return fmt.Errorf("find link: %w", err)
 		}
 		if len(rows) == 0 {
-			id, err = insertInvite(tx, p, model.InviteLink)
+			return model.ErrInviteNotFound
+		}
+		if err := liveInvite(rows[0]); err != nil {
 			return err
 		}
 		id = rows[0].InviteID
-		changes := map[string]any{"expires_at": p.ExpiresAt}
-		if !rows[0].ExpiresAt.After(time.Now()) {
-			// An expired link stays dead: the row gets a new token.
-			changes["token"] = p.Token
-		} else if !move {
-			return nil
-		}
-		if err := tx.Table("invitations").Where("invite_id = ?", id).Updates(changes).Error; err != nil {
-			return fmt.Errorf("renew link: %w", err)
+		if err := tx.Table("invitations").Where("invite_id = ?", id).Update("expires_at", expiresAt).Error; err != nil {
+			return fmt.Errorf("move link expiry: %w", err)
 		}
 		return nil
 	})
@@ -451,5 +472,28 @@ func (r *inviteRepository) Decline(ctx context.Context, inviteID, userID string)
 		}
 		return tx.Exec(`UPDATE invitation_recipients SET response_status = 'declined', responded_at = now()
 			WHERE invite_id = ? AND user_id = ?`, inviteID, userID).Error
+	})
+}
+
+func (r *inviteRepository) DeclineLink(ctx context.Context, inviteID, userID string) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		row, err := lockInvite(tx, inviteID)
+		if err != nil {
+			return err
+		}
+		if err := liveInvite(row); err != nil {
+			return err
+		}
+		members, err := activeMembers(tx, row.GroupID)
+		if err != nil {
+			return err
+		}
+		if members[userID] {
+			return model.ErrAlreadyMember
+		}
+		return tx.Exec(`INSERT INTO invitation_recipients (invite_id, user_id, response_status, responded_at)
+			VALUES (?, ?, 'declined', now())
+			ON CONFLICT (invite_id, user_id) DO UPDATE SET response_status = 'declined', responded_at = now()`,
+			inviteID, userID).Error
 	})
 }

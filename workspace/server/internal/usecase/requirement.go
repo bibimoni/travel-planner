@@ -163,7 +163,7 @@ func (u *requirementUsecase) GetDeclaration(ctx context.Context, in *GetTripInpu
 	return &DeclarationOutput{Requirement: requirement}, nil
 }
 
-// DeclarationStatuses tells who has declared, never what they wrote.
+// DeclarationStatuses is UC-05-0010, the extension of UC-03-0002 2.1.
 func (u *requirementUsecase) DeclarationStatuses(ctx context.Context, in *GetTripInput) (*DeclarationStatusOutput, error) {
 	trip, err := u.trips.Get(ctx, in.TripID)
 	if err != nil {
@@ -211,6 +211,32 @@ func (u *requirementUsecase) announce(ctx context.Context, trip model.Trip, save
 	eventID := fmt.Sprintf("%s:%s:declared:%d", trip.ID, saved.UserID, time.Now().UnixNano())
 	return u.matrix.SendNotice(ctx, room, eventID,
 		fmt.Sprintf("%s đã xác nhận khai báo (%d/%d).", name, confirmed, len(statuses.Members)))
+}
+
+// sharedOnly keeps the fields their owner chose to show the group.
+func sharedOnly(r model.PersonalRequirement) model.PersonalRequirement {
+	out := model.PersonalRequirement{
+		UserID: r.UserID, TripID: r.TripID, Status: r.Status, ConfirmedAt: r.ConfirmedAt,
+		SharedFields: r.SharedFields, Dates: []model.DateRange{},
+		RequiredPlaceIDs: []string{}, PreferredPlaceIDs: []string{},
+	}
+	for _, field := range r.SharedFields {
+		switch field {
+		case "dates":
+			out.Dates = r.Dates
+		case "budget_max":
+			out.BudgetMax = r.BudgetMax
+		case "constraints":
+			out.Constraints = r.Constraints
+		case "condition":
+			out.Condition = r.Condition
+		case "required_place_ids":
+			out.RequiredPlaceIDs = r.RequiredPlaceIDs
+		case "preferred_place_ids":
+			out.PreferredPlaceIDs = r.PreferredPlaceIDs
+		}
+	}
+	return out
 }
 
 func declarationDates(input []DeclarationDateInput) ([]model.DateRange, error) {
@@ -280,30 +306,4 @@ func (u *requirementUsecase) validatePlaces(ctx context.Context, requirement *mo
 		return fields
 	}
 	return nil
-}
-
-// sharedOnly keeps the fields a member chose to share; everything else is private.
-func sharedOnly(r model.PersonalRequirement) model.PersonalRequirement {
-	out := model.PersonalRequirement{
-		UserID: r.UserID, TripID: r.TripID, Status: r.Status, ConfirmedAt: r.ConfirmedAt,
-		SharedFields: r.SharedFields, Dates: []model.DateRange{},
-		RequiredPlaceIDs: []string{}, PreferredPlaceIDs: []string{},
-	}
-	for _, field := range r.SharedFields {
-		switch field {
-		case "dates":
-			out.Dates = r.Dates
-		case "budget_max":
-			out.BudgetMax = r.BudgetMax
-		case "constraints":
-			out.Constraints = r.Constraints
-		case "condition":
-			out.Condition = r.Condition
-		case "required_place_ids":
-			out.RequiredPlaceIDs = r.RequiredPlaceIDs
-		case "preferred_place_ids":
-			out.PreferredPlaceIDs = r.PreferredPlaceIDs
-		}
-	}
-	return out
 }

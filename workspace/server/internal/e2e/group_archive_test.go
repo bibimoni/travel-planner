@@ -26,16 +26,19 @@ func TestUC_03_0006_Basic_ArchiveAnEndedTrip(t *testing.T) {
 	expect(t, leave(t, app, deputy, trip.ID), http.StatusConflict, "TRIP_ARCHIVED")
 }
 
-func TestUC_03_0006_Exception_NotEndedOrLedgerOpen(t *testing.T) {
+func TestUC_03_0006_Extra_OnlyAnEndedTripIsArchived(t *testing.T) {
 	app := newGroupApp(t)
 	leader, _, _, trip := trio(t, app)
-	expect(t, archive(t, app, leader, trip.ID), http.StatusConflict, "TRIP_NOT_ENDED")
 
+	expect(t, archive(t, app, leader, trip.ID), http.StatusConflict, "TRIP_NOT_ENDED")
+}
+
+func TestUC_03_0006_Extra_OpenDebtsDoNotBlockArchiving(t *testing.T) {
+	app := newGroupApp(t)
+	leader, _, _, trip := trio(t, app)
 	endTrip(t, app, leader, trip.ID)
 	require.NoError(t, app.DB.Exec("INSERT INTO ledgers (trip_id) VALUES (?)", trip.ID).Error)
-	expect(t, archive(t, app, leader, trip.ID), http.StatusConflict, "LEDGER_NOT_SETTLED")
 
-	require.NoError(t, app.DB.Exec("UPDATE ledgers SET status = 'settled', settled_at = now() WHERE trip_id = ?", trip.ID).Error)
 	expect(t, archive(t, app, leader, trip.ID), http.StatusOK, "")
 }
 
@@ -58,7 +61,7 @@ func TestUC_03_0006_Exception_SaveFails(t *testing.T) {
 }
 
 // Ending is UC-08-0006 (run_end_test.go); this is what it does to the nhóm before archiving.
-func TestUC_03_0006_Extra_EndTellsEveryMemberAndFreezesTheTrip(t *testing.T) {
+func TestUC_03_0006_Extra_EndTellsEveryMemberAndClosesMembership(t *testing.T) {
 	app := newGroupApp(t)
 	leader, deputy, member, trip := trio(t, app)
 	expect(t, call(t, app, deputy, http.MethodPost, "/trips/"+trip.ID+"/end", nil), http.StatusForbidden, "FORBIDDEN")
@@ -69,7 +72,6 @@ func TestUC_03_0006_Extra_EndTellsEveryMemberAndFreezesTheTrip(t *testing.T) {
 		assert.Equal(t, int64(1), notificationCountOfType(t, app, who.id, "trip.ended"))
 	}
 	expect(t, call(t, app, leader, http.MethodPost, "/trips/"+trip.ID+"/end", nil), http.StatusConflict, "TRIP_ENDED")
-	expect(t, call(t, app, leader, http.MethodPatch, "/trips/"+trip.ID, map[string]any{"name": "x"}), http.StatusConflict, "TRIP_ENDED")
 	expect(t, removeMember(t, app, leader, trip.ID, member), http.StatusConflict, "TRIP_ENDED")
-	expect(t, call(t, app, leader, http.MethodPost, "/trips/"+trip.ID+"/invite-link", linkDays(7)), http.StatusConflict, "TRIP_ENDED")
+	expect(t, call(t, app, leader, http.MethodPost, "/trips/"+trip.ID+"/invite-link", nil), http.StatusConflict, "TRIP_ENDED")
 }
