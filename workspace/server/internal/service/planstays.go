@@ -253,6 +253,13 @@ func (s *planService) joinStays(ctx context.Context, in SuggestParams, whole Pla
 	copies := make([]repository.SavePlanParams, 0, most)
 	for answer := range most {
 		plan := s.joined(whole, stays, answer, people)
+		if !whole.fresh() {
+			for _, stay := range stays {
+				if stay.err != nil {
+					return nil, failedStays(whole, stays)
+				}
+			}
+		}
 		copies = append(copies, repository.SavePlanParams{PlanID: uuid.NewString(), TripID: in.TripID, RequestID: in.RequestID,
 			StartDate: plan.StartDate, EndDate: plan.EndDate, People: plan.People, LodgingVND: plan.LodgingVND,
 			Itinerary: plan.Days, Notes: plan.Notes, Outline: plan.Outline})
@@ -299,6 +306,9 @@ func (s *planService) joined(whole PlanPart, stays []*stayPart, answer, people i
 			days := slices.DeleteFunc(slices.Clone(found.Days), func(day model.PlanDay) bool { return day.Day < stay.part.From || day.Day > stay.part.To })
 			if problem := s.joint(plan, days); problem != "" {
 				target.Failed = problem
+				if !whole.fresh() {
+					stay.err = noFeasible("%s", problem)
+				}
 			} else {
 				if stay.whole() {
 					target.Failed = ""
@@ -372,6 +382,9 @@ func failedStays(whole PlanPart, stays []*stayPart) error {
 		reason := stayFailure(stay.err)
 		silent = silent && reason == noAnswerReason
 		reasons = append(reasons, whole.Plan.Outline.Stays[stay.index].Destination+": "+sentence(reason))
+	}
+	if silent && !whole.fresh() {
+		return &model.SolverNotFoundInTime{Detail: strings.Join(reasons, " ") + " Lịch trình hiện tại không đổi; hãy thử lại.", Relax: failed.Relax}
 	}
 	if silent {
 		return fmt.Errorf("%w: no stay was answered in time", model.ErrAssistantUnavailable)
