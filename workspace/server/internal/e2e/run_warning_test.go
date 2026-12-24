@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -358,4 +359,60 @@ func TestUC_08_0001_Extra_FailedLookAsksAboutTheRoadAgain(t *testing.T) {
 
 	assert.Len(t, source.calls(), 2)
 	require.Len(t, trip.heard(app), 1)
+}
+
+// optionKinds are the options of a problem as "kind mode".
+func optionKinds(problem liveProblem) (kinds []string) {
+	for _, option := range problem.Options {
+		kinds = append(kinds, strings.TrimSpace(fmt.Sprintf("%s %s", option.Kind, option.TravelMode)))
+	}
+	return kinds
+}
+
+func TestUC_08_0001_Extra_OptionsKeepTheSlowRoadInMind(t *testing.T) {
+	_, slow := slowRoads(t, 120)
+	app, trip := startWatched(t, slow)
+
+	watchAt(t, app, "09:00")
+
+	kinds := optionKinds(openLive(t, app, trip.member).Warnings[0].Problems[0])
+	assert.Contains(t, kinds, "drop")
+	assert.NotContains(t, kinds, "later", "half an hour does not make up for two hours")
+	assert.NotContains(t, kinds, "travel taxi", "a taxi is on the same slow road")
+}
+
+// wayBackSlow looks at the trip of three cities five minutes before the last stop of day 2 is left, with an 8 hour road.
+func wayBackSlow(t *testing.T) (*testApp, tired) {
+	t.Helper()
+	_, slow := slowRoads(t, 480)
+	app, trip := runLongTrip(t, threeCities(t), slow)
+	require.NoError(t, app.DB.Exec("UPDATE itinerary_returns SET travel_mode = 'car', travel_minutes = 2, travel_km = 0.4, fare_low = 0, fare_high = 0 WHERE itinerary_id = ?", trip.planID).Error)
+	var leaves time.Time
+	require.NoError(t, app.DB.Raw("SELECT max(depart_at) FROM itinerary_items WHERE itinerary_id = ? AND day_no = 2", trip.planID).Scan(&leaves).Error)
+	app.now = leaves.Add(-5 * time.Minute)
+	return app, trip
+}
+
+func TestUC_08_0001_Extra_SlowWayBackIsChangedItself(t *testing.T) {
+	app, trip := wayBackSlow(t)
+
+	require.NoError(t, app.TripWatcher.Step(t.Context(), app.now))
+
+	problem := openLive(t, app, trip.member).Warnings[0].Problems[0]
+	require.NotEmpty(t, problem.Options)
+	for _, option := range problem.Options {
+		assert.Equal(t, []any{"travel", problem.Seq + 1}, []any{option.Kind, option.Seq}, "only another way back avoids the slow road: %v", option)
+		assert.NotContains(t, []string{"car", "taxi"}, option.TravelMode)
+	}
+}
+
+func TestUC_08_0001_Extra_WarningSaysWhenNothingHelps(t *testing.T) {
+	app, trip := wayBackSlow(t)
+	require.NoError(t, app.DB.Exec(`UPDATE places SET location = ST_SetSRID(ST_MakePoint(ST_X(location::geometry) + 1, ST_Y(location::geometry)), 4326)::geography WHERE is_base`).Error)
+
+	require.NoError(t, app.TripWatcher.Step(t.Context(), app.now))
+
+	problem := openLive(t, app, trip.member).Warnings[0].Problems[0]
+	assert.Empty(t, problem.Options)
+	assert.Contains(t, problem.Text, "Chưa có cách đổi nào giúp được")
 }

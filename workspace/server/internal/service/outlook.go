@@ -22,10 +22,11 @@ type OutlookRules struct {
 type LegAhead struct {
 	Day int
 	// Item is the stop it leads to, one past the last for the way back to the hotel.
-	Item     int
-	From, To RoadPoint
-	Mode     string
-	Leave    time.Time
+	Item      int
+	From, To  RoadPoint
+	ToPlaceID string
+	Mode      string
+	Leave     time.Time
 	// Minutes are the stored road time at that hour, until a live source knows better.
 	Minutes float64
 	Live    bool
@@ -55,7 +56,7 @@ func (s *adjustmentService) NextLeg(ctx context.Context, plan model.Plan, places
 			continue
 		}
 		return LegAhead{Day: day.Day, Item: item, From: RoadPoint{Lat: from.Lat, Lon: from.Lon}, To: RoadPoint{Lat: to.Lat, Lon: to.Lon},
-			Mode: leg.Mode, Leave: leave, Minutes: s.config.Travel.travelMinutes(leg.Mode, road.Minutes, clockMinute(leave)),
+			ToPlaceID: to.PlaceID, Mode: leg.Mode, Leave: leave, Minutes: s.config.Travel.travelMinutes(leg.Mode, road.Minutes, clockMinute(leave)),
 		}, !leave.After(now.Add(lead)), nil
 	}
 	return LegAhead{}, false, nil
@@ -68,6 +69,7 @@ func (s *adjustmentService) Outlook(ctx context.Context, plan model.Plan, places
 	}
 	ways := tripWays{places: places, roads: roads}
 	planned := dayNumber(plan, number)
+	leg = s.legIn(planned, ways, leg)
 	expected := s.expectedDay(planned, roads, leg, now)
 	cause, source := "Theo thời gian đi đường ước tính", model.FromEstimate
 	if leg != nil && leg.Live {
@@ -115,6 +117,31 @@ func (s *adjustmentService) Outlook(ctx context.Context, plan model.Plan, places
 		problems = append(problems, problem)
 	}
 	return problems, nil
+}
+
+// legIn finds the chặng of a day that takes the road of a delay, so that a change of the lịch trình is judged with it: the
+// same way to the same place. Another destination or way of travelling has only its own road time.
+//
+// shortcut: another origin keeps the live minutes, ask the source again if the options offered turn out wrong.
+func (s *adjustmentService) legIn(day model.PlanDay, ways tripWays, leg *LegAhead) *LegAhead {
+	if leg == nil || leg.Day != day.Day {
+		return nil
+	}
+	for item := range len(day.Items) + 1 {
+		_, to, current, _, toKnown := s.legEnds(day, item, ways)
+		if current == nil || !toKnown || to.PlaceID != leg.ToPlaceID ||
+			s.config.Travel.roadMode(current.Mode) != s.config.Travel.roadMode(leg.Mode) {
+			continue
+		}
+		carried := *leg
+		carried.Item = item
+		// Before the first stop the nhóm can still leave when they would have.
+		if item > 0 {
+			carried.Leave = day.Items[item-1].DepartAt
+		}
+		return &carried
+	}
+	return nil
 }
 
 // expectedDay moves the stops ahead that cannot be reached in time, each as long as planned.

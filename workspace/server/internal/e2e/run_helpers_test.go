@@ -43,22 +43,24 @@ type liveTrip struct {
 }
 
 type tripWarning struct {
-	ID       string `json:"id"`
-	PlanID   string `json:"plan_id"`
-	Urgent   bool   `json:"urgent"`
-	Problems []struct {
-		Kind    string `json:"kind"`
-		Text    string `json:"text"`
-		Urgent  bool   `json:"urgent"`
-		Source  string `json:"source"`
-		Day     int    `json:"day"`
-		Seq     int    `json:"seq"`
-		PlaceID string `json:"place_id"`
-		Options []struct {
-			alternative
-			TravelMode string `json:"travel_mode"`
-		} `json:"options"`
-	} `json:"problems"`
+	ID       string        `json:"id"`
+	PlanID   string        `json:"plan_id"`
+	Urgent   bool          `json:"urgent"`
+	Problems []liveProblem `json:"problems"`
+}
+
+type liveProblem struct {
+	Kind    string `json:"kind"`
+	Text    string `json:"text"`
+	Urgent  bool   `json:"urgent"`
+	Source  string `json:"source"`
+	Day     int    `json:"day"`
+	Seq     int    `json:"seq"`
+	PlaceID string `json:"place_id"`
+	Options []struct {
+		alternative
+		TravelMode string `json:"travel_mode"`
+	} `json:"options"`
 }
 
 type liveStop struct {

@@ -154,7 +154,11 @@ func (w *TripWatcher) look(ctx context.Context, trip model.Trip, places []servic
 	if err := w.warnings.SaveWatch(ctx, trip.ID, watch); err != nil {
 		return err
 	}
-	return w.warn(ctx, plan, places, asked.MustVisit, problems, now)
+	var known *service.LegAhead
+	if due {
+		known = &leg
+	}
+	return w.warn(ctx, plan, places, asked.MustVisit, problems, known, now)
 }
 
 // days are today and, from the configured evening hour on, tomorrow; between two full looks only today.
@@ -168,7 +172,8 @@ func (w *TripWatcher) days(plan model.Plan, everything bool, now time.Time) (day
 	return days
 }
 
-func (w *TripWatcher) warn(ctx context.Context, plan model.Plan, places []service.Place, required []string, problems []model.WarningProblem, now time.Time) error {
+func (w *TripWatcher) warn(ctx context.Context, plan model.Plan, places []service.Place, required []string, problems []model.WarningProblem,
+	leg *service.LegAhead, now time.Time) error {
 	if len(problems) == 0 {
 		return nil
 	}
@@ -180,8 +185,11 @@ func (w *TripWatcher) warn(ctx context.Context, plan model.Plan, places []servic
 		if problems[i].Seq == 0 {
 			continue
 		}
-		if problems[i].Options, err = w.options(ctx, plan, places, required, problems[i], now); err != nil {
+		if problems[i].Options, err = w.options(ctx, plan, places, required, problems[i], leg, now); err != nil {
 			return err
+		}
+		if len(problems[i].Options) == 0 {
+			problems[i].Text += ". Chưa có cách đổi nào giúp được"
 		}
 	}
 	if len(problems) == 0 {
@@ -200,8 +208,9 @@ func (w *TripWatcher) warn(ctx context.Context, plan model.Plan, places []servic
 	return err
 }
 
-// options are the ways a member could send as a đề xuất for the stop of a problem.
-func (w *TripWatcher) options(ctx context.Context, plan model.Plan, places []service.Place, required []string, problem model.WarningProblem, now time.Time) ([]model.WarningOption, error) {
+// options are the ways a member could send as a đề xuất for the stop of a problem, each judged with the delay that is known.
+func (w *TripWatcher) options(ctx context.Context, plan model.Plan, places []service.Place, required []string, problem model.WarningProblem,
+	leg *service.LegAhead, now time.Time) ([]model.WarningOption, error) {
 	found, _, err := w.changes.Alternatives(ctx, plan, places, problem.Day, problem.Seq, now)
 	if err != nil {
 		return nil, err
@@ -213,6 +222,14 @@ func (w *TripWatcher) options(ctx context.Context, plan model.Plan, places []ser
 			return nil, err
 		}
 		found = append(found, ways...)
+		if problem.Kind == model.WarnBooking {
+			// The booking follows the last stop, so the slow road may be the way back after it.
+			back, _, err := w.changes.Ways(ctx, plan, places, problem.Day, problem.Seq+1, now)
+			if err != nil {
+				return nil, err
+			}
+			found = append(found, back...)
+		}
 	case model.WarnRain, model.WarnStorm:
 		// Half an hour later may be as wet, and the place next door has no roof either.
 		before, _ := w.warnings.Weather(ctx, plan, places, required, problem.Day, now)
@@ -221,8 +238,24 @@ func (w *TripWatcher) options(ctx context.Context, plan model.Plan, places []ser
 			return len(after) >= len(before)
 		})
 	}
+	before, err := w.changes.Outlook(ctx, plan, places, required, problem.Day, leg, now)
+	if err != nil {
+		return nil, err
+	}
+	known := map[string]bool{}
+	for _, held := range before {
+		known[held.Key] = true
+	}
 	options := make([]model.WarningOption, 0, len(found))
 	for _, option := range found {
+		after, err := w.changes.Outlook(ctx, option.Plan, places, required, problem.Day, leg, now)
+		if err != nil {
+			return nil, err
+		}
+		// An option that keeps the problem, or makes another, helps nobody.
+		if slices.ContainsFunc(after, func(left model.WarningProblem) bool { return left.Key == problem.Key || !known[left.Key] }) {
+			continue
+		}
 		options = append(options, model.WarningOption{Kind: option.Kind, Day: option.Day, Seq: option.Seq, PlaceID: option.PlaceID, Mode: option.Mode,
 			Revision: option.Revision, Summary: option.Summary, CostDeltaVND: option.Plan.TotalCostVND - plan.TotalCostVND})
 	}

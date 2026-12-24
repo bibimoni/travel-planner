@@ -76,7 +76,7 @@ func TestOutlookWarnsOfTheDarkOutdoors(t *testing.T) {
 		plan.Days[0].Items[0].ArriveAt, plan.Days[0].Items[0].DepartAt = at("15:00"), at("16:00")
 		stop.Lat, stop.Lon, stop.ArriveAt, stop.DepartAt = 21, 105.8, at("16:10"), at("17:10")
 
-		problems, err := service.Outlook(t.Context(), plan, places, nil, 1, &LegAhead{Day: 1, Item: 1, Leave: at("16:00"), Minutes: 30, Live: true}, at("15:50"))
+		problems, err := service.Outlook(t.Context(), plan, places, nil, 1, &LegAhead{Day: 1, ToPlaceID: stop.PlaceID, Mode: "car", Leave: at("16:00"), Minutes: 30, Live: true}, at("15:50"))
 
 		require.NoError(t, err)
 		assert.Len(t, problems, want, tag)
