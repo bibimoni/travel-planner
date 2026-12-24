@@ -86,7 +86,7 @@ func legTestChanges(t *testing.T) (AdjustmentService, []Place, *fixedPrices) {
 		Travel:     travel, MinPrices: 3, MinFactor: 0.5, MaxFactor: 3,
 		RideSource: PriceSource{URL: "https://example.com/rides", PublishedOn: "2026-07-08"},
 	})
-	return NewAdjustmentService(nil, fixedRoads{table: table}, fares, AdjustmentConfig{Travel: travel, LaterBy: 30 * time.Minute}), party, prices
+	return NewAdjustmentService(nil, fixedRoads{table: table}, fares, fixedEnergy{}, AdjustmentConfig{Travel: travel, LaterBy: 30 * time.Minute}), party, prices
 }
 
 // legTestPlan visits A 09:00-10:00, B 10:10-11:10 and C 11:20-12:20, every chặng by the same mode.

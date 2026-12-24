@@ -469,14 +469,13 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		if !ok {
 			return nil, fmt.Errorf("travel mode %s is not configured", name)
 		}
-		code := in.Defaults.ModeActivityCodes[in.Defaults.roadMode(name)]
-		met, ok := in.ActivityMETs[code]
-		if !ok || met <= 0 {
+		fatiguePerMin, code, ok := in.Defaults.fatiguePerMinute(name, in.ActivityMETs)
+		if !ok {
 			return nil, fmt.Errorf("travel mode %s uses activity code %q which is not in the Compendium table", name, code)
 		}
 		fare := in.Fares[name]
 		mode := solverMode{
-			SpeedKMH: travel.SpeedKMH, FatiguePerMin: (met - 1) * model.BodyMassKG / minutesPerHour,
+			SpeedKMH: travel.SpeedKMH, FatiguePerMin: fatiguePerMin,
 			Buckets: in.Defaults.hourlyFactors(name), Roads: travel.Roads, Seats: travel.Seats,
 			BaseFare: fare.BaseVND / unit, BaseKM: fare.BaseKM, CostPerKM: fare.PerKMVND / unit,
 			CostPerMin: fare.PerMinuteVND / unit, RideFee: fare.FeeVND[1] / unit,

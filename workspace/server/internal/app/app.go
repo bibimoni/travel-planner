@@ -210,7 +210,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
 		})
-	adjustmentSvc := service.NewAdjustmentService(repository.NewAdjustmentRepository(db), roadSvc, fareSvc, service.AdjustmentConfig{
+	adjustmentSvc := service.NewAdjustmentService(repository.NewAdjustmentRepository(db), roadSvc, fareSvc, planSvc, service.AdjustmentConfig{
 		Travel: builderDefaults, LaterBy: cfg.Trips.Adjustments.LaterBy,
 		ReplaceRadiusM: cfg.Trips.Adjustments.ReplaceRadiusM, MaxAlternatives: cfg.Trips.Adjustments.MaxAlternatives,
 		MaxPending: cfg.Trips.Adjustments.MaxPending, Recent: cfg.Trips.Adjustments.Recent, ReplanLead: cfg.Trips.Adjustments.ReplanLead,

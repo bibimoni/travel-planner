@@ -77,17 +77,25 @@ type tripWays struct {
 	places []Place
 	roads  RoadTable
 	fares  map[string]Fare
+	energy DayEnergy
+}
+
+// energyOf is the part of the plan service a change by hand needs.
+type energyOf interface {
+	DayEnergy(ctx context.Context, plan model.Plan) (DayEnergy, error)
 }
 
 type adjustmentService struct {
 	adjustments repository.AdjustmentRepository
 	roads       RoadService
 	fares       FareService
+	energy      energyOf
 	config      AdjustmentConfig
 }
 
-func NewAdjustmentService(adjustments repository.AdjustmentRepository, roads RoadService, fares FareService, config AdjustmentConfig) AdjustmentService {
-	return &adjustmentService{adjustments: adjustments, roads: roads, fares: fares, config: config}
+func NewAdjustmentService(adjustments repository.AdjustmentRepository, roads RoadService, fares FareService, energy energyOf,
+	config AdjustmentConfig) AdjustmentService {
+	return &adjustmentService{adjustments: adjustments, roads: roads, fares: fares, energy: energy, config: config}
 }
 
 func revision(chosen model.Alternative) string {
@@ -249,6 +257,9 @@ func (s *adjustmentService) waysOf(ctx context.Context, plan model.Plan, places 
 		return tripWays{}, err
 	}
 	ways := tripWays{places: places, roads: roads}
+	if ways.energy, err = s.energy.DayEnergy(ctx, plan); err != nil {
+		return tripWays{}, err
+	}
 	for _, stop := range append(slices.Clone(dayNumber(plan, day).Items), allStops(plan)...) {
 		if place, ok := ways.place(stop.PlaceID); ok && place.DestinationID != "" {
 			ways.fares, err = s.fares.For(ctx, place.DestinationID, plan.People)
@@ -396,7 +407,8 @@ func (s *adjustmentService) build(plan model.Plan, ways tripWays, choice model.A
 		chosen.Changes = slices.Insert(chosen.Changes, 0, model.AdjustmentChange{Kind: choice.Kind, Text: chosen.Summary + ": " + leg.Text()})
 	}
 	chosen.Plan.Notes = slices.DeleteFunc(slices.Clone(chosen.Plan.Notes), func(note string) bool { return strings.HasPrefix(note, changeWarningPrefix) })
-	for _, warning := range append(s.dayWarnings(*changed), vehicleWarnings(chosen.Plan.Days)...) {
+	warnings := append(s.dayWarnings(*changed), s.energyWarnings(plan, plan.Days[position.day], *changed, ways.energy)...)
+	for _, warning := range append(warnings, vehicleWarnings(chosen.Plan.Days)...) {
 		change(model.AdjustWarning, warning)
 		chosen.Plan.Notes = append(chosen.Plan.Notes, changeWarning(warning))
 	}

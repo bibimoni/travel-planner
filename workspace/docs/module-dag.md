@@ -176,6 +176,7 @@ graph LR
   FareService --> PlanService
   RoadService --> AdjustmentService
   FareService --> AdjustmentService
+  PlanService --> AdjustmentService
   FareService --> PlanUC
   AdjustmentService --> PlanUC
 

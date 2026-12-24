@@ -693,3 +693,21 @@ fn recorded_plans() {
         }
     }
 }
+
+/// The day Gin warns about after a hand change (server `energy_test.go` reads the same file): the meal gives energy
+/// back only after member `a` has already passed their limit on the way to it.
+#[test]
+fn checker_finds_the_member_gin_warns_about() {
+    let day: Value = serde_json::from_str(include_str!("data/energy_day.json")).unwrap();
+    let found = violations(&day["instance"], &day["output"]);
+    let tired: Vec<&str> = found
+        .iter()
+        .filter(|v| v.constraint == "F7")
+        .map(|v| v.detail.as_str())
+        .collect();
+    assert_eq!(tired.len(), 1, "{found:?}");
+    assert!(
+        tired[0].starts_with("member a day 1: leg into lunch"),
+        "{found:?}"
+    );
+}

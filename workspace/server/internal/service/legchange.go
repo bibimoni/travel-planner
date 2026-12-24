@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
@@ -183,6 +184,18 @@ func (s *adjustmentService) dayWarnings(day model.PlanDay) (warnings []string) {
 		}
 	}
 	return warnings
+}
+
+// energyWarnings tell that a change makes a day too tiring. A day that was already so stays quiet, unless an earlier
+// change warned about it: that note is replaced by this one.
+func (s *adjustmentService) energyWarnings(plan model.Plan, before, after model.PlanDay, energy DayEnergy) []string {
+	over := s.config.Travel.overLimit(after, energy)
+	start := fmt.Sprintf("Ngày %d quá sức", after.Day)
+	warned := slices.ContainsFunc(plan.Notes, func(note string) bool { return strings.HasPrefix(note, changeWarningPrefix+start) })
+	if over == 0 || !warned && over <= s.config.Travel.overLimit(before, energy) {
+		return nil
+	}
+	return []string{fmt.Sprintf("%s với %d người trong nhóm", start, over)}
 }
 
 // vehicleWarnings follow each own vehicle from the hotel and tell once where it stands when it is needed elsewhere, or

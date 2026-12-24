@@ -28,6 +28,8 @@ type PlanService interface {
 	Collect(ctx context.Context, solved SolvedOutput) (CollectOutcome, error)
 	// Expire fails every solve past its deadline and reports how many it ended.
 	Expire(ctx context.Context) (int64, error)
+	// DayEnergy is what the energy limits of the days of a lịch trình are judged with.
+	DayEnergy(ctx context.Context, plan model.Plan) (DayEnergy, error)
 	Get(ctx context.Context, planID, tripID string) (model.Plan, error)
 	ListKept(ctx context.Context, tripID string) ([]model.Plan, error)
 	// Keep is UC-07-0002: the plan joins the trip's kept list, owned by this member.
