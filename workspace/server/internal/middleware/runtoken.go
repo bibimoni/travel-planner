@@ -97,4 +97,5 @@ const (
 	AgentToolFAQ              = "faq"
 	AgentToolSuggestItinerary = "suggest_itinerary"
 	AgentToolSearchPlaces     = "search_places"
+	AgentToolDraftTrip        = "draft_trip"
 )

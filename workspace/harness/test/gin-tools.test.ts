@@ -271,3 +271,24 @@ test("a suggest_itinerary form pauses the run; a result without one does not", (
   assert.equal(asksForm({ status: "ready", form: null }), false);
   assert.equal(asksForm(undefined), false);
 });
+
+test("draft_trip pauses on Gin's form and tells the model never to make up a flight", async (t) => {
+  const tools = new Map<string, any>();
+  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  const tool = tools.get("draft_trip");
+  assert.match(tool.description, /Never make up a flight number, a time or a price/);
+  const { stays, transfers } = tool.parameters.properties;
+  assert.deepEqual(stays.items.required, ["destination", "days"]);
+  assert.deepEqual(transfers.items.properties.mode.anyOf.map((mode: any) => mode.const), ["flight", "train", "coach"]);
+  for (const field of ["code", "depart_at", "arrive_at", "price_vnd"]) {
+    assert.match(transfers.items.properties[field].description, /only when the sender said it/, field);
+  }
+  assert.equal(tools.get("suggest_itinerary").parameters.properties.outline.type, "boolean");
+  const root = resolve(new URL("..", import.meta.url).pathname, "..");
+  for (const file of ["SYSTEM.md", "skills/suggest-itinerary/SKILL.md"]) {
+    const text = await readFile(resolve(root, "../config/harness", file), "utf8");
+    assert.match(text, /draft_trip/);
+    assert.match(text, /trip_outline/);
+    assert.match(text, /outline: true/);
+  }
+});

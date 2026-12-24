@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -119,6 +120,7 @@ type systemRequestUsecase struct {
 	members   service.MemberService
 	plans     service.PlanService
 	places    service.PlaceService
+	outlines  service.OutlineService
 	harness   service.HarnessService
 	journal   service.EventJournal
 	runTokens service.RunTokenService
@@ -133,6 +135,7 @@ func NewSystemRequestUsecase(
 	members service.MemberService,
 	plans service.PlanService,
 	places service.PlaceService,
+	outlines service.OutlineService,
 	harness service.HarnessService,
 	journal service.EventJournal,
 	runTokens service.RunTokenService,
@@ -145,7 +148,7 @@ func NewSystemRequestUsecase(
 		lifetime = context.Background()
 	}
 	return &systemRequestUsecase{
-		requests: requests, trips: trips, members: members, plans: plans, places: places,
+		requests: requests, trips: trips, members: members, plans: plans, places: places, outlines: outlines,
 		harness: harness, journal: journal, runTokens: runTokens, config: config, stopped: lifetime,
 	}
 }
@@ -442,17 +445,20 @@ func (t *answerTurn) collect(event []byte) {
 		_ = json.Unmarshal(event, &payload)
 		if call := t.find(payload.ToolCallID); call != nil {
 			call.Result = payload.Content
-			if call.Name == "suggest_itinerary" {
+			if slices.Contains(formTools, call.Name) {
 				t.askForm(call)
 			}
 		}
 	}
 }
 
-// ginFormSuffix marks the ask_user question Gin issues for a suggest_itinerary form.
+// formTools are the tools whose result may carry a form of Gin's own.
+var formTools = []string{"suggest_itinerary", "draft_trip"}
+
+// ginFormSuffix marks the ask_user question Gin issues for such a form.
 const ginFormSuffix = "-form"
 
-// askForm turns a review form in a suggest_itinerary result into the run's pending
+// askForm turns a review form in a tool result into the run's pending
 // ask_user question. The Harness pauses the run on that result, so the sender gets Gin's
 // own form, prefilled values included, instead of a copy the model retyped.
 func (t *answerTurn) askForm(call *service.ToolCallRecord) {
@@ -838,6 +844,8 @@ type questionCompletion struct {
 	part      *model.PlanPartRef
 	// limits are the ones the sender left in a form about the rest of a running chuyến đi.
 	limits *model.PlanLimits
+	// outline is the khung with the sender's answers.
+	outline *model.Outline
 }
 
 func (q *questionCompletion) resultJSON() string {
@@ -880,7 +888,7 @@ func answeredQuestion(previous []model.SystemRequest, toolCallID string, answers
 		}
 		return &questionCompletion{requestID: request.ID, toolCallID: toolCallID, result: result, status: status,
 			planParameters: parsed.Kind == "plan_parameters", shortlist: answeredShortlist(parsed, result), part: parsed.Part,
-			limits: answeredLimits(parsed, result)}, nil
+			limits: answeredLimits(parsed, result), outline: answeredOutline(parsed, result)}, nil
 	}
 	return nil, model.ErrQuestionClosed
 }
@@ -983,8 +991,16 @@ func (u *systemRequestUsecase) tripBlock(ctx context.Context, trip model.Trip, s
 			}
 		}
 	}
+	var outline *model.TripOutline
+	stored, err := u.outlines.Get(ctx, trip)
+	switch {
+	case err == nil:
+		outline = &stored
+	case !errors.Is(err, model.ErrOutlineNotFound):
+		return "", err
+	}
 	return buildTripBlock(trip, len(members), kept, previous, senderID,
-		tripBlockClock{now: time.Now(), destination: destinationName, destinations: names}), nil
+		tripBlockClock{now: time.Now(), destination: destinationName, destinations: names, outline: outline}), nil
 }
 
 func (u *systemRequestUsecase) member(ctx context.Context, tripID, userID string) (model.Trip, error) {

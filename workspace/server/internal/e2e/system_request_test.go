@@ -641,13 +641,18 @@ func askUserWith(t *testing.T, poller *fakePoller, call harnessCall, id, args st
 // form; the Harness pauses there, so the run ends with Gin's form as its question.
 func suggestPausedWith(t *testing.T, poller *fakePoller, call harnessCall, id, args, toolReply string) int {
 	t.Helper()
+	return toolPausedWith(t, poller, call, "suggest_itinerary", id, args, toolReply)
+}
+
+func toolPausedWith(t *testing.T, poller *fakePoller, call harnessCall, tool, id, args, toolReply string) int {
+	t.Helper()
 	var envelope struct {
 		Data json.RawMessage `json:"data"`
 	}
 	require.NoError(t, json.Unmarshal([]byte(toolReply), &envelope), toolReply)
 	return poller.postEvents(t, call,
 		runStarted(call.RunID),
-		`{"type":"TOOL_CALL_START","toolCallId":`+quote(id)+`,"toolCallName":"suggest_itinerary"}`,
+		`{"type":"TOOL_CALL_START","toolCallId":`+quote(id)+`,"toolCallName":`+quote(tool)+`}`,
 		`{"type":"TOOL_CALL_ARGS","toolCallId":`+quote(id)+`,"delta":`+quote(args)+`}`,
 		`{"type":"TOOL_CALL_END","toolCallId":`+quote(id)+`}`,
 		`{"type":"TOOL_CALL_RESULT","toolCallId":`+quote(id)+`,"messageId":"result","role":"tool","content":`+quote(string(envelope.Data))+`}`,

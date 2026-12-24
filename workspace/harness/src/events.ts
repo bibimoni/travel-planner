@@ -48,7 +48,7 @@ export class EventTranslator {
         const content = contentToText(event.result.content);
         const details = event.result.details as { status?: unknown } | undefined;
         const asks = event.toolName === "ask_user" ? details?.status === "pending"
-          : event.toolName === "suggest_itinerary" && asksForm(details);
+          : (event.toolName === "suggest_itinerary" || event.toolName === "draft_trip") && asksForm(details);
         if (asks && !event.isError) {
           this.waitingForAnswer = true;
         }

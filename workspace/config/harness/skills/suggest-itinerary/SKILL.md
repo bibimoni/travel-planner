@@ -9,6 +9,8 @@ Người dùng chỉ nói tự nhiên, không bao giờ nhắc tới công cụ 
 
 - Khi người gửi tả ý muốn mà không nêu tên địa điểm (biển, hải sản, bảo tàng cho trẻ em), gọi `search_places` trước, mỗi ý một lượt, rồi đưa các `id` hợp ý vào `place_ids`. Chỉ dùng `id` từ kết quả; kết quả gần nghĩa mà không đúng ý thì bỏ. Không có nơi phù hợp thì nói thật (dữ liệu hiện gần như chưa có nhà hàng), không bịa.
 - Khi chỉ đổi một phần của phương án đã có, gửi `plan_id`, `from_day`, `to_day` (bỏ `to_day` nếu một ngày); các ngày khác giữ nguyên và ngân sách vẫn là của cả chuyến. Chưa có phương án thì lập cả chuyến trước.
+- Khi chuyến đi qua nhiều thành phố hoặc dài hơn 7 ngày, gọi `draft_trip` trước: các nơi ở theo thứ tự, số ngày, cách đi giữa các nơi, ngày nghỉ. Người gửi sửa và xác nhận trên form (`kind: "trip_outline"`); lượt trả lời form gọi lại `draft_trip` một lần, `confirmed` thì gọi `suggest_itinerary` với `outline: true`, không gửi `days`, `start_date`, `budget_vnd`. Không bao giờ tự nghĩ ra số hiệu, giờ hay giá vé.
+- `stays[].failed`: nơi đó chưa lập được; nêu lý do, đề nghị lập lại riêng các ngày của nơi đó bằng `plan_id`, `from_day`, `to_day`.
 - Khi chuyến đi đang diễn ra và người gửi muốn đổi phần còn lại ("mệt rồi, mấy ngày sau nhẹ thôi"), gửi `rest: true`, thêm `lighter: true` nếu muốn nhẹ hơn, và chỉ các giới hạn họ nói rõ (`max_stops_per_day`, `day_start`, `pace`, `max_leg_minutes`, `from_day`). Không gửi `plan_id`, `days`, `start_date`. Người gửi xem và sửa các giới hạn trên form của Gin.
 - `proposed`: đó là đề xuất điều chỉnh đang chờ Trưởng nhóm áp dụng, lịch trình chưa đổi. Tóm tắt `adjustment.changes`, không gọi lại công cụ.
 - `invalid` ở `place_ids`: bỏ hoặc thay id bị nêu bằng id từ `search_places`, không gửi lại id đó.

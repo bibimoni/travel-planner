@@ -60,6 +60,76 @@ definitions:
       summary:
         type: string
     type: object
+  controller.agentDraftRequest:
+    properties:
+      budget_vnd:
+        type: integer
+      start_date:
+        example: "2027-01-15"
+        type: string
+      stays:
+        items:
+          $ref: '#/definitions/controller.agentDraftStay'
+        type: array
+      transfers:
+        items:
+          $ref: '#/definitions/controller.agentDraftTransfer'
+        type: array
+    type: object
+  controller.agentDraftResponse:
+    properties:
+      detail:
+        type: string
+      errors:
+        items:
+          $ref: '#/definitions/controller.agentFieldErrorResponse'
+        type: array
+      form:
+        allOf:
+        - $ref: '#/definitions/model.AskUserCall'
+        description: Form is Gin's own form with kind trip_outline; the run pauses
+          for the sender's answer.
+      outline:
+        $ref: '#/definitions/controller.outlineResponse'
+      status:
+        enum:
+        - needs_review
+        - confirmed
+        - invalid
+        type: string
+    type: object
+  controller.agentDraftStay:
+    properties:
+      days:
+        type: integer
+      destination:
+        type: string
+      rest_days:
+        items:
+          type: integer
+        type: array
+    type: object
+  controller.agentDraftTransfer:
+    properties:
+      arrive_at:
+        example: 2027-01-17T19:30
+        type: string
+      code:
+        type: string
+      depart_at:
+        description: DepartAt and ArriveAt are Vietnam time without a zone, only when
+          the sender told them.
+        example: 2027-01-17T18:00
+        type: string
+      mode:
+        enum:
+        - flight
+        - train
+        - coach
+        type: string
+      price_vnd:
+        type: integer
+    type: object
   controller.agentFieldErrorResponse:
     properties:
       field:
@@ -157,6 +227,12 @@ definitions:
         items:
           $ref: '#/definitions/controller.planDayResponse'
         type: array
+      dropped_transfers:
+        description: DroppedTransfers are not taken any more; the nhóm still has to
+          change or cancel what it booked.
+        items:
+          $ref: '#/definitions/controller.transferResponse'
+        type: array
       end_date:
         type: string
       fare_high_vnd:
@@ -169,18 +245,34 @@ definitions:
         items:
           type: string
         type: array
+      outline_version:
+        description: OutlineVersion is the version of the khung the plan was made
+          from.
+        type: integer
       people:
         type: integer
       plan_id:
         type: string
+      served:
+        items:
+          $ref: '#/definitions/controller.memberServedResponse'
+        type: array
       start_date:
         type: string
+      stays:
+        items:
+          $ref: '#/definitions/controller.stayResponse'
+        type: array
       title:
         type: string
       total_cost_note:
         type: string
       total_cost_vnd:
         type: integer
+      transfers:
+        items:
+          $ref: '#/definitions/controller.transferResponse'
+        type: array
     type: object
   controller.agentReadyInputResponse:
     properties:
@@ -211,6 +303,8 @@ definitions:
         items:
           type: string
         type: array
+      outline:
+        type: boolean
       own_vehicle:
         type: string
       own_vehicle_days:
@@ -275,6 +369,10 @@ definitions:
         items:
           type: string
         type: array
+      outline:
+        description: Outline plans every điểm đến of the confirmed khung; days, start_date
+          and budget_vnd then come from it.
+        type: boolean
       own_vehicle:
         type: string
       own_vehicle_days:
@@ -338,6 +436,12 @@ definitions:
         description: A pointer keeps the shortfall's false visible while other outcomes
           omit it.
         type: boolean
+      dropped_transfers:
+        description: DroppedTransfers are not taken any more; the nhóm still has to
+          change or cancel what it booked.
+        items:
+          $ref: '#/definitions/controller.transferResponse'
+        type: array
       end_date:
         type: string
       errors:
@@ -383,6 +487,10 @@ definitions:
         items:
           type: string
         type: array
+      outline_version:
+        description: OutlineVersion is the version of the khung the plan was made
+          from.
+        type: integer
       people:
         type: integer
       plan_id:
@@ -407,16 +515,28 @@ definitions:
         items:
           $ref: '#/definitions/controller.planParameterPlaceResponse'
         type: array
+      served:
+        items:
+          $ref: '#/definitions/controller.memberServedResponse'
+        type: array
       start_date:
         type: string
       status:
         type: string
+      stays:
+        items:
+          $ref: '#/definitions/controller.stayResponse'
+        type: array
       title:
         type: string
       total_cost_note:
         type: string
       total_cost_vnd:
         type: integer
+      transfers:
+        items:
+          $ref: '#/definitions/controller.transferResponse'
+        type: array
       unapplied:
         items:
           $ref: '#/definitions/controller.planParameterMessageResponse'
@@ -2179,6 +2299,11 @@ definitions:
         type: array
       kind:
         type: string
+      outline:
+        allOf:
+        - $ref: '#/definitions/model.Outline'
+        description: Outline is the drafted khung a trip_outline form shows; what
+          the sender leaves alone stays as it is here.
       part:
         $ref: '#/definitions/model.PlanPartRef'
       places:
@@ -2259,9 +2384,67 @@ definitions:
     additionalProperties:
       $ref: '#/definitions/model.Rule'
     type: object
+  model.Outline:
+    properties:
+      asked:
+        allOf:
+        - $ref: '#/definitions/model.OutlineAsked'
+        description: Asked is what the phương án was planned with besides the khung;
+          nil in the khung itself.
+      budget_vnd:
+        type: integer
+      dropped:
+        description: Dropped are the transfers a changed lịch trình no longer takes;
+          the nhóm still has to change or cancel them.
+        items:
+          $ref: '#/definitions/model.Transfer'
+        type: array
+      start_date:
+        type: string
+      stays:
+        items:
+          $ref: '#/definitions/model.Stay'
+        type: array
+      transfers:
+        description: Transfers[i] leads from Stays[i] to Stays[i+1].
+        items:
+          $ref: '#/definitions/model.Transfer'
+        type: array
+      version:
+        description: Version grows with every write, so that nobody overwrites what
+          they did not see; 0 before the first.
+        type: integer
+    type: object
+  model.OutlineAsked:
+    properties:
+      avoid:
+        items:
+          type: string
+        type: array
+      max_leg_minutes:
+        type: number
+      must_visit:
+        items:
+          type: string
+        type: array
+      own_vehicle:
+        type: string
+      own_vehicle_days:
+        items:
+          type: integer
+        type: array
+      travel_modes:
+        items:
+          type: string
+        type: array
+    type: object
   model.PlanPartRef:
     properties:
       from_day:
+        type: integer
+      outline_version:
+        description: OutlineVersion is set for a whole new phương án over the confirmed
+          khung; PlanID is then empty.
         type: integer
       plan_id:
         type: string
@@ -2307,6 +2490,61 @@ definitions:
     - RuleType
     - RuleNotAllowed
     - RuleInvalid
+  model.Stay:
+    properties:
+      budget_vnd:
+        description: BudgetVND is the part of the budget the nhóm gives this stay;
+          0 leaves the split to the number of days.
+        type: integer
+      days:
+        type: integer
+      destination:
+        type: string
+      destination_id:
+        type: string
+      failed:
+        description: Failed says why the solver planned nothing here; only in a phương
+          án.
+        type: string
+      hotel:
+        type: string
+      hotel_place_id:
+        type: string
+      rest_days:
+        description: RestDays are the ngày nghỉ, counted from the first day of the
+          stay.
+        items:
+          type: integer
+        type: array
+    type: object
+  model.Transfer:
+    properties:
+      arrive_at:
+        type: string
+      code:
+        type: string
+      depart_at:
+        type: string
+      from:
+        type: string
+      from_id:
+        type: string
+      mode:
+        type: string
+      price_vnd:
+        description: PriceVND is what the nhóm typed in, for all of them; nil when
+          nobody knows it.
+        type: integer
+      source:
+        type: string
+      to:
+        type: string
+      to_id:
+        type: string
+      typical_minutes:
+        description: TypicalMinutes and Source are from config.
+        type: integer
+    type: object
   response.ErrorBody:
     properties:
       code:
@@ -2402,6 +2640,67 @@ info:
   title: HarmoTrek API
   version: "1.0"
 paths:
+  /api/v1/agent/draft-trip:
+    post:
+      consumes:
+      - application/json
+      description: 'Stores nothing by itself: the answer carries Gin''s form, prefilled.
+        In the run that answers the form, the sender''s own answers are stored and
+        confirmed, whatever the body says.'
+      parameters:
+      - description: Destinations by name, days, rest days and ways to travel between
+          them
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.agentDraftRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.agentDraftResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: RUN_TOKEN_INVALID
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: FORBIDDEN
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: OUTLINE_CHANGED; TRIP_ALREADY_FINALIZED; TRIP_ENDED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "410":
+          description: RUN_GONE
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.stays.N.days: INVALID'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Draft the outline of a long trip for the sender to correct and confirm
+        (run token only)
+      tags:
+      - agent
   /api/v1/agent/faq:
     get:
       parameters:

@@ -197,11 +197,13 @@ type agentSuggestRequest struct {
 	ToDay   *int   `json:"to_day"`
 	// Rest plans what is still ahead of a running trip again, today only from now on, and sends it as an adjustment
 	// proposal. FromDay and ToDay may narrow it. Lighter fills the limits below that the sender gave no value for.
-	Rest            bool                   `json:"rest"`
-	Lighter         bool                   `json:"lighter"`
-	MaxStopsPerDay  int                    `json:"max_stops_per_day"`
-	DayStart        string                 `json:"day_start" example:"09:30"`
-	Pace            string                 `json:"pace" enums:"relaxed,normal,fast"`
+	Rest           bool   `json:"rest"`
+	Lighter        bool   `json:"lighter"`
+	MaxStopsPerDay int    `json:"max_stops_per_day"`
+	DayStart       string `json:"day_start" example:"09:30"`
+	Pace           string `json:"pace" enums:"relaxed,normal,fast"`
+	// Outline plans every điểm đến of the confirmed khung; days, start_date and budget_vnd then come from it.
+	Outline         bool                   `json:"outline"`
 	Inferred        *usecase.AgentInferred `json:"inferred"`
 	ExternalFactors map[string]any         `json:"external_factors"`
 	Check           bool                   `json:"check"`
@@ -222,7 +224,7 @@ func toAgentSuggestInput(c *gin.Context) (*usecase.AgentSuggestInput, error) {
 		StartDate: req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid,
 		TravelModes: req.TravelModes, OwnVehicle: req.OwnVehicle, OwnVehicleDays: req.OwnVehicleDays,
 		Destination: req.Destination, PlaceIDs: req.PlaceIDs, PlanID: req.PlanID, FromDay: req.FromDay, ToDay: req.ToDay,
-		Rest: req.Rest, Lighter: req.Lighter, Limits: model.PlanLimits{MaxStopsPerDay: req.MaxStopsPerDay, DayStart: req.DayStart, Pace: req.Pace},
+		Rest: req.Rest, Lighter: req.Lighter, Outline: req.Outline, Limits: model.PlanLimits{MaxStopsPerDay: req.MaxStopsPerDay, DayStart: req.DayStart, Pace: req.Pace},
 		Inferred: req.Inferred, ExternalFactors: req.ExternalFactors, Check: req.Check, Confirmed: req.Confirmed,
 	}, nil
 }
@@ -268,6 +270,7 @@ type agentReadyInputResponse struct {
 	Pace            string                 `json:"pace,omitempty"`
 	Inferred        *usecase.AgentInferred `json:"inferred,omitempty"`
 	ExternalFactors map[string]any         `json:"external_factors,omitempty"`
+	Outline         bool                   `json:"outline,omitempty"`
 }
 
 type agentSuggestResponse struct {
@@ -302,6 +305,8 @@ type agentSuggestResponse struct {
 	Plans     []agentPlanResponse `json:"plans,omitempty"`
 	// Adjustment is the proposal that a new rest of the trip was sent as, with status proposed.
 	Adjustment *adjustmentResponse `json:"adjustment,omitempty"`
+	planOutlineResponse
+	Served []memberServedResponse `json:"served,omitempty"`
 }
 
 type agentPlanResponse struct {
@@ -317,6 +322,8 @@ type agentPlanResponse struct {
 	TotalCostNote string            `json:"total_cost_note,omitempty"`
 	Notes         []string          `json:"notes,omitempty"`
 	Days          []planDayResponse `json:"days"`
+	planOutlineResponse
+	Served []memberServedResponse `json:"served,omitempty"`
 }
 
 func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
@@ -335,7 +342,7 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 			StartDate: out.Input.StartDate, MustVisit: out.Input.MustVisit, Avoid: out.Input.Avoid,
 			TravelModes: out.Input.TravelModes, OwnVehicle: out.Input.OwnVehicle, OwnVehicleDays: out.Input.OwnVehicleDays,
 			Destination: out.Input.Destination, PlaceIDs: out.Input.PlaceIDs, PlanID: out.Input.PlanID, FromDay: out.Input.FromDay, ToDay: out.Input.ToDay,
-			Rest: out.Input.Rest, MaxStopsPerDay: out.Input.MaxStopsPerDay, DayStart: out.Input.DayStart, Pace: out.Input.Pace,
+			Rest: out.Input.Rest, Outline: out.Input.Outline, MaxStopsPerDay: out.Input.MaxStopsPerDay, DayStart: out.Input.DayStart, Pace: out.Input.Pace,
 			Inferred: out.Input.Inferred, ExternalFactors: out.Input.ExternalFactors,
 		}
 	}
@@ -355,6 +362,7 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 		presented.TotalCostNote = plan.TotalCostNote
 		presented.Notes = plan.Notes
 		presented.Days = plan.Days
+		presented.planOutlineResponse, presented.Served = plan.planOutlineResponse, plan.Served
 		presented.Requested, presented.Found = out.Requested, out.Found
 		presented.DiversitySatisfied = &out.DiversitySatisfied
 		presented.FoundNote = planFoundNote(out.Requested, out.Found)
@@ -364,8 +372,90 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 				PlanID: plan.ID, Title: plan.Title, StartDate: plan.StartDate, EndDate: plan.EndDate,
 				FareLowVND: plan.FareLowVND, FareHighVND: plan.FareHighVND, People: plan.People, LodgingVND: plan.LodgingVND,
 				TotalCostVND: plan.TotalCostVND, TotalCostNote: plan.TotalCostNote, Notes: plan.Notes, Days: plan.Days,
+				planOutlineResponse: plan.planOutlineResponse, Served: plan.Served,
 			})
 		}
+	}
+	response.OK(c, presented)
+}
+
+// DraftTrip supports UC-07-0001 alternative 1.1 for a trip over several destinations.
+//
+//	@Summary		Draft the outline of a long trip for the sender to correct and confirm (run token only)
+//	@Description	Stores nothing by itself: the answer carries Gin's form, prefilled. In the run that answers the form, the sender's own answers are stored and confirmed, whatever the body says.
+//	@Tags			agent
+//	@Accept			json
+//	@Produce		json
+//	@Param			body	body		agentDraftRequest	true	"Destinations by name, days, rest days and ways to travel between them"
+//	@Success		200		{object}	response.OKBody{data=agentDraftResponse}
+//	@Failure		400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure		401		{object}	response.ErrorBody	"RUN_TOKEN_INVALID"
+//	@Failure		403		{object}	response.ErrorBody	"FORBIDDEN"
+//	@Failure		409		{object}	response.ErrorBody	"OUTLINE_CHANGED; TRIP_ALREADY_FINALIZED; TRIP_ENDED"
+//	@Failure		410		{object}	response.ErrorBody	"RUN_GONE"
+//	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.stays.N.days: INVALID"
+//	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security		BearerAuth
+//	@Router			/api/v1/agent/draft-trip [post]
+func (ac *AgentController) DraftTrip() gin.HandlerFunc {
+	return Invoke(toAgentDraftInput, ac.uc.DraftTrip, writeAgentDraft)
+}
+
+type agentDraftRequest struct {
+	StartDate string               `json:"start_date" example:"2027-01-15"`
+	BudgetVND int64                `json:"budget_vnd"`
+	Stays     []agentDraftStay     `json:"stays"`
+	Transfers []agentDraftTransfer `json:"transfers"`
+}
+
+type agentDraftStay struct {
+	Destination string `json:"destination"`
+	Days        int    `json:"days"`
+	RestDays    []int  `json:"rest_days"`
+}
+
+type agentDraftTransfer struct {
+	Mode string `json:"mode" enums:"flight,train,coach"`
+	Code string `json:"code"`
+	// DepartAt and ArriveAt are Vietnam time without a zone, only when the sender told them.
+	DepartAt string `json:"depart_at" example:"2027-01-17T18:00"`
+	ArriveAt string `json:"arrive_at" example:"2027-01-17T19:30"`
+	PriceVND *int64 `json:"price_vnd"`
+}
+
+func toAgentDraftInput(c *gin.Context) (*usecase.AgentDraftInput, error) {
+	run, ok := model.RunPrincipalFrom(c.Request.Context())
+	if !ok {
+		return nil, model.ErrAgentRunTokenInvalid
+	}
+	var request agentDraftRequest
+	if err := c.ShouldBindJSON(&request); err != nil {
+		return nil, err
+	}
+	in := &usecase.AgentDraftInput{Run: run, StartDate: request.StartDate, BudgetVND: request.BudgetVND}
+	for _, stay := range request.Stays {
+		in.Stays = append(in.Stays, usecase.AgentDraftStay(stay))
+	}
+	for _, transfer := range request.Transfers {
+		in.Transfers = append(in.Transfers, usecase.AgentDraftTransfer(transfer))
+	}
+	return in, nil
+}
+
+type agentDraftResponse struct {
+	Status string `json:"status" enums:"needs_review,confirmed,invalid"`
+	// Form is Gin's own form with kind trip_outline; the run pauses for the sender's answer.
+	Form    *model.AskUserCall        `json:"form,omitempty"`
+	Errors  []agentFieldErrorResponse `json:"errors,omitempty"`
+	Outline *outlineResponse          `json:"outline,omitempty"`
+	Detail  string                    `json:"detail,omitempty"`
+}
+
+func writeAgentDraft(c *gin.Context, out *usecase.AgentDraftOutput) {
+	presented := agentDraftResponse{Status: out.Status, Form: out.Form, Errors: presentAgentErrors(out.Errors), Detail: out.Detail}
+	if out.Outline != nil {
+		outline := presentOutline(*out.Outline)
+		presented.Outline = &outline
 	}
 	response.OK(c, presented)
 }

@@ -90,8 +90,9 @@ func buildRequestContext(
 	var shortlist []string
 	var part *model.PlanPartRef
 	var limits *model.PlanLimits
+	var outline *model.Outline
 	if closed != nil {
-		shortlist, part, limits = closed.shortlist, closed.part, closed.limits
+		shortlist, part, limits, outline = closed.shortlist, closed.part, closed.limits, closed.outline
 	}
 	for {
 		blocks := estimateBlocks(systemPrompt, tripBlock, summary.Text, recent, newTurn)
@@ -103,7 +104,7 @@ func buildRequestContext(
 					Summary: summary.Text, SummaryRevision: summary.Revision,
 					Recent: recent, NewTurn: cloneMessages(newTurn), Fold: fold,
 					LastFoldedRequestID: lastFolded, PlanParametersAnswered: closed != nil && closed.planParameters,
-					PlanShortlist: shortlist, PlanPart: part, PlanLimits: limits,
+					PlanShortlist: shortlist, PlanPart: part, PlanLimits: limits, Outline: outline,
 				},
 				BlockTokens: blocks, EstimatedTokens: tokens, OverLimit: tokens > config.MaxInputTokens,
 			}
@@ -281,6 +282,8 @@ type tripBlockClock struct {
 	now          time.Time
 	destination  string
 	destinations []string
+	// outline is the khung of a long chuyến đi; nil without one.
+	outline *model.TripOutline
 }
 
 var vietnameseWeekdays = [...]string{"Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"}
@@ -314,6 +317,17 @@ func buildTripBlock(trip model.Trip, memberCount int, kept []model.Plan, previou
 	if trip.Status == model.TripInProgress && trip.ScheduleID != "" {
 		lines = append(lines, fmt.Sprintf("Lịch trình đang theo: !%s; hôm nay là ngày %d của chuyến đi.", trip.ScheduleID,
 			service.DayOfPlan(model.Plan{StartDate: trip.StartDate, EndDate: trip.EndDate}, clock.now)))
+	}
+	if outline := clock.outline; outline != nil {
+		state := "bản nháp, chưa được xác nhận"
+		if outline.Status == model.OutlineConfirmed {
+			state = "đã xác nhận"
+		}
+		starts := "chưa có ngày bắt đầu"
+		if !outline.StartDate.IsZero() {
+			starts = "từ " + outline.StartDate.Format(time.DateOnly)
+		}
+		lines = append(lines, fmt.Sprintf("Khung chuyến đi (%s): %s, %s, ngân sách %s VND.", state, outline.Text(), starts, formatContextVND(outline.BudgetVND)))
 	}
 	lines = append(lines, "Phương án đã giữ của thành viên:")
 	for _, plan := range kept {

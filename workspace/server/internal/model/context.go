@@ -16,6 +16,8 @@ type RequestRunContext struct {
 	PlanPart *PlanPartRef `json:"plan_part,omitempty"`
 	// PlanLimits are the limits the sender left in that form; nil when it showed none.
 	PlanLimits *PlanLimits `json:"plan_limits,omitempty"`
+	// Outline is the khung as the sender left it in the form this run answers; nil without such a form.
+	Outline *Outline `json:"outline,omitempty"`
 }
 
 // ContextSummary is the latest iterative checkpoint for one sender in one hội thoại.

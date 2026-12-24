@@ -280,7 +280,12 @@ func (o agentOutcome) planIDs() []string {
 // does, with the run token, and reports what the tool would show the model.
 func callAgentSuggest(t *testing.T, app *testApp, token, body string) *planResponse {
 	t.Helper()
-	request := httptest.NewRequest(http.MethodPost, "/api/v1/agent/suggest-itinerary", strings.NewReader(body))
+	return callAgentTool(t, app, token, "suggest-itinerary", body)
+}
+
+func callAgentTool(t *testing.T, app *testApp, token, tool, body string) *planResponse {
+	t.Helper()
+	request := httptest.NewRequest(http.MethodPost, "/api/v1/agent/"+tool, strings.NewReader(body))
 	request.Header.Set("Authorization", "Bearer "+token)
 	request.Header.Set("Content-Type", "application/json")
 	recorder := httptest.NewRecorder()

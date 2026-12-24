@@ -179,7 +179,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Defaults: builderDefaults, EmbeddingModel: cfg.Embedding.Model, SuggestTimeout: cfg.Plans.SuggestTimeout,
 			PollInterval: cfg.Plans.Queue.PollInterval,
 		})
-	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, planSvc, placeSvc, harnessSvc, eventJournal, runTokenSvc,
+	outlineSvc := service.NewOutlineService(repository.NewOutlineRepository(db), placeRepo, builderDefaults)
+	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, planSvc, placeSvc, outlineSvc, harnessSvc, eventJournal, runTokenSvc,
 		usecase.SystemRequestConfig{
 			ToolNames: cfg.Requests.Tools, DefaultPage: cfg.Requests.DefaultPageSize,
 			MaxPageSize:  cfg.Requests.MaxPageSize,
@@ -213,7 +214,6 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		ReplaceRadiusM: cfg.Trips.Adjustments.ReplaceRadiusM, MaxAlternatives: cfg.Trips.Adjustments.MaxAlternatives,
 		MaxPending: cfg.Trips.Adjustments.MaxPending, Recent: cfg.Trips.Adjustments.Recent, ReplanLead: cfg.Trips.Adjustments.ReplanLead,
 	})
-	outlineSvc := service.NewOutlineService(repository.NewOutlineRepository(db), placeRepo, builderDefaults)
 	outlineUC := usecase.NewOutlineUsecase(outlineSvc, tripSvc, memberSvc)
 	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, adjustmentSvc, fareSvc, outlineSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	clock := options.Clock
@@ -226,7 +226,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		tripRunUC, usecase.ReplanConfig{
 			Lighter:        model.PlanLimits(cfg.Trips.Adjustments.Lighter),
 			DayStartMinute: cfg.Plans.Defaults.DayStartMinute, DayEndMinute: cfg.Plans.Defaults.DayEndMinute,
-		})
+		}, outlineUC)
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
 		DefaultPageSize: cfg.Notifications.DefaultPageSize, MaxPageSize: cfg.Notifications.MaxPageSize,
 	})

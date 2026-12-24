@@ -53,6 +53,8 @@ type suggestScope struct {
 	// rest is set for what is still ahead of a running chuyến đi, which keeps to limits.
 	rest   *service.PlanPart
 	limits model.PlanLimits
+	// outline is the version of the khung a whole new phương án follows; base then holds no days.
+	outline int
 }
 
 // SearchPlaces looks only in the system's own catalog, among the places a plan can use.
@@ -109,6 +111,7 @@ func (u *agentToolUsecase) namedDestination(destinations []service.DestinationCh
 // phương án or the request names, for this suggestion only.
 func (u *agentToolUsecase) suggestScope(ctx context.Context, trip *model.Trip, in *AgentSuggestInput, run model.RequestRunContext) (suggestScope, []AgentFieldError, error) {
 	scope := suggestScope{placeIDs: slices.Compact(slices.Sorted(slices.Values(in.PlaceIDs)))}
+	shownOutline := 0
 	if run.PlanParametersAnswered {
 		if len(scope.placeIDs) > 0 && run.PlanShortlist == nil {
 			return scope, []AgentFieldError{fieldError(u.field(placeIDsField), "NOT_SHOWN", in.PlaceIDs)}, nil
@@ -116,6 +119,12 @@ func (u *agentToolUsecase) suggestScope(ctx context.Context, trip *model.Trip, i
 		// The sender's own answer decides, not what the model made of it.
 		scope.placeIDs = run.PlanShortlist
 		part := run.PlanPart
+		if in.Outline && (part == nil || part.OutlineVersion == 0) {
+			return scope, []AgentFieldError{fieldError(u.field("outline"), "NOT_SHOWN", true)}, nil
+		}
+		if part != nil && part.OutlineVersion > 0 {
+			in.Outline, shownOutline, part = true, part.OutlineVersion, nil
+		}
 		if in.Rest && (part == nil || !part.Rest) {
 			return scope, []AgentFieldError{fieldError(u.field("rest"), "NOT_SHOWN", true)}, nil
 		}
@@ -129,7 +138,11 @@ func (u *agentToolUsecase) suggestScope(ctx context.Context, trip *model.Trip, i
 			in.Limits, in.Lighter = *run.PlanLimits, false
 		}
 	}
-	if in.Rest {
+	if in.Outline {
+		if issues, err := u.outlineScope(ctx, &scope, in, shownOutline); len(issues) > 0 || err != nil {
+			return scope, issues, err
+		}
+	} else if in.Rest {
 		if issues, err := u.readRest(ctx, &scope, in, run.PlanParametersAnswered); len(issues) > 0 || err != nil {
 			return scope, issues, err
 		}
@@ -178,7 +191,7 @@ func (u *agentToolUsecase) suggestScope(ctx context.Context, trip *model.Trip, i
 		}
 		trip.DestinationID, scope.destination = destination.ID, destination.Name
 	}
-	return scope, u.shortlistErrors(scope, byID, u.effectiveDestinationID(*trip, choices)), nil
+	return scope, u.shortlistErrors(scope, byID, scope.destinations(u.effectiveDestinationID(*trip, choices))), nil
 }
 
 // readRest finds what is still ahead of the running chuyến đi, and carries over what the nhóm asked for before.
@@ -295,7 +308,7 @@ func (u *agentToolUsecase) readPart(ctx context.Context, scope *suggestScope, in
 	return nil, nil
 }
 
-func (u *agentToolUsecase) shortlistErrors(scope suggestScope, byID map[string]service.PlaceChoice, destinationID string) []AgentFieldError {
+func (u *agentToolUsecase) shortlistErrors(scope suggestScope, byID map[string]service.PlaceChoice, destinations []string) []AgentFieldError {
 	var issues []AgentFieldError
 	for _, id := range scope.placeIDs {
 		choice, known := byID[id]
@@ -305,7 +318,7 @@ func (u *agentToolUsecase) shortlistErrors(scope suggestScope, byID map[string]s
 			rule, choice.Name = "UNKNOWN_PLACE", id
 		case !placeUsable(choice):
 			rule = "UNUSABLE_PLACE"
-		case choice.DestinationID != destinationID:
+		case !slices.Contains(destinations, choice.DestinationID):
 			rule = "OUTSIDE_DESTINATION"
 		case scope.keeps(id):
 			rule = "ALREADY_PLANNED"
@@ -316,6 +329,23 @@ func (u *agentToolUsecase) shortlistErrors(scope suggestScope, byID map[string]s
 	}
 	return issues
 }
+
+// destinations are those of the days that are planned; without a khung, that of the chuyến đi.
+func (s suggestScope) destinations(own string) []string {
+	if s.base == nil || s.base.Outline == nil {
+		return []string{own}
+	}
+	var found []string
+	for index, stay := range s.base.Outline.Stays {
+		if first, last := s.base.Outline.Range(index); first <= s.to && last >= s.from {
+			found = append(found, stay.DestinationID)
+		}
+	}
+	return found
+}
+
+// framed tells that the days are those of a khung.
+func (s suggestScope) framed() bool { return s.base != nil && s.base.Outline != nil }
 
 // keeps tells whether a day outside the part already visits this place.
 func (s suggestScope) keeps(placeID string) bool {
@@ -336,7 +366,7 @@ func (s suggestScope) part() *service.PlanPart {
 	if s.rest != nil {
 		return s.rest
 	}
-	if s.base == nil {
+	if s.base == nil || s.outline > 0 {
 		return nil
 	}
 	return &service.PlanPart{Plan: *s.base, From: s.from, To: s.to}
@@ -346,7 +376,8 @@ func (s suggestScope) part() *service.PlanPart {
 func (s suggestScope) fill(prepared *AgentReadyInput) *AgentReadyInput {
 	prepared.Destination, prepared.PlaceIDs = s.destination, s.placeIDs
 	prepared.Rest, prepared.PlanLimits = s.rest != nil, s.limits
-	if s.base != nil {
+	prepared.Outline = s.outline > 0
+	if s.base != nil && s.outline == 0 {
 		prepared.PlanID, prepared.FromDay, prepared.ToDay = s.base.ID, s.from, s.to
 	}
 	return prepared
@@ -355,13 +386,17 @@ func (s suggestScope) fill(prepared *AgentReadyInput) *AgentReadyInput {
 // ask adds the scope to the review form: which days change, and the shortlist with every place that may join it.
 func (s suggestScope) ask(form *model.AskUserCall, choices []service.PlaceChoice) {
 	if s.base != nil {
-		form.Part = &model.PlanPartRef{PlanID: s.base.ID, FromDay: s.from, ToDay: s.to, Rest: s.rest != nil}
+		form.Part = &model.PlanPartRef{PlanID: s.base.ID, FromDay: s.from, ToDay: s.to, Rest: s.rest != nil, OutlineVersion: s.outline}
 		readOnly := []string{"days", "start_date", "end_date"}
 		text := "Chỉ lập lại " + service.DayRange(s.from, s.to) + "; các ngày khác giữ nguyên. Ngân sách là của cả chuyến đi."
 		if s.rest != nil {
 			readOnly = append(readOnly, "plan_count")
 			text = "Lập lại " + s.rest.Label() + "; những gì diễn ra trước đó giữ nguyên, các điểm bắt buộc giữ đúng giờ. Ngân sách là của cả chuyến đi. " +
 				"Kết quả là một đề xuất điều chỉnh: lịch trình chỉ đổi khi Trưởng nhóm áp dụng."
+		}
+		if s.outline > 0 {
+			readOnly = append(readOnly, "budget_vnd")
+			text = "Lập theo khung đã xác nhận: " + s.base.Outline.Text() + ". Muốn đổi ngày, điểm đến hay ngân sách thì sửa khung trước."
 		}
 		for index := range form.Questions {
 			if slices.Contains(readOnly, form.Questions[index].ID) {
@@ -383,10 +418,10 @@ func (s suggestScope) ask(form *model.AskUserCall, choices []service.PlaceChoice
 	if len(s.placeIDs) == 0 {
 		return
 	}
-	destinationID := ""
+	var destinations []string
 	for _, choice := range choices {
 		if slices.Contains(s.placeIDs, choice.ID) {
-			destinationID = choice.DestinationID
+			destinations = append(destinations, choice.DestinationID)
 		}
 	}
 	question := model.AskUserQuestion{
@@ -395,7 +430,7 @@ func (s suggestScope) ask(form *model.AskUserCall, choices []service.PlaceChoice
 		Source: service.PlanParameterSourceAssistant, SourceLabel: planParameterSourceLabel(service.PlanParameterSourceAssistant),
 	}
 	for _, choice := range choices {
-		if choice.DestinationID == destinationID && !s.keeps(choice.ID) {
+		if slices.Contains(destinations, choice.DestinationID) && !s.keeps(choice.ID) {
 			question.Options = append(question.Options, model.AskUserOption{Value: choice.ID, Label: choice.Name})
 		}
 	}

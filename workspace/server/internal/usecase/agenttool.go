@@ -24,6 +24,8 @@ type AgentToolUsecase interface {
 	SuggestItinerary(ctx context.Context, in *AgentSuggestInput) (*AgentSuggestOutput, error)
 	// SearchPlaces supports UC-07-0001 alternative 1.1: the assistant looks up places before it names any.
 	SearchPlaces(ctx context.Context, in *AgentPlacesInput) (*AgentPlacesOutput, error)
+	// DraftTrip supports UC-07-0001 alternative 1.1 for a chuyến đi over several điểm đến: the khung comes first.
+	DraftTrip(ctx context.Context, in *AgentDraftInput) (*AgentDraftOutput, error)
 }
 
 type AgentInferred = service.ConditionSet
@@ -59,8 +61,10 @@ type (
 		ToDay          *int
 		// Rest plans what is still ahead of a running chuyến đi again and sends it as a đề xuất điều chỉnh. Lighter
 		// fills the limits the sender gave no number for.
-		Rest            bool
-		Lighter         bool
+		Rest    bool
+		Lighter bool
+		// Outline plans every điểm đến of the confirmed khung.
+		Outline         bool
 		Limits          model.PlanLimits
 		Inferred        *service.ConditionSet
 		ExternalFactors map[string]any
@@ -86,6 +90,7 @@ type (
 		FromDay        int      `json:"from_day,omitempty"`
 		ToDay          int      `json:"to_day,omitempty"`
 		Rest           bool     `json:"rest,omitempty"`
+		Outline        bool     `json:"outline,omitempty"`
 		model.PlanLimits
 		Inferred        *service.ConditionSet `json:"inferred,omitempty"`
 		ExternalFactors map[string]any        `json:"external_factors,omitempty"`
@@ -192,6 +197,9 @@ func suggestFieldTable(maxDays, maxPlanCount int) []agentFieldDefinition {
 				"NOT_SHOWN":           "Người gửi chưa xem danh sách này; hãy kiểm tra lại với check: true trong một yêu cầu mới."}},
 		{field: "rest", valueType: "confirm",
 			messages: map[string]string{"NOT_SHOWN": "Người gửi chưa xác nhận lập lại phần còn lại của chuyến; hãy kiểm tra lại với check: true trong một yêu cầu mới."}},
+		{field: "outline", valueType: "confirm",
+			messages: map[string]string{"NOT_CONFIRMED": "Chuyến đi chưa có khung đã xác nhận; hãy gọi draft_trip trước.",
+				"NOT_SHOWN": "Người gửi chưa xem phương án theo khung này; hãy kiểm tra lại với check: true trong một yêu cầu mới."}},
 		{field: maxStopsField, valueType: "integer", min: 1,
 			messages: map[string]string{"OUT_OF_RANGE": "Số điểm mỗi ngày phải từ 1.", "ONLY_WITH_REST": onlyWithRest}},
 		{field: dayStartField, valueType: "time",
@@ -232,6 +240,8 @@ type agentToolUsecase struct {
 	searchMaxLength    int
 	runs               TripRunUsecase
 	replan             ReplanConfig
+	outlines           OutlineUsecase
+	maxDays            int
 }
 
 // ReplanConfig bounds the limits for the rest of a running chuyến đi.
@@ -255,10 +265,11 @@ func NewAgentToolUsecase(
 	searchMaxLength int,
 	runs TripRunUsecase,
 	replan ReplanConfig,
+	outlines OutlineUsecase,
 ) AgentToolUsecase {
 	return &agentToolUsecase{faq: faq, plans: plans, parameters: parameters, trips: trips, members: members, places: places,
 		requests: requests, users: users, fields: suggestFieldTable(maxDays, maxPlanCount), defaultDestination: defaultDestination, searchMaxLength: searchMaxLength,
-		runs: runs, replan: replan}
+		runs: runs, replan: replan, outlines: outlines, maxDays: maxDays}
 }
 
 // FAQ answers UC-05-0007 alternative 3.3 from the help and policy pages.
@@ -324,7 +335,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		}
 		return nil, err
 	}
-	stored, err := u.requests.LatestConfirmedPlan(ctx, trip.ConversationID, in.Run.UserID, confirmedFingerprint(trip, parameters.NotesFingerprint))
+	stored, err := u.requests.LatestConfirmedPlan(ctx, trip.ConversationID, in.Run.UserID, confirmedFingerprint(trip, scope, parameters.NotesFingerprint))
 	if err != nil {
 		return nil, err
 	}
@@ -358,7 +369,8 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	days := 0
 	if value, ok := parameters.Fields["days"].Value.(int); ok {
 		days = value
-		if value < 1 || value > u.fields[0].max.(int) {
+		// The khung has its own limits, checked before it was confirmed.
+		if value < 1 || (value > u.fields[0].max.(int) && !scope.framed()) {
 			invalid = append(invalid, fieldError(u.fields[0], "OUT_OF_RANGE", value))
 			delete(known, "days")
 		}
@@ -432,7 +444,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		// Who asks to leave a place out means it, also when the lịch trình was planned around it.
 		sender.MustVisit = slices.DeleteFunc(sender.MustVisit, func(id string) bool { return slices.Contains(sender.Avoid, id) })
 	}
-	if answered && len(sender.MustVisit) > 0 {
+	if answered && len(sender.MustVisit) > 0 && !scope.framed() {
 		destinationIssues, err := u.requiredPlacesInDestination(ctx, trip, sender.MustVisit)
 		if err != nil {
 			return nil, err
@@ -489,7 +501,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		return out, nil
 	}
 	if confirmed {
-		if err := u.requests.SaveConfirmedPlan(ctx, in.Run.RequestID, prepared, confirmedFingerprint(trip, parameters.NotesFingerprint)); err != nil {
+		if err := u.requests.SaveConfirmedPlan(ctx, in.Run.RequestID, prepared, confirmedFingerprint(trip, scope, parameters.NotesFingerprint)); err != nil {
 			return nil, err
 		}
 	}
@@ -500,7 +512,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		StartDate: prepared.StartDate, MustVisit: prepared.MustVisit, Avoid: prepared.Avoid,
 		TravelModes: prepared.TravelModes, OwnVehicle: prepared.OwnVehicle, OwnVehicleDays: prepared.OwnVehicleDays,
 		Inferred: prepared.Inferred, ExternalFactors: prepared.ExternalFactors,
-		DestinationID: trip.DestinationID, PlaceIDs: scope.placeIDs, Part: scope.part(), Limits: scope.limits,
+		DestinationID: trip.DestinationID, PlaceIDs: scope.placeIDs, Part: scope.part(), Limits: scope.limits, OutlineVersion: scope.outline,
 	})
 	if err != nil {
 		if outcome, ok := agentPlanOutcome(err); ok {
@@ -985,7 +997,11 @@ func sortPlaceChoices(choices []service.PlaceChoice) {
 	})
 }
 
-func confirmedFingerprint(trip model.Trip, notesFingerprint string) string {
+func confirmedFingerprint(trip model.Trip, scope suggestScope, notesFingerprint string) string {
+	if scope.outline > 0 {
+		// The days and money of a khung are no answer for another suggestion.
+		return "outline:" + notesFingerprint
+	}
 	return trip.DestinationID + ":" + notesFingerprint
 }
 

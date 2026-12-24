@@ -233,7 +233,10 @@ type outlineResponse struct {
 }
 
 func writeOutline(c *gin.Context, out *usecase.OutlineOutput) {
-	outline := out.Outline
+	response.OK(c, presentOutline(out.Outline))
+}
+
+func presentOutline(outline model.TripOutline) outlineResponse {
 	body := outlineResponse{Version: outline.Version, Status: string(outline.Status), BudgetVND: outline.BudgetVND,
 		Stays: presentStays(outline.Outline), Transfers: presentTransfers(outline.Outline), Problems: []outlineProblemResponse{},
 		UpdatedBy: outline.UpdatedBy, UpdatedAt: outline.UpdatedAt.Format(time.RFC3339)}
@@ -243,7 +246,7 @@ func writeOutline(c *gin.Context, out *usecase.OutlineOutput) {
 	for _, problem := range outline.Problems {
 		body.Problems = append(body.Problems, outlineProblemResponse(problem))
 	}
-	response.OK(c, body)
+	return body
 }
 
 func presentStays(outline model.Outline) []stayResponse {

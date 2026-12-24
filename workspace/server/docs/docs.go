@@ -15,6 +15,99 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/api/v1/agent/draft-trip": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Stores nothing by itself: the answer carries Gin's form, prefilled. In the run that answers the form, the sender's own answers are stored and confirmed, whatever the body says.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "agent"
+                ],
+                "summary": "Draft the outline of a long trip for the sender to correct and confirm (run token only)",
+                "parameters": [
+                    {
+                        "description": "Destinations by name, days, rest days and ways to travel between them",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.agentDraftRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.agentDraftResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "RUN_TOKEN_INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "FORBIDDEN",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "OUTLINE_CHANGED; TRIP_ALREADY_FINALIZED; TRIP_ENDED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "410": {
+                        "description": "RUN_GONE",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.stays.N.days: INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/agent/faq": {
             "get": {
                 "security": [
@@ -7025,6 +7118,108 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.agentDraftRequest": {
+            "type": "object",
+            "properties": {
+                "budget_vnd": {
+                    "type": "integer"
+                },
+                "start_date": {
+                    "type": "string",
+                    "example": "2027-01-15"
+                },
+                "stays": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.agentDraftStay"
+                    }
+                },
+                "transfers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.agentDraftTransfer"
+                    }
+                }
+            }
+        },
+        "controller.agentDraftResponse": {
+            "type": "object",
+            "properties": {
+                "detail": {
+                    "type": "string"
+                },
+                "errors": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.agentFieldErrorResponse"
+                    }
+                },
+                "form": {
+                    "description": "Form is Gin's own form with kind trip_outline; the run pauses for the sender's answer.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.AskUserCall"
+                        }
+                    ]
+                },
+                "outline": {
+                    "$ref": "#/definitions/controller.outlineResponse"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "needs_review",
+                        "confirmed",
+                        "invalid"
+                    ]
+                }
+            }
+        },
+        "controller.agentDraftStay": {
+            "type": "object",
+            "properties": {
+                "days": {
+                    "type": "integer"
+                },
+                "destination": {
+                    "type": "string"
+                },
+                "rest_days": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "controller.agentDraftTransfer": {
+            "type": "object",
+            "properties": {
+                "arrive_at": {
+                    "type": "string",
+                    "example": "2027-01-17T19:30"
+                },
+                "code": {
+                    "type": "string"
+                },
+                "depart_at": {
+                    "description": "DepartAt and ArriveAt are Vietnam time without a zone, only when the sender told them.",
+                    "type": "string",
+                    "example": "2027-01-17T18:00"
+                },
+                "mode": {
+                    "type": "string",
+                    "enum": [
+                        "flight",
+                        "train",
+                        "coach"
+                    ]
+                },
+                "price_vnd": {
+                    "type": "integer"
+                }
+            }
+        },
         "controller.agentFieldErrorResponse": {
             "type": "object",
             "properties": {
@@ -7160,6 +7355,13 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.planDayResponse"
                     }
                 },
+                "dropped_transfers": {
+                    "description": "DroppedTransfers are not taken any more; the nhóm still has to change or cancel what it booked.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
+                },
                 "end_date": {
                     "type": "string"
                 },
@@ -7178,14 +7380,30 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "outline_version": {
+                    "description": "OutlineVersion is the version of the khung the plan was made from.",
+                    "type": "integer"
+                },
                 "people": {
                     "type": "integer"
                 },
                 "plan_id": {
                     "type": "string"
                 },
+                "served": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.memberServedResponse"
+                    }
+                },
                 "start_date": {
                     "type": "string"
+                },
+                "stays": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.stayResponse"
+                    }
                 },
                 "title": {
                     "type": "string"
@@ -7195,6 +7413,12 @@ const docTemplate = `{
                 },
                 "total_cost_vnd": {
                     "type": "integer"
+                },
+                "transfers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
                 }
             }
         },
@@ -7240,6 +7464,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "outline": {
+                    "type": "boolean"
                 },
                 "own_vehicle": {
                     "type": "string"
@@ -7336,6 +7563,10 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "outline": {
+                    "description": "Outline plans every điểm đến of the confirmed khung; days, start_date and budget_vnd then come from it.",
+                    "type": "boolean"
+                },
                 "own_vehicle": {
                     "type": "string"
                 },
@@ -7421,6 +7652,13 @@ const docTemplate = `{
                     "description": "A pointer keeps the shortfall's false visible while other outcomes omit it.",
                     "type": "boolean"
                 },
+                "dropped_transfers": {
+                    "description": "DroppedTransfers are not taken any more; the nhóm still has to change or cancel what it booked.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
+                },
                 "end_date": {
                     "type": "string"
                 },
@@ -7486,6 +7724,10 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "outline_version": {
+                    "description": "OutlineVersion is the version of the khung the plan was made from.",
+                    "type": "integer"
+                },
                 "people": {
                     "type": "integer"
                 },
@@ -7522,11 +7764,23 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.planParameterPlaceResponse"
                     }
                 },
+                "served": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.memberServedResponse"
+                    }
+                },
                 "start_date": {
                     "type": "string"
                 },
                 "status": {
                     "type": "string"
+                },
+                "stays": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.stayResponse"
+                    }
                 },
                 "title": {
                     "type": "string"
@@ -7536,6 +7790,12 @@ const docTemplate = `{
                 },
                 "total_cost_vnd": {
                     "type": "integer"
+                },
+                "transfers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
                 },
                 "unapplied": {
                     "type": "array",
@@ -10140,6 +10400,14 @@ const docTemplate = `{
                 "kind": {
                     "type": "string"
                 },
+                "outline": {
+                    "description": "Outline is the drafted khung a trip_outline form shows; what the sender leaves alone stays as it is here.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.Outline"
+                        }
+                    ]
+                },
                 "part": {
                     "$ref": "#/definitions/model.PlanPartRef"
                 },
@@ -10262,10 +10530,92 @@ const docTemplate = `{
                 "$ref": "#/definitions/model.Rule"
             }
         },
+        "model.Outline": {
+            "type": "object",
+            "properties": {
+                "asked": {
+                    "description": "Asked is what the phương án was planned with besides the khung; nil in the khung itself.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.OutlineAsked"
+                        }
+                    ]
+                },
+                "budget_vnd": {
+                    "type": "integer"
+                },
+                "dropped": {
+                    "description": "Dropped are the transfers a changed lịch trình no longer takes; the nhóm still has to change or cancel them.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.Transfer"
+                    }
+                },
+                "start_date": {
+                    "type": "string"
+                },
+                "stays": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.Stay"
+                    }
+                },
+                "transfers": {
+                    "description": "Transfers[i] leads from Stays[i] to Stays[i+1].",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.Transfer"
+                    }
+                },
+                "version": {
+                    "description": "Version grows with every write, so that nobody overwrites what they did not see; 0 before the first.",
+                    "type": "integer"
+                }
+            }
+        },
+        "model.OutlineAsked": {
+            "type": "object",
+            "properties": {
+                "avoid": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "max_leg_minutes": {
+                    "type": "number"
+                },
+                "must_visit": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "own_vehicle": {
+                    "type": "string"
+                },
+                "own_vehicle_days": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "travel_modes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "model.PlanPartRef": {
             "type": "object",
             "properties": {
                 "from_day": {
+                    "type": "integer"
+                },
+                "outline_version": {
+                    "description": "OutlineVersion is set for a whole new phương án over the confirmed khung; PlanID is then empty.",
                     "type": "integer"
                 },
                 "plan_id": {
@@ -10325,6 +10675,81 @@ const docTemplate = `{
                 "RuleNotAllowed",
                 "RuleInvalid"
             ]
+        },
+        "model.Stay": {
+            "type": "object",
+            "properties": {
+                "budget_vnd": {
+                    "description": "BudgetVND is the part of the budget the nhóm gives this stay; 0 leaves the split to the number of days.",
+                    "type": "integer"
+                },
+                "days": {
+                    "type": "integer"
+                },
+                "destination": {
+                    "type": "string"
+                },
+                "destination_id": {
+                    "type": "string"
+                },
+                "failed": {
+                    "description": "Failed says why the solver planned nothing here; only in a phương án.",
+                    "type": "string"
+                },
+                "hotel": {
+                    "type": "string"
+                },
+                "hotel_place_id": {
+                    "type": "string"
+                },
+                "rest_days": {
+                    "description": "RestDays are the ngày nghỉ, counted from the first day of the stay.",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "model.Transfer": {
+            "type": "object",
+            "properties": {
+                "arrive_at": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "string"
+                },
+                "depart_at": {
+                    "type": "string"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "from_id": {
+                    "type": "string"
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "price_vnd": {
+                    "description": "PriceVND is what the nhóm typed in, for all of them; nil when nobody knows it.",
+                    "type": "integer"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "to": {
+                    "type": "string"
+                },
+                "to_id": {
+                    "type": "string"
+                },
+                "typical_minutes": {
+                    "description": "TypicalMinutes and Source are from config.",
+                    "type": "integer"
+                }
+            }
         },
         "response.ErrorBody": {
             "type": "object",

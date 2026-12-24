@@ -116,6 +116,7 @@ requests:
     - faq
     - search_places
     - suggest_itinerary
+    - draft_trip
     - ask_user
 
 trips:

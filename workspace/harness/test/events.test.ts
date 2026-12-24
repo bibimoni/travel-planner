@@ -113,6 +113,8 @@ test("Gin tools use only this run token and return the service data", async () =
     await callGinTool(gin.url, "run-token-A", "search_places", { q: "biển & hải sản", category: "restaurant" }, 1_000);
     const search = new URLSearchParams(gin.tools.at(-1)!.query);
     assert.deepEqual([search.get("q"), search.get("category"), search.has("destination")], ["biển & hải sản", "restaurant", false]);
+    await callGinTool(gin.url, "run-token-A", "draft_trip", { stays: [{ destination: "Hà Nội", days: 3 }] }, 1_000);
+    assert.deepEqual(JSON.parse(gin.tools.at(-1)?.body ?? "{}"), { stays: [{ destination: "Hà Nội", days: 3 }] });
     assert.deepEqual(faq, { sections: "FAQ with link" });
     assert.deepEqual(plans, { plans: ["solver-plan"] });
     assert.equal(gin.tools[0]?.token, "run-token-A");

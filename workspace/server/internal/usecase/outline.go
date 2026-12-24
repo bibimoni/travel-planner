@@ -13,6 +13,8 @@ type OutlineUsecase interface {
 	// Save writes a draft over the version the member saw; Confirm also makes it the khung to plan from.
 	Save(ctx context.Context, in *SaveOutlineInput) (*OutlineOutput, error)
 	Confirm(ctx context.Context, in *OutlineInput) (*OutlineOutput, error)
+	// Check fills in and judges a khung without storing it.
+	Check(ctx context.Context, in *SaveOutlineInput) (*OutlineOutput, error)
 }
 
 type OutlineInput struct {
@@ -73,6 +75,21 @@ func (u *outlineUsecase) Confirm(ctx context.Context, in *OutlineInput) (*Outlin
 		return &OutlineOutput{Outline: stored}, nil
 	}
 	return outlineOutput(u.outlines.Save(ctx, trip, stored.Outline, in.UserID, true))
+}
+
+func (u *outlineUsecase) Check(ctx context.Context, in *SaveOutlineInput) (*OutlineOutput, error) {
+	trip, _, err := memberTrip(ctx, u.trips, u.members, in.TripID, in.UserID)
+	switch {
+	case err != nil:
+		return nil, err
+	case trip.Status == model.TripEnded:
+		return nil, model.ErrTripEnded
+	case trip.Status != model.TripPlanning:
+		return nil, model.ErrTripFinalized
+	}
+	outline := in.Outline
+	problems, err := u.outlines.Check(ctx, trip, &outline)
+	return outlineOutput(model.TripOutline{Outline: outline, Status: model.OutlineDraft, Problems: problems}, err)
 }
 
 func outlineOutput(outline model.TripOutline, err error) (*OutlineOutput, error) {

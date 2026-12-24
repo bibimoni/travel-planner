@@ -73,6 +73,10 @@ export async function fakeGin(jobs: TestJob[], options: {
       tools.push({ name: "search_places", token, query: url.search, body });
       return reply(response, 200, { success: true, data: { status: "ok", places: [] } });
     }
+    if (url.pathname === "/api/v1/agent/draft-trip") {
+      tools.push({ name: "draft_trip", token, query: "", body });
+      return reply(response, 200, { success: true, data: { status: "needs_review", form: { kind: "trip_outline", questions: [] } } });
+    }
     if (url.pathname === "/api/v1/agent/suggest-itinerary") {
       tools.push({ name: "suggest_itinerary", token, query: "", body });
       if (options.suggestOutcome) {

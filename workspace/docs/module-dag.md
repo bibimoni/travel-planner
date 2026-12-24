@@ -131,6 +131,7 @@ graph LR
   RunTokenService --> SystemRequestUC
   PlanService --> SystemRequestUC
   PlaceService --> SystemRequestUC
+  OutlineService --> SystemRequestUC
   ChatService --> PlanUC
 
   FAQService --> AgentToolUC
