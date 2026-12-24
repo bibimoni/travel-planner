@@ -107,6 +107,7 @@ const (
 	PathOutline        = "/outline"
 	PathConfirm        = "/confirm"
 	PathAdjustments    = "/adjustments"
+	PathRest           = "/rest"
 	PathAlternatives   = "/alternatives"
 	PathAdjustmentID   = "/:" + ParamAdjustmentID
 	PathPost           = "/post"

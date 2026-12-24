@@ -34,7 +34,7 @@ func TestFromItsDayTheFeeIsAShareOfTheFare(t *testing.T) {
 		return model.Plan{Days: []model.PlanDay{{Items: []model.ItineraryItem{{ArriveAt: rideAt(day, 600),
 			Travel: &model.TravelLeg{Mode: "car", FareHighVND: 1}}}}}}
 	}
-	assert.Len(t, fares.Notes(plan(20)), 1)
+	assert.Len(t, fares.Notes(plan(20)), 2, "travel times and prices are estimates")
 	assert.Contains(t, fares.Notes(plan(21)), "Từ ngày 21/12/2026, phí nền tảng của xe công nghệ là 7% giá cước.")
 }
 

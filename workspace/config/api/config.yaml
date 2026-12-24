@@ -352,7 +352,8 @@ plans:
       vnd_per_litre: 18044      # E10 RON 95-III, the highest price allowed
     # Prices members typed in. From min_prices on for one điểm đến, mode and hour, their middle value replaces the
     # assumed range of that hour. A price outside these multiples of the published fare is not kept.
-    reports: {min_prices: 20, min_factor: 0.5, max_factor: 3.0}
+    # A member who types in a price also hears of a cheaper ride within wait_hours (our choice).
+    reports: {min_prices: 20, min_factor: 0.5, max_factor: 3.0, wait_hours: 2}
   # The Rust worker's config file: solver.money_unit_vnd and solver.min_diversity are read
   # from there and never copied into this file. k_alternatives comes from each request.
   worker_config_path: /config/worker/config.yaml

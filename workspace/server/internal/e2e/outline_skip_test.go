@@ -234,3 +234,28 @@ func TestUC_08_0003_Alternative_ARequiredStopStaysInItsOwnStayOfACitySeenTwice(t
 	}
 	t.Error("the required stop is gone")
 }
+
+func TestUC_08_0003_Alternative_SkippingAProvinceWithoutTheAssistant(t *testing.T) {
+	app, trip := runLongTrip(t, threeCities(t))
+	jobs := trip.worker.tookJobs()
+	body := map[string]any{"plan_id": trip.planID, "skip_destination_id": destinationID(t, app, "Đà Nẵng")}
+	rest := func() groupReply {
+		return call(t, app, trip.member.asFriend(), http.MethodPost, "/trips/"+trip.leader.tripID+"/adjustments/rest", body)
+	}
+	asked := read[struct {
+		FreeDays []struct {
+			Value string `json:"value"`
+			Text  string `json:"text"`
+		} `json:"free_days"`
+	}](t, expect(t, rest(), http.StatusOK, ""))
+	require.Len(t, asked.FreeDays, 3, "the member decides, not the app")
+	assert.NotEmpty(t, asked.FreeDays[0].Text)
+	assert.Equal(t, jobs, trip.worker.tookJobs())
+	assert.Empty(t, openLive(t, app, trip.leader).Adjustments)
+
+	body["free_days"] = "stay_longer"
+	proposal := read[adjustment](t, expect(t, rest(), http.StatusCreated, ""))
+	assert.Contains(t, proposal.Summary, "ở lại Hà Nội thêm 2 ngày")
+	expect(t, apply(t, app, trip.leader, proposal.ID), http.StatusOK, "")
+	assert.Equal(t, []any{"Hà Nội", 4, "TP. Hồ Chí Minh", 2}, stayDays(planByID(t, app, trip.leader, openLive(t, app, trip.leader).PlanID).Stays))
+}

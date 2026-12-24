@@ -95,6 +95,26 @@ type PlanMember struct {
 	Preferred []string
 }
 
+// PlaceFact tells where the hours or the fee of a place are from; the zero value means nobody knows them.
+type PlaceFact struct {
+	State  string
+	Source string
+	// CheckedOn is the day somebody looked, as YYYY-MM-DD.
+	CheckedOn string
+}
+
+// NewPlaceFact is empty for a value nobody knows.
+func NewPlaceFact(state, source string, checkedOn *time.Time) PlaceFact {
+	if state == "" || state == PlaceFactUnknown {
+		return PlaceFact{}
+	}
+	fact := PlaceFact{State: state, Source: source}
+	if checkedOn != nil {
+		fact.CheckedOn = checkedOn.Format(time.DateOnly)
+	}
+	return fact
+}
+
 // ItineraryItem is one stop of a phương án, with the times converted to the trip's own
 // dates in Asia/Ho_Chi_Minh.
 type ItineraryItem struct {
@@ -112,6 +132,9 @@ type ItineraryItem struct {
 	Phone        string
 	HoursUnknown bool
 	FeeUnknown   bool
+	// HoursFrom and FeeFrom are what the catalog says now.
+	HoursFrom PlaceFact
+	FeeFrom   PlaceFact
 	// Travel is the chặng that ends here; nil for a lịch trình from before the ways were stored.
 	Travel *TravelLeg
 }

@@ -144,6 +144,8 @@ type Place struct {
 	FeeKind        string
 	FeeState       string
 	HoursState     string
+	HoursFrom      model.PlaceFact
+	FeeFrom        model.PlaceFact
 	WeekdayWindows [model.DaysPerWeek][]Window
 	Fatigue        float64
 	Capacity       *int

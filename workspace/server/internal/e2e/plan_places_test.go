@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/common"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
@@ -281,4 +282,50 @@ func TestUC_07_0001_Extra_ShortlistedPreferredPlaceStaysInPool(t *testing.T) {
 	instance := enqueuedInstance(t, worker)
 	place := conditionInstancePlace(t, instance, preferred)
 	assert.NotEqual(t, true, place["mandatory"], "shortlisted is kept without becoming required")
+}
+
+func TestUC_07_0001_Extra_AMemberSearchesPlacesAndSeesTheirSources(t *testing.T) {
+	app, _, _ := newPlanApp(t)
+	leader := seedRequestUser(t, app, "search-leader", "Hà")
+	outsider := seedRequestUser(t, app, "search-outsider", "Mai")
+	type fact struct {
+		State     string `json:"state"`
+		Source    string `json:"source"`
+		CheckedOn string `json:"checked_on"`
+	}
+	type search struct {
+		Destination string `json:"destination"`
+		Places      []struct {
+			ID     string `json:"id"`
+			Name   string `json:"name"`
+			Hours  string `json:"hours"`
+			Cost   *int64 `json:"cost_vnd"`
+			HoursF *fact  `json:"hours_source"`
+			FeeF   *fact  `json:"fee_source"`
+		} `json:"places"`
+	}
+	find := func(who planUser, body map[string]any) groupReply {
+		return call(t, app, who.asFriend(), common.MethodQuery, "/trips/"+leader.tripID+"/places", body)
+	}
+	require.NoError(t, app.DB.Exec("UPDATE trips SET destination_id = NULL WHERE trip_id = ?", leader.tripID).Error)
+	assert.Equal(t, "REQUIRED", expect(t, find(leader, map[string]any{"q": "đền"}), http.StatusUnprocessableEntity, "INVALID_INPUT").Errors["destination_id"])
+	hanoi := destinationID(t, app, "Hà Nội")
+	require.NoError(t, app.DB.Exec("UPDATE trips SET destination_id = ? WHERE trip_id = ?", hanoi, leader.tripID).Error)
+	temple := placeIDNamed(t, app, "Đền Ngọc Sơn")
+	require.NoError(t, app.DB.Exec(`UPDATE places SET hours_state = 'prepared', hours_source = 'https://example.org/gio', hours_checked_on = '2026-12-20',
+		fee_state = 'unknown', fee_source = NULL, fee_checked_on = NULL, cost = NULL WHERE place_id = ?`, temple).Error)
+
+	found := read[search](t, expect(t, find(leader, map[string]any{"q": "Đền Ngọc Sơn"}), http.StatusOK, ""))
+	assert.Equal(t, "Hà Nội", found.Destination)
+	require.NotEmpty(t, found.Places)
+	assert.Equal(t, temple, found.Places[0].ID)
+	assert.Equal(t, &fact{"prepared", "https://example.org/gio", "2026-12-20"}, found.Places[0].HoursF)
+	assert.Nil(t, found.Places[0].Cost)
+	assert.Nil(t, found.Places[0].FeeF, "nobody knows the fee, so it has no source")
+
+	other := read[search](t, expect(t, find(leader, map[string]any{"category": "museum", "destination_id": destinationID(t, app, "Đà Nẵng")}), http.StatusOK, ""))
+	assert.Equal(t, "Đà Nẵng", other.Destination)
+	assert.Equal(t, "REQUIRED", expect(t, find(leader, map[string]any{}), http.StatusUnprocessableEntity, "INVALID_INPUT").Errors["q"])
+	assert.Equal(t, "INVALID", expect(t, find(leader, map[string]any{"q": "đền", "destination_id": temple}), http.StatusUnprocessableEntity, "INVALID_INPUT").Errors["destination_id"])
+	expect(t, find(outsider, map[string]any{"q": "đền"}), http.StatusNotFound, "TRIP_NOT_FOUND")
 }

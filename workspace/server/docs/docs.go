@@ -3740,6 +3740,130 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/trips/{trip_id}/adjustments/rest": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "What already happened, booked transfers and required places stay. With skip_destination_id and no free_days nothing is planned: the answer is 200 with what can be done with the days of that destination. Send one of them as free_days. The itinerary changes only when the leader applies the proposal.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "adjustments"
+                ],
+                "summary": "Plan the rest of a running trip again, as an adjustment proposal",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "What to change",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.replanRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.freeDaysResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.adjustmentResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED; NOTHING_AHEAD; STAY_NOT_AHEAD; ADJUSTMENT_INVALID; TOO_MANY_PENDING_ADJUSTMENTS; NO_FEASIBLE_PLAN",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.plan_id: REQUIRED; errors.skip_destination_id: INVALID_FORMAT; errors.free_days: NOT_ALLOWED; errors.max_stops_per_day, errors.day_start, errors.pace, errors.budget_vnd: INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "503": {
+                        "description": "UNAVAILABLE",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/trips/{trip_id}/adjustments/{adjustment_id}/apply": {
             "post": {
                 "security": [
@@ -5400,6 +5524,100 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/trips/{trip_id}/places": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Hours and fees nobody knows read \"chưa rõ\"; the others carry their source and the day it was checked.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "plans"
+                ],
+                "summary": "Search the places of a destination that a plan can use, by meaning and by name",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "What to look for: q, category or both",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.searchPlacesRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.placeSearchResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.q: REQUIRED, TOO_LONG; errors.destination_id: REQUIRED, INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/trips/{trip_id}/plan-parameters": {
             "get": {
                 "security": [
@@ -6221,14 +6439,17 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Stored with the destination, distance, hour, way and price only: neither the person nor the trip. price_vnd is for one vehicle. A price far from the published one is refused with errors.price_vnd: INVALID.",
+                "description": "The answer compares it, for the whole group, with waiting, the other ride and walking; every other price is an estimate. The price is stored with the destination, distance, hour, way and price only: neither the person nor the trip. stored is false when the account has sent its prices for the day. price_vnd is for one vehicle. A price far from the published one is refused with errors.price_vnd: INVALID.",
                 "consumes": [
+                    "application/json"
+                ],
+                "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "plans"
                 ],
-                "summary": "Tell what one ride really cost",
+                "summary": "Tell the price of one ride and learn what may be better",
                 "parameters": [
                     {
                         "type": "string",
@@ -6248,8 +6469,23 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "204": {
-                        "description": "No Content"
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.rideAdviceResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
                     },
                     "400": {
                         "description": "MALFORMED_REQUEST",
@@ -6277,12 +6513,6 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "INVALID_INPUT; errors.travel_mode, errors.km, errors.hour, errors.price_vnd: REQUIRED, INVALID_TYPE, INVALID; errors.travel_mode: NOT_ALLOWED; errors.destination_id: REQUIRED",
-                        "schema": {
-                            "$ref": "#/definitions/response.ErrorBody"
-                        }
-                    },
-                    "429": {
-                        "description": "RATE_LIMITED: the account has sent its prices for the day",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -7287,47 +7517,6 @@ const docTemplate = `{
                 }
             }
         },
-        "controller.agentPlaceResponse": {
-            "type": "object",
-            "properties": {
-                "area": {
-                    "type": "string"
-                },
-                "category": {
-                    "type": "string"
-                },
-                "cost_vnd": {
-                    "description": "CostVND is per person; null with a fee_note when nobody knows it.",
-                    "type": "integer"
-                },
-                "energy_kcal": {
-                    "description": "EnergyKcal is what a visit costs one person; a meal gives energy back and is negative.",
-                    "type": "integer"
-                },
-                "fee_note": {
-                    "type": "string"
-                },
-                "hours": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "kind": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "name_match": {
-                    "description": "NameMatch tells that the name holds every word searched for; the others are only near in meaning.",
-                    "type": "boolean"
-                },
-                "visit_minutes": {
-                    "type": "integer"
-                }
-            }
-        },
         "controller.agentPlacesResponse": {
             "type": "object",
             "properties": {
@@ -7350,7 +7539,7 @@ const docTemplate = `{
                 "places": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/controller.agentPlaceResponse"
+                        "$ref": "#/definitions/controller.foundPlaceResponse"
                     }
                 },
                 "searched_by": {
@@ -8361,6 +8550,85 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.foundPlaceResponse": {
+            "type": "object",
+            "properties": {
+                "area": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "cost_vnd": {
+                    "description": "CostVND is per person; null with a fee_note when nobody knows it.",
+                    "type": "integer"
+                },
+                "energy_kcal": {
+                    "description": "EnergyKcal is what a visit costs one person; a meal gives energy back and is negative.",
+                    "type": "integer"
+                },
+                "fee_note": {
+                    "type": "string"
+                },
+                "fee_source": {
+                    "$ref": "#/definitions/controller.placeFactResponse"
+                },
+                "hours": {
+                    "type": "string"
+                },
+                "hours_source": {
+                    "description": "HoursSource and FeeSource are missing for what nobody knows.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.placeFactResponse"
+                        }
+                    ]
+                },
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "name_match": {
+                    "description": "NameMatch tells that the name holds every word searched for; the others are only near in meaning.",
+                    "type": "boolean"
+                },
+                "visit_minutes": {
+                    "type": "integer"
+                }
+            }
+        },
+        "controller.freeDayOptionResponse": {
+            "type": "object",
+            "properties": {
+                "text": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string",
+                    "enum": [
+                        "stay_longer",
+                        "go_on_early",
+                        "go_home"
+                    ]
+                }
+            }
+        },
+        "controller.freeDaysResponse": {
+            "type": "object",
+            "properties": {
+                "free_days": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.freeDayOptionResponse"
+                    }
+                }
+            }
+        },
         "controller.friendRequestResponse": {
             "type": "object",
             "properties": {
@@ -8747,6 +9015,24 @@ const docTemplate = `{
                     "description": "EstCostVND is the fee for one person.",
                     "type": "integer"
                 },
+                "fee_note": {
+                    "type": "string"
+                },
+                "fee_source": {
+                    "$ref": "#/definitions/controller.placeFactResponse"
+                },
+                "fee_unknown": {
+                    "type": "boolean"
+                },
+                "hours_note": {
+                    "type": "string"
+                },
+                "hours_source": {
+                    "$ref": "#/definitions/controller.placeFactResponse"
+                },
+                "hours_unknown": {
+                    "type": "boolean"
+                },
                 "lat": {
                     "type": "number"
                 },
@@ -9049,6 +9335,55 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.placeFactResponse": {
+            "type": "object",
+            "properties": {
+                "checked_on": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "state": {
+                    "description": "State is prepared for a value looked up but not confirmed by the team yet.",
+                    "type": "string",
+                    "enum": [
+                        "osm",
+                        "prepared",
+                        "confirmed"
+                    ]
+                }
+            }
+        },
+        "controller.placeSearchResponse": {
+            "type": "object",
+            "properties": {
+                "destination": {
+                    "type": "string"
+                },
+                "kind_counts": {
+                    "description": "KindCounts counts every usable place of the destination, so that a kind it does not have shows.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
+                "places": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.foundPlaceResponse"
+                    }
+                },
+                "searched_by": {
+                    "description": "SearchedBy is name when the embedding service or the stored vectors are missing.",
+                    "type": "string",
+                    "enum": [
+                        "meaning",
+                        "name"
+                    ]
+                }
+            }
+        },
         "controller.planConditionEffectResponse": {
             "type": "object",
             "properties": {
@@ -9143,11 +9478,17 @@ const docTemplate = `{
                 "fee_note": {
                     "type": "string"
                 },
+                "fee_source": {
+                    "$ref": "#/definitions/controller.placeFactResponse"
+                },
                 "fee_unknown": {
                     "type": "boolean"
                 },
                 "hours_note": {
                     "type": "string"
+                },
+                "hours_source": {
+                    "$ref": "#/definitions/controller.placeFactResponse"
                 },
                 "hours_unknown": {
                     "type": "boolean"
@@ -9786,6 +10127,58 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.replanRequest": {
+            "type": "object",
+            "required": [
+                "plan_id"
+            ],
+            "properties": {
+                "budget_vnd": {
+                    "description": "BudgetVND is for the whole trip; without it the one asked for before counts.",
+                    "type": "integer"
+                },
+                "day_start": {
+                    "type": "string",
+                    "example": "09:30"
+                },
+                "free_days": {
+                    "type": "string",
+                    "enum": [
+                        "stay_longer",
+                        "go_on_early",
+                        "go_home"
+                    ]
+                },
+                "from_day": {
+                    "description": "FromDay and ToDay narrow the rest; without them it is everything still ahead.",
+                    "type": "integer"
+                },
+                "lighter": {
+                    "description": "Lighter fills the limits below that are missing.",
+                    "type": "boolean"
+                },
+                "max_stops_per_day": {
+                    "type": "integer"
+                },
+                "pace": {
+                    "type": "string",
+                    "enum": [
+                        "relaxed",
+                        "normal",
+                        "fast"
+                    ]
+                },
+                "plan_id": {
+                    "type": "string"
+                },
+                "skip_destination_id": {
+                    "type": "string"
+                },
+                "to_day": {
+                    "type": "integer"
+                }
+            }
+        },
         "controller.resetPasswordRequest": {
             "type": "object",
             "required": [
@@ -9804,6 +10197,75 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "password_confirmation": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.rideAdviceResponse": {
+            "type": "object",
+            "properties": {
+                "advice": {
+                    "type": "string"
+                },
+                "better": {
+                    "description": "Better are the ways estimated to cost less even at their high end, cheapest first.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.rideOptionResponse"
+                    }
+                },
+                "paid_vnd": {
+                    "description": "PaidVND is the typed price for every vehicle the group needs; UsualLowVND to UsualHighVND is our estimate of it.",
+                    "type": "integer"
+                },
+                "stored": {
+                    "description": "Stored is false when the account has already sent its prices for the day.",
+                    "type": "boolean"
+                },
+                "usual_high_vnd": {
+                    "type": "integer"
+                },
+                "usual_low_vnd": {
+                    "type": "integer"
+                },
+                "vehicles": {
+                    "type": "integer"
+                }
+            }
+        },
+        "controller.rideOptionResponse": {
+            "type": "object",
+            "properties": {
+                "high_vnd": {
+                    "type": "integer"
+                },
+                "hour": {
+                    "description": "Hour is when the option starts.",
+                    "type": "integer"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "wait",
+                        "ride",
+                        "walk"
+                    ]
+                },
+                "low_vnd": {
+                    "type": "integer"
+                },
+                "minutes": {
+                    "type": "integer"
+                },
+                "mode": {
+                    "type": "string",
+                    "enum": [
+                        "walk",
+                        "motorbike",
+                        "car"
+                    ]
+                },
+                "mode_name": {
                     "type": "string"
                 }
             }
@@ -9833,6 +10295,22 @@ const docTemplate = `{
                         "motorbike",
                         "car"
                     ]
+                }
+            }
+        },
+        "controller.searchPlacesRequest": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "description": "Category is an exact category or kind, such as history or restaurant.",
+                    "type": "string"
+                },
+                "destination_id": {
+                    "description": "DestinationID is the trip's own when missing.",
+                    "type": "string"
+                },
+                "q": {
+                    "type": "string"
                 }
             }
         },

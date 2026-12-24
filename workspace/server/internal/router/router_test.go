@@ -147,7 +147,13 @@ func (stubPlans) ChangeTravel(context.Context, *usecase.ChangeTravelInput) (*use
 	return &usecase.PlanOutput{}, nil
 }
 
-func (stubPlans) ReportRidePrice(context.Context, *usecase.RidePriceInput) error { return nil }
+func (stubPlans) ReportRidePrice(context.Context, *usecase.RidePriceInput) (*usecase.RideAdvice, error) {
+	return &usecase.RideAdvice{}, nil
+}
+
+func (stubPlans) SearchPlaces(context.Context, *usecase.SearchPlacesInput) (*usecase.SearchPlacesOutput, error) {
+	return &usecase.SearchPlacesOutput{}, nil
+}
 
 func (stubPlans) Delete(context.Context, *usecase.GetPlanInput) error { return nil }
 
@@ -234,6 +240,7 @@ func get(docs router.Docs, path string) int {
 			Agent:    controller.NewAgentController(stubAgent{}),
 			Harness:  controller.NewHarnessController(stubRequests{}),
 			Plans:    controller.NewPlanController(stubPlans{}),
+			Replans:  controller.NewReplanController(usecase.NewReplanUsecase(stubPlans{}, nil, usecase.ReplanConfig{})),
 			TripRun:  controller.NewTripRunController(usecase.NewTripRunUsecase(nil, nil, nil, nil, nil, nil, nil, nil, nil)),
 			Outlines: controller.NewOutlineController(usecase.NewOutlineUsecase(nil, nil, nil)),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{

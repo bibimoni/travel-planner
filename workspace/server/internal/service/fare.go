@@ -79,6 +79,8 @@ type FareConfig struct {
 	MinPrices int
 	MinFactor float64
 	MaxFactor float64
+	// WaitHours is how many hours ahead a member is told that waiting would be cheaper.
+	WaitHours int
 	// RideSource and FuelSource are where the prices were published.
 	RideSource PriceSource
 	FuelSource PriceSource
@@ -95,9 +97,10 @@ type FareService interface {
 	For(ctx context.Context, destinationID string, people int) (map[string]Fare, error)
 	// Notes tell the member where the prices of a plan are from.
 	Notes(plan model.Plan) []string
-	// Report stores what a member paid for one vehicle, unless it is too far from the published price to be true
-	// or the account has sent its share of prices. The account is only counted, never stored with the price.
-	Report(ctx context.Context, account string, price RidePrice) error
+	// Report compares what a member is asked to pay for one vehicle with the other ways, for so many people, and stores
+	// it unless the account has sent its share of prices. A price too far from the published one to be true is refused.
+	// The account is only counted, never stored with the price.
+	Report(ctx context.Context, account string, people int, price RidePrice) (RideAdvice, error)
 }
 
 // RidePrice is a real price of one vehicle in a điểm đến. It never carries the person or the chuyến đi.
@@ -186,36 +189,43 @@ func withFactor(rows [][4]float64, from, to, factor float64) [][4]float64 {
 	return cut
 }
 
-func (s *fareService) Report(ctx context.Context, account string, price RidePrice) error {
+func (s *fareService) Report(ctx context.Context, account string, people int, price RidePrice) (RideAdvice, error) {
 	destination, err := s.places.DestinationByID(ctx, price.DestinationID)
 	if err != nil {
-		return fmt.Errorf("read the điểm đến of a ride price: %w", err)
+		return RideAdvice{}, fmt.Errorf("read the điểm đến of a ride price: %w", err)
 	}
 	fare, ok := s.config.Rides[destination.Name][price.Mode]
 	if !ok {
-		return model.InvalidFields{"travel_mode": model.RuleNotAllowed}
+		return RideAdvice{}, model.InvalidFields{"travel_mode": model.RuleNotAllowed}
 	}
 	if factor := s.factorOf(price, fare); factor < s.config.MinFactor || factor > s.config.MaxFactor {
-		return model.InvalidFields{"price_vnd": model.RuleInvalid}
+		return RideAdvice{}, model.InvalidFields{"price_vnd": model.RuleInvalid}
 	}
+	fares, err := s.For(ctx, price.DestinationID, people)
+	if err != nil {
+		return RideAdvice{}, err
+	}
+	advice := s.compare(fares, price, time.Now())
 	// Last, so that a refused price does not count.
 	allowed, err := s.limits.Allow(ctx, "ride-price:"+account, s.config.ReportRate.Count, s.config.ReportRate.Window)
-	if err != nil {
-		return err
+	if err != nil || !allowed {
+		return advice, err
 	}
-	if !allowed {
-		return model.ErrTooManyRidePrices
-	}
-	return s.prices.SavePrice(ctx, price)
+	advice.Stored = true
+	return advice, s.prices.SavePrice(ctx, price)
 }
 
 func (s *fareService) Notes(plan model.Plan) []string {
 	var ride, fuel bool
-	for _, leg := range allLegs(plan) {
+	legs := allLegs(plan)
+	for _, leg := range legs {
 		ride = ride || (leg.FareHighVND > 0 && !model.OwnVehicle(leg.Mode))
 		fuel = fuel || (leg.FareHighVND > 0 && model.OwnVehicle(leg.Mode))
 	}
 	var notes []string
+	if len(legs) > 0 {
+		notes = append(notes, travelTimeNote)
+	}
 	if ride {
 		notes = append(notes, fmt.Sprintf("Giá xe công nghệ là khoảng ước tính từ bảng giá công bố ngày %s (%s) và mức tăng theo giờ do hệ thống giả định; "+
 			"chưa gồm phí cầu đường, bến bãi. Tổng chi phí tính theo mức cao.", s.config.RideSource.PublishedOn, s.config.RideSource.URL))
@@ -259,6 +269,8 @@ func allLegs(plan model.Plan) (legs []model.TravelLeg) {
 	}
 	return legs
 }
+
+const travelTimeNote = "Thời gian đi đường là ước tính theo bản đồ đường và khung giờ trong ngày; hãy chừa thêm thời gian."
 
 const longWalkNote = "Một số chặng đi bộ dài hơn thường lệ vì ngân sách không đủ cho xe công nghệ."
 

@@ -171,37 +171,6 @@ definitions:
       type:
         type: string
     type: object
-  controller.agentPlaceResponse:
-    properties:
-      area:
-        type: string
-      category:
-        type: string
-      cost_vnd:
-        description: CostVND is per person; null with a fee_note when nobody knows
-          it.
-        type: integer
-      energy_kcal:
-        description: EnergyKcal is what a visit costs one person; a meal gives energy
-          back and is negative.
-        type: integer
-      fee_note:
-        type: string
-      hours:
-        type: string
-      id:
-        type: string
-      kind:
-        type: string
-      name:
-        type: string
-      name_match:
-        description: NameMatch tells that the name holds every word searched for;
-          the others are only near in meaning.
-        type: boolean
-      visit_minutes:
-        type: integer
-    type: object
   controller.agentPlacesResponse:
     properties:
       destination:
@@ -218,7 +187,7 @@ definitions:
         type: object
       places:
         items:
-          $ref: '#/definitions/controller.agentPlaceResponse'
+          $ref: '#/definitions/controller.foundPlaceResponse'
         type: array
       searched_by:
         description: SearchedBy is name when the embedding service or the stored vectors
@@ -911,6 +880,61 @@ definitions:
     required:
     - email
     type: object
+  controller.foundPlaceResponse:
+    properties:
+      area:
+        type: string
+      category:
+        type: string
+      cost_vnd:
+        description: CostVND is per person; null with a fee_note when nobody knows
+          it.
+        type: integer
+      energy_kcal:
+        description: EnergyKcal is what a visit costs one person; a meal gives energy
+          back and is negative.
+        type: integer
+      fee_note:
+        type: string
+      fee_source:
+        $ref: '#/definitions/controller.placeFactResponse'
+      hours:
+        type: string
+      hours_source:
+        allOf:
+        - $ref: '#/definitions/controller.placeFactResponse'
+        description: HoursSource and FeeSource are missing for what nobody knows.
+      id:
+        type: string
+      kind:
+        type: string
+      name:
+        type: string
+      name_match:
+        description: NameMatch tells that the name holds every word searched for;
+          the others are only near in meaning.
+        type: boolean
+      visit_minutes:
+        type: integer
+    type: object
+  controller.freeDayOptionResponse:
+    properties:
+      text:
+        type: string
+      value:
+        enum:
+        - stay_longer
+        - go_on_early
+        - go_home
+        type: string
+    type: object
+  controller.freeDaysResponse:
+    properties:
+      free_days:
+        items:
+          $ref: '#/definitions/controller.freeDayOptionResponse'
+        type: array
+    type: object
   controller.friendRequestResponse:
     properties:
       requested_at:
@@ -1176,6 +1200,18 @@ definitions:
       est_cost_vnd:
         description: EstCostVND is the fee for one person.
         type: integer
+      fee_note:
+        type: string
+      fee_source:
+        $ref: '#/definitions/controller.placeFactResponse'
+      fee_unknown:
+        type: boolean
+      hours_note:
+        type: string
+      hours_source:
+        $ref: '#/definitions/controller.placeFactResponse'
+      hours_unknown:
+        type: boolean
       lat:
         type: number
       lon:
@@ -1372,6 +1408,43 @@ definitions:
       user_id:
         type: string
     type: object
+  controller.placeFactResponse:
+    properties:
+      checked_on:
+        type: string
+      source:
+        type: string
+      state:
+        description: State is prepared for a value looked up but not confirmed by
+          the team yet.
+        enum:
+        - osm
+        - prepared
+        - confirmed
+        type: string
+    type: object
+  controller.placeSearchResponse:
+    properties:
+      destination:
+        type: string
+      kind_counts:
+        additionalProperties:
+          type: integer
+        description: KindCounts counts every usable place of the destination, so that
+          a kind it does not have shows.
+        type: object
+      places:
+        items:
+          $ref: '#/definitions/controller.foundPlaceResponse'
+        type: array
+      searched_by:
+        description: SearchedBy is name when the embedding service or the stored vectors
+          are missing.
+        enum:
+        - meaning
+        - name
+        type: string
+    type: object
   controller.planConditionEffectResponse:
     properties:
       kind:
@@ -1433,10 +1506,14 @@ definitions:
         type: integer
       fee_note:
         type: string
+      fee_source:
+        $ref: '#/definitions/controller.placeFactResponse'
       fee_unknown:
         type: boolean
       hours_note:
         type: string
+      hours_source:
+        $ref: '#/definitions/controller.placeFactResponse'
       hours_unknown:
         type: boolean
       place_id:
@@ -1875,6 +1952,45 @@ definitions:
     - email
     - password
     type: object
+  controller.replanRequest:
+    properties:
+      budget_vnd:
+        description: BudgetVND is for the whole trip; without it the one asked for
+          before counts.
+        type: integer
+      day_start:
+        example: "09:30"
+        type: string
+      free_days:
+        enum:
+        - stay_longer
+        - go_on_early
+        - go_home
+        type: string
+      from_day:
+        description: FromDay and ToDay narrow the rest; without them it is everything
+          still ahead.
+        type: integer
+      lighter:
+        description: Lighter fills the limits below that are missing.
+        type: boolean
+      max_stops_per_day:
+        type: integer
+      pace:
+        enum:
+        - relaxed
+        - normal
+        - fast
+        type: string
+      plan_id:
+        type: string
+      skip_destination_id:
+        type: string
+      to_day:
+        type: integer
+    required:
+    - plan_id
+    type: object
   controller.resetPasswordRequest:
     properties:
       code:
@@ -1889,6 +2005,57 @@ definitions:
     - code
     - email
     - password
+    type: object
+  controller.rideAdviceResponse:
+    properties:
+      advice:
+        type: string
+      better:
+        description: Better are the ways estimated to cost less even at their high
+          end, cheapest first.
+        items:
+          $ref: '#/definitions/controller.rideOptionResponse'
+        type: array
+      paid_vnd:
+        description: PaidVND is the typed price for every vehicle the group needs;
+          UsualLowVND to UsualHighVND is our estimate of it.
+        type: integer
+      stored:
+        description: Stored is false when the account has already sent its prices
+          for the day.
+        type: boolean
+      usual_high_vnd:
+        type: integer
+      usual_low_vnd:
+        type: integer
+      vehicles:
+        type: integer
+    type: object
+  controller.rideOptionResponse:
+    properties:
+      high_vnd:
+        type: integer
+      hour:
+        description: Hour is when the option starts.
+        type: integer
+      kind:
+        enum:
+        - wait
+        - ride
+        - walk
+        type: string
+      low_vnd:
+        type: integer
+      minutes:
+        type: integer
+      mode:
+        enum:
+        - walk
+        - motorbike
+        - car
+        type: string
+      mode_name:
+        type: string
     type: object
   controller.ridePriceRequest:
     properties:
@@ -1909,6 +2076,17 @@ definitions:
     - km
     - price_vnd
     - travel_mode
+    type: object
+  controller.searchPlacesRequest:
+    properties:
+      category:
+        description: Category is an exact category or kind, such as history or restaurant.
+        type: string
+      destination_id:
+        description: DestinationID is the trip's own when missing.
+        type: string
+      q:
+        type: string
     type: object
   controller.sessionResponse:
     properties:
@@ -5135,6 +5313,88 @@ paths:
       summary: Preview what can be done with one stop
       tags:
       - adjustments
+  /api/v1/trips/{trip_id}/adjustments/rest:
+    post:
+      consumes:
+      - application/json
+      description: 'What already happened, booked transfers and required places stay.
+        With skip_destination_id and no free_days nothing is planned: the answer is
+        200 with what can be done with the days of that destination. Send one of them
+        as free_days. The itinerary changes only when the leader applies the proposal.'
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: What to change
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.replanRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.freeDaysResponse'
+              type: object
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.adjustmentResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED;
+            NOTHING_AHEAD; STAY_NOT_AHEAD; ADJUSTMENT_INVALID; TOO_MANY_PENDING_ADJUSTMENTS;
+            NO_FEASIBLE_PLAN
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.plan_id: REQUIRED; errors.skip_destination_id:
+            INVALID_FORMAT; errors.free_days: NOT_ALLOWED; errors.max_stops_per_day,
+            errors.day_start, errors.pace, errors.budget_vnd: INVALID'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "503":
+          description: UNAVAILABLE
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Plan the rest of a running trip again, as an adjustment proposal
+      tags:
+      - adjustments
   /api/v1/trips/{trip_id}/archive:
     post:
       parameters:
@@ -6056,6 +6316,67 @@ paths:
       summary: Confirm the outline of a long trip
       tags:
       - outline
+  /api/v1/trips/{trip_id}/places:
+    get:
+      consumes:
+      - application/json
+      description: Hours and fees nobody knows read "chưa rõ"; the others carry their
+        source and the day it was checked.
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: 'What to look for: q, category or both'
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.searchPlacesRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.placeSearchResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.q: REQUIRED, TOO_LONG; errors.destination_id:
+            REQUIRED, INVALID'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Search the places of a destination that a plan can use, by meaning
+        and by name
+      tags:
+      - plans
   /api/v1/trips/{trip_id}/plan-parameters:
     get:
       parameters:
@@ -6573,9 +6894,12 @@ paths:
     post:
       consumes:
       - application/json
-      description: 'Stored with the destination, distance, hour, way and price only:
-        neither the person nor the trip. price_vnd is for one vehicle. A price far
-        from the published one is refused with errors.price_vnd: INVALID.'
+      description: 'The answer compares it, for the whole group, with waiting, the
+        other ride and walking; every other price is an estimate. The price is stored
+        with the destination, distance, hour, way and price only: neither the person
+        nor the trip. stored is false when the account has sent its prices for the
+        day. price_vnd is for one vehicle. A price far from the published one is refused
+        with errors.price_vnd: INVALID.'
       parameters:
       - description: Trip id (UUID)
         in: path
@@ -6588,9 +6912,18 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/controller.ridePriceRequest'
+      produces:
+      - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.rideAdviceResponse'
+              type: object
         "400":
           description: MALFORMED_REQUEST
           schema:
@@ -6613,17 +6946,13 @@ paths:
             NOT_ALLOWED; errors.destination_id: REQUIRED'
           schema:
             $ref: '#/definitions/response.ErrorBody'
-        "429":
-          description: 'RATE_LIMITED: the account has sent its prices for the day'
-          schema:
-            $ref: '#/definitions/response.ErrorBody'
         "500":
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Tell what one ride really cost
+      summary: Tell the price of one ride and learn what may be better
       tags:
       - plans
   /api/v1/trips/{trip_id}/system-requests:

@@ -453,6 +453,8 @@ type PlanFareReports struct {
 	MinPrices int     `koanf:"min_prices"`
 	MinFactor float64 `koanf:"min_factor"`
 	MaxFactor float64 `koanf:"max_factor"`
+	// WaitHours is how many hours ahead a cheaper ride is looked for.
+	WaitHours int `koanf:"wait_hours"`
 }
 
 // Roads is the job that computes road times ahead; the running API reads only Modes (docs/adr/0004).
@@ -995,6 +997,9 @@ func (f PlanFares) validate() (errs []error) {
 				refuse("platform_fee_vnd.%s must be [lowest, highest]", mode)
 			}
 		}
+	}
+	if f.Reports.WaitHours < 0 {
+		refuse("reports.wait_hours must not be negative")
 	}
 	if f.Reports.MinPrices <= 0 || f.Reports.MinFactor <= 0 || f.Reports.MaxFactor <= f.Reports.MinFactor {
 		refuse("reports needs a positive min_prices and 0 < min_factor < max_factor")

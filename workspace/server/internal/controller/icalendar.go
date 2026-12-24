@@ -59,15 +59,21 @@ func iCalendar(out *usecase.ExportOutput) []byte {
 					}
 					line("SUMMARY", icsText(stop.PlaceName))
 					line("LOCATION", icsText(stop.PlaceName))
-					var travel []string
+					var notes []string
+					if stop.HoursUnknown {
+						notes = append(notes, "Giờ mở cửa: chưa rõ")
+					}
+					if stop.FeeUnknown {
+						notes = append(notes, "Phí vào cửa: chưa rõ")
+					}
 					if stop.Travel != nil {
-						travel = append(travel, "Đến đây: "+stop.Travel.Text())
+						notes = append(notes, "Đến đây: "+stop.Travel.Text())
 					}
 					if day.Return != nil && index == len(day.Items)-1 {
-						travel = append(travel, "Về khách sạn: "+day.Return.Text())
+						notes = append(notes, "Về khách sạn: "+day.Return.Text())
 					}
-					if len(travel) > 0 {
-						line("DESCRIPTION", icsText(strings.Join(travel, "\n")))
+					if len(notes) > 0 {
+						line("DESCRIPTION", icsText(strings.Join(notes, "\n")))
 					}
 					line("GEO", fmt.Sprintf("%.6f;%.6f", stop.Lat, stop.Lon))
 				})

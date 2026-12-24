@@ -19,7 +19,7 @@ type TripRunUsecase interface {
 	SaveTrackingSettings(ctx context.Context, in *SaveTrackingSettingsInput) (*model.TrackingSettings, error)
 	Alternatives(ctx context.Context, in *AlternativesInput) (*AlternativesOutput, error)
 	Propose(ctx context.Context, in *ProposeInput) (*AdjustmentOutput, error)
-	// Rest and ProposeRest are UC-08-0003 through the assistant: what is still ahead, and the đề xuất once it is solved.
+	// Rest and ProposeRest are UC-08-0003 for the rest of the chuyến đi: what is still ahead, and the đề xuất once it is solved.
 	Rest(ctx context.Context, in *RestInput) (*RestOutput, error)
 	ProposeRest(ctx context.Context, in *ProposeRestInput) (*AdjustmentOutput, error)
 	PostAdjustment(ctx context.Context, in *AdjustmentInput) (*AdjustmentOutput, error)

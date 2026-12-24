@@ -118,6 +118,7 @@ type liveStopResponse struct {
 	DepartAt  time.Time `json:"depart_at"`
 	// EstCostVND is the fee for one person.
 	EstCostVND int64 `json:"est_cost_vnd"`
+	placeFactsResponse
 	// Travel is the chặng that ends at this stop.
 	Travel *travelLegResponse `json:"travel,omitempty"`
 }
@@ -224,7 +225,7 @@ func (tc *TripRunController) writeLive(c *gin.Context, out *usecase.LiveOutput) 
 				Seq: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName, Category: item.Category,
 				Lat: item.Lat, Lon: item.Lon, Phone: item.Phone,
 				ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock), EstCostVND: item.EstCostVND,
-				Travel: presentLeg(item.Travel),
+				placeFactsResponse: presentFacts(item), Travel: presentLeg(item.Travel),
 			})
 		}
 		live.Days = append(live.Days, presented)

@@ -283,3 +283,29 @@ func TestUC_08_0003_Exception_NoRestBeforeTheTripRuns(t *testing.T) {
 		assert.Contains(t, suggestByTool(t, app, token, toolBody(t, map[string]any{"check": true, "rest": true, "lighter": true})).toolReply, "TRIP_NOT_RUNNING")
 	})
 }
+
+func TestUC_08_0003_Alternative_AMemberPlansTheRestWithoutTheAssistant(t *testing.T) {
+	app, trip := startTired(t)
+	trip.answerRest()
+	jobs := trip.worker.tookJobs()
+	rest := func(who planUser, body map[string]any) groupReply {
+		return call(t, app, who.asFriend(), http.MethodPost, "/trips/"+trip.leader.tripID+"/adjustments/rest", body)
+	}
+	missing := expect(t, rest(trip.member, map[string]any{"lighter": true}), http.StatusUnprocessableEntity, "INVALID_INPUT")
+	assert.Equal(t, "REQUIRED", missing.Errors["plan_id"])
+	wrong := expect(t, rest(trip.member, map[string]any{"plan_id": trip.planID, "day_start": "23:00", "pace": "lazy", "max_stops_per_day": -1, "free_days": "fly"}), http.StatusUnprocessableEntity, "INVALID_INPUT")
+	assert.Equal(t, map[string]string{"day_start": "INVALID", "pace": "INVALID", "max_stops_per_day": "INVALID", "free_days": "NOT_ALLOWED"}, wrong.Errors)
+	outsider := seedRequestUser(t, app, "rest-outsider", "Mai")
+	expect(t, rest(outsider, map[string]any{"plan_id": trip.planID}), http.StatusNotFound, "TRIP_NOT_FOUND")
+	assert.Equal(t, jobs, trip.worker.tookJobs())
+
+	proposal := read[adjustment](t, expect(t, rest(trip.member, map[string]any{"plan_id": trip.planID, "lighter": true, "max_stops_per_day": 2}), http.StatusCreated, ""))
+	assert.Equal(t, "tired", proposal.Reason)
+	settings := enqueuedInstance(t, trip.worker)["config"].(map[string]any)
+	assert.Equal(t, []any{0.0, 2.0, 2.0}, settings["day_max_stops"], "the member's number, not the usual one")
+	assert.LessOrEqual(t, settings["money_budget"].(float64)*1000, float64(tiredBudget), "the budget asked for before still counts")
+	assert.Equal(t, true, conditionInstancePlace(t, enqueuedInstance(t, trip.worker), trip.id["E"])["mandatory"])
+	assert.Equal(t, trip.planID, openLive(t, app, trip.leader).PlanID, "nothing changes before the Trưởng nhóm applies it")
+	expect(t, apply(t, app, trip.leader, proposal.ID), http.StatusOK, "")
+	expect(t, rest(trip.member, map[string]any{"plan_id": trip.planID}), http.StatusConflict, "ITINERARY_CHANGED")
+}

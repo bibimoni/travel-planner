@@ -357,6 +357,8 @@ func (s *adjustmentService) build(plan model.Plan, ways tripWays, choice model.A
 			Lat: place.Lat, Lon: place.Lon, EstCostVND: place.CostVND, ArriveAt: ahead(stop.ArriveAt),
 			HoursUnknown: place.HoursState == model.PlaceFactUnknown,
 			FeeUnknown:   place.FeeState == model.PlaceFactUnknown,
+			HoursFrom:    place.HoursFrom,
+			FeeFrom:      place.FeeFrom,
 			Travel:       stop.Travel,
 		}
 		if position.item > 0 {

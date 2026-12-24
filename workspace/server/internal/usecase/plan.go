@@ -1,6 +1,7 @@
 package usecase
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -24,10 +25,16 @@ type PlanUsecase interface {
 	Delete(ctx context.Context, in *GetPlanInput) error
 	Finalize(ctx context.Context, in *GetPlanInput) (*TripOutput, error)
 	ChangeTravel(ctx context.Context, in *ChangeTravelInput) (*PlanOutput, error)
-	ReportRidePrice(ctx context.Context, in *RidePriceInput) error
+	ReportRidePrice(ctx context.Context, in *RidePriceInput) (*RideAdvice, error)
+	SearchPlaces(ctx context.Context, in *SearchPlacesInput) (*SearchPlacesOutput, error)
 }
 
-type PlanParameterMessage = service.PlanParameterMessage
+type (
+	PlanParameterMessage = service.PlanParameterMessage
+	RideAdvice           = service.RideAdvice
+	PlaceSearch          = service.PlaceSearch
+	FoundPlace           = service.FoundPlace
+)
 
 type (
 	// SuggestPlanInput is one Gợi ý phương án; the dates come from the trip or the body.
@@ -95,6 +102,20 @@ type (
 		KM       float64
 		Hour     int
 		PriceVND int64
+	}
+
+	// SearchPlacesInput is one search of a member; without DestinationID it looks in the điểm đến of the chuyến đi.
+	SearchPlacesInput struct {
+		UserID        string
+		TripID        string
+		DestinationID string
+		Text          string
+		Category      string
+	}
+
+	SearchPlacesOutput struct {
+		Destination string
+		Found       PlaceSearch
 	}
 
 	PlanParametersInput struct {
@@ -294,17 +315,52 @@ func (u *planUsecase) ChangeTravel(ctx context.Context, in *ChangeTravelInput) (
 	return &PlanOutput{Plan: copied}, nil
 }
 
-// ReportRidePrice keeps a real price for the fares of later plans, without the person or the chuyến đi.
-func (u *planUsecase) ReportRidePrice(ctx context.Context, in *RidePriceInput) error {
+// ReportRidePrice tells the member what may be better than this ride, and keeps the price for the fares of later plans,
+// without the person or the chuyến đi.
+func (u *planUsecase) ReportRidePrice(ctx context.Context, in *RidePriceInput) (*RideAdvice, error) {
 	trip, err := u.member(ctx, in.TripID, in.UserID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if trip.DestinationID == "" {
-		return model.InvalidFields{"destination_id": model.RuleRequired}
+		return nil, model.InvalidFields{"destination_id": model.RuleRequired}
 	}
-	return u.fares.Report(ctx, in.UserID, service.RidePrice{DestinationID: trip.DestinationID, Mode: in.Mode, KM: in.KM,
+	members, err := u.members.List(ctx, trip.GroupID)
+	if err != nil {
+		return nil, err
+	}
+	advice, err := u.fares.Report(ctx, in.UserID, len(members), service.RidePrice{DestinationID: trip.DestinationID, Mode: in.Mode, KM: in.KM,
 		Hour: in.Hour, PriceVND: in.PriceVND})
+	if err != nil {
+		return nil, err
+	}
+	return &advice, nil
+}
+
+// SearchPlaces supports UC-07-0001: a member looks for places a plan can use.
+func (u *planUsecase) SearchPlaces(ctx context.Context, in *SearchPlacesInput) (*SearchPlacesOutput, error) {
+	trip, err := u.member(ctx, in.TripID, in.UserID)
+	if err != nil {
+		return nil, err
+	}
+	wanted := cmp.Or(in.DestinationID, trip.DestinationID)
+	if wanted == "" {
+		return nil, model.InvalidFields{"destination_id": model.RuleRequired}
+	}
+	destinations, err := u.places.Destinations(ctx)
+	if err != nil {
+		return nil, err
+	}
+	index := slices.IndexFunc(destinations, func(choice service.DestinationChoice) bool { return choice.Destination.ID == wanted })
+	if index < 0 {
+		return nil, model.InvalidFields{"destination_id": model.RuleInvalid}
+	}
+	destination := destinations[index].Destination
+	found, err := u.places.Search(ctx, service.PlaceQuery{Destination: destination, Text: in.Text, Category: in.Category})
+	if err != nil {
+		return nil, err
+	}
+	return &SearchPlacesOutput{Destination: destination.Name, Found: found}, nil
 }
 
 // ListKept is UC-07-0002's kept list: every member of the chuyến đi sees who kept what.

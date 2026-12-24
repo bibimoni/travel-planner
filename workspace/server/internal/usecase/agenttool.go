@@ -247,18 +247,10 @@ type agentToolUsecase struct {
 	users              service.UserService
 	fields             []agentFieldDefinition
 	defaultDestination string
-	searchMaxLength    int
 	runs               TripRunUsecase
 	replan             ReplanConfig
 	outlines           OutlineUsecase
 	maxDays            int
-}
-
-// ReplanConfig bounds the limits for the rest of a running chuyến đi.
-type ReplanConfig struct {
-	// Lighter are the limits of a sender who gave no number.
-	Lighter                      model.PlanLimits
-	DayStartMinute, DayEndMinute int
 }
 
 func NewAgentToolUsecase(
@@ -272,13 +264,12 @@ func NewAgentToolUsecase(
 	users service.UserService,
 	maxDays, maxPlanCount int,
 	defaultDestination string,
-	searchMaxLength int,
 	runs TripRunUsecase,
 	replan ReplanConfig,
 	outlines OutlineUsecase,
 ) AgentToolUsecase {
 	return &agentToolUsecase{faq: faq, plans: plans, parameters: parameters, trips: trips, members: members, places: places,
-		requests: requests, users: users, fields: suggestFieldTable(maxDays, maxPlanCount), defaultDestination: defaultDestination, searchMaxLength: searchMaxLength,
+		requests: requests, users: users, fields: suggestFieldTable(maxDays, maxPlanCount), defaultDestination: defaultDestination,
 		runs: runs, replan: replan, outlines: outlines, maxDays: maxDays}
 }
 

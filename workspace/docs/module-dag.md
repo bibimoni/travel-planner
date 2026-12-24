@@ -200,6 +200,8 @@ graph LR
 
   OutlineUC --> AgentToolUC
   TripRunUC --> AgentToolUC
+  PlanUC --> ReplanUC
+  TripRunUC --> ReplanUC
 
   RoadService --> RoadJob
   RoadRouter --> RoadService

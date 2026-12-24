@@ -1,14 +1,11 @@
 package usecase
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"slices"
 	"strings"
-	"time"
-	"unicode/utf8"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
@@ -83,13 +80,6 @@ func (u *agentToolUsecase) SearchPlaces(ctx context.Context, in *AgentPlacesInpu
 	if err != nil {
 		return nil, err
 	}
-	query, category := strings.TrimSpace(in.Query), strings.TrimSpace(in.Category)
-	if query == "" && category == "" {
-		return nil, model.InvalidFields{"q": model.RuleRequired}
-	}
-	if utf8.RuneCountInString(query) > u.searchMaxLength {
-		return nil, model.InvalidFields{"q": model.RuleTooLong}
-	}
 	destinations, err := u.places.Destinations(ctx)
 	if err != nil {
 		return nil, err
@@ -98,7 +88,7 @@ func (u *agentToolUsecase) SearchPlaces(ctx context.Context, in *AgentPlacesInpu
 	if issue != nil {
 		return &AgentPlacesOutput{Status: "invalid", Errors: []AgentFieldError{*issue}}, nil
 	}
-	found, err := u.places.Search(ctx, service.PlaceQuery{Destination: destination, Text: query, Category: category})
+	found, err := u.places.Search(ctx, service.PlaceQuery{Destination: destination, Text: in.Query, Category: in.Category})
 	if err != nil {
 		return nil, err
 	}
@@ -245,12 +235,7 @@ func (u *agentToolUsecase) suggestScope(ctx context.Context, trip *model.Trip, i
 
 // readRest finds what is still ahead of the running chuyến đi, and carries over what the nhóm asked for before.
 func (u *agentToolUsecase) readRest(ctx context.Context, scope *suggestScope, in *AgentSuggestInput, answered bool) ([]AgentFieldError, error) {
-	limits := in.Limits
-	if in.Lighter {
-		limits.MaxStopsPerDay = cmp.Or(limits.MaxStopsPerDay, u.replan.Lighter.MaxStopsPerDay)
-		limits.DayStart = cmp.Or(limits.DayStart, u.replan.Lighter.DayStart)
-		limits.Pace = cmp.Or(limits.Pace, u.replan.Lighter.Pace)
-	}
+	limits := u.replan.limits(in.Limits, in.Lighter)
 	if issues := u.limitErrors(limits); len(issues) > 0 {
 		return issues, nil
 	}
@@ -308,20 +293,18 @@ func (u *agentToolUsecase) readRest(ctx context.Context, scope *suggestScope, in
 
 func (u *agentToolUsecase) limitErrors(limits model.PlanLimits) []AgentFieldError {
 	var issues []AgentFieldError
-	if limits.MaxStopsPerDay < 0 {
-		issues = append(issues, fieldError(u.field(maxStopsField), "OUT_OF_RANGE", limits.MaxStopsPerDay))
-	}
-	if limits.DayStart != "" {
-		at, err := time.Parse(service.ClockLayout, limits.DayStart)
-		if minute := at.Hour()*60 + at.Minute(); err != nil || minute < u.replan.DayStartMinute || minute >= u.replan.DayEndMinute {
+	for _, field := range u.replan.refused(limits) {
+		switch field {
+		case maxStopsField:
+			issues = append(issues, fieldError(u.field(field), "OUT_OF_RANGE", limits.MaxStopsPerDay))
+		case dayStartField:
 			clock := func(minute int) string { return fmt.Sprintf("%02d:%02d", minute/60, minute%60) }
-			issues = append(issues, fieldError(u.field(dayStartField), "OUT_OF_RANGE", limits.DayStart, clock(u.replan.DayStartMinute), clock(u.replan.DayEndMinute)))
+			issues = append(issues, fieldError(u.field(field), "OUT_OF_RANGE", limits.DayStart, clock(u.replan.DayStartMinute), clock(u.replan.DayEndMinute)))
+		case paceField:
+			issue := fieldError(u.field(field), "NOT_ALLOWED", limits.Pace, limits.Pace)
+			issue.Suggestions = paces
+			issues = append(issues, issue)
 		}
-	}
-	if limits.Pace != "" && !slices.Contains(paces, limits.Pace) {
-		issue := fieldError(u.field(paceField), "NOT_ALLOWED", limits.Pace, limits.Pace)
-		issue.Suggestions = paces
-		issues = append(issues, issue)
 	}
 	return issues
 }

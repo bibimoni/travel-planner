@@ -279,7 +279,8 @@ func TestEnoughRealPricesReplaceTheAssumedFactor(t *testing.T) {
 		return high
 	}
 	report := func(hour int, price int64) error {
-		return fares.Report(ctx, "u1", RidePrice{DestinationID: "city", Mode: "car", KM: 4.5, Hour: hour, PriceVND: price})
+		_, err := fares.Report(ctx, "u1", 1, RidePrice{DestinationID: "city", Mode: "car", KM: 4.5, Hour: hour, PriceVND: price})
+		return err
 	}
 	// The published price of 4.5 km is 45000, the middle of the fee 2000.
 	require.NoError(t, report(16, 47000))
@@ -295,7 +296,8 @@ func TestEnoughRealPricesReplaceTheAssumedFactor(t *testing.T) {
 	for _, price := range []int64{10000, 500000} {
 		assert.ErrorAs(t, report(16, price), &model.InvalidFields{})
 	}
-	assert.ErrorAs(t, fares.Report(ctx, "u1", RidePrice{DestinationID: "city", Mode: "motorbike", KM: 1, PriceVND: 10000}), &model.InvalidFields{})
+	_, err := fares.Report(ctx, "u1", 1, RidePrice{DestinationID: "city", Mode: "motorbike", KM: 1, PriceVND: 10000})
+	assert.ErrorAs(t, err, &model.InvalidFields{})
 	assert.Len(t, prices.stored, kept, "a price far off is not kept")
 }
 

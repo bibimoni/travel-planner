@@ -519,6 +519,8 @@ func fillPlaceInfo(days []model.PlanDay, byID map[string]repository.PlaceRow) {
 			item.PlaceName, item.Category, item.EstCostVND = place.Name, place.Category, place.CostVND
 			item.HoursUnknown = place.HoursState == model.PlaceFactUnknown
 			item.FeeUnknown = place.FeeState == model.PlaceFactUnknown
+			item.HoursFrom = model.NewPlaceFact(place.HoursState, place.HoursSource, place.HoursCheckedOn)
+			item.FeeFrom = model.NewPlaceFact(place.FeeState, place.FeeSource, place.FeeCheckedOn)
 		}
 	}
 }
@@ -1115,6 +1117,8 @@ func placesFromRows(rows []repository.PlaceRow, mets map[string]float64) ([]Plac
 			Lat: row.Lat, Lon: row.Lon, CostVND: row.CostVND,
 			VisitMinutes: row.VisitMinutes, FeeKind: row.FeeKind, FeeState: row.FeeState,
 			HoursState: row.HoursState, Capacity: row.Capacity, OSMTags: row.OSMTagMap,
+			HoursFrom: model.NewPlaceFact(row.HoursState, row.HoursSource, row.HoursCheckedOn),
+			FeeFrom:   model.NewPlaceFact(row.FeeState, row.FeeSource, row.FeeCheckedOn),
 		}
 		if row.IsBase {
 			place.Kind = "base"

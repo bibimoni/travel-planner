@@ -165,7 +165,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	roadSvc := NewRoads(cfg, db)
 	builderDefaults := instanceDefaults(cfg)
 	placeSvc := service.NewPlaceService(placeRepo, roadSvc, newEmbedder(cfg), service.PlaceSearchConfig{
-		ResultLimit: cfg.Places.Search.ResultLimit, EmbeddingModel: cfg.Embedding.Model,
+		ResultLimit: cfg.Places.Search.ResultLimit, QueryMaxLength: cfg.Places.Search.QueryMaxLength, EmbeddingModel: cfg.Embedding.Model,
 		EmbeddingTimeout: cfg.Places.Search.EmbeddingTimeout, Travel: builderDefaults,
 	})
 	preferenceRepo := repository.NewPreferenceRepository(db)
@@ -229,12 +229,13 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			CellDegrees: cfg.Live.Weather.CellDegrees, CacheTTL: cfg.Live.Weather.CacheTTL, RetryAfter: cfg.Live.Weather.RetryAfter}, redisClient, rateLimiter),
 		rateLimiter, warningConfig(cfg, builderDefaults))
 	tripRunUC := usecase.NewTripRunUsecase(tripSvc, memberSvc, planSvc, userSvc, placeSvc, adjustmentSvc, warningSvc, chatSvc, clock)
+	replan := usecase.ReplanConfig{
+		Lighter:        model.PlanLimits(cfg.Trips.Adjustments.Lighter),
+		DayStartMinute: cfg.Plans.Defaults.DayStartMinute, DayEndMinute: cfg.Plans.Defaults.DayEndMinute,
+	}
 	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, requestSvc, userSvc,
-		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount, cfg.Plans.Defaults.DefaultDestination, cfg.Places.Search.QueryMaxLength,
-		tripRunUC, usecase.ReplanConfig{
-			Lighter:        model.PlanLimits(cfg.Trips.Adjustments.Lighter),
-			DayStartMinute: cfg.Plans.Defaults.DayStartMinute, DayEndMinute: cfg.Plans.Defaults.DayEndMinute,
-		}, outlineUC)
+		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount, cfg.Plans.Defaults.DefaultDestination,
+		tripRunUC, replan, outlineUC)
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
 		DefaultPageSize: cfg.Notifications.DefaultPageSize, MaxPageSize: cfg.Notifications.MaxPageSize,
 	})
@@ -288,6 +289,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Agent:   controller.NewAgentController(agentUC),
 			Harness: controller.NewHarnessController(requestUC),
 			Plans:   controller.NewPlanController(planUC),
+			Replans: controller.NewReplanController(usecase.NewReplanUsecase(planUC, tripRunUC, replan)),
 			TripRun: controller.NewTripRunController(tripRunUC,
 				controller.LiveCredit{Source: string(model.FromTraffic), Text: cfg.Live.Traffic.Credit, URL: cfg.Live.Traffic.CreditURL},
 				controller.LiveCredit{Source: string(model.FromWeather), Text: cfg.Live.Weather.Credit, URL: cfg.Live.Weather.CreditURL}),
@@ -465,7 +467,7 @@ func fareConfig(cfg config.Config, travel service.InstanceDefaults) service.Fare
 	const litresPerKM = 0.01 // from litres per 100 km
 	fares := cfg.Plans.Fares
 	built := service.FareConfig{Rides: map[string]map[string]service.Fare{}, Everywhere: map[string]service.Fare{},
-		Travel: travel, MinPrices: fares.Reports.MinPrices, MinFactor: fares.Reports.MinFactor, MaxFactor: fares.Reports.MaxFactor,
+		Travel: travel, MinPrices: fares.Reports.MinPrices, MinFactor: fares.Reports.MinFactor, MaxFactor: fares.Reports.MaxFactor, WaitHours: fares.Reports.WaitHours,
 		RideSource: service.PriceSource{URL: fares.Source, PublishedOn: fares.PublishedOn},
 		FuelSource: service.PriceSource{URL: fares.Fuel.Source, PublishedOn: fares.Fuel.PublishedOn},
 		ReportRate: service.RateRule{Count: cfg.RateLimit.RidePrice.Count, Window: cfg.RateLimit.RidePrice.Window}}

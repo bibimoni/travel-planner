@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -281,9 +282,9 @@ func TestUC_07_0004_Extra_OneAccountSendsFewPricesADay(t *testing.T) {
 	allowed := app.config.RateLimit.RidePrice.Count
 	assert.Equal(t, http.StatusUnprocessableEntity, report(5000), "a refused price does not count")
 	for range allowed {
-		assert.Equal(t, http.StatusNoContent, report(100000))
+		assert.Equal(t, http.StatusOK, report(100000))
 	}
-	assert.Equal(t, http.StatusTooManyRequests, report(100000))
+	assert.Equal(t, http.StatusOK, report(100000), "the advice does not run out")
 	var stored int
 	require.NoError(t, app.DB.Raw("SELECT count(*) FROM ride_prices").Scan(&stored).Error)
 	assert.Equal(t, allowed, stored)
@@ -312,11 +313,11 @@ func TestUC_07_0004_Extra_RealPricesReplaceTheAssumedOnes(t *testing.T) {
 
 	needed := app.config.Plans.Fares.Reports.MinPrices
 	for range needed - 1 {
-		assert.Equal(t, http.StatusNoContent, report(100000).Status)
+		assert.Equal(t, http.StatusOK, report(100000).Status)
 	}
 	assert.InDelta(t, 1.2, highAtTen(), 1e-9)
 	assert.Equal(t, http.StatusUnprocessableEntity, report(5000).Status, "nobody pays 5.000 đ for 5 km by car")
-	assert.Equal(t, http.StatusNoContent, report(100000).Status)
+	assert.Equal(t, http.StatusOK, report(100000).Status)
 	assert.Greater(t, highAtTen(), 1.3)
 
 	var columns []string
@@ -325,4 +326,57 @@ func TestUC_07_0004_Extra_RealPricesReplaceTheAssumedOnes(t *testing.T) {
 	var stored int
 	require.NoError(t, app.DB.Raw("SELECT count(*) FROM ride_prices").Scan(&stored).Error)
 	assert.Equal(t, needed, stored, "the refused price is not kept")
+}
+
+func TestUC_07_0004_Extra_APriceIsComparedWithTheOtherWays(t *testing.T) {
+	app, _, _ := newPlanApp(t)
+	leader := seedRequestUser(t, app, "ride-advice", "Hà")
+	for index, name := range []string{"Linh", "Mai", "An", "Tú"} {
+		addTripMember(t, app, leader, fmt.Sprintf("ride-advice-%d", index), name)
+	}
+	require.NoError(t, app.DB.Exec("UPDATE trips SET destination_id = ? WHERE trip_id = ?", destinationID(t, app, "Hà Nội"), leader.tripID).Error)
+	type option struct {
+		Kind string `json:"kind"`
+		Mode string `json:"mode"`
+		Hour int    `json:"hour"`
+		High int64  `json:"high_vnd"`
+	}
+	type advice struct {
+		Stored    bool     `json:"stored"`
+		Paid      int64    `json:"paid_vnd"`
+		Vehicles  int      `json:"vehicles"`
+		UsualHigh int64    `json:"usual_high_vnd"`
+		Better    []option `json:"better"`
+		Advice    string   `json:"advice"`
+	}
+	ask := func(km float64, hour int, price int64) advice {
+		return read[advice](t, expect(t, call(t, app, leader.asFriend(), http.MethodPost, "/trips/"+leader.tripID+"/ride-prices",
+			map[string]any{"travel_mode": "car", "km": km, "hour": hour, "price_vnd": price}), http.StatusOK, ""))
+	}
+	kinds := func(found advice) (kinds []string) {
+		for _, better := range found.Better {
+			kinds = append(kinds, better.Kind+" "+better.Mode)
+			assert.Less(t, better.High, found.Paid, "only what is cheaper at its high end")
+		}
+		return kinds
+	}
+
+	// Five people take two cars. At 18:00 the assumed range is the widest, from 19:00 on it is lower again.
+	rush := ask(5, 18, 130000)
+	assert.True(t, rush.Stored)
+	assert.Equal(t, 2, rush.Vehicles)
+	assert.Equal(t, int64(260000), rush.Paid)
+	assert.Contains(t, kinds(rush), "wait car")
+	assert.NotContains(t, kinds(rush), "walk walk", "5 km is no walk")
+	for _, better := range rush.Better {
+		if better.Kind == "wait" {
+			assert.Equal(t, 19, better.Hour)
+		}
+	}
+	assert.NotEmpty(t, rush.Advice)
+
+	assert.Equal(t, "walk walk", kinds(ask(1, 10, 60000))[0], "a short way is free on foot")
+	cheap := ask(5, 10, 40000)
+	assert.Empty(t, cheap.Better)
+	assert.Greater(t, cheap.UsualHigh, cheap.Paid)
 }

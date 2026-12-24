@@ -110,20 +110,24 @@ type agentPlacesResponse struct {
 	Status      string                    `json:"status" enums:"ok,invalid"`
 	Errors      []agentFieldErrorResponse `json:"errors,omitempty"`
 	Destination string                    `json:"destination,omitempty"`
-	Places      []agentPlaceResponse      `json:"places"`
+	Places      []foundPlaceResponse      `json:"places"`
 	// SearchedBy is name when the embedding service or the stored vectors are missing.
 	SearchedBy string `json:"searched_by,omitempty" enums:"meaning,name"`
 	// KindCounts counts every usable place of the destination, so that a kind it does not have shows.
 	KindCounts map[string]int `json:"kind_counts,omitempty"`
 }
 
-type agentPlaceResponse struct {
+// foundPlaceResponse is one place a plan can use, for the assistant and for a member.
+type foundPlaceResponse struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
 	Category string `json:"category"`
 	Kind     string `json:"kind"`
 	Area     string `json:"area"`
 	Hours    string `json:"hours"`
+	// HoursSource and FeeSource are missing for what nobody knows.
+	HoursSource *placeFactResponse `json:"hours_source,omitempty"`
+	FeeSource   *placeFactResponse `json:"fee_source,omitempty"`
 	// CostVND is per person; null with a fee_note when nobody knows it.
 	CostVND *int64 `json:"cost_vnd"`
 	FeeNote string `json:"fee_note,omitempty"`
@@ -136,22 +140,32 @@ type agentPlaceResponse struct {
 
 func writeAgentPlaces(c *gin.Context, out *usecase.AgentPlacesOutput) {
 	presented := agentPlacesResponse{Status: out.Status, Errors: presentAgentErrors(out.Errors), Destination: out.Destination,
-		Places: []agentPlaceResponse{}, KindCounts: out.Found.Kinds}
+		Places: presentFoundPlaces(out.Found.Places), KindCounts: out.Found.Kinds}
 	if out.Status == "ok" {
-		presented.SearchedBy = "name"
-		if out.Found.ByMeaning {
-			presented.SearchedBy = "meaning"
-		}
+		presented.SearchedBy = searchedBy(out.Found)
 	}
-	for _, place := range out.Found.Places {
-		view := agentPlaceResponse{ID: place.ID, Name: place.Name, Category: place.Category, Kind: place.Kind, Area: place.Area,
-			Hours: place.Hours, CostVND: place.CostVND, EnergyKcal: place.EnergyKcal, VisitMinutes: place.Minutes, NameMatch: place.NameMatch}
+	response.OK(c, presented)
+}
+
+func searchedBy(found usecase.PlaceSearch) string {
+	if found.ByMeaning {
+		return "meaning"
+	}
+	return "name"
+}
+
+func presentFoundPlaces(places []usecase.FoundPlace) []foundPlaceResponse {
+	presented := make([]foundPlaceResponse, 0, len(places))
+	for _, place := range places {
+		view := foundPlaceResponse{ID: place.ID, Name: place.Name, Category: place.Category, Kind: place.Kind, Area: place.Area,
+			Hours: place.Hours, CostVND: place.CostVND, EnergyKcal: place.EnergyKcal, VisitMinutes: place.Minutes, NameMatch: place.NameMatch,
+			HoursSource: presentFact(place.HoursFrom), FeeSource: presentFact(place.FeeFrom)}
 		if place.CostVND == nil {
 			view.FeeNote = model.FeeUnknownNote
 		}
-		presented.Places = append(presented.Places, view)
+		presented = append(presented, view)
 	}
-	response.OK(c, presented)
+	return presented
 }
 
 // SuggestItinerary implements UC-07-0001 alternative 1.1: the Harness's planning tool gets

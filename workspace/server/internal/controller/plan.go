@@ -174,24 +174,46 @@ func (pc *PlanController) ChangeTravel() gin.HandlerFunc {
 
 // ReportRidePrice supports UC-07-0004: real prices make the fares of later plans better.
 //
-//	@Summary		Tell what one ride really cost
-//	@Description	Stored with the destination, distance, hour, way and price only: neither the person nor the trip. price_vnd is for one vehicle. A price far from the published one is refused with errors.price_vnd: INVALID.
+//	@Summary		Tell the price of one ride and learn what may be better
+//	@Description	The answer compares it, for the whole group, with waiting, the other ride and walking; every other price is an estimate. The price is stored with the destination, distance, hour, way and price only: neither the person nor the trip. stored is false when the account has sent its prices for the day. price_vnd is for one vehicle. A price far from the published one is refused with errors.price_vnd: INVALID.
 //	@Tags			plans
 //	@Accept			json
-//	@Param			trip_id	path	string				true	"Trip id (UUID)"
-//	@Param			body	body	ridePriceRequest	true	"The ride"
-//	@Success		204
-//	@Failure		400	{object}	response.ErrorBody	"MALFORMED_REQUEST"
-//	@Failure		401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
-//	@Failure		403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
-//	@Failure		404	{object}	response.ErrorBody	"TRIP_NOT_FOUND"
-//	@Failure		422	{object}	response.ErrorBody	"INVALID_INPUT; errors.travel_mode, errors.km, errors.hour, errors.price_vnd: REQUIRED, INVALID_TYPE, INVALID; errors.travel_mode: NOT_ALLOWED; errors.destination_id: REQUIRED"
-//	@Failure		429	{object}	response.ErrorBody	"RATE_LIMITED: the account has sent its prices for the day"
-//	@Failure		500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Produce		json
+//	@Param			trip_id	path		string				true	"Trip id (UUID)"
+//	@Param			body	body		ridePriceRequest	true	"The ride"
+//	@Success		200		{object}	response.OKBody{data=rideAdviceResponse}
+//	@Failure		400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure		401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure		403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure		404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
+//	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.travel_mode, errors.km, errors.hour, errors.price_vnd: REQUIRED, INVALID_TYPE, INVALID; errors.travel_mode: NOT_ALLOWED; errors.destination_id: REQUIRED"
+//	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security		BearerAuth
 //	@Router			/api/v1/trips/{trip_id}/ride-prices [post]
 func (pc *PlanController) ReportRidePrice() gin.HandlerFunc {
-	return InvokeNoContent(toRidePriceInput, pc.uc.ReportRidePrice, response.NoContent)
+	return Invoke(toRidePriceInput, pc.uc.ReportRidePrice, writeRideAdvice)
+}
+
+// SearchPlaces supports UC-07-0001: a member finds places a plan can use, to require or to shortlist.
+//
+//	@Summary		Search the places of a destination that a plan can use, by meaning and by name
+//	@Description	Hours and fees nobody knows read "chưa rõ"; the others carry their source and the day it was checked.
+//	@Tags			plans
+//	@Accept			json
+//	@Produce		json
+//	@Param			trip_id	path		string				true	"Trip id (UUID)"
+//	@Param			body	body		searchPlacesRequest	true	"What to look for: q, category or both"
+//	@Success		200		{object}	response.OKBody{data=placeSearchResponse}
+//	@Failure		400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure		401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure		403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure		404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
+//	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.q: REQUIRED, TOO_LONG; errors.destination_id: REQUIRED, INVALID"
+//	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security		BearerAuth
+//	@Router			/api/v1/trips/{trip_id}/places [get]
+func (pc *PlanController) SearchPlaces() gin.HandlerFunc {
+	return Invoke(toSearchPlacesInput, pc.uc.SearchPlaces, writePlaceSearch)
 }
 
 // DeletePlan implements UC-07-0003: soft-delete one kept phương án without touching alternatives.
@@ -287,6 +309,75 @@ func toRidePriceInput(c *gin.Context) (*usecase.RidePriceInput, error) {
 	}
 	return &usecase.RidePriceInput{UserID: principal.UserID, TripID: c.Param(common.ParamTripID),
 		Mode: request.TravelMode, KM: request.KM, Hour: *request.Hour, PriceVND: request.PriceVND}, nil
+}
+
+type rideOptionResponse struct {
+	Kind     string `json:"kind" enums:"wait,ride,walk"`
+	Mode     string `json:"mode" enums:"walk,motorbike,car"`
+	ModeName string `json:"mode_name"`
+	// Hour is when the option starts.
+	Hour    int   `json:"hour"`
+	Minutes int   `json:"minutes"`
+	LowVND  int64 `json:"low_vnd"`
+	HighVND int64 `json:"high_vnd"`
+}
+
+type rideAdviceResponse struct {
+	// Stored is false when the account has already sent its prices for the day.
+	Stored bool `json:"stored"`
+	// PaidVND is the typed price for every vehicle the group needs; UsualLowVND to UsualHighVND is our estimate of it.
+	PaidVND      int64 `json:"paid_vnd"`
+	Vehicles     int   `json:"vehicles"`
+	UsualLowVND  int64 `json:"usual_low_vnd"`
+	UsualHighVND int64 `json:"usual_high_vnd"`
+	// Better are the ways estimated to cost less even at their high end, cheapest first.
+	Better []rideOptionResponse `json:"better"`
+	Advice string               `json:"advice"`
+}
+
+func writeRideAdvice(c *gin.Context, out *usecase.RideAdvice) {
+	presented := rideAdviceResponse{Stored: out.Stored, PaidVND: out.PaidVND, Vehicles: out.Vehicles, UsualLowVND: out.UsualLowVND,
+		UsualHighVND: out.UsualHighVND, Better: make([]rideOptionResponse, 0, len(out.Better)), Advice: out.Text()}
+	for _, option := range out.Better {
+		presented.Better = append(presented.Better, rideOptionResponse{Kind: option.Kind, Mode: option.Mode, ModeName: model.TravelName(option.Mode),
+			Hour: option.Hour, Minutes: int(math.Ceil(option.Minutes)), LowVND: option.LowVND, HighVND: option.HighVND})
+	}
+	response.OK(c, presented)
+}
+
+type searchPlacesRequest struct {
+	Q string `json:"q"`
+	// Category is an exact category or kind, such as history or restaurant.
+	Category string `json:"category"`
+	// DestinationID is the trip's own when missing.
+	DestinationID string `json:"destination_id"`
+}
+
+func toSearchPlacesInput(c *gin.Context) (*usecase.SearchPlacesInput, error) {
+	principal, err := authPrincipal(c)
+	if err != nil {
+		return nil, err
+	}
+	var request searchPlacesRequest
+	if err := c.ShouldBindJSON(&request); err != nil {
+		return nil, err
+	}
+	return &usecase.SearchPlacesInput{UserID: principal.UserID, TripID: c.Param(common.ParamTripID),
+		Text: request.Q, Category: request.Category, DestinationID: request.DestinationID}, nil
+}
+
+type placeSearchResponse struct {
+	Destination string               `json:"destination"`
+	Places      []foundPlaceResponse `json:"places"`
+	// SearchedBy is name when the embedding service or the stored vectors are missing.
+	SearchedBy string `json:"searched_by" enums:"meaning,name"`
+	// KindCounts counts every usable place of the destination, so that a kind it does not have shows.
+	KindCounts map[string]int `json:"kind_counts"`
+}
+
+func writePlaceSearch(c *gin.Context, out *usecase.SearchPlacesOutput) {
+	response.OK(c, placeSearchResponse{Destination: out.Destination, Places: presentFoundPlaces(out.Found.Places),
+		SearchedBy: searchedBy(out.Found), KindCounts: out.Found.Kinds})
 }
 
 func toPlanParametersInput(c *gin.Context) (*usecase.PlanParametersInput, error) {
@@ -501,6 +592,48 @@ func presentLeg(leg *model.TravelLeg) *travelLegResponse {
 		KM: math.Round(leg.KM*10) / 10, FareLowVND: leg.FareLowVND, FareHighVND: leg.FareHighVND}
 }
 
+// placeFactResponse tells where opening hours or a fee are from.
+type placeFactResponse struct {
+	// State is prepared for a value looked up but not confirmed by the team yet.
+	State     string `json:"state" enums:"osm,prepared,confirmed"`
+	Source    string `json:"source,omitempty"`
+	CheckedOn string `json:"checked_on,omitempty"`
+}
+
+func presentFact(fact model.PlaceFact) *placeFactResponse {
+	if fact == (model.PlaceFact{}) {
+		return nil
+	}
+	presented := placeFactResponse(fact)
+	return &presented
+}
+
+// placeFactsResponse is what is known about the hours and the fee of a stop; a source is missing for an unknown one.
+type placeFactsResponse struct {
+	HoursUnknown bool               `json:"hours_unknown,omitempty"`
+	HoursNote    string             `json:"hours_note,omitempty"`
+	HoursSource  *placeFactResponse `json:"hours_source,omitempty"`
+	FeeUnknown   bool               `json:"fee_unknown,omitempty"`
+	FeeNote      string             `json:"fee_note,omitempty"`
+	FeeSource    *placeFactResponse `json:"fee_source,omitempty"`
+}
+
+// presentFacts keeps what the plan was made with: a value found out later says nothing about it.
+func presentFacts(item model.ItineraryItem) placeFactsResponse {
+	facts := placeFactsResponse{HoursUnknown: item.HoursUnknown, FeeUnknown: item.FeeUnknown}
+	if item.HoursUnknown {
+		facts.HoursNote = model.HoursUnknownNote
+	} else {
+		facts.HoursSource = presentFact(item.HoursFrom)
+	}
+	if item.FeeUnknown {
+		facts.FeeNote = model.FeeUnknownNote
+	} else {
+		facts.FeeSource = presentFact(item.FeeFrom)
+	}
+	return facts
+}
+
 type planItemResponse struct {
 	Day       int       `json:"day"`
 	Seq       int       `json:"seq"`
@@ -510,11 +643,8 @@ type planItemResponse struct {
 	ArriveAt  time.Time `json:"arrive_at"`
 	DepartAt  time.Time `json:"depart_at"`
 	// EstCostVND is the fee for one person.
-	EstCostVND   int64  `json:"est_cost_vnd"`
-	HoursUnknown bool   `json:"hours_unknown,omitempty"`
-	HoursNote    string `json:"hours_note,omitempty"`
-	FeeUnknown   bool   `json:"fee_unknown,omitempty"`
-	FeeNote      string `json:"fee_note,omitempty"`
+	EstCostVND int64 `json:"est_cost_vnd"`
+	placeFactsResponse
 	// Travel is the chặng that ends at this stop; absent in a lịch trình older than the ways of travelling.
 	Travel *travelLegResponse `json:"travel,omitempty"`
 }
@@ -649,19 +779,11 @@ func planFoundNote(requested, found int) string {
 func presentStops(stops []model.ItineraryItem) []planItemResponse {
 	presented := make([]planItemResponse, 0, len(stops))
 	for _, item := range stops {
-		entry := planItemResponse{
+		presented = append(presented, planItemResponse{
 			Day: item.DayNo, Seq: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName,
 			Category: item.Category, ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock),
-			EstCostVND: item.EstCostVND, HoursUnknown: item.HoursUnknown, FeeUnknown: item.FeeUnknown,
-			Travel: presentLeg(item.Travel),
-		}
-		if item.HoursUnknown {
-			entry.HoursNote = model.HoursUnknownNote
-		}
-		if item.FeeUnknown {
-			entry.FeeNote = model.FeeUnknownNote
-		}
-		presented = append(presented, entry)
+			EstCostVND: item.EstCostVND, placeFactsResponse: presentFacts(item), Travel: presentLeg(item.Travel),
+		})
 	}
 	return presented
 }

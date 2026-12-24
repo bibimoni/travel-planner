@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"golang.org/x/text/unicode/norm"
 
@@ -21,6 +22,7 @@ import (
 // PlaceSearchConfig bounds one search; Travel tells which places a plan can use and what a visit costs in energy.
 type PlaceSearchConfig struct {
 	ResultLimit      int
+	QueryMaxLength   int
 	EmbeddingModel   string
 	EmbeddingTimeout time.Duration
 	Travel           InstanceDefaults
@@ -53,9 +55,18 @@ type FoundPlace struct {
 	EnergyKcal int
 	Minutes    int
 	NameMatch  bool
+	HoursFrom  model.PlaceFact
+	FeeFrom    model.PlaceFact
 }
 
 func (s *placeService) Search(ctx context.Context, query PlaceQuery) (PlaceSearch, error) {
+	query.Text, query.Category = strings.TrimSpace(query.Text), strings.TrimSpace(query.Category)
+	if query.Text == "" && query.Category == "" {
+		return PlaceSearch{}, model.InvalidFields{"q": model.RuleRequired}
+	}
+	if utf8.RuneCountInString(query.Text) > s.config.QueryMaxLength {
+		return PlaceSearch{}, model.InvalidFields{"q": model.RuleTooLong}
+	}
 	if query.Destination.HotelPlaceID == "" {
 		// No plan can start there, so no place is usable.
 		return PlaceSearch{Places: []FoundPlace{}, Kinds: map[string]int{}}, nil
@@ -119,7 +130,8 @@ func (s *placeService) Search(ctx context.Context, query PlaceQuery) (PlaceSearc
 		energy, _ := s.config.Travel.visitEnergy(place)
 		result := FoundPlace{ID: place.PlaceID, Name: place.Name, Category: place.Category, Kind: place.PlaceKind,
 			Area: query.Destination.Name, Hours: hoursText(place), EnergyKcal: int(math.Round(energy)),
-			Minutes: place.VisitMinutes, NameMatch: named[place.PlaceID]}
+			Minutes: place.VisitMinutes, NameMatch: named[place.PlaceID],
+			HoursFrom: place.HoursFrom, FeeFrom: place.FeeFrom}
 		if place.FeeState != model.PlaceFactUnknown {
 			result.CostVND = &place.CostVND
 		}

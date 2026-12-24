@@ -46,6 +46,7 @@ type Controllers struct {
 	Plans         *controller.PlanController
 	Outlines      *controller.OutlineController
 	TripRun       *controller.TripRunController
+	Replans       *controller.ReplanController
 	Agent         *controller.AgentController
 	Notifications *controller.NotificationController
 	Harness       *controller.HarnessController
@@ -211,6 +212,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			memberTrips.POST(common.PathPlans+common.PathPlanID+common.PathKeep, c.Plans.KeepPlan())
 			memberTrips.POST(common.PathPlans+common.PathPlanID+common.PathTravel, c.Plans.ChangeTravel())
 			memberTrips.POST(common.PathRidePrices, c.Plans.ReportRidePrice())
+			memberTrips.Handle(common.MethodQuery, common.PathPlaces, c.Plans.SearchPlaces())
 			memberTrips.DELETE(common.PathPlans+common.PathPlanID, c.Plans.DeletePlan())
 			memberTrips.GET(common.PathOutline, c.Outlines.GetOutline())
 			memberTrips.PUT(common.PathOutline, c.Outlines.SaveOutline())
@@ -219,6 +221,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			memberTrips.GET(common.PathItineraryICS, c.TripRun.ExportItinerary())
 			memberTrips.Handle(common.MethodQuery, common.PathAdjustments+common.PathAlternatives, c.TripRun.Alternatives())
 			memberTrips.POST(common.PathAdjustments, c.TripRun.Propose())
+			memberTrips.POST(common.PathAdjustments+common.PathRest, c.Replans.ProposeRest())
 			memberTrips.POST(common.PathAdjustments+common.PathAdjustmentID+common.PathPost, c.TripRun.PostAdjustment())
 		}
 
