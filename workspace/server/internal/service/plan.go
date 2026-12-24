@@ -306,7 +306,7 @@ func (s *planService) solve(ctx context.Context, in SuggestParams) ([]model.Plan
 	if err != nil {
 		return nil, err
 	}
-	notes, err := s.suggestionNotes(destination, candidates, activeByID, lookupByID, preferredIDs, noRoad, instance, in.StartDate, in.Request)
+	notes, err := s.suggestionNotes(destination, candidates, activeByID, lookupByID, preferredIDs, noRoad, instance, in.StartDate, in.Request, kept)
 	if err != nil {
 		return nil, err
 	}
@@ -861,7 +861,7 @@ func unavailableReason(row repository.PlaceRow) string {
 
 func (s *planService) suggestionNotes(destination model.Destination, rows []repository.PlaceRow,
 	activeByID, lookupByID map[string]repository.PlaceRow, preferredIDs []string, noRoad map[string]bool,
-	instance []byte, startDate time.Time, request model.PlanRequest) ([]string, error) {
+	instance []byte, startDate time.Time, request model.PlanRequest, kept *KeptDays) ([]string, error) {
 	notes, days := []string{}, request.Days
 	var built solverInstance
 	if err := json.Unmarshal(instance, &built); err != nil {
@@ -907,14 +907,21 @@ func (s *planService) suggestionNotes(destination model.Destination, rows []repo
 				pool++
 			}
 		}
-		needed := days * threshold
+		// A ngày nghỉ is meant to be nearly empty.
+		ordinary := days
+		for day := 1; kept != nil && day <= days; day++ {
+			if kept.Outline.RestDay(kept.From + day - 1) {
+				ordinary--
+			}
+		}
+		needed := ordinary * threshold
 		if pool < needed {
 			source := "Điểm đến " + destination.Name
 			if len(request.PlaceIDs) > 0 {
 				source = "Danh sách địa điểm đã chọn"
 			}
 			notes = append(notes, fmt.Sprintf("%s chỉ có %d địa điểm phù hợp, ít hơn %d chỗ cho %d ngày; một số ngày có thể trống.",
-				source, pool, needed, days))
+				source, pool, needed, ordinary))
 		}
 	}
 	return notes, nil

@@ -3,6 +3,7 @@ package e2e
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"slices"
 	"strconv"
@@ -35,6 +36,9 @@ type stayPlace struct {
 	Kind      string                  `json:"kind"`
 	Duration  float64                 `json:"duration"`
 	Mandatory bool                    `json:"mandatory"`
+	Fatigue   float64                 `json:"fatigue"`
+	Lat       float64                 `json:"lat"`
+	Lon       float64                 `json:"lon"`
 	Windows   map[string][][2]float64 `json:"windows"`
 }
 
@@ -128,7 +132,7 @@ type suggestedTrip struct {
 func placeIn(t *testing.T, app *testApp, destination string) (id string) {
 	t.Helper()
 	require.NoError(t, app.DB.Raw(`SELECT p.place_id FROM places p JOIN destinations d USING (destination_id)
-		WHERE d.name = ? AND NOT p.is_base ORDER BY p.name LIMIT 1`, destination).Scan(&id).Error)
+		WHERE d.name = ? AND NOT p.is_base AND NOT p.held_back ORDER BY p.name LIMIT 1`, destination).Scan(&id).Error)
 	require.NotEmpty(t, id)
 	return id
 }
@@ -277,4 +281,51 @@ func TestUC_07_0001_Extra_TwoStaysInOneCityShareNoPlace(t *testing.T) {
 	for id, times := range seen {
 		assert.Equal(t, 1, times, id)
 	}
+}
+
+func TestUC_07_0001_Extra_ARestDayStartsLateAndKeepsToEasyPlacesNearTheHotel(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	worker.answerStays(nil)
+	leader := seedRequestUser(t, app, "stays-rest", "An")
+	danang := hotelOf(t, app, "Đà Nẵng")
+	required := placeIn(t, app, "Đà Nẵng")
+	trip := read[suggestedTrip](t, expect(t, planOutline(t, app, leader, twoCities(t, app, 10), map[string]any{"must_visit": []string{required}}), http.StatusOK, ""))
+
+	require.Empty(t, trip.Stays[1].Failed)
+	rules := app.config.Trips.Outline.RestDay
+	instance := worker.stays()[danang]
+	assert.Equal(t, 1440+10*60.0, instance.Config.DayStartAbs[1])
+	assert.Equal(t, []int{len(instance.Places) - 1, rules.MaxStops}, instance.Config.DayMaxStops, "only the ngày nghỉ is limited")
+	easy, hotel := 0, instance.Places[slices.IndexFunc(instance.Places, func(place stayPlace) bool { return place.ID == danang })]
+	for _, place := range instance.Places {
+		if place.ID == required {
+			assert.Empty(t, place.Windows["2"], "nothing is required on a ngày nghỉ")
+			assert.NotEmpty(t, place.Windows["1"])
+		}
+		if len(place.Windows["2"]) == 0 || place.Kind == "base" {
+			continue
+		}
+		easy++
+		north, east := (place.Lat-hotel.Lat)*111_195, (place.Lon-hotel.Lon)*111_195*math.Cos(hotel.Lat*math.Pi/180)
+		assert.LessOrEqual(t, math.Hypot(north, east), float64(rules.RadiusM)*1.01)
+		assert.LessOrEqual(t, place.Fatigue, rules.MaxVisitKcal)
+	}
+	assert.GreaterOrEqual(t, easy, rules.MaxStops)
+	rest := trip.Days[4]
+	assert.True(t, rest.Rest)
+	assert.LessOrEqual(t, len(rest.Items), 2)
+	for _, stop := range rest.Items {
+		assert.GreaterOrEqual(t, stop.ArriveAt.In(tripZone).Format("15:04"), "10:00")
+	}
+}
+
+func TestUC_07_0001_Exception_ARequiredPlaceNeverGoesOnARestDay(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	worker.answerStays(nil)
+	leader := seedRequestUser(t, app, "stays-rest-only", "An")
+	body := twoCities(t, app, 10)
+	body["stays"].([]map[string]any)[1]["rest_days"] = []int{1, 2}
+	trip := read[suggestedTrip](t, expect(t, planOutline(t, app, leader, body, map[string]any{"must_visit": []string{placeIn(t, app, "Đà Nẵng")}}), http.StatusOK, ""))
+	assert.Contains(t, trip.Stays[1].Failed, "chỉ có thể đến vào ngày nghỉ")
+	assert.Empty(t, trip.Stays[0].Failed)
 }

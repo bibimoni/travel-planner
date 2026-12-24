@@ -310,6 +310,7 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		name, reason string
 	}
 	var blocked []blockedRequired
+	hotel := in.place(in.EndBaseFixed)
 	for _, place := range in.Places {
 		if place.Kind == "base" {
 			places = append(places, selectedPlace{place: place})
@@ -335,9 +336,13 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		placeTags := derivePlaceTags(place, in.Defaults.PlaceTagRules)
 		windows := make([][]Window, days+1)
 		anyOpen := false
-		openWithoutConditions := false
+		openWithoutConditions, restOnly := false, false
 		for day := 1; day <= days; day++ {
 			baseWindows := in.Defaults.placeDayWindows(place, tripWeekday(in.StartDate, day))
+			if in.restDay(day) && (mustVisit[place.PlaceID] || !in.Defaults.easyNear(hotel, place)) {
+				restOnly = restOnly || len(baseWindows) > 0
+				continue
+			}
 			if len(baseWindows) > 0 {
 				openWithoutConditions = true
 			}
@@ -355,7 +360,10 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		if !anyOpen {
 			if mustVisit[place.PlaceID] {
 				reason := "bị loại theo điều kiện của chuyến đi"
-				if !openWithoutConditions {
+				switch {
+				case restOnly && !openWithoutConditions:
+					reason = "chỉ có thể đến vào ngày nghỉ"
+				case !openWithoutConditions:
 					reason = "đóng cửa vào các ngày của chuyến đi"
 				}
 				blocked = append(blocked, blockedRequired{place.Name, reason})
@@ -425,12 +433,16 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	if len(ways) > 1 {
 		instance.Config.LegModes = ways
 	}
+	limited := in.Request.Limits.MaxStopsPerDay > 0
+	for day := 1; day <= days; day++ {
+		limited = limited || in.restDay(day)
+	}
 	for day := 1; day <= days; day++ {
 		open, end := in.hours(day, ways)
 		instance.Config.DayStartAbs = append(instance.Config.DayStartAbs, float64((day-1)*minutesPerDay)+open)
 		instance.Config.DayBudget = append(instance.Config.DayBudget, end-open)
-		if in.Request.Limits.MaxStopsPerDay > 0 {
-			instance.Config.DayMaxStops = append(instance.Config.DayMaxStops, in.dayMaxStops(day))
+		if limited {
+			instance.Config.DayMaxStops = append(instance.Config.DayMaxStops, in.dayMaxStops(day, visited))
 		}
 	}
 	used := slices.Clone(ways)
@@ -689,10 +701,17 @@ func limitedStart(limits model.PlanLimits) int {
 }
 
 // dayMaxStops counts the stops the running day already had, and never forbids a required one.
-func (in InstanceInput) dayMaxStops(day int) int {
+func (in InstanceInput) dayMaxStops(day, places int) int {
 	most, required := in.Request.Limits.MaxStopsPerDay, 0
 	if in.Kept == nil {
 		return most
+	}
+	if rest := in.Defaults.Outline.RestDay.MaxStops; in.restDay(day) && (most == 0 || rest < most) {
+		most = rest
+	}
+	if most == 0 {
+		// The solver takes a limit for every day or for none: this day has as many as there are places.
+		return places
 	}
 	if day == 1 && in.Kept.Rest != nil {
 		most -= len(in.Kept.Rest.Done)

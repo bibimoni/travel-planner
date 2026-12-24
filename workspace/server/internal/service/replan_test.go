@@ -95,12 +95,12 @@ func TestALaterStartStillReachesARequiredStop(t *testing.T) {
 		Request: model.PlanRequest{Limits: model.PlanLimits{MaxStopsPerDay: 1, DayStart: "09:30"}},
 		Kept:    &KeptDays{From: 2, Fixed: []model.ItineraryItem{stop, stop}, Rest: &RestOfTrip{}}}
 	assert.InDelta(t, 570, in.dayStart(2, nil), 1e-9)
-	assert.Equal(t, 2, in.dayMaxStops(1), "never fewer than the required ones")
-	assert.Equal(t, 1, in.dayMaxStops(2))
+	assert.Equal(t, 2, in.dayMaxStops(1, 0), "never fewer than the required ones")
+	assert.Equal(t, 1, in.dayMaxStops(2, 0))
 	in.Kept.Rest = &RestOfTrip{Done: restPlan().Days[0].Items, Leave: onDay(21, 12, 30)}
 	assert.InDelta(t, 750, in.dayStart(1, nil), 1e-9, "today goes on from the last stop")
-	assert.Equal(t, 2, in.dayMaxStops(1))
-	assert.Equal(t, 1, in.dayMaxStops(2))
+	assert.Equal(t, 2, in.dayMaxStops(1, 0))
+	assert.Equal(t, 1, in.dayMaxStops(2, 0))
 }
 
 func TestAStopRightAfterARequiredOneIsInTime(t *testing.T) {

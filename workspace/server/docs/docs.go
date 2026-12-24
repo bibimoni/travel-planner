@@ -5536,7 +5536,7 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "TRIP_NOT_FOUND",
+                        "description": "TRIP_NOT_FOUND; OUTLINE_NOT_FOUND",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }

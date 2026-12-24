@@ -369,7 +369,15 @@ func (in InstanceInput) hours(day int, ways []string) (open, end float64) {
 	if in.Kept == nil || in.Kept.Outline == nil {
 		return open, end
 	}
+	if in.restDay(day) {
+		open = max(open, float64(in.Defaults.Outline.RestDay.StartMinute))
+	}
 	number := in.Kept.From + day - 1
 	from, until := in.Defaults.stayWindow(*in.Kept.Outline, in.Kept.Outline.StayOn(number))
 	return in.Defaults.dayWithin(in.Kept.StartDate, number, from, until, open)
+}
+
+// restDay tells whether a day of the part is a ngày nghỉ.
+func (in InstanceInput) restDay(day int) bool {
+	return in.Kept != nil && in.Kept.Outline.RestDay(in.Kept.From+day-1)
 }
