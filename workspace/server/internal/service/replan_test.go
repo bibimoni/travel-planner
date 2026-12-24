@@ -110,3 +110,19 @@ func TestAStopRightAfterARequiredOneIsInTime(t *testing.T) {
 	assert.False(t, s.tooLate(RoadTable{}, from, to, reach.Add(-1500*time.Millisecond)), "the solver's visit is a second shorter, and times are rounded")
 	assert.True(t, s.tooLate(RoadTable{}, from, to, reach.Add(-3*time.Second)))
 }
+
+// Once the nhóm has to leave the hotel for its flight, that điểm đến has no time left to plan.
+func TestTheRestBeginsInTheNextCityOnceTheGroupLeavesForIt(t *testing.T) {
+	s := &adjustmentService{config: AdjustmentConfig{ReplanLead: 30 * time.Minute, Travel: InstanceDefaults{DayStartMinute: 480, DayEndMinute: 1200,
+		Outline: OutlineRules{Transfers: map[string]TransferTimes{"flight": {BeforeMinutes: 135, AfterMinutes: 75}}}}}}
+	plan := restPlan()
+	depart, arrive := onDay(20, 18, 0), onDay(20, 19, 30)
+	plan.Outline = &model.Outline{StartDate: plan.StartDate, Stays: []model.Stay{{DestinationID: "hn", Days: 1}, {DestinationID: "dn", Days: 1}},
+		Transfers: []model.Transfer{{FromID: "hn", ToID: "dn", Mode: "flight", DepartAt: &depart, ArriveAt: &arrive}}}
+	for now, from := range map[time.Time]int{onDay(20, 14, 0): 1, onDay(20, 15, 20): 2, onDay(20, 17, 0): 2} {
+		part, err := s.Rest(plan, 0, 0, now)
+		require.NoError(t, err)
+		assert.Equal(t, from, part.From, now)
+		assert.Equal(t, from == 2, part.Rest.Leave.IsZero(), now)
+	}
+}

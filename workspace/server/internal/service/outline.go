@@ -325,6 +325,15 @@ func (d InstanceDefaults) stayWindow(outline model.Outline, stay int) (from, unt
 	return from, until
 }
 
+// leftForNext tells whether the nhóm must be on its way to the next điểm đến by then.
+func (d InstanceDefaults) leftForNext(plan model.Plan, day int, at time.Time) bool {
+	if plan.Outline == nil {
+		return false
+	}
+	_, until := d.stayWindow(*plan.Outline, plan.Outline.StayOn(day))
+	return !until.IsZero() && !at.Before(until)
+}
+
 // dayWithin cuts the hours of one day, in minutes after its midnight, to what the transfers leave of it.
 func (d InstanceDefaults) dayWithin(start time.Time, day int, from, until time.Time, open float64) (opens, ends float64) {
 	midnight, end := dayMidnight(start, day), float64(d.DayEndMinute)

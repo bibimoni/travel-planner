@@ -119,7 +119,8 @@ func (s *adjustmentService) Rest(plan model.Plan, from, to int, now time.Time) (
 			}
 		}
 		part.Rest.Leave = leave
-		if tripDay(leave) != tripDay(plan.StartDate.AddDate(0, 0, today-1)) || clockMinute(leave) >= float64(s.config.Travel.DayEndMinute) {
+		if tripDay(leave) != tripDay(plan.StartDate.AddDate(0, 0, today-1)) || clockMinute(leave) >= float64(s.config.Travel.DayEndMinute) ||
+			s.config.Travel.leftForNext(plan, today, leave) {
 			// Too late for anything new: the day ends as planned.
 			part.From, part.Rest = today+1, &RestOfTrip{}
 		}
