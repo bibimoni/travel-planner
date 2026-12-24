@@ -679,7 +679,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                 <section className={cn(card, 'p-4')}>
                   <div className='mb-3 flex items-center justify-between'>
                     <h2 className='font-bold'>Thông tin chuyến đi</h2>
-                    {canManage && (
+                    {t.myRole !== 'member' && !t.archived && (
                       <button
                         onClick={() => setDetails('info')}
                         className='text-sm font-bold text-primary hover:underline'

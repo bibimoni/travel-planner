@@ -98,15 +98,17 @@ export const useQuickCreateTrip = () => {
 export const useUpdateTrip = (tripId: string) => {
   const invalidate = useInvalidateTrips();
   return useMutation({
-    onSuccess: invalidate,
-    mutationFn: (input: TripInfoInput) => tripsApi.update(tripId, input),
+    // A refused edit reloads too, so the form shows what someone else saved.
+    onSettled: invalidate,
+    mutationFn: (input: TripInfoInput & { revision?: string }) =>
+      tripsApi.update(tripId, input),
   });
 };
 
 export const useRemoveMember = (tripId: string) => {
   const invalidate = useInvalidateTrips();
   return useMutation({
-    onSuccess: invalidate,
+    onSettled: invalidate,
     meta: { skipErrorToast: true },
     mutationFn: (userId: string) => tripsApi.removeMember(tripId, userId),
   });
@@ -115,10 +117,19 @@ export const useRemoveMember = (tripId: string) => {
 export const useChangeRole = (tripId: string) => {
   const invalidate = useInvalidateTrips();
   return useMutation({
-    onSuccess: invalidate,
+    onSettled: invalidate,
     meta: { skipErrorToast: true },
     mutationFn: ({ role, userId }: { userId: string; role: GroupRole }) =>
       tripsApi.changeRole(tripId, userId, role),
+  });
+};
+
+export const useHandOverDeputy = (tripId: string) => {
+  const invalidate = useInvalidateTrips();
+  return useMutation({
+    onSettled: invalidate,
+    meta: { skipErrorToast: true },
+    mutationFn: (userId: string) => tripsApi.handOverDeputy(tripId, userId),
   });
 };
 
@@ -130,7 +141,7 @@ export const useLeaveTrip = (tripId: string) => {
     mutationFn: () => tripsApi.leave(tripId),
     onSuccess: () => {
       invalidate();
-      router.replace(ROUTES.DASHBOARD);
+      router.replace(ROUTES.TRIPS.LIST);
     },
   });
 };

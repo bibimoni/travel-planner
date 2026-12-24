@@ -33,6 +33,7 @@ type WireTrip = {
   /** Sent by the list only. */
   createdAt: string;
   coverUrl?: string;
+  revision?: string;
   archived?: boolean;
   startDate?: string;
   scheduleId?: string;
@@ -68,6 +69,7 @@ const toTrip = (trip: WireTrip, me?: UserBrief): Trip => ({
   keptPlanCount: 0,
   confirmedCount: 0,
   myDeclaration: 'none',
+  revision: trip.revision,
   myRole: trip.role ?? 'leader',
   endDate: trip.endDate ?? null,
   lastActivityAt: trip.createdAt,
@@ -121,18 +123,22 @@ export const tripsApi = {
       })
     );
   },
-  /** Gin edits name, description and cover only; an empty cover removes it. */
-  update: async (tripId: string, input: TripInfoInput) => {
+  /** An empty cover removes it; two empty dates clear the days. */
+  update: async (
+    tripId: string,
+    input: TripInfoInput & { revision?: string }
+  ) => {
     if (!isGinTripId(tripId))
       return api.patch<Trip>(ENDPOINTS.TRIPS.DETAIL(tripId), input);
-    const { name, endDate, coverUrl, startDate, description } = input;
+    const { name, endDate, coverUrl, revision, startDate, description } = input;
     return toTrip(
       await api.patch<WireTrip>(ENDPOINTS.TRIPS.DETAIL(tripId), {
         name,
+        endDate,
+        revision,
+        startDate,
         description,
         coverUrl: coverUrl ?? '',
-        endDate: endDate || undefined,
-        startDate: startDate || undefined,
       })
     );
   },
@@ -167,6 +173,9 @@ export const tripsApi = {
     };
   },
 
+  /** A Phó nhóm passes their role to an ordinary member (UC-03-0005 1.2). */
+  handOverDeputy: (tripId: string, userId: string) =>
+    api.post(`/trips/${tripId}/deputy`, { userId }),
   removeMember: (tripId: string, userId: string) =>
     api.delete(ENDPOINTS.TRIPS.MEMBER(tripId, userId)),
   changeRole: (tripId: string, userId: string, role: GroupRole) => {

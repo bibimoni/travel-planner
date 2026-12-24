@@ -66,6 +66,7 @@ export const REAL_API_PATHS: RealRoute[] = [
   { method: 'POST', url: api('/trips/quick') },
   { when: ginTrip, method: 'POST', url: api('/trips/:tripId/leave') },
   { when: ginTrip, method: 'POST', url: api('/trips/:tripId/leader') },
+  { when: ginTrip, method: 'POST', url: api('/trips/:tripId/deputy') },
   { when: ginTrip, method: 'POST', url: api('/trips/:tripId/end') },
   { when: ginTrip, method: 'POST', url: api('/trips/:tripId/archive') },
   {

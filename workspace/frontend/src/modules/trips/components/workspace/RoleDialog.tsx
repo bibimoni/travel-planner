@@ -33,8 +33,9 @@ const ROLES: { can: string; label: string; value: GroupRole }[] = [
   },
 ];
 
-/** UC-03-0004: the leader picks a member, then the new role. */
+/** UC-03-0005: the leader picks a member, then the new role. */
 export function RoleDialog({
+  only,
   error,
   members,
   initial,
@@ -43,6 +44,8 @@ export function RoleDialog({
   onConfirm,
 }: {
   pending: boolean;
+  /** An ended trip allows only handing over leadership. */
+  only?: GroupRole;
   initial: TripMember;
   onClose: () => void;
   error: null | string;
@@ -81,7 +84,7 @@ export function RoleDialog({
           </select>
         </label>
         <div role='radiogroup' aria-label='Vai trò' className='space-y-2'>
-          {ROLES.map(r => (
+          {ROLES.filter(r => !only || r.value === only).map(r => (
             <button
               role='radio'
               type='button'
@@ -103,7 +106,10 @@ export function RoleDialog({
           ))}
         </div>
         {role === 'leader' && (
-          <p className='text-sm text-warning-text'>Bạn sẽ là Phó nhóm.</p>
+          <p className='text-sm text-warning-text'>
+            Hai người đổi vai trò: bạn sẽ là{' '}
+            {ROLES.find(r => r.value === member.role)!.label}.
+          </p>
         )}
         {error && <p className='text-sm text-destructive-text'>{error}</p>}
         <Button

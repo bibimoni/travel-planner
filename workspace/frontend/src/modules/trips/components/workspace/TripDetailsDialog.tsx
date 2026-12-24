@@ -21,6 +21,7 @@ import { cn } from '@/shared/lib/utils';
 import { formatDm } from '@/shared/lib/format';
 import { ROUTES } from '@/shared/constants/routes';
 import { Input } from '@/shared/components/ui/input';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Textarea } from '@/shared/components/ui/textarea';
@@ -63,6 +64,7 @@ import {
   useUpdateTrip,
   useArchiveTrip,
   useRemoveMember,
+  useHandOverDeputy,
 } from '@/modules/trips/services/trips.query';
 
 import { RoleDialog } from './RoleDialog';
@@ -81,7 +83,8 @@ const DECLARATION_LABEL = {
 type Action =
   | { type: 'leave' }
   | { type: 'archive' }
-  | { type: 'remove'; member: TripMember };
+  | { type: 'remove'; member: TripMember }
+  | { type: 'deputy'; member: TripMember };
 
 type Props = {
   trip: Trip;
@@ -115,6 +118,7 @@ export function TripDetailsDialog({
   const me = useCurrentUser();
   const remove = useRemoveMember(trip.id);
   const role = useChangeRole(trip.id);
+  const deputy = useHandOverDeputy(trip.id);
   const leave = useLeaveTrip(trip.id);
   const archive = useArchiveTrip(trip.id);
   const [action, setAction] = useState<null | Action>(null);
@@ -143,6 +147,14 @@ export function TripDetailsDialog({
           close();
         },
       });
+    } else if (action.type === 'deputy') {
+      deputy.mutate(action.member.user.id, {
+        onError: fail,
+        onSuccess: () => {
+          toast.success(`${action.member.user.fullName} là Phó nhóm.`);
+          close();
+        },
+      });
     } else if (action.type === 'leave') {
       leave.mutate(undefined, {
         onError: fail,
@@ -162,7 +174,11 @@ export function TripDetailsDialog({
   };
 
   const pending =
-    remove.isPending || role.isPending || leave.isPending || archive.isPending;
+    remove.isPending ||
+    role.isPending ||
+    deputy.isPending ||
+    leave.isPending ||
+    archive.isPending;
 
   const copy: Record<
     Action['type'],
@@ -173,6 +189,11 @@ export function TripDetailsDialog({
       destructive?: boolean;
     }
   > = {
+    deputy: {
+      label: 'Chuyển vai trò',
+      body: <p>Người này thành Phó nhóm, còn bạn thành thành viên.</p>,
+      title: `Chuyển vai trò Phó nhóm cho ${action?.type === 'deputy' ? action.member.user.fullName : ''}?`,
+    },
     archive: {
       label: 'Lưu trữ chuyến đi',
       title: 'Lưu trữ chuyến đi?',
@@ -209,7 +230,10 @@ export function TripDetailsDialog({
   };
 
   const others = members.filter(m => m.user.id !== me.id);
-  const canRole = !readOnly && myRole === 'leader' && others.length > 0;
+  // The leader can still hand over after the end; the server refuses other changes.
+  const canRole = !trip.archived && myRole === 'leader' && others.length > 0;
+  const canPassDeputy =
+    !readOnly && myRole === 'deputy' && isGinTripId(trip.id);
   const openRole = (member: TripMember) => {
     setError(null);
     setRoleFor(member);
@@ -231,6 +255,14 @@ export function TripDetailsDialog({
               setError(null);
               setAction({ member: m, type: 'remove' });
             }}
+            onPassDeputy={
+              canPassDeputy && m.role === 'member'
+                ? () => {
+                    setError(null);
+                    setAction({ member: m, type: 'deputy' });
+                  }
+                : undefined
+            }
           />
         ))}
       </ul>
@@ -249,7 +281,8 @@ export function TripDetailsDialog({
         )}
         <p className='text-[13px] text-muted-foreground'>
           Phó nhóm loại được thành viên thường, không loại được Phó nhóm khác
-          hay Trưởng nhóm. Chỉ Trưởng nhóm chuyển được vai trò.
+          hay Trưởng nhóm. Trưởng nhóm đổi vai trò của mọi người; Phó nhóm chỉ
+          chuyển được vai trò của mình cho một thành viên.
         </p>
       </div>
       {!trip.archived && (
@@ -305,6 +338,7 @@ export function TripDetailsDialog({
           initial={roleFor}
           pending={role.isPending}
           onClose={() => setRoleFor(null)}
+          only={trip.status === 'ended' ? 'leader' : undefined}
           onConfirm={(member, next) =>
             role.mutate(
               { role: next, userId: member.user.id },
@@ -390,8 +424,8 @@ export function TripDetailsDialog({
             <TabsContent value='info' className='px-6 pb-6'>
               <InfoForm
                 trip={trip}
-                canEdit={canManage}
                 onSaved={() => onOpenChange(false)}
+                canEdit={myRole !== 'member' && !trip.archived}
               />
             </TabsContent>
 
@@ -414,6 +448,7 @@ function MemberRow({
   onRole,
   readOnly,
   onRemove,
+  onPassDeputy,
 }: {
   m: TripMember;
   isMe: boolean;
@@ -422,6 +457,8 @@ function MemberRow({
   /** Only the leader gets it. */
   onRole?: () => void;
   onRemove: () => void;
+  /** Only a Phó nhóm gets it, on ordinary members. */
+  onPassDeputy?: () => void;
 }) {
   const friends = useFriends();
   const requests = useFriendRequests();
@@ -438,7 +475,7 @@ function MemberRow({
       ? m.role !== 'leader'
       : myRole === 'deputy' && m.role === 'member');
   // Members who may manage nobody get no action column at all.
-  const manages = !readOnly && myRole !== 'member';
+  const manages = !!onRole || (!readOnly && myRole !== 'member');
   const RoleIcon =
     m.role === 'leader' ? CrownIcon : m.role === 'deputy' ? ShieldIcon : null;
 
@@ -501,6 +538,17 @@ function MemberRow({
               Vai trò
             </Button>
           )}
+          {onPassDeputy && !isMe && (
+            <Button
+              size='icon-sm'
+              variant='outline'
+              onClick={onPassDeputy}
+              title='Chuyển vai trò Phó nhóm'
+              aria-label={`Chuyển vai trò Phó nhóm cho ${m.user.fullName}`}
+            >
+              <RepeatIcon />
+            </Button>
+          )}
           {canRemove && (
             <Button
               size='icon-sm'
@@ -541,13 +589,16 @@ function InfoForm({
   });
 
   const onSubmit = (input: TripInfoInput) =>
-    update.mutate(input, {
-      onError: e => applyApiErrorsToForm(e, form.setError),
-      onSuccess: () => {
-        toast.success('Đã lưu thông tin chuyến đi.');
-        onSaved();
-      },
-    });
+    update.mutate(
+      { ...input, revision: trip.revision },
+      {
+        onError: e => applyApiErrorsToForm(e, form.setError),
+        onSuccess: () => {
+          toast.success('Đã lưu thông tin chuyến đi.');
+          onSaved();
+        },
+      }
+    );
 
   return (
     <Form {...form}>
