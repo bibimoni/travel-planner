@@ -83,6 +83,9 @@ type Transfer struct {
 	Source         string `json:"source,omitempty"`
 }
 
+// None tells that the two stays are one long one in the same city, with nothing to travel in between.
+func (t Transfer) None() bool { return t.FromID != "" && t.FromID == t.ToID }
+
 // Booked tells whether the nhóm typed in the times.
 func (t Transfer) Booked() bool { return t.DepartAt != nil && t.ArriveAt != nil }
 
@@ -191,7 +194,7 @@ func (o *Outline) TransferCost() (total int64) {
 func (o Outline) Text() string {
 	parts := make([]string, 0, 2*len(o.Stays))
 	for index, stay := range o.Stays {
-		if index > 0 && index <= len(o.Transfers) {
+		if index > 0 && index <= len(o.Transfers) && !o.Transfers[index-1].None() {
 			parts = append(parts, TransferName(o.Transfers[index-1].Mode))
 		}
 		parts = append(parts, fmt.Sprintf("%s %d ngày", cmp.Or(stay.Destination, "?"), stay.Days))

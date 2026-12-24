@@ -34,15 +34,11 @@ type SkipOption struct{ Value, Text string }
 // none when From is after To. Without freeDays the part covers every day an answer could touch.
 func (s *adjustmentService) Skip(plan model.Plan, destinationID, freeDays string, now time.Time) (PlanPart, []SkipOption, error) {
 	stay := -1
-	if plan.Outline != nil {
-		stay = slices.IndexFunc(plan.Outline.Stays, func(stay model.Stay) bool { return stay.DestinationID == destinationID })
-		for stay >= 0 && !s.stayAhead(*plan.Outline, stay, now) {
-			next := slices.IndexFunc(plan.Outline.Stays[stay+1:], func(stay model.Stay) bool { return stay.DestinationID == destinationID })
-			if next < 0 {
-				stay = -1
-				break
-			}
-			stay += 1 + next
+	for index := 0; plan.Outline != nil && stay < 0 && index < len(plan.Outline.Stays); index++ {
+		// The second half of a long stay is no arrival of its own.
+		half := index > 0 && plan.Outline.Transfers[index-1].None()
+		if plan.Outline.Stays[index].DestinationID == destinationID && !half && s.stayAhead(*plan.Outline, index, now) {
+			stay = index
 		}
 	}
 	if stay < 0 {
@@ -85,8 +81,13 @@ func (d InstanceDefaults) withoutStay(plan model.Plan, stay int, freeDays string
 	outline := plan.Outline.Clone()
 	gone, free := outline.Stays[stay], outline.Stays[stay].Days
 	first, _ := outline.Range(stay)
-	before, after := stay-1, stay
-	outline.Stays = slices.Delete(outline.Stays, stay, stay+1)
+	last := stay
+	for last < len(outline.Transfers) && outline.Transfers[last].None() {
+		last++
+		free += outline.Stays[last].Days
+	}
+	before, after, removed := stay-1, stay, last-stay+1
+	outline.Stays = slices.Delete(outline.Stays, stay, last+1)
 	shift, to := 0, first+free-1
 	skip := &SkippedStay{Destination: gone.Destination}
 	refuse := func(format string, args ...any) {
@@ -119,22 +120,22 @@ func (d InstanceDefaults) withoutStay(plan model.Plan, stay int, freeDays string
 
 	var transfers []model.Transfer
 	for index, transfer := range plan.Outline.Transfers {
-		beside, later := index == stay-1 || index == stay, index > stay
+		beside, later := index >= stay-1 && index <= last, index > last
 		if beside || (later && shift > 0) {
 			if transfer.Booked() || transfer.Code != "" || transfer.PriceVND != nil {
 				outline.Dropped = append(outline.Dropped, transfer)
 			}
 		}
 		switch {
-		case index == stay && before >= 0 && !joins:
+		case index == last && before >= 0 && !joins:
 			fresh, ok := d.unbooked(outline.Stays[before], outline.Stays[after], transfer.Mode, plan.Outline.Transfers[stay-1].Mode)
 			if !ok {
 				refuse("chưa biết đi %s → %s mất bao lâu", fresh.From, fresh.To)
 			}
 			transfers = append(transfers, fresh)
 		case beside:
-		case later && shift > 0:
-			fresh, ok := d.unbooked(outline.Stays[index-1], outline.Stays[index], transfer.Mode)
+		case later && shift > 0 && !transfer.None():
+			fresh, ok := d.unbooked(outline.Stays[index-removed], outline.Stays[index-removed+1], transfer.Mode)
 			if !ok {
 				refuse("chưa biết đi %s → %s mất bao lâu", fresh.From, fresh.To)
 			}
@@ -240,7 +241,7 @@ func ticketChanges(current, changed model.Plan) (dropped, missing []string) {
 		dropped = append(dropped, text+" "+model.TransferChangeNote+"; chưa tính khoản hoàn tiền nào")
 	}
 	for index, transfer := range changed.Outline.Transfers {
-		if !transfer.Booked() && !slices.Contains(current.Outline.Transfers, transfer) {
+		if !transfer.Booked() && !transfer.None() && !slices.Contains(current.Outline.Transfers, transfer) {
 			_, last := changed.Outline.Range(index)
 			missing = append(missing, fmt.Sprintf("Ngày %d: %s. %s, chưa có giá", last+1, transfer.Name(), transfer.TypicalText()))
 		}

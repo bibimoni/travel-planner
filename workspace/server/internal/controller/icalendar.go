@@ -78,6 +78,9 @@ func iCalendar(out *usecase.ExportOutput) []byte {
 		}
 		wholeDay := func(day int) { line("DTSTART;VALUE=DATE", plan.StartDate.AddDate(0, 0, day-1).Format(icsDate)) }
 		for index, transfer := range plan.Outline.Transfers {
+			if transfer.None() {
+				continue
+			}
 			// The times are in it: another flight on the same way is another event.
 			uid := fmt.Sprintf("%s-transfer-%s-%s", out.Trip.ID, transfer.FromID, transfer.ToID)
 			first, _ := plan.Outline.Range(index + 1)

@@ -136,7 +136,7 @@ export default function ginTools(pi: ExtensionAPI) {
       budget_vnd: Type.Optional(Type.Integer({ description: "Total budget in VND for everyone, tickets and hotels included, when the sender said one" })),
       stays: Type.Array(Type.Object({
         destination: Type.String({ description: "City name, one of the destinations in the trip context" }),
-        days: Type.Integer({ description: "Days there, at most 7; the same city may come twice" }),
+        days: Type.Integer({ description: "Days there, at most 7; split a longer stay into two stays in a row in the same city" }),
         rest_days: Type.Optional(Type.Array(Type.Integer(), { description: "Rest days, counted from the first day in this city. Suggest one in a long or tiring trip; the sender decides" })),
       }), { description: "In travel order" }),
       transfers: Type.Optional(Type.Array(Type.Object({
@@ -145,7 +145,7 @@ export default function ginTools(pi: ExtensionAPI) {
         depart_at: Type.Optional(Type.String({ description: "YYYY-MM-DDTHH:MM Vietnam time, only when the sender said it" })),
         arrive_at: Type.Optional(Type.String({ description: "YYYY-MM-DDTHH:MM Vietnam time, only when the sender said it" })),
         price_vnd: Type.Optional(Type.Integer({ description: "What the whole group pays, only when the sender said it" })),
-      }), { description: "One between each two cities, in order" })),
+      }), { description: "One between each two stays, in order; {} between two stays in the same city" })),
     }),
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
       const config = runConfig();

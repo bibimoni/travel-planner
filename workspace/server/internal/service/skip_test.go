@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
@@ -77,4 +78,34 @@ func TestAnUnchangedDayIsCheckedAgainstTheNewTransfer(t *testing.T) {
 	assert.Contains(t, strings.Join(s.conflicts(current, changed, tripWays{}, onDay(19, 8, 0)), "; "), "Chưa đến Đà Nẵng")
 	current.Outline = &later
 	assert.Empty(t, s.conflicts(current, changed, tripWays{}, onDay(19, 8, 0)), "what was so before is no reason to refuse")
+}
+
+// A long stay in one city is split in two; the nhóm skips the city, not one half.
+func TestSkipLeavesOutBothHalvesOfALongStay(t *testing.T) {
+	d := InstanceDefaults{Days: 7, DayStartMinute: 480, DayEndMinute: 1200, Outline: OutlineRules{
+		Typical: []TypicalTransfer{{Between: [2]string{"Hà Nội", "TP. Hồ Chí Minh"}, Mode: "flight", Minutes: 130}}}}
+	s := &adjustmentService{config: AdjustmentConfig{Travel: d}}
+	hanoi, danang := model.Stay{DestinationID: "hn", Destination: "Hà Nội", Days: 1}, model.Stay{DestinationID: "dn", Destination: "Đà Nẵng", Days: 2}
+	saigon := model.Stay{DestinationID: "sg", Destination: "TP. Hồ Chí Minh", Days: 1}
+	way := func(from, to model.Stay) model.Transfer {
+		return model.Transfer{FromID: from.DestinationID, From: from.Destination, ToID: to.DestinationID, To: to.Destination, Mode: "flight", Code: "VN"}
+	}
+	inside := func(stay model.Stay) model.Transfer {
+		return model.Transfer{FromID: stay.DestinationID, ToID: stay.DestinationID}
+	}
+	plan := model.Plan{Outline: &model.Outline{StartDate: time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC),
+		Stays:     []model.Stay{hanoi, danang, danang, saigon, saigon},
+		Transfers: []model.Transfer{way(hanoi, danang), inside(danang), way(danang, saigon), inside(saigon)}}}
+	part, options, err := s.Skip(plan, "dn", FreeDaysGoHome, onDay(20, 9, 0))
+	require.NoError(t, err)
+	assert.Len(t, options, 3)
+	outline := part.Plan.Outline
+	assert.Equal(t, []model.Stay{hanoi, saigon, saigon}, outline.Stays)
+	assert.Len(t, outline.Dropped, 2)
+	require.Len(t, outline.Transfers, 2)
+	assert.Equal(t, []any{"Hà Nội", "TP. Hồ Chí Minh", 130}, []any{outline.Transfers[0].From, outline.Transfers[0].To, outline.Transfers[0].TypicalMinutes})
+	assert.True(t, outline.Transfers[1].None())
+	assert.Equal(t, [2]int{2, 3}, [2]int{part.From, part.To})
+	_, _, err = s.Skip(plan, "dn", FreeDaysGoHome, onDay(22, 9, 0))
+	assert.ErrorIs(t, err, model.ErrStayNotAhead, "the nhóm is in the first half")
 }

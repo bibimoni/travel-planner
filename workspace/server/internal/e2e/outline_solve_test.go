@@ -367,3 +367,38 @@ func TestUC_07_0004_Extra_ALongTripShowsHowWellEachMemberIsServed(t *testing.T) 
 	assert.Positive(t, percent["Bình"])
 	assert.Equal(t, trip.Served, planByID(t, app, member, trip.ID).Served)
 }
+
+func TestUC_07_0001_Alternative_AStayOverAWeekIsSplitInTheSameCity(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	worker.answerStays(nil)
+	leader := seedRequestUser(t, app, "stays-split", "An")
+	hanoi, danang := destinationID(t, app, "Hà Nội"), destinationID(t, app, "Đà Nẵng")
+	body := map[string]any{"version": 0, "start_date": tripDate(0), "budget_vnd": 60_000_000,
+		"stays":     []map[string]any{{"destination_id": hanoi, "days": 7}, {"destination_id": hanoi, "days": 2}, {"destination_id": danang, "days": 1}},
+		"transfers": []map[string]any{{"mode": "flight", "price_vnd": 1_000_000}, {"mode": "flight"}}}
+	trip := read[suggestedTrip](t, expect(t, planOutline(t, app, leader, body, nil), http.StatusOK, ""))
+	require.Len(t, trip.Days, 10)
+	require.Len(t, trip.Transfers, 1, "nobody travels inside one city")
+	assert.Equal(t, []any{"Đà Nẵng", 10}, []any{trip.Transfers[0].To, trip.Transfers[0].Day})
+	assert.Equal(t, trip.Stays[0].Hotel, trip.Stays[1].Hotel)
+	seen := map[string]bool{}
+	for _, day := range trip.Days {
+		require.NotEmpty(t, day.Items, "day %d", day.Day)
+		for _, stop := range day.Items {
+			assert.False(t, seen[stop.PlaceID], "no place twice")
+			seen[stop.PlaceID] = true
+		}
+	}
+	require.Equal(t, http.StatusOK, keepPlanRaw(t, app, leader, trip.ID, map[string]any{"name": "Dài"}).Code)
+	expect(t, finalize(t, app, leader, trip.ID), http.StatusOK, "")
+	for _, event := range download(t, app, leader).events {
+		assert.NotContains(t, event["SUMMARY"], "Hà Nội → Hà Nội")
+	}
+
+	other := seedRequestUser(t, app, "stays-split-2", "Bình")
+	second := placeIn(t, app, "Hà Nội")
+	require.NoError(t, app.DB.Exec("UPDATE places SET is_base = true WHERE place_id = ?", second).Error)
+	body["stays"].([]map[string]any)[1]["hotel_place_id"] = second
+	saved := read[outlineView](t, expect(t, saveOutline(t, app, other, body), http.StatusOK, ""))
+	assert.Equal(t, []string{"stays.1.hotel_place_id"}, problemFields(saved))
+}

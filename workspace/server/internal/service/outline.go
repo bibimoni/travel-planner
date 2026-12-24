@@ -183,8 +183,15 @@ func (s *outlineService) Check(ctx context.Context, trip model.Trip, outline *mo
 			return nil, model.InvalidFields{field + "destination_id": model.RuleInvalid}
 		}
 		stay.Destination = destinations[found].Name
+		again := index > 0 && outline.Stays[index-1].DestinationID == stay.DestinationID
+		if stay.HotelPlaceID == "" && again {
+			stay.HotelPlaceID = outline.Stays[index-1].HotelPlaceID
+		}
 		if stay.HotelPlaceID == "" {
 			stay.HotelPlaceID = destinations[found].HotelPlaceID
+		}
+		if again && stay.HotelPlaceID != outline.Stays[index-1].HotelPlaceID {
+			add(field+"hotel_place_id", "Hai lần ở liền nhau tại %s phải cùng một khách sạn", stay.Destination)
 		}
 		hotel, ok := findBase(rows, stay.HotelPlaceID)
 		if stay.Hotel = hotel.Name; !ok || hotel.DestinationID != stay.DestinationID {
@@ -259,8 +266,10 @@ func (d InstanceDefaults) checkTransfer(outline *model.Outline, index int) strin
 	transfer.TypicalMinutes, transfer.Source, transfer.Code = 0, "", strings.TrimSpace(transfer.Code)
 	way := from.Destination + " → " + to.Destination
 	switch {
-	case from.DestinationID == to.DestinationID:
-		return "Hai lần ở liền nhau cùng là " + from.Destination + "; hãy gộp lại hoặc đổi điểm đến"
+	case transfer.None():
+		// Whatever was written for it before one of the two cities changed no longer means anything.
+		*transfer = model.Transfer{FromID: from.DestinationID, From: from.Destination, ToID: to.DestinationID, To: to.Destination}
+		return ""
 	case transfer.Mode == "":
 		return "Chưa chọn cách đi " + way
 	case (transfer.DepartAt == nil) != (transfer.ArriveAt == nil):
@@ -307,7 +316,7 @@ func dayMidnight(start time.Time, day int) time.Time {
 // stayWindow is when the nhóm is at the hotel of a stay for the first time and has to leave it for good; zero where no
 // transfer says so. An unbooked transfer takes its typical time from the morning of the first day.
 func (d InstanceDefaults) stayWindow(outline model.Outline, stay int) (from, until time.Time) {
-	if stay > 0 {
+	if stay > 0 && !outline.Transfers[stay-1].None() {
 		into := outline.Transfers[stay-1]
 		times := d.Outline.Transfers[into.Mode]
 		if into.Booked() {

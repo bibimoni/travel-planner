@@ -2,6 +2,7 @@ package controller
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -271,7 +272,8 @@ type planOutlineResponse struct {
 }
 
 func presentPlanOutline(outline *model.Outline) planOutlineResponse {
-	presented := planOutlineResponse{OutlineVersion: outline.Version, Stays: presentStays(*outline), Transfers: presentTransfers(*outline)}
+	presented := planOutlineResponse{OutlineVersion: outline.Version, Stays: presentStays(*outline),
+		Transfers: slices.DeleteFunc(presentTransfers(*outline), func(entry transferResponse) bool { return entry.Mode == "" })}
 	for _, transfer := range outline.Dropped {
 		entry := presentTransfer(transfer)
 		entry.Note = model.TransferChangeNote

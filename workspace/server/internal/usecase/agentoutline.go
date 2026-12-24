@@ -202,7 +202,7 @@ func (u *agentToolUsecase) outlineForm(ctx context.Context, outline model.TripOu
 		ask(model.AskUserQuestion{ID: id + "destination_id", Prompt: name + ": điểm đến", Type: "choice", Required: true, Options: cities, Value: stay.DestinationID})
 		ask(model.AskUserQuestion{ID: id + "days", Prompt: name + ": số ngày", Type: "integer", Required: true, Min: least(1), Max: least(float64(u.maxDays)), Value: stay.Days})
 		ask(model.AskUserQuestion{ID: id + "rest_days", Prompt: name + ": ngày nghỉ", Type: "multi_choice", Options: days, Value: rest})
-		if index >= len(outline.Transfers) {
+		if index >= len(outline.Transfers) || outline.Transfers[index].None() {
 			continue
 		}
 		transfer := outline.Transfers[index]
