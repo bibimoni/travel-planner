@@ -116,16 +116,16 @@ func timestamps(startDate time.Time, plans []SolvedPlan, fares map[string]Fare, 
 				DayNo: int(day.Day), SeqNo: index + 1, PlaceID: visit.PlaceID,
 				ArriveAt: minutesToTime(epoch, visit.Arrive),
 				DepartAt: minutesToTime(epoch, visit.Depart),
-				Travel:   pricedLeg(visit.Travel, leave, fares),
+				Travel:   pricedLeg(visit.Travel, minutesToTime(epoch, leave), fares),
 			})
 			leave = visit.Depart
 		}
 		switch {
 		case len(day.Visits) == 0 && day.StartBase != day.EndBase:
 			// The rest of a day that had begun: straight back from its last stop. The part starts on that day.
-			presented.Return = pricedLeg(day.ReturnTravel, dayStartMinute, fares)
+			presented.Return = pricedLeg(day.ReturnTravel, minutesToTime(epoch, dayStartMinute), fares)
 		case len(day.Visits) > 0:
-			presented.Return = pricedLeg(day.ReturnTravel, leave, fares)
+			presented.Return = pricedLeg(day.ReturnTravel, minutesToTime(epoch, leave), fares)
 		}
 		days = append(days, presented)
 	}
@@ -133,11 +133,11 @@ func timestamps(startDate time.Time, plans []SolvedPlan, fares map[string]Fare, 
 }
 
 // pricedLeg is nil when the solver named no mode, as a worker from before the ways did.
-func pricedLeg(leg SolvedLeg, leaveMinute float64, fares map[string]Fare) *model.TravelLeg {
+func pricedLeg(leg SolvedLeg, leaves time.Time, fares map[string]Fare) *model.TravelLeg {
 	if leg.Mode == "" {
 		return nil
 	}
-	low, high := fares[leg.Mode].cost(leg.KM, leg.Minutes, leaveMinute)
+	low, high := fares[leg.Mode].cost(leg.KM, leg.Minutes, leaves)
 	return &model.TravelLeg{Mode: leg.Mode, Minutes: leg.Minutes, KM: leg.KM, FareLowVND: low, FareHighVND: high}
 }
 

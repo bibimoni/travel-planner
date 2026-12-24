@@ -409,11 +409,12 @@ func TestFaresNeedASourceADateAndSaneNumbers(t *testing.T) {
 	}
 	require.NoError(t, load(fares))
 	for name, change := range map[string][2]string{
-		"published_on":     {`"2026-07-08"`, `"last year"`},
-		"positive prices":  {"28000", "0"},
-		"hourly_factors":   {"1, 1.5]", "2, 1.5]"},
-		"platform_fee_vnd": {"[3000, 9000]", "[9000, 3000]"},
-		"reports":          {"max_factor: 3", "max_factor: 0.4"},
+		"published_on":       {`"2026-07-08"`, `"last year"`},
+		"positive prices":    {"28000", "0"},
+		"hourly_factors":     {"1, 1.5]", "2, 1.5]"},
+		"platform_fee_vnd":   {"[3000, 9000]", "[9000, 3000]"},
+		"platform_fee_share": {"    hourly_factors:", "    platform_fee_share: {from: \"2027-02-26\", share: 7}\n    hourly_factors:"},
+		"reports":            {"max_factor: 3", "max_factor: 0.4"},
 	} {
 		assert.ErrorContains(t, load(strings.Replace(fares, change[0], change[1], 1)), name)
 	}

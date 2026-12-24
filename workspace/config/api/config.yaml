@@ -324,10 +324,12 @@ plans:
         rides:
           motorbike: {base_vnd: 12273, per_km_vnd: 4222, per_minute_vnd: 344}
           car: {base_vnd: 27000, per_km_vnd: 12175, per_minute_vnd: 442}
-    # Phí nền tảng per ride, lowest and highest, same page: 2026-11-10 to 2027-02-25. From 2027-02-26 it is 7% of the fare.
+    # Phí nền tảng per ride, lowest and highest, same page: 2026-11-10 to 2027-02-25.
     platform_fee_vnd:
       motorbike: [1000, 3000]
       car: [3000, 9000]
+    # Same page: from this day on the fee is this share of the fare instead. The day of the ride decides.
+    platform_fee_share: {from: "2027-02-26", share: 0.07}
     # Lowest and highest price as a multiple of the published one: [from minute, to minute, low, high] over the day.
     # OUR ASSUMPTION: Grab says that prices follow demand and publishes no numbers. Real prices replace it (reports).
     hourly_factors:

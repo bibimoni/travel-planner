@@ -476,7 +476,8 @@ func fareConfig(cfg config.Config, travel service.InstanceDefaults) service.Fare
 		rides := map[string]service.Fare{}
 		for mode, fare := range destination.Rides {
 			rides[mode] = service.Fare{BaseVND: fare.BaseVND, BaseKM: fares.BaseKM, PerKMVND: fare.PerKMVND,
-				PerMinuteVND: fare.PerMinuteVND, FeeVND: fares.PlatformFeeVND[mode], Hourly: fares.HourlyFactors[mode]}
+				PerMinuteVND: fare.PerMinuteVND, FeeVND: fares.PlatformFeeVND[mode], Hourly: fares.HourlyFactors[mode],
+				FeeShare: fares.PlatformFeeShare.Share, FeeShareFrom: fares.PlatformFeeShare.From}
 		}
 		built.Rides[destination.Name] = rides
 	}

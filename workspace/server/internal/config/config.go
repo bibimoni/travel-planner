@@ -411,14 +411,22 @@ type PlanTravelMode struct {
 
 // PlanFares are the published prices of rides and fuel, each with its source and date, and how far real ones may lie.
 type PlanFares struct {
-	Source         string                  `koanf:"source"`
-	PublishedOn    string                  `koanf:"published_on"`
-	BaseKM         float64                 `koanf:"base_km"`
-	Destinations   []PlanDestinationFares  `koanf:"destinations"`
-	PlatformFeeVND map[string][2]float64   `koanf:"platform_fee_vnd"`
-	HourlyFactors  map[string][][4]float64 `koanf:"hourly_factors"`
-	Fuel           PlanFuel                `koanf:"fuel"`
-	Reports        PlanFareReports         `koanf:"reports"`
+	Source         string                 `koanf:"source"`
+	PublishedOn    string                 `koanf:"published_on"`
+	BaseKM         float64                `koanf:"base_km"`
+	Destinations   []PlanDestinationFares `koanf:"destinations"`
+	PlatformFeeVND map[string][2]float64  `koanf:"platform_fee_vnd"`
+	// PlatformFeeShare replaces PlatformFeeVND from its day on.
+	PlatformFeeShare PlanFeeShare            `koanf:"platform_fee_share"`
+	HourlyFactors    map[string][][4]float64 `koanf:"hourly_factors"`
+	Fuel             PlanFuel                `koanf:"fuel"`
+	Reports          PlanFareReports         `koanf:"reports"`
+}
+
+// PlanFeeShare is a platform fee as a share of the fare, on rides from the day From on.
+type PlanFeeShare struct {
+	From  string  `koanf:"from"`
+	Share float64 `koanf:"share"`
 }
 
 type PlanDestinationFares struct {
@@ -952,6 +960,11 @@ func (f PlanFares) validate() (errs []error) {
 	for name, source := range map[string][2]string{"": {f.Source, f.PublishedOn}, "fuel.": {f.Fuel.Source, f.Fuel.PublishedOn}} {
 		if _, err := time.Parse(time.DateOnly, source[1]); err != nil || source[0] == "" {
 			refuse("%ssource and published_on must say where the price is from and since when (YYYY-MM-DD)", name)
+		}
+	}
+	if share := f.PlatformFeeShare; share != (PlanFeeShare{}) {
+		if _, err := time.Parse(time.DateOnly, share.From); err != nil || share.Share <= 0 || share.Share >= 1 {
+			refuse("platform_fee_share needs from (YYYY-MM-DD) and 0 < share < 1")
 		}
 	}
 	if f.BaseKM < 0 {

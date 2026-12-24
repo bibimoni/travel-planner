@@ -43,6 +43,9 @@ struct ModeRec {
     cost_per_km: f64,
     cost_per_min: f64,
     ride_fee: f64,
+    /// From the minute `fee_share_from` on, this share of the fare is added instead of `ride_fee`.
+    fee_share: f64,
+    fee_share_from: f64,
     /// Empty means one price all day.
     fare_hours: Vec<(f64, f64, f64)>,
     max_minutes: Option<f64>,
@@ -85,6 +88,8 @@ impl ModeRec {
             cost_per_km: price("cost_per_km"),
             cost_per_min: price("cost_per_min"),
             ride_fee: price("ride_fee"),
+            fee_share: price("fee_share"),
+            fee_share_from: price("fee_share_from"),
             fare_hours: hourly(mode.get("fare_buckets")),
             max_minutes: opt_num(mode, "max_minutes"),
             vehicles,
@@ -121,7 +126,13 @@ impl ModeRec {
         let meter = self.base_fare
             + paid_km * self.cost_per_km
             + minutes * (paid_km / km) * self.cost_per_min;
-        Ok(self.vehicles * (hour * meter + self.ride_fee))
+        let fare = hour * meter;
+        let fee = if self.fee_share > 0.0 && dep >= self.fee_share_from {
+            fare * self.fee_share
+        } else {
+            self.ride_fee
+        };
+        Ok(self.vehicles * (fare + fee))
     }
 }
 

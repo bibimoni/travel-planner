@@ -95,6 +95,11 @@ pub struct RawMode {
     pub cost_per_min: f64,
     #[serde(default)]
     pub ride_fee: f64,
+    /// From the minute `fee_share_from` of the trip on, this share of the fare is added instead of `ride_fee`.
+    #[serde(default)]
+    pub fee_share: f64,
+    #[serde(default)]
+    pub fee_share_from: f64,
     #[serde(default)]
     pub fare_buckets: Option<Vec<[f64; 3]>>,
     /// Nobody goes this way for longer than this on one leg.
@@ -269,6 +274,8 @@ impl Mode {
             ("cost_per_km", price.cost_per_km),
             ("cost_per_min", price.cost_per_min),
             ("ride_fee", price.ride_fee),
+            ("fee_share", price.fee_share),
+            ("fee_share_from", price.fee_share_from),
         ] {
             if !value.is_finite() || value < 0.0 {
                 return Err(format!("travel mode {id}: {name} must be >= 0"));
@@ -473,7 +480,13 @@ impl Instance {
                 .find(|[a, b, _]| *a <= tod && tod < *b)
                 .map_or(f64::INFINITY, |[_, _, f]| *f)
         });
-        (metered * factor + price.ride_fee) * vehicles
+        let fare = metered * factor;
+        let fee = if price.fee_share > 0.0 && tau >= price.fee_share_from {
+            fare * price.fee_share
+        } else {
+            price.ride_fee
+        };
+        (fare + fee) * vehicles
     }
 
     /// fatigue cost of visiting place i for the member with id `mid`

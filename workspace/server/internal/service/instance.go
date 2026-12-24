@@ -94,13 +94,15 @@ type solverMode struct {
 	FatiguePerMin float64      `json:"fatigue_per_min"`
 	Buckets       [][3]float64 `json:"buckets"`
 	// The fare of one vehicle at the high end of its range, which is what the budget has to cover.
-	BaseFare    float64      `json:"base_fare,omitempty"`
-	BaseKM      float64      `json:"base_km,omitempty"`
-	CostPerMin  float64      `json:"cost_per_min,omitempty"`
-	RideFee     float64      `json:"ride_fee,omitempty"`
-	FareBuckets [][3]float64 `json:"fare_buckets,omitempty"`
-	Seats       int          `json:"seats,omitempty"`
-	MaxMinutes  float64      `json:"max_minutes,omitempty"`
+	BaseFare     float64      `json:"base_fare,omitempty"`
+	BaseKM       float64      `json:"base_km,omitempty"`
+	CostPerMin   float64      `json:"cost_per_min,omitempty"`
+	RideFee      float64      `json:"ride_fee,omitempty"`
+	FeeShare     float64      `json:"fee_share,omitempty"`
+	FeeShareFrom float64      `json:"fee_share_from,omitempty"`
+	FareBuckets  [][3]float64 `json:"fare_buckets,omitempty"`
+	Seats        int          `json:"seats,omitempty"`
+	MaxMinutes   float64      `json:"max_minutes,omitempty"`
 	// Roads names the mode whose roads this one uses, when it is another one.
 	Roads string `json:"roads,omitempty"`
 }
@@ -478,6 +480,13 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			Buckets: in.Defaults.hourlyFactors(name), Roads: travel.Roads, Seats: travel.Seats,
 			BaseFare: fare.BaseVND / unit, BaseKM: fare.BaseKM, CostPerKM: fare.PerKMVND / unit,
 			CostPerMin: fare.PerMinuteVND / unit, RideFee: fare.FeeVND[1] / unit,
+		}
+		// The share applies from a day on; the solver counts minutes from the start of the first one.
+		if from, err := time.ParseInLocation(time.DateOnly, fare.FeeShareFrom, tripLocation); err == nil && fare.FeeShare > 0 {
+			first := time.Date(in.StartDate.Year(), in.StartDate.Month(), in.StartDate.Day(), 0, 0, 0, 0, tripLocation)
+			if since := from.Sub(first).Minutes(); since < float64(days*minutesPerDay) {
+				mode.FeeShare, mode.FeeShareFrom = fare.FeeShare, max(since, 0)
+			}
 		}
 		for _, row := range fare.Hourly {
 			mode.FareBuckets = append(mode.FareBuckets, [3]float64{row[0], row[1], row[3]})

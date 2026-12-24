@@ -15,6 +15,29 @@ func carFare(vehicles int) Fare {
 		Hourly: [][4]float64{{0, 990, 1, 1.2}, {990, 1140, 1, 1.5}, {1140, 1440, 1, 1.2}}, Vehicles: vehicles}
 }
 
+// rideAt is a minute of the clock on a day of December 2026; minutes past midnight run into the next day.
+func rideAt(day int, minute float64) time.Time {
+	return time.Date(2026, 12, day, 0, 0, 0, 0, tripLocation).Add(time.Duration(minute) * time.Minute)
+}
+
+func TestFromItsDayTheFeeIsAShareOfTheFare(t *testing.T) {
+	fare := carFare(1)
+	fare.FeeShare, fare.FeeShareFrom = 0.07, "2026-12-21"
+	low, high := fare.cost(5, 10, rideAt(20, 600))
+	assert.Equal(t, [2]int64{63400, 81480}, [2]int64{low, high}, "the day before")
+	// 60400 and 72480, plus 7%.
+	low, high = fare.cost(5, 10, rideAt(21, 600))
+	assert.Equal(t, [2]int64{64628, 77554}, [2]int64{low, high})
+
+	fares := &fareService{config: FareConfig{Rides: map[string]map[string]Fare{"X": {"car": fare}}, RideSource: PriceSource{PublishedOn: "2026-07-08"}}}
+	plan := func(day int) model.Plan {
+		return model.Plan{Days: []model.PlanDay{{Items: []model.ItineraryItem{{ArriveAt: rideAt(day, 600),
+			Travel: &model.TravelLeg{Mode: "car", FareHighVND: 1}}}}}}
+	}
+	assert.Len(t, fares.Notes(plan(20)), 1)
+	assert.Contains(t, fares.Notes(plan(21)), "Từ ngày 21/12/2026, phí nền tảng của xe công nghệ là 7% giá cước.")
+}
+
 func TestFareIsARangeThatFollowsTheHourAndTheVehicles(t *testing.T) {
 	for name, test := range map[string]struct {
 		vehicles           int
@@ -29,10 +52,10 @@ func TestFareIsARangeThatFollowsTheHourAndTheVehicles(t *testing.T) {
 		"inside the first km":  {1, 1.5, 4, 600, 31000, 42600},
 		"nowhere to go at all": {1, 0, 0, 600, 0, 0},
 	} {
-		low, high := carFare(test.vehicles).cost(test.km, test.minutes, test.leave)
+		low, high := carFare(test.vehicles).cost(test.km, test.minutes, rideAt(20, test.leave))
 		assert.Equal(t, [2]int64{test.low, test.high}, [2]int64{low, high}, name)
 	}
-	low, high := Fare{Vehicles: 1}.cost(3, 40, 600)
+	low, high := Fare{Vehicles: 1}.cost(3, 40, rideAt(20, 600))
 	assert.Zero(t, low+high, "walking is free")
 }
 

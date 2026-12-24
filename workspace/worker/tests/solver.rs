@@ -1545,6 +1545,25 @@ fn a_ride_costs_what_its_hour_says() {
 }
 
 #[test]
+fn from_its_day_on_the_fee_is_a_share_of_the_fare() {
+    let mut instance = mixed_instance(1, 1000.0);
+    keep_only(&mut instance, "far");
+    instance["config"]["day_start_abs"] = serde_json::json!([540.0]);
+    let money = |from: f64| {
+        let mut instance = instance.clone();
+        instance["travel"]["modes"]["car"]["fee_share"] = serde_json::json!(0.07);
+        instance["travel"]["modes"]["car"]["fee_share_from"] = serde_json::json!(from);
+        let output = solve::solve(&instance, &solver(Method::Greedy, 5.0)).unwrap();
+        assert_checker_accepts(&instance, &output);
+        output.plans[0].objective.money
+    };
+    let lodging = 100.0;
+    let metered = car_fare(6.0) - 9.0;
+    assert!((money(0.0) - (lodging + 2.0 * metered * 1.07)).abs() < 1e-9);
+    assert!((money(1440.0) - (lodging + 2.0 * car_fare(6.0))).abs() < 1e-9);
+}
+
+#[test]
 fn a_ride_that_the_budget_cannot_pay_is_walked() {
     let lodging = 100.0;
     let mut instance = mixed_instance(1, lodging + 40.0);

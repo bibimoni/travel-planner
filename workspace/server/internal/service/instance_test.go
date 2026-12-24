@@ -601,7 +601,7 @@ func modesInstance(t *testing.T, request model.PlanRequest, fares map[string]ser
 	}
 	request.Days, request.BudgetVND = 2, 1000000
 	raw, err := service.BuildInstance(service.InstanceInput{
-		InstanceID: "trip-test", Members: []service.PlanMember{{UserID: "u1"}}, Request: request, Places: seedTestPlaces(),
+		InstanceID: "trip-test", StartDate: time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC), Members: []service.PlanMember{{UserID: "u1"}}, Request: request, Places: seedTestPlaces(),
 		ActivityMETs: map[string]float64{"17190": testWalkMET, "16015": 1.3, "16030": 2.8}, Roads: roads, Fares: fares,
 		StartBase: "base_1", EndBaseFixed: "base_1", Defaults: defaults,
 	})
@@ -632,6 +632,20 @@ func TestBuildInstanceLetsTheSolverMixTheConfiguredWays(t *testing.T) {
 		assert.InDelta(t, value, car[field], 1e-9, "%s, in the solver's money and at the high end", field)
 	}
 	assert.Equal(t, []any{[]any{0.0, 1440.0, 1.5}}, car["fare_buckets"])
+}
+
+func TestBuildInstanceSaysFromWhenTheFeeIsAShare(t *testing.T) {
+	car := func(from string) map[string]any {
+		fares := testFares()
+		ride := fares["car"]
+		ride.FeeShare, ride.FeeShareFrom = 0.07, from
+		fares["car"] = ride
+		_, modes, _ := modesInstance(t, model.PlanRequest{Days: 2}, fares)
+		return modes["car"].(map[string]any)
+	}
+	assert.NotContains(t, car("2999-01-01"), "fee_share", "after the trip")
+	assert.InDelta(t, 0.07, car("2000-01-01")["fee_share"], 1e-9)
+	assert.NotContains(t, car("2000-01-01"), "fee_share_from", "from the first minute")
 }
 
 func TestBuildInstanceKeepsOneWayAsItWas(t *testing.T) {

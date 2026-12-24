@@ -252,7 +252,7 @@ func TestEnoughRealPricesReplaceTheAssumedFactor(t *testing.T) {
 	highAt := func(minute float64) int64 {
 		found, err := fares.For(ctx, "city", 1)
 		require.NoError(t, err)
-		_, high := found["car"].cost(4.5, 9, minute)
+		_, high := found["car"].cost(4.5, 9, rideAt(20, minute))
 		return high
 	}
 	report := func(hour int, price int64) error {

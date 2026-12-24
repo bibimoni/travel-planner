@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"time"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
@@ -20,6 +21,9 @@ type Fare struct {
 	PerMinuteVND float64 `json:"per_minute_vnd"`
 	// FeeVND is added to every ride, from low to high.
 	FeeVND [2]float64 `json:"fee_vnd"`
+	// FeeShare is the share of the fare that takes the place of FeeVND on rides from the day FeeShareFrom (YYYY-MM-DD) on.
+	FeeShare     float64 `json:"fee_share,omitempty"`
+	FeeShareFrom string  `json:"fee_share_from,omitempty"`
 	// Hourly are [from minute, to minute, low, high] over a day, multiples of the price; empty means always 1.
 	Hourly   [][4]float64 `json:"hourly"`
 	Vehicles int          `json:"vehicles"`
@@ -34,21 +38,31 @@ func (f Fare) published(km, minutes float64) float64 {
 	return f.BaseVND + f.PerKMVND*beyond + f.PerMinuteVND*minutes*beyond/km
 }
 
-// cost is what the nhóm pays for a chặng that leaves at a minute of the day, from low to high.
-func (f Fare) cost(km, minutes, leaveMinute float64) (low, high int64) {
+// shared tells whether the fee of a ride on that day is a share of its fare.
+func (f Fare) shared(day time.Time) bool {
+	return f.FeeShare > 0 && day.In(tripLocation).Format(time.DateOnly) >= f.FeeShareFrom
+}
+
+// cost is what the nhóm pays for a chặng that leaves at that time, from low to high.
+func (f Fare) cost(km, minutes float64, leaves time.Time) (low, high int64) {
 	price := f.published(km, minutes)
 	if price == 0 {
 		return 0, 0
 	}
 	factors := [2]float64{1, 1}
-	clock := math.Mod(leaveMinute, minutesPerDay)
+	clock := clockMinute(leaves)
 	for _, row := range f.Hourly {
 		if clock >= row[0] && clock < row[1] {
 			factors = [2]float64{row[2], row[3]}
 		}
 	}
 	total := func(end int) int64 {
-		return int64(math.Round((price*factors[end] + f.FeeVND[end]) * float64(f.Vehicles)))
+		fare := price * factors[end]
+		fee := f.FeeVND[end]
+		if f.shared(leaves) {
+			fee = fare * f.FeeShare
+		}
+		return int64(math.Round((fare + fee) * float64(f.Vehicles)))
 	}
 	return total(0), total(1)
 }
@@ -138,11 +152,18 @@ func (s *fareService) realFactors(mode string, fare Fare, prices []RidePrice) []
 	return rows
 }
 
-// factorOf is a real price as a multiple of the published one, after the middle of the platform fee.
+// factorOf is a real price as a multiple of the published one, without the platform fee.
+//
+// shortcut: prices are stored without a day, so all are read with today's fee rule; near the change the factor of an
+// older one is off by the difference of the two fees (a few percent). Store the day if that matters.
 func (s *fareService) factorOf(price RidePrice, fare Fare) float64 {
 	travel := s.config.Travel
 	minutes := travel.travelMinutes(price.Mode, minutesPerHour*price.KM/travel.Modes[price.Mode].SpeedKMH, float64(price.Hour)*minutesPerHour)
-	return (float64(price.PriceVND) - (fare.FeeVND[0]+fare.FeeVND[1])/2) / fare.published(price.KM, minutes)
+	paid := float64(price.PriceVND) - (fare.FeeVND[0]+fare.FeeVND[1])/2
+	if fare.shared(time.Now()) {
+		paid = float64(price.PriceVND) / (1 + fare.FeeShare)
+	}
+	return paid / fare.published(price.KM, minutes)
 }
 
 // withFactor cuts a span of the day out of the rows and gives it one factor.
@@ -185,12 +206,31 @@ func (s *fareService) Notes(plan model.Plan) []string {
 	if ride {
 		notes = append(notes, fmt.Sprintf("Giá xe công nghệ là khoảng ước tính từ bảng giá công bố ngày %s (%s) và mức tăng theo giờ do hệ thống giả định; "+
 			"chưa gồm phí cầu đường, bến bãi. Tổng chi phí tính theo mức cao.", s.config.RideSource.PublishedOn, s.config.RideSource.URL))
+		if note := s.shareNote(plan); note != "" {
+			notes = append(notes, note)
+		}
 	}
 	if fuel {
 		notes = append(notes, fmt.Sprintf("Chi phí xe của nhóm chỉ gồm xăng, theo giá ngày %s (%s) và mức tiêu thụ giả định; chưa gồm phí gửi xe.",
 			s.config.FuelSource.PublishedOn, s.config.FuelSource.URL))
 	}
 	return notes
+}
+
+// shareNote tells the member that rides from a day on carry the fee as a share of the fare.
+func (s *fareService) shareNote(plan model.Plan) string {
+	for _, rides := range s.config.Rides {
+		for _, fare := range rides {
+			for _, day := range plan.Days {
+				if len(day.Items) == 0 || !fare.shared(day.Items[0].ArriveAt) {
+					continue
+				}
+				from, _ := time.Parse(time.DateOnly, fare.FeeShareFrom) // checked when the config was loaded
+				return fmt.Sprintf("Từ ngày %s, phí nền tảng của xe công nghệ là %.4g%% giá cước.", from.Format("02/01/2006"), fare.FeeShare*100)
+			}
+		}
+	}
+	return ""
 }
 
 func allLegs(plan model.Plan) (legs []model.TravelLeg) {

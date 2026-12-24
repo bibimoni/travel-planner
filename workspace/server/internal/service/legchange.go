@@ -152,10 +152,10 @@ func (s *adjustmentService) travelAgain(before model.PlanDay, day *model.PlanDay
 		if same, ok := unchanged[s.legKey(*day, item, ways)]; ok {
 			worked = *same
 		} else if road, ok := s.config.Travel.road(ways.roads, leg.Mode, from, to); ok {
-			leave := clockMinute(s.legLeaves(*day, item, leg.Mode, road.Minutes))
-			worked.KM, worked.Minutes = road.KM, s.config.Travel.travelMinutes(leg.Mode, road.Minutes, leave)
+			leaves := s.legLeaves(*day, item, leg.Mode, road.Minutes)
+			worked.KM, worked.Minutes = road.KM, s.config.Travel.travelMinutes(leg.Mode, road.Minutes, clockMinute(leaves))
 			if fare, ok := ways.fares[leg.Mode]; ok {
-				worked.FareLowVND, worked.FareHighVND = fare.cost(worked.KM, worked.Minutes, leave)
+				worked.FareLowVND, worked.FareHighVND = fare.cost(worked.KM, worked.Minutes, leaves)
 			}
 		}
 		if item == len(day.Items) {
