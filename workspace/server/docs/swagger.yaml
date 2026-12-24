@@ -291,6 +291,8 @@ definitions:
       external_factors:
         additionalProperties: {}
         type: object
+      free_days:
+        type: string
       from_day:
         type: integer
       inferred:
@@ -323,6 +325,8 @@ definitions:
         type: string
       rest:
         type: boolean
+      skip_destination:
+        type: string
       start_date:
         type: string
       to_day:
@@ -355,6 +359,12 @@ definitions:
       external_factors:
         additionalProperties: {}
         type: object
+      free_days:
+        enum:
+        - stay_longer
+        - go_on_early
+        - go_home
+        type: string
       from_day:
         type: integer
       inferred:
@@ -402,6 +412,10 @@ definitions:
           Rest plans what is still ahead of a running trip again, today only from now on, and sends it as an adjustment
           proposal. FromDay and ToDay may narrow it. Lighter fills the limits below that the sender gave no value for.
         type: boolean
+      skip_destination:
+        description: SkipDestination leaves a destination out of a running trip; the
+          sender says in the form what to do with its days.
+        type: string
       start_date:
         type: string
       to_day:
@@ -2440,6 +2454,8 @@ definitions:
     type: object
   model.PlanPartRef:
     properties:
+      free_days:
+        type: string
       from_day:
         type: integer
       outline_version:
@@ -2452,6 +2468,10 @@ definitions:
         description: 'Rest marks the rest of a running chuyến đi: the answer becomes
           a đề xuất điều chỉnh, not a phương án.'
         type: boolean
+      skip_destination_id:
+        description: SkipDestinationID is the điểm đến a running chuyến đi leaves
+          out; FreeDays is the sender's answer about its days.
+        type: string
       to_day:
         type: integer
     type: object

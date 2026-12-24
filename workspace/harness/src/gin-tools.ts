@@ -171,6 +171,8 @@ export default function ginTools(pi: ExtensionAPI) {
       own_vehicle: Type.Optional(Type.Union([Type.Literal("own_motorbike"), Type.Literal("own_car")], { description: "The group drives its own or a rented motorbike or car for whole days" })),
       own_vehicle_days: Type.Optional(Type.Array(Type.Integer(), { description: "Trip day numbers (from 1) with that vehicle; omit for every day" })),
       destination: Type.Optional(Type.String({ description: "Destination name, only when the trip has none yet" })),
+      skip_destination: Type.Optional(Type.String({ description: "Running trip over several cities: the city the sender no longer wants to go to. Gin's form asks what to do with its days and the answer becomes a proposal" })),
+      free_days: Type.Optional(Type.Union([Type.Literal("stay_longer"), Type.Literal("go_on_early"), Type.Literal("go_home")], { description: "With skip_destination, only when the sender already said it: stay longer before it, go on to the next city early, or go home early" })),
       outline: Type.Optional(Type.Boolean({ description: "Plan every city of the outline the sender confirmed through draft_trip; days, start_date and budget_vnd then come from it" })),
       place_ids: Type.Optional(Type.Array(Type.String(), { description: "Shortlist: the only places the solver chooses from, besides required ones. Ids returned by search_places only, never names. The sender reviews the list in Gin's form first" })),
       plan_id: Type.Optional(Type.String({ description: "The existing itinerary option to change when only some days are planned again; the other days stay exactly as they are" })),

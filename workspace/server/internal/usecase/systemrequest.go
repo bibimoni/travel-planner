@@ -887,10 +887,20 @@ func answeredQuestion(previous []model.SystemRequest, toolCallID string, answers
 			status = "skipped"
 		}
 		return &questionCompletion{requestID: request.ID, toolCallID: toolCallID, result: result, status: status,
-			planParameters: parsed.Kind == "plan_parameters", shortlist: answeredShortlist(parsed, result), part: parsed.Part,
+			planParameters: parsed.Kind == "plan_parameters", shortlist: answeredShortlist(parsed, result), part: answeredPart(parsed, result),
 			limits: answeredLimits(parsed, result), outline: answeredOutline(parsed, result)}, nil
 	}
 	return nil, model.ErrQuestionClosed
+}
+
+// answeredPart is what the form was about, with the sender's answer about the days of a skipped điểm đến.
+func answeredPart(form model.AskUserCall, result model.AskUserResult) *model.PlanPartRef {
+	if form.Part == nil || form.Part.SkipDestinationID == "" {
+		return form.Part
+	}
+	part := *form.Part
+	part.FreeDays, _ = result.Answers[freeDaysField].(string)
+	return &part
 }
 
 // answeredShortlist reads the shortlist from the sender's own answer, or as the form showed it when they left it alone.

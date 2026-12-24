@@ -30,6 +30,9 @@ type PlanPartRef struct {
 	Rest bool `json:"rest,omitempty"`
 	// OutlineVersion is set for a whole new phương án over the confirmed khung; PlanID is then empty.
 	OutlineVersion int `json:"outline_version,omitempty"`
+	// SkipDestinationID is the điểm đến a running chuyến đi leaves out; FreeDays is the sender's answer about its days.
+	SkipDestinationID string `json:"skip_destination_id,omitempty"`
+	FreeDays          string `json:"free_days,omitempty"`
 }
 
 type AskUserQuestion struct {

@@ -7447,6 +7447,9 @@ const docTemplate = `{
                     "type": "object",
                     "additionalProperties": {}
                 },
+                "free_days": {
+                    "type": "string"
+                },
                 "from_day": {
                     "type": "integer"
                 },
@@ -7495,6 +7498,9 @@ const docTemplate = `{
                 "rest": {
                     "type": "boolean"
                 },
+                "skip_destination": {
+                    "type": "string"
+                },
                 "start_date": {
                     "type": "string"
                 },
@@ -7541,6 +7547,14 @@ const docTemplate = `{
                 "external_factors": {
                     "type": "object",
                     "additionalProperties": {}
+                },
+                "free_days": {
+                    "type": "string",
+                    "enum": [
+                        "stay_longer",
+                        "go_on_early",
+                        "go_home"
+                    ]
                 },
                 "from_day": {
                     "type": "integer"
@@ -7601,6 +7615,10 @@ const docTemplate = `{
                 "rest": {
                     "description": "Rest plans what is still ahead of a running trip again, today only from now on, and sends it as an adjustment\nproposal. FromDay and ToDay may narrow it. Lighter fills the limits below that the sender gave no value for.",
                     "type": "boolean"
+                },
+                "skip_destination": {
+                    "description": "SkipDestination leaves a destination out of a running trip; the sender says in the form what to do with its days.",
+                    "type": "string"
                 },
                 "start_date": {
                     "type": "string"
@@ -10611,6 +10629,9 @@ const docTemplate = `{
         "model.PlanPartRef": {
             "type": "object",
             "properties": {
+                "free_days": {
+                    "type": "string"
+                },
                 "from_day": {
                     "type": "integer"
                 },
@@ -10624,6 +10645,10 @@ const docTemplate = `{
                 "rest": {
                     "description": "Rest marks the rest of a running chuyến đi: the answer becomes a đề xuất điều chỉnh, not a phương án.",
                     "type": "boolean"
+                },
+                "skip_destination_id": {
+                    "description": "SkipDestinationID is the điểm đến a running chuyến đi leaves out; FreeDays is the sender's answer about its days.",
+                    "type": "string"
                 },
                 "to_day": {
                     "type": "integer"

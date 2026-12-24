@@ -36,6 +36,8 @@ type AdjustmentService interface {
 	Retravel(ctx context.Context, plan model.Plan, places []Place, choice model.AdjustmentChoice) (model.Alternative, error)
 	// Rest is what is still ahead of a running lịch trình at this moment; from and to narrow it, 0 leaves an end open.
 	Rest(plan model.Plan, from, to int, now time.Time) (PlanPart, error)
+	// Skip takes a điểm đến that is still ahead out of the lịch trình; options are the possible answers about its days.
+	Skip(plan model.Plan, destinationID, freeDays string, now time.Time) (part PlanPart, options []SkipOption, err error)
 	// Replan builds and checks the đề xuất for a rest that was solved again.
 	Replan(ctx context.Context, current, solved model.Plan, part PlanPart, limits model.PlanLimits, places []Place, now time.Time) (model.Alternative, error)
 	// Check judges changed against the lịch trình in force.
@@ -439,6 +441,11 @@ func (s *adjustmentService) conflicts(current, changed model.Plan, ways tripWays
 			if missed := s.config.Travel.transferWindow(changed, day, index); missed != "" {
 				found = append(found, missed)
 			}
+		}
+	}
+	for _, ticket := range newlyDropped(current, changed) {
+		if ticket.Booked() && !ticket.DepartAt.After(now) {
+			found = append(found, ticket.Name()+" đã khởi hành")
 		}
 	}
 	return append(found, s.hotelConflicts(current, changed, ways)...)

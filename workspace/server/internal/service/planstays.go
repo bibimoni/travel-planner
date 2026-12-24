@@ -111,7 +111,7 @@ func staysOf(whole PlanPart) (stays []*stayPart) {
 		part := whole
 		part.From, part.To = first, last
 		if whole.Rest != nil && first > whole.From {
-			part.Rest = &RestOfTrip{}
+			part.Rest = &RestOfTrip{Skip: whole.Rest.Skip}
 		}
 		// The days of the other stays are being planned as well, so they are neither kept nor counted here.
 		part.Plan.Days = slices.DeleteFunc(slices.Clone(whole.Plan.Days), func(day model.PlanDay) bool {

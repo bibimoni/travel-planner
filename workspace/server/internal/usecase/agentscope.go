@@ -24,6 +24,9 @@ const (
 	paceField     = "pace"
 )
 
+// freeDaysField is what to do with the days of a skipped điểm đến, in the tool input, the review form and its answer.
+const freeDaysField = "free_days"
+
 // paces are the values of travel_pace, the gentlest first.
 var paces = []string{"relaxed", "normal", "fast"}
 
@@ -55,6 +58,10 @@ type suggestScope struct {
 	limits model.PlanLimits
 	// outline is the version of the khung a whole new phương án follows; base then holds no days.
 	outline int
+	// skipID is the điểm đến to leave out, and skipOptions what can be done with its days.
+	skipID      string
+	skipOptions []service.SkipOption
+	freeDays    string
 }
 
 // SearchPlaces looks only in the system's own catalog, among the places a plan can use.
@@ -125,6 +132,15 @@ func (u *agentToolUsecase) suggestScope(ctx context.Context, trip *model.Trip, i
 		if part != nil && part.OutlineVersion > 0 {
 			in.Outline, shownOutline, part = true, part.OutlineVersion, nil
 		}
+		if in.SkipDestination != "" && (part == nil || part.SkipDestinationID == "") {
+			return scope, []AgentFieldError{fieldError(u.field("skip_destination"), "NOT_SHOWN", in.SkipDestination)}, nil
+		}
+		if part != nil && part.SkipDestinationID != "" {
+			if part.FreeDays == "" {
+				return scope, []AgentFieldError{fieldError(u.field(freeDaysField), "REQUIRED", nil)}, nil
+			}
+			scope.skipID, in.FreeDays = part.SkipDestinationID, part.FreeDays
+		}
 		if in.Rest && (part == nil || !part.Rest) {
 			return scope, []AgentFieldError{fieldError(u.field("rest"), "NOT_SHOWN", true)}, nil
 		}
@@ -136,6 +152,29 @@ func (u *agentToolUsecase) suggestScope(ctx context.Context, trip *model.Trip, i
 		}
 		if in.Rest && run.PlanLimits != nil {
 			in.Limits, in.Lighter = *run.PlanLimits, false
+		}
+	}
+	if scope.skipID == "" && in.SkipDestination != "" {
+		destinations, err := u.places.Destinations(ctx)
+		if err != nil {
+			return scope, nil, err
+		}
+		destination, issue := u.namedDestination(destinations, *trip, in.SkipDestination)
+		if issue != nil {
+			issue.Field = "skip_destination"
+			return scope, []AgentFieldError{*issue}, nil
+		}
+		scope.skipID = destination.ID
+	}
+	if scope.skipID != "" {
+		in.Rest, in.Outline = true, false
+		if in.FreeDays != "" && !slices.Contains(service.FreeDayChoices(), in.FreeDays) {
+			issue := fieldError(u.field(freeDaysField), "NOT_ALLOWED", in.FreeDays, in.FreeDays)
+			issue.Suggestions = service.FreeDayChoices()
+			return scope, []AgentFieldError{issue}, nil
+		}
+		if len(scope.placeIDs) > 0 {
+			return scope, []AgentFieldError{fieldError(u.field(placeIDsField), "NOT_WITH_SKIP", in.PlaceIDs)}, nil
 		}
 	}
 	if in.Outline {
@@ -205,8 +244,9 @@ func (u *agentToolUsecase) readRest(ctx context.Context, scope *suggestScope, in
 	if issues := u.limitErrors(limits); len(issues) > 0 {
 		return issues, nil
 	}
-	find := &RestInput{UserID: in.Run.UserID, TripID: in.Run.TripID}
+	find := &RestInput{UserID: in.Run.UserID, TripID: in.Run.TripID, SkipDestinationID: scope.skipID}
 	if answered {
+		find.FreeDays = in.FreeDays
 		// The form spoke of this lịch trình; another one needs a new look.
 		find.PlanID = in.PlanID
 	}
@@ -219,6 +259,9 @@ func (u *agentToolUsecase) readRest(ctx context.Context, scope *suggestScope, in
 	found, err := u.runs.Rest(ctx, find)
 	if err != nil {
 		return nil, err
+	}
+	if scope.skipOptions = found.Options; slices.ContainsFunc(found.Options, func(option service.SkipOption) bool { return option.Value == in.FreeDays }) {
+		scope.freeDays = in.FreeDays
 	}
 	scope.rest, scope.limits = &found.Part, limits
 	scope.base, scope.from, scope.to = &found.Part.Plan, found.Part.From, found.Part.To
@@ -376,7 +419,10 @@ func (s suggestScope) part() *service.PlanPart {
 func (s suggestScope) fill(prepared *AgentReadyInput) *AgentReadyInput {
 	prepared.Destination, prepared.PlaceIDs = s.destination, s.placeIDs
 	prepared.Rest, prepared.PlanLimits = s.rest != nil, s.limits
-	prepared.Outline = s.outline > 0
+	prepared.Outline, prepared.FreeDays = s.outline > 0, s.freeDays
+	if s.skipID != "" {
+		prepared.SkipDestination = s.rest.Rest.Skip.Destination
+	}
 	if s.base != nil && s.outline == 0 {
 		prepared.PlanID, prepared.FromDay, prepared.ToDay = s.base.ID, s.from, s.to
 	}
@@ -386,13 +432,22 @@ func (s suggestScope) fill(prepared *AgentReadyInput) *AgentReadyInput {
 // ask adds the scope to the review form: which days change, and the shortlist with every place that may join it.
 func (s suggestScope) ask(form *model.AskUserCall, choices []service.PlaceChoice) {
 	if s.base != nil {
-		form.Part = &model.PlanPartRef{PlanID: s.base.ID, FromDay: s.from, ToDay: s.to, Rest: s.rest != nil, OutlineVersion: s.outline}
+		form.Part = &model.PlanPartRef{PlanID: s.base.ID, FromDay: s.from, ToDay: s.to, Rest: s.rest != nil, OutlineVersion: s.outline, SkipDestinationID: s.skipID}
 		readOnly := []string{"days", "start_date", "end_date"}
 		text := "Chỉ lập lại " + service.DayRange(s.from, s.to) + "; các ngày khác giữ nguyên. Ngân sách là của cả chuyến đi."
 		if s.rest != nil {
 			readOnly = append(readOnly, "plan_count")
 			text = "Lập lại " + s.rest.Label() + "; những gì diễn ra trước đó giữ nguyên, các điểm bắt buộc giữ đúng giờ. Ngân sách là của cả chuyến đi. " +
 				"Kết quả là một đề xuất điều chỉnh: lịch trình chỉ đổi khi Trưởng nhóm áp dụng."
+		}
+		if s.skipID != "" {
+			text = "Bỏ " + s.rest.Rest.Skip.Destination + " khỏi phần còn lại của chuyến đi; những gì diễn ra trước đó giữ nguyên. Vé đã đặt không còn dùng sẽ được đánh dấu \"" +
+				model.TransferChangeNote + "\"; hệ thống không biết vé có được hoàn tiền không. Kết quả là một đề xuất điều chỉnh: lịch trình chỉ đổi khi Trưởng nhóm áp dụng."
+			// How many days are left follows from the answer below.
+			form.Questions = slices.DeleteFunc(form.Questions, func(question model.AskUserQuestion) bool {
+				return question.ID == "days" || question.ID == "end_date"
+			})
+			s.askFreeDays(form)
 		}
 		if s.outline > 0 {
 			readOnly = append(readOnly, "budget_vnd")
@@ -433,6 +488,19 @@ func (s suggestScope) ask(form *model.AskUserCall, choices []service.PlaceChoice
 		if slices.Contains(destinations, choice.DestinationID) && !s.keeps(choice.ID) {
 			question.Options = append(question.Options, model.AskUserOption{Value: choice.ID, Label: choice.Name})
 		}
+	}
+	form.Questions = append(form.Questions, question)
+}
+
+// askFreeDays asks what to do with the days of the skipped điểm đến; the app never decides that itself.
+func (s suggestScope) askFreeDays(form *model.AskUserCall) {
+	question := model.AskUserQuestion{ID: freeDaysField, Prompt: "Làm gì với những ngày trống khi không đi " + s.rest.Rest.Skip.Destination + "?",
+		Type: "choice", Required: true, Source: service.PlanParameterSourceAssistant, SourceLabel: planParameterSourceLabel(service.PlanParameterSourceAssistant)}
+	if s.freeDays != "" {
+		question.Value = s.freeDays
+	}
+	for _, option := range s.skipOptions {
+		question.Options = append(question.Options, model.AskUserOption{Value: option.Value, Label: option.Text})
 	}
 	form.Questions = append(form.Questions, question)
 }

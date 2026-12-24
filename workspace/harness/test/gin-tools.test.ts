@@ -284,11 +284,15 @@ test("draft_trip pauses on Gin's form and tells the model never to make up a fli
     assert.match(transfers.items.properties[field].description, /only when the sender said it/, field);
   }
   assert.equal(tools.get("suggest_itinerary").parameters.properties.outline.type, "boolean");
+  const skip = tools.get("suggest_itinerary").parameters.properties;
+  assert.equal(skip.skip_destination.type, "string");
+  assert.deepEqual(skip.free_days.anyOf.map((value: any) => value.const), ["stay_longer", "go_on_early", "go_home"]);
   const root = resolve(new URL("..", import.meta.url).pathname, "..");
   for (const file of ["SYSTEM.md", "skills/suggest-itinerary/SKILL.md"]) {
     const text = await readFile(resolve(root, "../config/harness", file), "utf8");
     assert.match(text, /draft_trip/);
     assert.match(text, /trip_outline/);
     assert.match(text, /outline: true/);
+    assert.match(text, /skip_destination/);
   }
 });

@@ -64,7 +64,10 @@ type (
 		Rest    bool
 		Lighter bool
 		// Outline plans every điểm đến of the confirmed khung.
-		Outline         bool
+		Outline bool
+		// SkipDestination names a điểm đến a running chuyến đi leaves out; FreeDays is what the sender wants with its days.
+		SkipDestination string
+		FreeDays        string
 		Limits          model.PlanLimits
 		Inferred        *service.ConditionSet
 		ExternalFactors map[string]any
@@ -74,23 +77,25 @@ type (
 	}
 
 	AgentReadyInput struct {
-		Days           int      `json:"days"`
-		PlanCount      int      `json:"plan_count"`
-		BudgetVND      int64    `json:"budget_vnd"`
-		MaxLegMinutes  *float64 `json:"max_leg_minutes,omitempty"`
-		StartDate      string   `json:"start_date"`
-		MustVisit      []string `json:"must_visit"`
-		Avoid          []string `json:"avoid"`
-		TravelModes    []string `json:"travel_modes,omitempty"`
-		OwnVehicle     string   `json:"own_vehicle,omitempty"`
-		OwnVehicleDays []int    `json:"own_vehicle_days,omitempty"`
-		Destination    string   `json:"destination,omitempty"`
-		PlaceIDs       []string `json:"place_ids,omitempty"`
-		PlanID         string   `json:"plan_id,omitempty"`
-		FromDay        int      `json:"from_day,omitempty"`
-		ToDay          int      `json:"to_day,omitempty"`
-		Rest           bool     `json:"rest,omitempty"`
-		Outline        bool     `json:"outline,omitempty"`
+		Days            int      `json:"days"`
+		PlanCount       int      `json:"plan_count"`
+		BudgetVND       int64    `json:"budget_vnd"`
+		MaxLegMinutes   *float64 `json:"max_leg_minutes,omitempty"`
+		StartDate       string   `json:"start_date"`
+		MustVisit       []string `json:"must_visit"`
+		Avoid           []string `json:"avoid"`
+		TravelModes     []string `json:"travel_modes,omitempty"`
+		OwnVehicle      string   `json:"own_vehicle,omitempty"`
+		OwnVehicleDays  []int    `json:"own_vehicle_days,omitempty"`
+		Destination     string   `json:"destination,omitempty"`
+		PlaceIDs        []string `json:"place_ids,omitempty"`
+		PlanID          string   `json:"plan_id,omitempty"`
+		FromDay         int      `json:"from_day,omitempty"`
+		ToDay           int      `json:"to_day,omitempty"`
+		Rest            bool     `json:"rest,omitempty"`
+		Outline         bool     `json:"outline,omitempty"`
+		SkipDestination string   `json:"skip_destination,omitempty"`
+		FreeDays        string   `json:"free_days,omitempty"`
 		model.PlanLimits
 		Inferred        *service.ConditionSet `json:"inferred,omitempty"`
 		ExternalFactors map[string]any        `json:"external_factors,omitempty"`
@@ -194,9 +199,14 @@ func suggestFieldTable(maxDays, maxPlanCount int) []agentFieldDefinition {
 				"UNUSABLE_PLACE":      "Địa điểm '%s' đã ngừng hoạt động hoặc đang chờ xác minh nên không dùng được.",
 				"OUTSIDE_DESTINATION": "Địa điểm '%s' không thuộc điểm đến của chuyến đi.",
 				"ALREADY_PLANNED":     "Địa điểm '%s' đã có trong một ngày được giữ nguyên của phương án.",
+				"NOT_WITH_SKIP":       "Khi bỏ một điểm đến thì không chọn trước địa điểm.",
 				"NOT_SHOWN":           "Người gửi chưa xem danh sách này; hãy kiểm tra lại với check: true trong một yêu cầu mới."}},
 		{field: "rest", valueType: "confirm",
 			messages: map[string]string{"NOT_SHOWN": "Người gửi chưa xác nhận lập lại phần còn lại của chuyến; hãy kiểm tra lại với check: true trong một yêu cầu mới."}},
+		{field: "skip_destination", valueType: "text",
+			messages: map[string]string{"NOT_SHOWN": "Người gửi chưa xác nhận bỏ điểm đến này; hãy kiểm tra lại với check: true trong một yêu cầu mới."}},
+		{field: freeDaysField, valueType: "choice", options: service.FreeDayChoices(),
+			messages: map[string]string{"REQUIRED": "Người gửi chưa chọn làm gì với những ngày trống.", "NOT_ALLOWED": "Không có lựa chọn '%s' cho những ngày trống."}},
 		{field: "outline", valueType: "confirm",
 			messages: map[string]string{"NOT_CONFIRMED": "Chuyến đi chưa có khung đã xác nhận; hãy gọi draft_trip trước.",
 				"NOT_SHOWN": "Người gửi chưa xem phương án theo khung này; hãy kiểm tra lại với check: true trong một yêu cầu mới."}},
@@ -506,6 +516,9 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		}
 	}
 
+	if scope.rest != nil && scope.rest.SkipNeedsNoPlanning() {
+		return u.proposeRest(ctx, in.Run, scope, scope.rest.Plan)
+	}
 	out, err := u.plans.Suggest(ctx, &SuggestPlanInput{
 		UserID: in.Run.UserID, TripID: in.Run.TripID, RequestID: in.Run.RequestID,
 		Days: prepared.Days, PlanCount: &prepared.PlanCount, BudgetVND: prepared.BudgetVND, MaxLegMinutes: prepared.MaxLegMinutes,
@@ -521,15 +534,18 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		return nil, err
 	}
 	if scope.rest != nil {
-		sent, err := u.runs.ProposeRest(ctx, &ProposeRestInput{UserID: in.Run.UserID, TripID: in.Run.TripID,
-			Part: *scope.rest, Limits: scope.limits, Solved: out.Plan})
-		if err != nil {
-			return nil, err
-		}
-		return &AgentSuggestOutput{Status: "proposed", Adjustment: &sent.Adjustment}, nil
+		return u.proposeRest(ctx, in.Run, scope, out.Plan)
 	}
 	return &AgentSuggestOutput{Status: "ok", Plan: out.Plan, Plans: out.Plans,
 		Requested: out.Requested, Found: out.Found, DiversitySatisfied: out.DiversitySatisfied}, nil
+}
+
+func (u *agentToolUsecase) proposeRest(ctx context.Context, run model.RunPrincipal, scope suggestScope, solved model.Plan) (*AgentSuggestOutput, error) {
+	sent, err := u.runs.ProposeRest(ctx, &ProposeRestInput{UserID: run.UserID, TripID: run.TripID, Part: *scope.rest, Limits: scope.limits, Solved: solved})
+	if err != nil {
+		return nil, err
+	}
+	return &AgentSuggestOutput{Status: "proposed", Adjustment: &sent.Adjustment}, nil
 }
 
 // travelErrors checks the ways of travelling a request names; days is 0 while the length of the trip is unknown.

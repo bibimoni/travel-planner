@@ -98,11 +98,16 @@ type (
 		PlanID  string
 		FromDay int
 		ToDay   int
+		// SkipDestinationID takes that điểm đến out instead; FreeDays is the answer about its days, empty before one.
+		SkipDestinationID string
+		FreeDays          string
 	}
 
 	RestOutput struct {
 		Part  service.PlanPart
 		Asked service.AskedBefore
+		// Options are the possible answers about the days of a skipped điểm đến.
+		Options []service.SkipOption
 	}
 
 	ProposeRestInput struct {
@@ -268,7 +273,13 @@ func (u *tripRunUsecase) Rest(ctx context.Context, in *RestInput) (*RestOutput, 
 	if err != nil {
 		return nil, err
 	}
-	part, err := u.changes.Rest(plan, in.FromDay, in.ToDay, u.now())
+	var part service.PlanPart
+	var options []service.SkipOption
+	if in.SkipDestinationID != "" {
+		part, options, err = u.changes.Skip(plan, in.SkipDestinationID, in.FreeDays, u.now())
+	} else {
+		part, err = u.changes.Rest(plan, in.FromDay, in.ToDay, u.now())
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -276,7 +287,7 @@ func (u *tripRunUsecase) Rest(ctx context.Context, in *RestInput) (*RestOutput, 
 	if err != nil {
 		return nil, err
 	}
-	return &RestOutput{Part: part, Asked: asked}, nil
+	return &RestOutput{Part: part, Asked: asked, Options: options}, nil
 }
 
 func (u *tripRunUsecase) ProposeRest(ctx context.Context, in *ProposeRestInput) (*AdjustmentOutput, error) {

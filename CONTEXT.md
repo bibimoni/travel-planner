@@ -45,6 +45,10 @@ _Avoid_: "lịch trình" for the frame, which has no stops yet.
 **Điểm đến** (destination)
 A city a chuyến đi stays in, with its hotel and its days. A địa điểm is one place to visit inside it.
 
+**Chặng liên tỉnh** (transfer)
+The travel from one điểm đến of a khung to the next, by plane, train or coach. Its number, times and price are only what the nhóm typed in; until then it is a block with a typical length and no price. One a changed lịch trình no longer takes is marked "cần đổi hoặc hủy".
+_Avoid_: "chặng" alone, which is between two stops.
+
 **Ngày nghỉ** (rest day)
 A day the nhóm keeps light on purpose: a late start and at most a couple of easy places near the hotel. A day that merely ended up empty is not one.
 

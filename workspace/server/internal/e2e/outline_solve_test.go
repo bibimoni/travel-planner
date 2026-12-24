@@ -59,7 +59,17 @@ func (w *fakeWorker) answerStays(failing map[string]string) {
 			output.Status, output.Reason, output.Plans = service.SolverNoFeasiblePlan, &reason, []service.SolvedPlan{}
 			return output
 		}
-		leg := service.SolvedLeg{Mode: "walk", Minutes: 5, KM: 0.3}
+		var hotel stayPlace
+		for _, place := range instance.Places {
+			if place.ID == instance.EndBase {
+				hotel = place
+			}
+		}
+		// Slow enough on any road here for the check of a đề xuất.
+		drive := func(from, to stayPlace) service.SolvedLeg {
+			km := 1.6 * 111 * math.Hypot(from.Lat-to.Lat, (from.Lon-to.Lon)*math.Cos(from.Lat*math.Pi/180))
+			return service.SolvedLeg{Mode: "car", Minutes: 10 + 4*km, KM: km}
+		}
 		slices.SortStableFunc(instance.Places, func(a, b stayPlace) int {
 			switch {
 			case a.Mandatory == b.Mandatory:
@@ -72,7 +82,8 @@ func (w *fakeWorker) answerStays(failing map[string]string) {
 		for answer := range max(instance.Config.KAlternatives, 1) {
 			solved, used := service.SolvedPlan{Objective: service.SolvedObjective{Money: 700, MoneyUnitVND: 1000}}, map[string]bool{}
 			for index := range instance.Config.Days {
-				day := service.SolvedDay{Day: uint32(index + 1), StartBase: instance.EndBase, EndBase: instance.EndBase, ReturnTravel: leg}
+				day := service.SolvedDay{Day: uint32(index + 1), StartBase: instance.EndBase, EndBase: instance.EndBase, ReturnTravel: drive(hotel, hotel)}
+				at := hotel
 				clock := instance.Config.DayStartAbs[index]
 				end, most := clock+instance.Config.DayBudget[index], 2
 				if index < len(instance.Config.DayMaxStops) {
@@ -82,11 +93,12 @@ func (w *fakeWorker) answerStays(failing map[string]string) {
 					if place.Kind == "base" || used[place.ID] || len(day.Visits) >= most || (!place.Mandatory && position%(answer+1) != 0) {
 						continue
 					}
+					leg, back := drive(at, place), drive(place, hotel)
 					for _, window := range place.Windows[strconv.Itoa(index+1)] {
 						arrive := max(clock+leg.Minutes, window[0])
-						if depart := arrive + place.Duration; depart <= window[1] && depart+leg.Minutes <= end {
+						if depart := arrive + place.Duration; depart <= window[1] && depart+back.Minutes <= end {
 							day.Visits = append(day.Visits, service.SolvedVisit{PlaceID: place.ID, Arrive: arrive, Start: arrive, Depart: depart, Travel: leg})
-							clock, used[place.ID] = depart, true
+							clock, at, used[place.ID], day.ReturnTravel = depart, place, true, back
 							break
 						}
 					}

@@ -27,6 +27,8 @@ type RestOfTrip struct {
 	Done []model.ItineraryItem
 	// Leave is when the nhóm can start for anything new on that day; zero when it begins as any other day.
 	Leave time.Time
+	// Skip is set when a điểm đến is taken out of the khung.
+	Skip *SkippedStay `json:"skip,omitempty"`
 }
 
 // ahead are the stops of the lịch trình that the rest may still move or drop.
@@ -146,7 +148,7 @@ func (k *KeptDays) followPlan(part PlanPart, members []model.PlanMember, request
 	ahead := part.ahead()
 	required := uniqueIDs(request.MustVisit, members, true)
 	for _, stop := range ahead {
-		if slices.Contains(required, stop.PlaceID) {
+		if part.Rest.Skip == nil && slices.Contains(required, stop.PlaceID) {
 			k.Fixed = append(k.Fixed, stop)
 		}
 	}

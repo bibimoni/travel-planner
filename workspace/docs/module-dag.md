@@ -184,7 +184,6 @@ graph LR
   MemberService --> OutlineUC
   OutlineService --> PlanUC
 
-  OutlineService --> TripRunUC
   WarningService --> TripRunUC
 
   TripService --> TripWatcher

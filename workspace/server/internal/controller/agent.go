@@ -203,7 +203,10 @@ type agentSuggestRequest struct {
 	DayStart       string `json:"day_start" example:"09:30"`
 	Pace           string `json:"pace" enums:"relaxed,normal,fast"`
 	// Outline plans every điểm đến of the confirmed khung; days, start_date and budget_vnd then come from it.
-	Outline         bool                   `json:"outline"`
+	Outline bool `json:"outline"`
+	// SkipDestination leaves a destination out of a running trip; the sender says in the form what to do with its days.
+	SkipDestination string                 `json:"skip_destination"`
+	FreeDays        string                 `json:"free_days" enums:"stay_longer,go_on_early,go_home"`
 	Inferred        *usecase.AgentInferred `json:"inferred"`
 	ExternalFactors map[string]any         `json:"external_factors"`
 	Check           bool                   `json:"check"`
@@ -224,7 +227,7 @@ func toAgentSuggestInput(c *gin.Context) (*usecase.AgentSuggestInput, error) {
 		StartDate: req.StartDate, MustVisit: req.MustVisit, Avoid: req.Avoid,
 		TravelModes: req.TravelModes, OwnVehicle: req.OwnVehicle, OwnVehicleDays: req.OwnVehicleDays,
 		Destination: req.Destination, PlaceIDs: req.PlaceIDs, PlanID: req.PlanID, FromDay: req.FromDay, ToDay: req.ToDay,
-		Rest: req.Rest, Lighter: req.Lighter, Outline: req.Outline, Limits: model.PlanLimits{MaxStopsPerDay: req.MaxStopsPerDay, DayStart: req.DayStart, Pace: req.Pace},
+		Rest: req.Rest, Lighter: req.Lighter, Outline: req.Outline, SkipDestination: req.SkipDestination, FreeDays: req.FreeDays, Limits: model.PlanLimits{MaxStopsPerDay: req.MaxStopsPerDay, DayStart: req.DayStart, Pace: req.Pace},
 		Inferred: req.Inferred, ExternalFactors: req.ExternalFactors, Check: req.Check, Confirmed: req.Confirmed,
 	}, nil
 }
@@ -271,6 +274,8 @@ type agentReadyInputResponse struct {
 	Inferred        *usecase.AgentInferred `json:"inferred,omitempty"`
 	ExternalFactors map[string]any         `json:"external_factors,omitempty"`
 	Outline         bool                   `json:"outline,omitempty"`
+	SkipDestination string                 `json:"skip_destination,omitempty"`
+	FreeDays        string                 `json:"free_days,omitempty"`
 }
 
 type agentSuggestResponse struct {
@@ -342,7 +347,7 @@ func writeAgentSuggest(c *gin.Context, out *usecase.AgentSuggestOutput) {
 			StartDate: out.Input.StartDate, MustVisit: out.Input.MustVisit, Avoid: out.Input.Avoid,
 			TravelModes: out.Input.TravelModes, OwnVehicle: out.Input.OwnVehicle, OwnVehicleDays: out.Input.OwnVehicleDays,
 			Destination: out.Input.Destination, PlaceIDs: out.Input.PlaceIDs, PlanID: out.Input.PlanID, FromDay: out.Input.FromDay, ToDay: out.Input.ToDay,
-			Rest: out.Input.Rest, Outline: out.Input.Outline, MaxStopsPerDay: out.Input.MaxStopsPerDay, DayStart: out.Input.DayStart, Pace: out.Input.Pace,
+			Rest: out.Input.Rest, Outline: out.Input.Outline, SkipDestination: out.Input.SkipDestination, FreeDays: out.Input.FreeDays, MaxStopsPerDay: out.Input.MaxStopsPerDay, DayStart: out.Input.DayStart, Pace: out.Input.Pace,
 			Inferred: out.Input.Inferred, ExternalFactors: out.Input.ExternalFactors,
 		}
 	}

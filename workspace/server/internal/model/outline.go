@@ -173,12 +173,13 @@ func (o *Outline) RestDay(day int) bool {
 	return slices.Contains(o.Stays[stay].RestDays, day-first+1)
 }
 
-// TransferCost is what the nhóm typed in for the transfers it still takes.
+// TransferCost is what the nhóm typed in for its transfers. One it no longer takes counts as well: nobody knows
+// whether it is refunded.
 func (o *Outline) TransferCost() (total int64) {
 	if o == nil {
 		return 0
 	}
-	for _, transfer := range o.Transfers {
+	for _, transfer := range slices.Concat(o.Transfers, o.Dropped) {
 		if transfer.PriceVND != nil {
 			total += *transfer.PriceVND
 		}

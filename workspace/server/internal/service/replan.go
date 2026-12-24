@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -153,6 +154,18 @@ func (s *adjustmentService) Replan(ctx context.Context, current, solved model.Pl
 		add(model.AdjustReplan, fmt.Sprintf("Ngày %d: %s", number, stops))
 		warnings = append(warnings, s.dayWarnings(after)...)
 	}
+	chosen.Summary = "Lập lại " + part.Label() + limitsText(limits)
+	if skip := part.Rest.Skip; skip != nil {
+		chosen.Summary = skipSummary(*skip) + limitsText(limits)
+		// With nothing left to plan, the last day is the one that changes.
+		chosen.Day = cmp.Or(chosen.Day, max(1, min(part.From, solved.DayCount())))
+		dropped, missing := ticketChanges(current, solved)
+		warnings = append(dropped, warnings...)
+		chosen.Changes = slices.Insert(chosen.Changes, 0, model.AdjustmentChange{Kind: model.AdjustDrop, Text: chosen.Summary})
+		for _, text := range missing {
+			add(model.AdjustTravel, text)
+		}
+	}
 	if chosen.Day == 0 {
 		return chosen, model.AdjustmentInvalid("phần còn lại vẫn như lịch trình hiện tại")
 	}
@@ -166,7 +179,6 @@ func (s *adjustmentService) Replan(ctx context.Context, current, solved model.Pl
 		add(model.AdjustWarning, warning)
 		chosen.Plan.Notes = append(chosen.Plan.Notes, changeWarning(warning))
 	}
-	chosen.Summary = "Lập lại " + part.Label() + limitsText(limits)
 	return chosen, s.Check(ctx, current, chosen.Plan, places, now)
 }
 
