@@ -58,7 +58,7 @@ func TestUC_03_0006_Exception_SaveFails(t *testing.T) {
 }
 
 // Ending has no report use case of its own; it is the step before archiving.
-func TestUC_03_0006_Extra_EndTellsEveryMemberAndFreezesTheTrip(t *testing.T) {
+func TestUC_03_0006_Extra_EndTellsEveryMemberAndClosesMembership(t *testing.T) {
 	app := newGroupApp(t)
 	leader, deputy, member, trip := trio(t, app)
 	expect(t, call(t, app, deputy, http.MethodPost, "/trips/"+trip.ID+"/end", nil), http.StatusForbidden, "FORBIDDEN")
@@ -69,7 +69,6 @@ func TestUC_03_0006_Extra_EndTellsEveryMemberAndFreezesTheTrip(t *testing.T) {
 		assert.Equal(t, int64(1), notificationCountOfType(t, app, who.id, "trip.ended"))
 	}
 	expect(t, call(t, app, leader, http.MethodPost, "/trips/"+trip.ID+"/end", nil), http.StatusConflict, "TRIP_ENDED")
-	expect(t, call(t, app, leader, http.MethodPatch, "/trips/"+trip.ID, map[string]any{"name": "x"}), http.StatusConflict, "TRIP_ENDED")
 	expect(t, removeMember(t, app, leader, trip.ID, member), http.StatusConflict, "TRIP_ENDED")
 	expect(t, call(t, app, leader, http.MethodPost, "/trips/"+trip.ID+"/invite-link", nil), http.StatusConflict, "TRIP_ENDED")
 }

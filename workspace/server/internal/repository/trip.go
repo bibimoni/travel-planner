@@ -37,8 +37,8 @@ type TripRepository interface {
 	GetByID(ctx context.Context, id string) (model.Trip, error)
 	// List returns the chuyến đi the person is an active member of, newest first.
 	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
-	// Update writes the new text only if the old one is still stored, else model.ErrTripEditConflict.
-	Update(ctx context.Context, old model.Trip, name, description, coverURL string) error
+	// Update writes the draft only if old is still stored and the trip is not archived, else model.ErrTripEditConflict.
+	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
 	// End moves a non-ended trip to ended.
 	End(ctx context.Context, tripID string) error
 	// Archive freezes an ended trip whose sổ chi tiêu, if any, is settled.
@@ -143,11 +143,15 @@ func (r *tripRepository) List(ctx context.Context, userID string, state model.Tr
 	return trips, nil
 }
 
-func (r *tripRepository) Update(ctx context.Context, old model.Trip, name, description, coverURL string) error {
+func (r *tripRepository) Update(ctx context.Context, old model.Trip, draft model.TripDraft) error {
 	result := r.db.WithContext(ctx).Table("trips").
-		Where("trip_id = ? AND name = ? AND coalesce(description, '') = ? AND coalesce(cover_url, '') = ? AND status <> 'ended'",
-			old.ID, old.Name, old.Description, old.CoverURL).
-		Updates(map[string]any{"name": name, "description": nullable(description), "cover_url": nullable(coverURL)})
+		Where("trip_id = ? AND archived_at IS NULL", old.ID).
+		Where("name = ? AND coalesce(description, '') = ? AND coalesce(cover_url, '') = ?", old.Name, old.Description, old.CoverURL).
+		Where("start_date IS NOT DISTINCT FROM ? AND end_date IS NOT DISTINCT FROM ?", nullableDay(old.StartDate), nullableDay(old.EndDate)).
+		Updates(map[string]any{
+			"name": draft.Name, "description": nullable(draft.Description), "cover_url": nullable(draft.CoverURL),
+			"start_date": nullableDay(draft.StartDate), "end_date": nullableDay(draft.EndDate),
+		})
 	if result.Error != nil {
 		return fmt.Errorf("update trip: %w", result.Error)
 	}
@@ -155,6 +159,13 @@ func (r *tripRepository) Update(ctx context.Context, old model.Trip, name, descr
 		return model.ErrTripEditConflict
 	}
 	return nil
+}
+
+func nullableDay(day time.Time) *time.Time {
+	if day.IsZero() {
+		return nil
+	}
+	return &day
 }
 
 func (r *tripRepository) End(ctx context.Context, tripID string) error {

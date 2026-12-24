@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -22,6 +23,7 @@ type GroupUsecase interface {
 
 type (
 	// EditTripInput leaves a nil field unchanged; Revision, when sent, is the version being edited.
+	// Days are YYYY-MM-DD; both sent empty removes them.
 	EditTripInput struct {
 		UserID      string
 		TripID      string
@@ -29,6 +31,8 @@ type (
 		Description *string
 		Revision    string
 		CoverURL    *string
+		StartDate   *string
+		EndDate     *string
 	}
 
 	MemberActionInput struct {
@@ -69,8 +73,6 @@ func (u *groupUsecase) EditTrip(ctx context.Context, in *EditTripInput) (*TripDe
 		return nil, model.ErrForbidden
 	case trip.ArchivedAt != nil:
 		return nil, model.ErrTripArchived
-	case trip.Status == model.TripEnded:
-		return nil, model.ErrTripEnded
 	case in.Revision != "" && in.Revision != trip.Revision():
 		return nil, model.ErrTripEditConflict
 	}
@@ -92,6 +94,10 @@ func (u *groupUsecase) EditTrip(ctx context.Context, in *EditTripInput) (*TripDe
 		}
 		draft.CoverURL = *in.CoverURL
 	}
+	draft, err = draft.WithDates(sentDay(in.StartDate, trip.StartDate), sentDay(in.EndDate, trip.EndDate))
+	if err != nil {
+		return nil, err
+	}
 	if err := u.trips.Update(ctx, trip, draft); err != nil {
 		return nil, err
 	}
@@ -99,11 +105,23 @@ func (u *groupUsecase) EditTrip(ctx context.Context, in *EditTripInput) (*TripDe
 		logSideEffect(ctx, u.chat.RoomRenamed(ctx, trip.ConversationID, draft.Name), "rename chat room")
 	}
 	trip.Name, trip.Description, trip.CoverURL = draft.Name, draft.Description, draft.CoverURL
+	trip.StartDate, trip.EndDate = draft.StartDate, draft.EndDate
 	members, err := u.members.List(ctx, trip.GroupID)
 	if err != nil {
 		return nil, err
 	}
 	return &TripDetailOutput{Trip: trip, Members: members, Role: role}, nil
+}
+
+// sentDay is the day as the edit leaves it: the one sent, else the stored one, "" for none.
+func sentDay(sent *string, stored time.Time) string {
+	switch {
+	case sent != nil:
+		return *sent
+	case stored.IsZero():
+		return ""
+	}
+	return stored.Format(time.DateOnly)
 }
 
 // ListMembers is UC-03-0002: only name, avatar and role are shared.

@@ -3103,7 +3103,7 @@ const docTemplate = `{
                 "tags": [
                     "trips"
                 ],
-                "summary": "Edit name and description (Phó nhóm and up)",
+                "summary": "Edit name, description, cover and days (Phó nhóm and up)",
                 "parameters": [
                     {
                         "type": "string",
@@ -3166,13 +3166,13 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_EDIT_CONFLICT; TRIP_ENDED; TRIP_ARCHIVED",
+                        "description": "TRIP_EDIT_CONFLICT; TRIP_ARCHIVED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
                     },
                     "422": {
-                        "description": "INVALID_INPUT; errors.name: REQUIRED, TOO_LONG",
+                        "description": "INVALID_INPUT; errors.name: REQUIRED, TOO_LONG; errors.start_date, errors.end_date: REQUIRED, INVALID_FORMAT; errors.end_date: INVALID",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -6196,10 +6196,17 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "end_date": {
+                    "type": "string"
+                },
                 "name": {
                     "type": "string"
                 },
                 "revision": {
+                    "type": "string"
+                },
+                "start_date": {
+                    "description": "StartDate and EndDate are YYYY-MM-DD; send both empty to remove the days.",
                     "type": "string"
                 }
             }

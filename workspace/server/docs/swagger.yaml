@@ -383,9 +383,15 @@ definitions:
         type: string
       description:
         type: string
+      end_date:
+        type: string
       name:
         type: string
       revision:
+        type: string
+      start_date:
+        description: StartDate and EndDate are YYYY-MM-DD; send both empty to remove
+          the days.
         type: string
     type: object
   controller.faqResponse:
@@ -3352,11 +3358,12 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "409":
-          description: TRIP_EDIT_CONFLICT; TRIP_ENDED; TRIP_ARCHIVED
+          description: TRIP_EDIT_CONFLICT; TRIP_ARCHIVED
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "422":
-          description: 'INVALID_INPUT; errors.name: REQUIRED, TOO_LONG'
+          description: 'INVALID_INPUT; errors.name: REQUIRED, TOO_LONG; errors.start_date,
+            errors.end_date: REQUIRED, INVALID_FORMAT; errors.end_date: INVALID'
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "500":
@@ -3365,7 +3372,7 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Edit name and description (Phó nhóm and up)
+      summary: Edit name, description, cover and days (Phó nhóm and up)
       tags:
       - trips
   /api/v1/trips/{trip_id}/archive:
