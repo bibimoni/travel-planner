@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -50,6 +51,7 @@ type Config struct {
 	Plans         Plans         `koanf:"plans"`
 	Places        Places        `koanf:"places"`
 	Roads         Roads         `koanf:"roads"`
+	Live          Live          `koanf:"live"`
 	Embedding     Embedding     `koanf:"embedding"`
 	Harness       Harness       `koanf:"harness"`
 	Agent         Agent         `koanf:"agent"`
@@ -208,6 +210,82 @@ type Trips struct {
 	StartInterval time.Duration `koanf:"start_interval"`
 	Adjustments   Adjustments   `koanf:"adjustments"`
 	Outline       Outline       `koanf:"outline"`
+	Warnings      Warnings      `koanf:"warnings"`
+}
+
+// Warnings says when a running chuyến đi is looked at and what is worth a cảnh báo hành trình.
+type Warnings struct {
+	// CheckInterval is between two looks at time and weather, TrafficInterval between two looks for a chặng that starts
+	// within TrafficLead.
+	CheckInterval   time.Duration `koanf:"check_interval"`
+	TrafficInterval time.Duration `koanf:"traffic_interval"`
+	TrafficLead     time.Duration `koanf:"traffic_lead"`
+	// EveningBefore is the time HH:MM from which tomorrow is looked at as well.
+	EveningBefore string `koanf:"evening_before"`
+	// LateAfter is the delay worth a cảnh báo by itself; one of at most IgnoreDelay changes nothing.
+	LateAfter   time.Duration `koanf:"late_after"`
+	IgnoreDelay time.Duration `koanf:"ignore_delay"`
+	// MaxMinorPerDay bounds the cảnh báo that are not about a booking or a required place.
+	MaxMinorPerDay int `koanf:"max_minor_per_day"`
+	// DeliveryLease is how long one replica may take to send a cảnh báo before another tries.
+	DeliveryLease time.Duration `koanf:"delivery_lease"`
+	// OutdoorTag is the tag of plans.defaults.place_tags for which the weather and the dark matter.
+	OutdoorTag string     `koanf:"outdoor_tag"`
+	Rain       RainRule   `koanf:"rain"`
+	Storm      StormRule  `koanf:"storm"`
+	Holidays   []Holidays `koanf:"holidays"`
+}
+
+// RainRule needs both in one hour.
+type RainRule struct {
+	Probability float64 `koanf:"probability"`
+	MMPerHour   float64 `koanf:"mm_per_hour"`
+}
+
+// StormRule needs one of the WMO codes or the gusts.
+type StormRule struct {
+	Codes   []int   `koanf:"codes"`
+	GustKMH float64 `koanf:"gust_kmh"`
+}
+
+// Holidays are the days, YYYY-MM-DD, of one public holiday.
+type Holidays struct {
+	Name   string `koanf:"name"`
+	From   string `koanf:"from"`
+	To     string `koanf:"to"`
+	Source string `koanf:"source"`
+}
+
+// Live are the outside sources a running chuyến đi is checked with; without them it goes on with estimates.
+type Live struct {
+	Traffic LiveTraffic `koanf:"traffic"`
+	Weather LiveWeather `koanf:"weather"`
+}
+
+// LiveSource is how one outside source is asked, by all replicas together.
+type LiveSource struct {
+	BaseURL          string        `koanf:"base_url"`
+	Timeout          time.Duration `koanf:"timeout"`
+	MaxResponseBytes int64         `koanf:"max_response_bytes"`
+	MaxCalls         int           `koanf:"max_calls"`
+	CallWindow       time.Duration `koanf:"call_window"`
+	// Credit and CreditURL are shown wherever its data is.
+	Credit    string `koanf:"credit"`
+	CreditURL string `koanf:"credit_url"`
+}
+
+type LiveTraffic struct {
+	LiveSource `koanf:",squash"`
+	APIKey     string `koanf:"api_key"` // secret: set HARMOTREK_LIVE__TRAFFIC__API_KEY; empty turns the source off
+	// Modes maps a way of travelling to the source's own name; one that is not here is always estimated.
+	Modes map[string]string `koanf:"modes"`
+}
+
+type LiveWeather struct {
+	LiveSource  `koanf:",squash"`
+	CellDegrees float64       `koanf:"cell_degrees"`
+	CacheTTL    time.Duration `koanf:"cache_ttl"`
+	RetryAfter  time.Duration `koanf:"retry_after"`
 }
 
 // Outline bounds the khung of a long chuyến đi and says what a transfer between two điểm đến takes.
@@ -769,6 +847,11 @@ func (c Config) validate() error {
 		errs = append(errs, errors.New("trips.adjustments.lighter.pace must be in plans.defaults.pace_fatigue_limit"))
 	}
 	errs = append(errs, c.Trips.Outline.validate(c.Plans)...)
+	errs = append(errs, c.Trips.Warnings.validate(c.Plans)...)
+	errs = append(errs, c.Live.validate()...)
+	if !c.IsDevelopment() && secretMissing(c.Live.Traffic.APIKey) && c.Live.Traffic.APIKey != "" {
+		errs = append(errs, errors.New("live.traffic.api_key uses the change-me placeholder"))
+	}
 	for _, way := range c.Plans.Defaults.DefaultWays {
 		if _, ok := c.Plans.Defaults.TravelModes[way]; !ok {
 			errs = append(errs, fmt.Errorf("plans.defaults.default_ways names %s, which is not in travel_modes", way))
@@ -922,6 +1005,63 @@ func (o Outline) validate(plans Plans) []error {
 	}
 	if o.RestDay.MaxStops < 1 || o.RestDay.RadiusM < 1 || o.RestDay.MaxVisitKcal <= 0 {
 		errs = append(errs, errors.New("trips.outline.rest_day needs a positive max_stops, radius_m and max_visit_kcal"))
+	}
+	return errs
+}
+
+func (w Warnings) validate(plans Plans) (errs []error) {
+	for name, value := range map[string]time.Duration{
+		"check_interval": w.CheckInterval, "traffic_interval": w.TrafficInterval, "late_after": w.LateAfter, "delivery_lease": w.DeliveryLease,
+	} {
+		if value <= 0 {
+			errs = append(errs, fmt.Errorf("trips.warnings.%s must be positive", name))
+		}
+	}
+	if w.TrafficLead <= w.TrafficInterval {
+		errs = append(errs, errors.New("trips.warnings.traffic_lead must exceed traffic_interval, or a chặng can start between two looks"))
+	}
+	if w.IgnoreDelay < 0 || w.IgnoreDelay >= w.LateAfter {
+		errs = append(errs, errors.New("trips.warnings.ignore_delay must not be negative and must be below late_after"))
+	}
+	if _, err := time.Parse("15:04", w.EveningBefore); err != nil {
+		errs = append(errs, errors.New("trips.warnings.evening_before must be a time HH:MM"))
+	}
+	if w.MaxMinorPerDay < 0 {
+		errs = append(errs, errors.New("trips.warnings.max_minor_per_day must not be negative"))
+	}
+	if !slices.ContainsFunc(plans.Defaults.PlaceTags, func(rule PlanPlaceTagRule) bool { return rule.Tag == w.OutdoorTag }) {
+		errs = append(errs, errors.New("trips.warnings.outdoor_tag must be a tag of plans.defaults.place_tags"))
+	}
+	if w.Rain.Probability <= 0 || w.Rain.Probability > 100 || w.Rain.MMPerHour <= 0 {
+		errs = append(errs, errors.New("trips.warnings.rain needs a probability up to 100 and a positive mm_per_hour"))
+	}
+	if len(w.Storm.Codes) == 0 || w.Storm.GustKMH <= 0 {
+		errs = append(errs, errors.New("trips.warnings.storm needs codes and a positive gust_kmh"))
+	}
+	for index, holiday := range w.Holidays {
+		from, fromErr := time.Parse(time.DateOnly, holiday.From)
+		to, toErr := time.Parse(time.DateOnly, holiday.To)
+		if fromErr != nil || toErr != nil || to.Before(from) || holiday.Name == "" || holiday.Source == "" {
+			errs = append(errs, fmt.Errorf("trips.warnings.holidays[%d] needs a name, a source and dates YYYY-MM-DD in order", index))
+		}
+	}
+	return errs
+}
+
+func (l Live) validate() (errs []error) {
+	for name, source := range map[string]LiveSource{"traffic": l.Traffic.LiveSource, "weather": l.Weather.LiveSource} {
+		if source.BaseURL == "" || source.Timeout <= 0 || source.MaxResponseBytes <= 0 || source.MaxCalls <= 0 || source.CallWindow <= 0 {
+			errs = append(errs, fmt.Errorf("live.%s needs base_url and a positive timeout, max_response_bytes, max_calls and call_window", name))
+		}
+		if source.Credit == "" || source.CreditURL == "" {
+			errs = append(errs, fmt.Errorf("live.%s needs credit and credit_url: its terms ask for them", name))
+		}
+	}
+	if len(l.Traffic.Modes) == 0 {
+		errs = append(errs, errors.New("live.traffic.modes is empty"))
+	}
+	if l.Weather.CellDegrees <= 0 || l.Weather.CacheTTL <= 0 || l.Weather.RetryAfter <= 0 {
+		errs = append(errs, errors.New("live.weather needs a positive cell_degrees, cache_ttl and retry_after"))
 	}
 	return errs
 }

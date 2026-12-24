@@ -93,6 +93,7 @@ services:
       HARMOTREK_EMBEDDING__API_KEY: ${EMBEDDING_API_KEY:-}
       HARMOTREK_EMBEDDING__INTERPRETER__BASE_URL: ${LLM_BASE_URL:?}
       HARMOTREK_EMBEDDING__INTERPRETER__API_KEY: ${LLM_API_KEY:?}
+      HARMOTREK_LIVE__TRAFFIC__API_KEY: ${TOMTOM_API_KEY:-}
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }

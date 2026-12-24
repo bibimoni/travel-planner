@@ -67,6 +67,7 @@ boundaries and must differ.
 | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | optional | Google sign-in; leave empty to disable it. |
 | `LLM_BASE_URL`, `LLM_API_KEY` | yes | OpenAI-compatible LLM endpoint and real key; also used by Gin's free-text tag interpreter. |
 | `EMBEDDING_API_KEY` | optional | Bearer key only if a replacement embeddings endpoint requires one; local Ollama needs none. |
+| `TOMTOM_API_KEY` | optional | Live traffic for the next chặng of a running trip; without it travel times stay estimates. |
 | `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD` | deployment-dependent | External SMTP; the default host is the local `mailpit` service. |
 
 `SMTP_HOST` may be added to `.env`; `smtp.port` and the sender address are non-secret settings in

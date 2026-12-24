@@ -20,7 +20,7 @@ users: {search_result_limit: 50, search_query_max_length: 200}
 matrix: {login_token_ttl: 55s, request_timeout: 11s, max_attempts: 4, retry_wait: 500ms}
 groups: {max_members: 20}
 invites: {direct_ttl: 168h, link_ttl: 168h}
-trips: {start_interval: 1m, adjustments: {later_by: 30m, replace_radius_m: 1000, max_alternatives: 5, max_pending: 5, recent: 10, replan_lead: 30m, lighter: {max_stops_per_day: 3, day_start: "09:30", pace: relaxed}}, outline: {max_days: 21, transfers: {flight: {ride_minutes: 45, early_minutes: 90, leave_minutes: 30}, train: {}, coach: {}}, typical: [{between: [A, B], mode: flight, minutes: 90, source: x}], rest_day: {day_start: "10:00", max_stops: 2, radius_m: 2000, max_visit_kcal: 150}}}
+trips: {start_interval: 1m, adjustments: {later_by: 30m, replace_radius_m: 1000, max_alternatives: 5, max_pending: 5, recent: 10, replan_lead: 30m, lighter: {max_stops_per_day: 3, day_start: "09:30", pace: relaxed}}, outline: {max_days: 21, transfers: {flight: {ride_minutes: 45, early_minutes: 90, leave_minutes: 30}, train: {}, coach: {}}, typical: [{between: [A, B], mode: flight, minutes: 90, source: x}], rest_day: {day_start: "10:00", max_stops: 2, radius_m: 2000, max_visit_kcal: 150}}, warnings: {check_interval: 30m, traffic_interval: 5m, traffic_lead: 20m, evening_before: "18:00", late_after: 30m, ignore_delay: 10m, max_minor_per_day: 2, delivery_lease: 1m, outdoor_tag: outdoor, rain: {probability: 60, mm_per_hour: 2.5}, storm: {codes: [95], gust_kmh: 62}, holidays: [{name: "Tết", from: "2027-02-04", to: "2027-02-10", source: x}]}}
 auth:
   session_cleanup_interval: 1h
   session_history_retention: 24h
@@ -50,8 +50,12 @@ plans:
     unknown_hours_open_minute: 480
     unknown_hours_close_minute: 1080
     category_variety_share: 0.25
+    place_tags: [{tag: outdoor, categories: [leisure]}]
   worker_config_path: ../../../config/worker/config.yaml
 roads: {router_url: http://router:8002, request_timeout: 2m, max_response_bytes: 4194304, block_pairs: 2500}
+live:
+  traffic: {base_url: http://traffic, timeout: 3s, max_response_bytes: 1048576, max_calls: 600, call_window: 24h, modes: {car: car}, credit: T, credit_url: http://t}
+  weather: {base_url: http://weather, timeout: 3s, max_response_bytes: 1048576, max_calls: 4000, call_window: 24h, cell_degrees: 0.1, cache_ttl: 1h, retry_after: 5m, credit: W, credit_url: http://w}
 places: {search: {result_limit: 10, query_max_length: 200, embedding_timeout: 5s}}
 embedding:
   base_url: http://embedding/v1
@@ -413,4 +417,29 @@ func TestFaresNeedASourceADateAndSaneNumbers(t *testing.T) {
 	} {
 		assert.ErrorContains(t, load(strings.Replace(fares, change[0], change[1], 1)), name)
 	}
+}
+
+func TestWarningAndLiveSourceSettings(t *testing.T) {
+	t.Setenv("HARMOTREK_DATABASE__URL", "postgres://x")
+	for expected, change := range map[string][2]string{
+		"traffic_lead must exceed":      {"traffic_lead: 20m", "traffic_lead: 5m"},
+		"trips.warnings.check_interval": {"check_interval: 30m", "check_interval: 0s"},
+		"ignore_delay":                  {"ignore_delay: 10m", "ignore_delay: 30m"},
+		"evening_before":                {`"18:00"`, `"evening"`},
+		"outdoor_tag":                   {"outdoor_tag: outdoor", "outdoor_tag: outside"},
+		"trips.warnings.rain":           {"probability: 60", "probability: 160"},
+		"trips.warnings.storm":          {"codes: [95]", "codes: []"},
+		"holidays[0]":                   {`to: "2027-02-10"`, `to: "2027-02-01"`},
+		"live.traffic needs base_url":   {"max_calls: 600", "max_calls: 0"},
+		"live.weather needs a positive": {"cache_ttl: 1h", "cache_ttl: 0s"},
+		"live.weather needs credit":     {"credit: W,", ""},
+	} {
+		require.Contains(t, validTestConfig, change[0], "the test must change something")
+		_, err := config.Load(writeYAML(t, strings.Replace(validTestConfig, change[0], change[1], 1)), "missing.env")
+		assert.ErrorContains(t, err, expected)
+	}
+	t.Setenv("HARMOTREK_LIVE__TRAFFIC__API_KEY", "from-the-environment")
+	cfg, err := config.Load(writeYAML(t, validTestConfig), "missing.env")
+	require.NoError(t, err)
+	assert.Equal(t, "from-the-environment", cfg.Live.Traffic.APIKey)
 }
