@@ -13,13 +13,24 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 )
 
+// WarningLimits bound what a look may tell.
+type WarningLimits struct {
+	// Day is the YYYY-MM-DD of the look; it may have MaxMinor cảnh báo that are not urgent.
+	Day      string
+	MaxMinor int
+	// RetellAfter is how long an urgent problem is not told again for another lịch trình.
+	RetellAfter time.Duration
+}
+
 // WarningRepository owns the CẢNH BÁO HÀNH TRÌNH and the last look at each running chuyến đi.
 type WarningRepository interface {
-	// Untold leaves out what the nhóm already heard, and everything when none of the rest is urgent and this day, a
-	// YYYY-MM-DD, already had maxMinor cảnh báo that were not.
-	Untold(ctx context.Context, tripID, day string, problems []model.WarningProblem, maxMinor int) ([]model.WarningProblem, error)
-	// Create stores what is still untold, while the lịch trình it was made from is in force; false when nothing is left.
-	Create(ctx context.Context, warning model.Warning, day string, maxMinor int) (bool, error)
+	// Untold returns what Create would store of these problems: those to tell, and those told that were last worked out
+	// from another lịch trình.
+	Untold(ctx context.Context, warning model.Warning, limits WarningLimits) ([]model.WarningProblem, error)
+	// Create stores, while the lịch trình it was made from is in force, a cảnh báo of the problems to tell: those the
+	// nhóm has not heard of within the daily limit, and the urgent ones told for another lịch trình long enough ago.
+	// Other told ones are brought up to date without telling; false when nothing is to be told.
+	Create(ctx context.Context, warning model.Warning, limits WarningLimits) (bool, error)
 	// List returns the cảnh báo of a chuyến đi, newest first.
 	List(ctx context.Context, tripID string) ([]model.Warning, error)
 	// Unsent returns the cảnh báo of the running chuyến đi that still have to be told, oldest first.
@@ -49,29 +60,63 @@ type warningRow struct {
 	PostedAt   *time.Time `gorm:"column:posted_at"`
 }
 
-func (r *warningRepository) Untold(ctx context.Context, tripID, day string, problems []model.WarningProblem, maxMinor int) ([]model.WarningProblem, error) {
-	var told []string
-	err := r.db.WithContext(ctx).Raw(`SELECT problem ->> 'key' FROM trip_warnings, jsonb_array_elements(problems) AS problem
-		WHERE trip_id = ?`, tripID).Scan(&told).Error
-	if err != nil {
-		return nil, fmt.Errorf("read told problems of trip %s: %w", tripID, err)
-	}
-	untold := slices.DeleteFunc(slices.Clone(problems), func(problem model.WarningProblem) bool { return slices.Contains(told, problem.Key) })
-	if len(untold) == 0 || model.UrgentProblems(untold) {
-		return untold, nil
-	}
-	var minor int64
-	err = r.db.WithContext(ctx).Table("trip_warnings").Where("trip_id = ? AND on_date = ? AND NOT urgent", tripID, day).Count(&minor).Error
-	if err != nil {
-		return nil, fmt.Errorf("count warnings of trip %s: %w", tripID, err)
-	}
-	if minor >= int64(maxMinor) {
-		return nil, nil
-	}
-	return untold, nil
+// sortedProblems are the problems of one look by what is to be done with them.
+type sortedProblems struct {
+	tell []model.WarningProblem
+	// update holds the problems to replace in a stored cảnh báo, rows are those cảnh báo.
+	update map[string][]model.WarningProblem
+	rows   []model.Warning
 }
 
-func (r *warningRepository) Create(ctx context.Context, warning model.Warning, day string, maxMinor int) (created bool, err error) {
+func (r *warningRepository) sort(ctx context.Context, warning model.Warning, limits WarningLimits) (sortedProblems, error) {
+	rows, err := r.List(ctx, warning.TripID)
+	if err != nil {
+		return sortedProblems{}, err
+	}
+	sorted := sortedProblems{update: map[string][]model.WarningProblem{}, rows: rows}
+	for _, problem := range warning.Problems {
+		problem.PlanID = warning.PlanID
+		var stored model.WarningProblem
+		// The rows are newest first, so this is how the problem was told last.
+		index := slices.IndexFunc(rows, func(row model.Warning) bool {
+			return slices.ContainsFunc(row.Problems, func(other model.WarningProblem) bool {
+				stored = other
+				return other.Key == problem.Key
+			})
+		})
+		switch {
+		case index < 0, problem.Urgent && rows[index].PlanID != warning.PlanID && warning.CreatedAt.Sub(rows[index].CreatedAt) >= limits.RetellAfter:
+			sorted.tell = append(sorted.tell, problem)
+		case stored.PlanID != warning.PlanID:
+			sorted.update[rows[index].ID] = append(sorted.update[rows[index].ID], problem)
+		}
+	}
+	if len(sorted.tell) == 0 || model.UrgentProblems(sorted.tell) {
+		return sorted, nil
+	}
+	var minor int64
+	err = r.db.WithContext(ctx).Table("trip_warnings").Where("trip_id = ? AND on_date = ? AND NOT urgent", warning.TripID, limits.Day).Count(&minor).Error
+	if err != nil {
+		return sortedProblems{}, fmt.Errorf("count warnings of trip %s: %w", warning.TripID, err)
+	}
+	if minor >= int64(limits.MaxMinor) {
+		sorted.tell = nil
+	}
+	return sorted, nil
+}
+
+func (r *warningRepository) Untold(ctx context.Context, warning model.Warning, limits WarningLimits) ([]model.WarningProblem, error) {
+	sorted, err := r.sort(ctx, warning, limits)
+	if err != nil {
+		return nil, err
+	}
+	for _, problems := range sorted.update {
+		sorted.tell = append(sorted.tell, problems...)
+	}
+	return sorted.tell, nil
+}
+
+func (r *warningRepository) Create(ctx context.Context, warning model.Warning, limits WarningLimits) (created bool, err error) {
 	err = r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// The nhóm's lock lets one replica in at a time, so the second one finds the problem told.
 		trip, err := lockTripByID(tx, warning.TripID)
@@ -81,16 +126,36 @@ func (r *warningRepository) Create(ctx context.Context, warning model.Warning, d
 		if trip.Status != model.TripInProgress || trip.ScheduleID == nil || *trip.ScheduleID != warning.PlanID {
 			return nil
 		}
-		untold, err := (&warningRepository{db: tx}).Untold(ctx, warning.TripID, day, warning.Problems, maxMinor)
-		if err != nil || len(untold) == 0 {
+		sorted, err := (&warningRepository{db: tx}).sort(ctx, warning, limits)
+		if err != nil {
 			return err
 		}
-		problems, err := json.Marshal(untold)
+		for _, row := range sorted.rows {
+			fresh, ok := sorted.update[row.ID]
+			if !ok {
+				continue
+			}
+			kept := slices.DeleteFunc(row.Problems, func(old model.WarningProblem) bool {
+				return slices.ContainsFunc(fresh, func(problem model.WarningProblem) bool { return problem.Key == old.Key })
+			})
+			problems, err := json.Marshal(append(kept, fresh...))
+			if err != nil {
+				return fmt.Errorf("encode warning: %w", err)
+			}
+			err = tx.Exec("UPDATE trip_warnings SET problems = CAST(? AS jsonb) WHERE warning_id = ?", string(problems), row.ID).Error
+			if err != nil {
+				return fmt.Errorf("update warning %s: %w", row.ID, err)
+			}
+		}
+		if len(sorted.tell) == 0 {
+			return nil
+		}
+		problems, err := json.Marshal(sorted.tell)
 		if err != nil {
 			return fmt.Errorf("encode warning: %w", err)
 		}
 		err = tx.Exec(`INSERT INTO trip_warnings (trip_id, plan_id, on_date, urgent, problems, created_at)
-			VALUES (?, ?, ?, ?, CAST(? AS jsonb), ?)`, warning.TripID, warning.PlanID, day, model.UrgentProblems(untold), string(problems), warning.CreatedAt).Error
+			VALUES (?, ?, ?, ?, CAST(? AS jsonb), ?)`, warning.TripID, warning.PlanID, limits.Day, model.UrgentProblems(sorted.tell), string(problems), warning.CreatedAt).Error
 		if err != nil {
 			return fmt.Errorf("store warning of trip %s: %w", warning.TripID, err)
 		}

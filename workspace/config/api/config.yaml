@@ -160,6 +160,7 @@ trips:
     ignore_delay: 10m         # a delay up to this is made up for by a shorter visit
     max_minor_per_day: 2      # a booking or a required place at risk is always told
     delivery_lease: 1m
+    retell_after: 30m         # an urgent problem that survives a changed lịch trình is told again, but not more often than this
     outdoor_tag: outdoor      # of plans.defaults.place_tags; the weather and the dark matter for these places only
     rain: {probability: 60, mm_per_hour: 2.5} # percent and mm in one hour, both
     storm: {codes: [95, 96, 97, 99], gust_kmh: 62} # WMO codes of a thunderstorm: https://open-meteo.com/en/docs; 62 km/h is Beaufort 8

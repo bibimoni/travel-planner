@@ -227,6 +227,8 @@ type Warnings struct {
 	IgnoreDelay time.Duration `koanf:"ignore_delay"`
 	// MaxMinorPerDay bounds the cảnh báo that are not about a booking or a required place.
 	MaxMinorPerDay int `koanf:"max_minor_per_day"`
+	// RetellAfter is how long an urgent problem is not told again after the lịch trình changed.
+	RetellAfter time.Duration `koanf:"retell_after"`
 	// DeliveryLease is how long one replica may take to send a cảnh báo before another tries.
 	DeliveryLease time.Duration `koanf:"delivery_lease"`
 	// OutdoorTag is the tag of plans.defaults.place_tags for which the weather and the dark matter.
@@ -1012,6 +1014,7 @@ func (o Outline) validate(plans Plans) []error {
 func (w Warnings) validate(plans Plans) (errs []error) {
 	for name, value := range map[string]time.Duration{
 		"check_interval": w.CheckInterval, "traffic_interval": w.TrafficInterval, "late_after": w.LateAfter, "delivery_lease": w.DeliveryLease,
+		"retell_after": w.RetellAfter,
 	} {
 		if value <= 0 {
 			errs = append(errs, fmt.Errorf("trips.warnings.%s must be positive", name))

@@ -32,7 +32,7 @@ const (
 type Warning struct {
 	ID     string
 	TripID string
-	// PlanID is the lịch trình it was made from; its options hold for that one only.
+	// PlanID is the lịch trình it was told for.
 	PlanID    string
 	Problems  []WarningProblem
 	CreatedAt time.Time
@@ -66,6 +66,8 @@ type WarningProblem struct {
 	// Until is when nothing can be done about it any more.
 	Until   time.Time       `json:"until"`
 	Options []WarningOption `json:"options,omitempty"`
+	// PlanID is the lịch trình the problem and its options were last worked out from.
+	PlanID string `json:"plan_id,omitempty"`
 }
 
 // WarningOption is a checked alternative as it was when the warning was made; a member sends it as a đề xuất.

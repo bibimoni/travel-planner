@@ -22,8 +22,8 @@ type WarningService interface {
 	Weather(ctx context.Context, plan model.Plan, places []Place, required []string, day int, now time.Time) (problems []model.WarningProblem, state string)
 	// Holiday finds the public holiday of one day with stops.
 	Holiday(plan model.Plan, day int) []model.WarningProblem
-	// Untold leaves out what need not be told; Create does so again, so that several replicas tell it once.
-	Untold(ctx context.Context, tripID string, problems []model.WarningProblem, now time.Time) ([]model.WarningProblem, error)
+	// Untold leaves out what need not be stored; Create does so again, so that several replicas tell it once.
+	Untold(ctx context.Context, plan model.Plan, problems []model.WarningProblem, now time.Time) ([]model.WarningProblem, error)
 	Create(ctx context.Context, plan model.Plan, problems []model.WarningProblem, now time.Time) (bool, error)
 	// Open lists what still matters for the lịch trình in force, newest first. Options of an earlier one are left out.
 	Open(ctx context.Context, plan model.Plan, now time.Time) ([]model.Warning, error)
@@ -43,6 +43,8 @@ type WarningConfig struct {
 	Travel         InstanceDefaults
 	OutdoorTag     string
 	MaxMinorPerDay int
+	// RetellAfter is how long an urgent problem is not told again, however often the lịch trình changes.
+	RetellAfter time.Duration
 	// LegWindow is how long a chặng counts as asked, longer than anyone looks at it.
 	LegWindow     time.Duration
 	DeliveryLease time.Duration
@@ -180,12 +182,20 @@ func planDate(plan model.Plan, number int) string {
 	return plan.StartDate.AddDate(0, 0, number-1).Format(time.DateOnly)
 }
 
-func (s *warningService) Untold(ctx context.Context, tripID string, problems []model.WarningProblem, now time.Time) ([]model.WarningProblem, error) {
-	return s.warnings.Untold(ctx, tripID, tripDay(now), problems, s.config.MaxMinorPerDay)
+func (s *warningService) Untold(ctx context.Context, plan model.Plan, problems []model.WarningProblem, now time.Time) ([]model.WarningProblem, error) {
+	return s.warnings.Untold(ctx, newWarning(plan, problems, now), s.limits(now))
 }
 
 func (s *warningService) Create(ctx context.Context, plan model.Plan, problems []model.WarningProblem, now time.Time) (bool, error) {
-	return s.warnings.Create(ctx, model.Warning{TripID: plan.TripID, PlanID: plan.ID, Problems: problems, CreatedAt: now}, tripDay(now), s.config.MaxMinorPerDay)
+	return s.warnings.Create(ctx, newWarning(plan, problems, now), s.limits(now))
+}
+
+func newWarning(plan model.Plan, problems []model.WarningProblem, now time.Time) model.Warning {
+	return model.Warning{TripID: plan.TripID, PlanID: plan.ID, Problems: problems, CreatedAt: now}
+}
+
+func (s *warningService) limits(now time.Time) repository.WarningLimits {
+	return repository.WarningLimits{Day: tripDay(now), MaxMinor: s.config.MaxMinorPerDay, RetellAfter: s.config.RetellAfter}
 }
 
 func (s *warningService) Open(ctx context.Context, plan model.Plan, now time.Time) ([]model.Warning, error) {
@@ -194,14 +204,23 @@ func (s *warningService) Open(ctx context.Context, plan model.Plan, now time.Tim
 		return nil, err
 	}
 	stops := allStops(plan)
+	// An urgent problem told again is shown as it was told last.
+	newer := map[string]bool{}
 	for i := range warnings {
+		var keys []string
+		for _, problem := range warnings[i].Problems {
+			keys = append(keys, problem.Key)
+		}
 		warnings[i].Problems = slices.DeleteFunc(warnings[i].Problems, func(problem model.WarningProblem) bool {
-			return !problem.Until.After(now) || (problem.PlaceID != "" && !slices.ContainsFunc(stops, func(stop model.ItineraryItem) bool {
+			return newer[problem.Key] || !problem.Until.After(now) || (problem.PlaceID != "" && !slices.ContainsFunc(stops, func(stop model.ItineraryItem) bool {
 				return stop.PlaceID == problem.PlaceID && stop.ArriveAt.Equal(problem.ArriveAt)
 			}))
 		})
-		if warnings[i].PlanID != plan.ID {
-			for p := range warnings[i].Problems {
+		for _, key := range keys {
+			newer[key] = true
+		}
+		for p := range warnings[i].Problems {
+			if warnings[i].Problems[p].PlanID != plan.ID {
 				warnings[i].Problems[p].Options = nil
 			}
 		}

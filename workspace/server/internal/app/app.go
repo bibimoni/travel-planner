@@ -441,7 +441,7 @@ func liveSource(cfg config.LiveSource) platform.LiveSource {
 func warningConfig(cfg config.Config, travel service.InstanceDefaults) service.WarningConfig {
 	rules := cfg.Trips.Warnings
 	built := service.WarningConfig{Travel: travel, OutdoorTag: rules.OutdoorTag, MaxMinorPerDay: rules.MaxMinorPerDay,
-		LegWindow: 2 * rules.TrafficLead, DeliveryLease: rules.DeliveryLease,
+		RetellAfter: rules.RetellAfter, LegWindow: 2 * rules.TrafficLead, DeliveryLease: rules.DeliveryLease,
 		Rain:  service.RainRule{Probability: rules.Rain.Probability, MMPerHour: rules.Rain.MMPerHour},
 		Storm: service.StormRule{Codes: rules.Storm.Codes, GustKMH: rules.Storm.GustKMH}}
 	for _, holiday := range rules.Holidays {

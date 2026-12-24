@@ -347,20 +347,6 @@ func TestUC_08_0001_Extra_WarningIsPostedOnceTheChatIsBack(t *testing.T) {
 	assert.Equal(t, int64(1), notificationCountOfType(t, app, trip.member.id, "trip.warning"))
 }
 
-func TestUC_08_0001_Extra_FailedLookAsksAboutTheRoadAgain(t *testing.T) {
-	source, slow := slowRoads(t, 50)
-	app, trip := startWatched(t, slow)
-	require.NoError(t, app.DB.Exec("ALTER TABLE trip_warnings RENAME TO trip_warnings_away").Error)
-	setClock(t, app, "09:00")
-	assert.Error(t, app.TripWatcher.Step(t.Context(), app.now))
-	require.NoError(t, app.DB.Exec("ALTER TABLE trip_warnings_away RENAME TO trip_warnings").Error)
-
-	watchAt(t, app, "09:05")
-
-	assert.Len(t, source.calls(), 2)
-	require.Len(t, trip.heard(app), 1)
-}
-
 // optionKinds are the options of a problem as "kind mode".
 func optionKinds(problem liveProblem) (kinds []string) {
 	for _, option := range problem.Options {
@@ -415,4 +401,57 @@ func TestUC_08_0001_Extra_WarningSaysWhenNothingHelps(t *testing.T) {
 	problem := openLive(t, app, trip.member).Warnings[0].Problems[0]
 	assert.Empty(t, problem.Options)
 	assert.Contains(t, problem.Text, "Chưa có cách đổi nào giúp được")
+}
+
+func TestUC_08_0001_Extra_RiskThatStaysIsShownAfterAChange(t *testing.T) {
+	for name, required := range map[string]bool{"a required place is told again": true, "a small one once": false} {
+		t.Run(name, func(t *testing.T) {
+			_, storm := forecast(t, map[int]int{9: 95, 10: 95, 11: 95, 12: 95, 13: 95})
+			app, trip := startWatched(t, storm)
+			if required {
+				requirePlace(t, app, trip, "Chùa")
+			}
+			told := func() int64 { return notificationCountOfType(t, app, trip.member.id, "trip.warning") }
+			watchAt(t, app, "07:00")
+			require.Equal(t, int64(1), told())
+
+			// moved puts the rest of the day half an hour later, then lets the watcher look.
+			moved := func(at string) {
+				setClock(t, app, at)
+				p := propose(t, app, trip.member, 1, "later")
+				expect(t, apply(t, app, trip.leader, p.ID), http.StatusOK, "")
+				watchAt(t, app, at)
+				var shown []liveProblem
+				for _, warning := range openLive(t, app, trip.member).Warnings {
+					shown = append(shown, warning.Problems...)
+				}
+				require.Len(t, shown, 1, "it still storms at %s, one risk shown once", at)
+				assert.Equal(t, "storm", shown[0].Kind)
+				assert.NotEmpty(t, shown[0].Options, "options of the lịch trình in force")
+			}
+			after := int64(1)
+			if required {
+				after = 2
+			}
+			moved("07:40")
+			assert.Equal(t, after, told())
+			moved("07:45")
+			moved("07:50")
+			assert.Equal(t, after, told(), "changes in a row do not flood the nhóm")
+		})
+	}
+}
+
+func TestUC_08_0001_Extra_FailedLookAsksAboutTheRoadAgain(t *testing.T) {
+	source, slow := slowRoads(t, 50)
+	app, trip := startWatched(t, slow)
+	require.NoError(t, app.DB.Exec("ALTER TABLE trip_warnings RENAME TO trip_warnings_away").Error)
+	setClock(t, app, "09:00")
+	assert.Error(t, app.TripWatcher.Step(t.Context(), app.now))
+	require.NoError(t, app.DB.Exec("ALTER TABLE trip_warnings_away RENAME TO trip_warnings").Error)
+
+	watchAt(t, app, "09:05")
+
+	assert.Len(t, source.calls(), 2)
+	require.Len(t, trip.heard(app), 1)
 }

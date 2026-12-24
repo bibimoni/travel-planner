@@ -28,6 +28,8 @@ type TripWatcher struct {
 	config        TripWatcherConfig
 	// checkedAt is this replica's last look at time and weather.
 	checkedAt time.Time
+	// lookedAt is the lịch trình of each chuyến đi this replica last looked at completely.
+	lookedAt map[string]string
 }
 
 type TripWatcherConfig struct {
@@ -45,7 +47,7 @@ func NewTripWatcher(trips service.TripService, members service.MemberService, pl
 	changes service.AdjustmentService, warnings service.WarningService, notifications service.NotificationService, chat service.MatrixService,
 	config TripWatcherConfig) *TripWatcher {
 	return &TripWatcher{trips: trips, members: members, plans: plans, places: places, changes: changes, warnings: warnings,
-		notifications: notifications, chat: chat, config: config}
+		notifications: notifications, chat: chat, config: config, lookedAt: map[string]string{}}
 }
 
 // Run looks until ctx ends. A failure is logged and the next look tries again.
@@ -104,6 +106,8 @@ func (w *TripWatcher) look(ctx context.Context, trip model.Trip, places []servic
 	if err != nil {
 		return err
 	}
+	// A lịch trình that was changed is looked at completely at once, for what still holds in it.
+	everything = everything || w.lookedAt[trip.ID] != plan.ID
 	leg, due, err := w.changes.NextLeg(ctx, plan, places, now, w.config.TrafficLead)
 	if err != nil {
 		return err
@@ -158,7 +162,13 @@ func (w *TripWatcher) look(ctx context.Context, trip model.Trip, places []servic
 	if due {
 		known = &leg
 	}
-	return w.warn(ctx, plan, places, asked.MustVisit, problems, known, now)
+	if err := w.warn(ctx, plan, places, asked.MustVisit, problems, known, now); err != nil {
+		return err
+	}
+	if everything {
+		w.lookedAt[trip.ID] = plan.ID
+	}
+	return nil
 }
 
 // days are today and, from the configured evening hour on, tomorrow; between two full looks only today.
@@ -177,7 +187,7 @@ func (w *TripWatcher) warn(ctx context.Context, plan model.Plan, places []servic
 	if len(problems) == 0 {
 		return nil
 	}
-	problems, err := w.warnings.Untold(ctx, plan.TripID, problems, now)
+	problems, err := w.warnings.Untold(ctx, plan, problems, now)
 	if err != nil {
 		return err
 	}
