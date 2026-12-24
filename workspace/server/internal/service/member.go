@@ -93,7 +93,7 @@ func (s *memberService) SetRole(ctx context.Context, groupID, actorID, targetID 
 }
 
 func (s *memberService) HandOver(ctx context.Context, groupID, actorID, targetID string, role model.MemberRole) error {
-	// Allowed on an ended trip too, or its Trưởng nhóm could never leave.
+	// The Trưởng nhóm may still hand over after the end, or they could never leave.
 	return s.members.Change(ctx, groupID, func(trip model.Trip, members []model.Member) (repository.MemberChange, error) {
 		var none repository.MemberChange
 		actor, _ := roleIn(members, actorID)
@@ -103,6 +103,9 @@ func (s *memberService) HandOver(ctx context.Context, groupID, actorID, targetID
 			return none, model.ErrTripArchived
 		case actor != role || actorID == targetID:
 			return none, model.ErrForbidden
+		// An ended trip's nhóm is read-only (UC-08-0006).
+		case role == model.MemberDeputy && trip.Status == model.TripEnded:
+			return none, model.ErrTripEnded
 		case !ok:
 			return none, model.ErrMemberNotFound
 		// A Phó nhóm passes the role to an ordinary member only.
