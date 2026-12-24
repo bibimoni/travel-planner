@@ -29,6 +29,7 @@ type Options struct {
 	Mailer         service.Mailer
 	ObjectStore    service.ObjectStore
 	EmbeddingQueue service.EmbeddingQueue
+	Matrix         service.MatrixService
 	Docs           router.Docs
 	// Lifetime bounds work that outlives one request (run deadlines); nil means the
 	// background steps live as long as the process.
@@ -112,10 +113,14 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	})
 	passwordResetQueue := platform.NewRedisPasswordResetQueue(redisClient,
 		cfg.Auth.PasswordResetQueue.Capacity, cfg.Auth.PasswordResetQueue.MaxAttempts, cfg.Auth.PasswordResetQueue.VisibilityTimeout)
-	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc, passwordResetQueue, cfg.Auth.PasswordResetQueue.PollInterval)
+	chatSvc := options.Matrix
+	if chatSvc == nil {
+		chatSvc = NewMatrix(cfg)
+	}
+	authUC := usecase.NewAuthUsecase(userSvc, authSvc, sessionSvc, passwordResetQueue, chatSvc, cfg.Auth.PasswordResetQueue.PollInterval)
 	profileRepo := repository.NewPreferenceProfileRepository(db)
 	preferenceSvc := service.NewPreferenceService(profileRepo, embeddingQueue)
-	userUC := usecase.NewUserUsecase(userSvc, preferenceSvc)
+	userUC := usecase.NewUserUsecase(userSvc, preferenceSvc, chatSvc)
 
 	coverSvc := service.NewCoverService(objectStore, cfg.Storage.PublicBasePath, service.AvatarConfig{
 		OutputSide: cfg.Storage.CoverOutputSide, MaxAxis: cfg.Storage.AvatarMaxAxis, MaxPixels: cfg.Storage.AvatarMaxPixels,
@@ -125,7 +130,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	tripSvc := service.NewTripService(tripRepo)
 	memberRepo := repository.NewMemberRepository(db)
 	memberSvc := service.NewMemberService(memberRepo, tripRepo)
-	chatSvc := service.NewMatrixStub(cfg.Matrix.ServerName)
+	matrixUC := usecase.NewMatrixUsecase(chatSvc, tripSvc, userSvc, memberSvc, cfg.Matrix.RequestTimeout)
 	inviteSvc := service.NewInviteService(repository.NewInviteRepository(db), service.InviteConfig{
 		DirectTTL: cfg.Invites.DirectTTL, LinkTTL: cfg.Invites.LinkTTL, MaxTTL: cfg.Invites.MaxTTL,
 		MaxMembers: cfg.Groups.MaxMembers,
@@ -195,7 +200,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
 		})
-	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, notificationSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, notificationSvc, chatSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, requestSvc, userSvc,
 		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
@@ -207,10 +212,10 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength,
 	})
 
-	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, chatSvc, inviteSvc, notificationSvc, coverSvc)
+	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, chatSvc, inviteSvc, notificationSvc, coverSvc, cfg.Matrix.RequestTimeout)
 	groupUC := usecase.NewGroupUsecase(tripSvc, memberSvc, chatSvc, notificationSvc, coverSvc)
 	inviteUC := usecase.NewInviteUsecase(tripSvc, inviteSvc, memberSvc, friendSvc, userSvc, chatSvc, notificationSvc,
-		usecase.InviteUsecaseConfig{SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength})
+		usecase.InviteUsecaseConfig{SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength, SettleTimeout: cfg.Matrix.RequestTimeout})
 
 	handler := router.New(
 		router.Middlewares{
@@ -243,6 +248,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Trip:         controller.NewTripController(tripUC),
 			Group:        controller.NewGroupController(groupUC),
 			Invites:      controller.NewInviteController(inviteUC),
+			Matrix:       controller.NewMatrixController(matrixUC),
 			Requirements: controller.NewRequirementController(requirementUC),
 			Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{
 				Usecase: requestUC, HeartbeatInterval: cfg.Requests.HeartbeatInterval,
@@ -263,6 +269,23 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		SolveCollector:   platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg)),
 		SolveQueue:       solveQueue, PlanCollector: planCollector,
 		EmbeddingJobs: embeddingJobs, EmbeddingQueue: redisEmbeddingQueue}, nil
+}
+
+// NewMatrix builds the Synapse adapter for the API and the reconcile command.
+func NewMatrix(cfg config.Config) service.MatrixService {
+	return platform.NewMatrix(platform.MatrixConfig{
+		BaseURL: cfg.Matrix.BaseURL, ServerName: cfg.Matrix.ServerName,
+		JWTSecret: cfg.Matrix.JWTSecret, RegistrationSecret: cfg.Matrix.RegistrationSecret,
+		LoginTokenTTL: cfg.Matrix.LoginTokenTTL, RequestTimeout: cfg.Matrix.RequestTimeout,
+		MaxAttempts: cfg.Matrix.MaxAttempts, RetryWait: cfg.Matrix.RetryWait,
+	})
+}
+
+// NewRoomReconciler needs neither Redis nor the object store, so the repair works while they are down.
+func NewRoomReconciler(db *gorm.DB, chat service.ChatService) *usecase.RoomReconciler {
+	trips := repository.NewTripRepository(db)
+	return usecase.NewRoomReconciler(service.NewTripService(trips),
+		service.NewMemberService(repository.NewMemberRepository(db), trips), chat)
 }
 
 // NewEmbeddingJobs shares the production worker and queue between the API and backfill command.

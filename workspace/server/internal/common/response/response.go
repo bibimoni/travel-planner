@@ -35,10 +35,11 @@ func Accepted(c *gin.Context, data any) {
 // NoContent answers nothing to claim or nothing more to send, so the caller simply asks again.
 func NoContent(c *gin.Context) { c.Status(http.StatusNoContent) }
 
-// Error aborts the chain with the client code and message of err; err's own text only goes to the log.
+// Error aborts the chain with the client code and message of err; err's own text only goes to the log, and only
+// when the server is at fault.
 func Error(c *gin.Context, err error) {
 	e, fields := clientError(err)
-	if e.Kind == model.KindInternal {
+	if statusOf[e.Kind] >= http.StatusInternalServerError {
 		logger.Get(c.Request.Context()).Error().Err(err).Str("path", c.FullPath()).Msg("request failed")
 	}
 	c.AbortWithStatusJSON(statusOf[e.Kind], ErrorBody{Code: e.Code, Message: e.Message, Errors: fields})

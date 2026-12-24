@@ -83,7 +83,14 @@ type Redis struct {
 }
 
 type Matrix struct {
-	ServerName string `koanf:"server_name"`
+	ServerName         string        `koanf:"server_name"`
+	BaseURL            string        `koanf:"base_url"`
+	JWTSecret          string        `koanf:"jwt_secret"`
+	RegistrationSecret string        `koanf:"registration_secret"`
+	LoginTokenTTL      time.Duration `koanf:"login_token_ttl"`
+	RequestTimeout     time.Duration `koanf:"request_timeout"`
+	MaxAttempts        int           `koanf:"max_attempts"`
+	RetryWait          time.Duration `koanf:"retry_wait"`
 }
 
 type Groups struct {
@@ -426,9 +433,11 @@ func (c Config) validate() error {
 		}
 		for name, value := range map[string]string{
 			"database.url": c.Database.URL, "redis.url": c.Redis.URL,
-			"auth.access_token_secret": c.Auth.AccessTokenSecret,
-			"agent.run_token_secret":   c.Agent.RunTokenSecret,
-			"storage.access_key":       c.Storage.AccessKey, "storage.secret_key": c.Storage.SecretKey,
+			"auth.access_token_secret":   c.Auth.AccessTokenSecret,
+			"matrix.jwt_secret":          c.Matrix.JWTSecret,
+			"matrix.registration_secret": c.Matrix.RegistrationSecret,
+			"agent.run_token_secret":     c.Agent.RunTokenSecret,
+			"storage.access_key":         c.Storage.AccessKey, "storage.secret_key": c.Storage.SecretKey,
 			"embedding.interpreter.api_key": c.Embedding.Interpreter.APIKey,
 		} {
 			if secretMissing(value) {
@@ -442,6 +451,7 @@ func (c Config) validate() error {
 	for name, value := range map[string]int{
 		"server.port":                            c.Server.Port,
 		"users.search_result_limit":              c.Users.SearchResultLimit,
+		"matrix.max_attempts":                    c.Matrix.MaxAttempts,
 		"groups.max_members":                     c.Groups.MaxMembers,
 		"users.search_query_max_length":          c.Users.SearchQueryMaxLength,
 		"auth.password_reset_queue.capacity":     c.Auth.PasswordResetQueue.Capacity,
@@ -494,6 +504,9 @@ func (c Config) validate() error {
 		}
 	}
 	for name, value := range map[string]time.Duration{
+		"matrix.login_token_ttl":                       c.Matrix.LoginTokenTTL,
+		"matrix.request_timeout":                       c.Matrix.RequestTimeout,
+		"matrix.retry_wait":                            c.Matrix.RetryWait,
 		"database.slow_query_threshold":                c.Database.SlowQueryThreshold,
 		"database.conn_max_lifetime":                   c.Database.ConnMaxLifetime,
 		"auth.session_cleanup_interval":                c.Auth.SessionCleanupInterval,

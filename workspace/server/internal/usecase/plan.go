@@ -88,13 +88,14 @@ type planUsecase struct {
 	trips         service.TripService
 	members       service.MemberService
 	notifications service.NotificationService
+	matrix        service.MatrixService
 	maxDays       int
 	maxPlanCount  int
 }
 
-func NewPlanUsecase(plans service.PlanService, parameters service.PlanParameterService, trips service.TripService, members service.MemberService, notifications service.NotificationService, maxDays, maxPlanCount int) PlanUsecase {
+func NewPlanUsecase(plans service.PlanService, parameters service.PlanParameterService, trips service.TripService, members service.MemberService, notifications service.NotificationService, matrix service.MatrixService, maxDays, maxPlanCount int) PlanUsecase {
 	return &planUsecase{plans: plans, parameters: parameters, trips: trips, members: members, notifications: notifications,
-		maxDays: maxDays, maxPlanCount: maxPlanCount}
+		matrix: matrix, maxDays: maxDays, maxPlanCount: maxPlanCount}
 }
 
 // Parameters is UC-05-0010's declaration-status view and UC-07-0001's parameter review.
@@ -171,6 +172,10 @@ func (u *planUsecase) Keep(ctx context.Context, in *KeepPlanInput) (*PlanOutput,
 	if err != nil {
 		return nil, err
 	}
+	// The link is the reference to the phương án; the web app turns it into a button.
+	logSideEffect(ctx, u.matrix.SendNotice(ctx, chatRoom(trip), plan.ID+":kept",
+		plan.KeptByName+" đã lưu phương án “"+plan.Title+"”. Xem phương án tại "+tripLink(trip.ID)+"/plans/"+plan.ID),
+		"tell chat room about kept plan "+plan.ID)
 	return &PlanOutput{Plan: plan}, nil
 }
 

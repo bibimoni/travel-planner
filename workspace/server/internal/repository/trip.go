@@ -33,8 +33,12 @@ type TripRepository interface {
 	SetDates(ctx context.Context, tripID string, start, end time.Time) error
 	// Create stores the group, its conversation, the trip and the creator's leader stint in one transaction.
 	Create(ctx context.Context, p CreateTripParams) (model.Trip, error)
+	// HasConversation tells whether a stored nhóm owns this Matrix room.
+	HasConversation(ctx context.Context, conversationID string) (bool, error)
 	// GetByID returns model.ErrNotFound when no trip has this id.
 	GetByID(ctx context.Context, id string) (model.Trip, error)
+	// IDs lists every chuyến đi, ended and archived included, oldest first.
+	IDs(ctx context.Context) ([]string, error)
 	// List returns the chuyến đi the person is an active member of, newest first.
 	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
 	// Update writes the draft only if old is still stored and the trip is not archived, else model.ErrTripEditConflict.
@@ -54,7 +58,7 @@ func NewTripRepository(db *gorm.DB) TripRepository {
 }
 
 func (r *tripRepository) Create(ctx context.Context, p CreateTripParams) (model.Trip, error) {
-	var tripID string
+	var created model.Trip
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		group := groupRow{}
 		if err := tx.Create(&group).Error; err != nil {
@@ -75,13 +79,24 @@ func (r *tripRepository) Create(ctx context.Context, p CreateTripParams) (model.
 		if err := addLeaderStint(tx, group.GroupID, p.CreatorID); err != nil {
 			return err
 		}
-		tripID = trip.TripID
-		return nil
+		// Read before the commit, so that no failure can follow it.
+		var err error
+		created, err = (&tripRepository{db: tx}).GetByID(ctx, trip.TripID)
+		return err
 	})
 	if err != nil {
 		return model.Trip{}, err
 	}
-	return r.GetByID(ctx, tripID)
+	return created, nil
+}
+
+func (r *tripRepository) HasConversation(ctx context.Context, conversationID string) (bool, error) {
+	var count int64
+	err := r.db.WithContext(ctx).Table("conversations").Where("conversation_id = ?", conversationID).Count(&count).Error
+	if err != nil {
+		return false, fmt.Errorf("look up conversation: %w", err)
+	}
+	return count > 0, nil
 }
 
 func (r *tripRepository) SetDates(ctx context.Context, tripID string, start, end time.Time) error {
@@ -111,6 +126,14 @@ func mapErr(err error) error {
 		return fmt.Errorf("%w: %v", model.ErrConflict, err)
 	}
 	return err
+}
+
+func (r *tripRepository) IDs(ctx context.Context) ([]string, error) {
+	var ids []string
+	if err := r.db.WithContext(ctx).Table("trips").Order("created_at").Order("trip_id").Pluck("trip_id", &ids).Error; err != nil {
+		return nil, fmt.Errorf("list trip ids: %w", err)
+	}
+	return ids, nil
 }
 
 func (r *tripRepository) List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error) {

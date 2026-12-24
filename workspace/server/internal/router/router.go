@@ -40,6 +40,7 @@ type Controllers struct {
 	Trip          *controller.TripController
 	Group         *controller.GroupController
 	Invites       *controller.InviteController
+	Matrix        *controller.MatrixController
 	Requirements  *controller.RequirementController
 	Requests      *controller.SystemRequestController
 	Plans         *controller.PlanController
@@ -106,6 +107,9 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 
 	protected := v1.Group("", mw.Authenticate)
 	{
+		if c.Matrix != nil {
+			protected.POST(common.PathMatrix+common.PathLoginToken, c.Matrix.LoginToken())
+		}
 		me := protected.Group(common.PathMe)
 		{
 			me.GET("", c.User.ViewProfile())
@@ -184,6 +188,9 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 					leader.POST(common.PathMembers+common.PathUserID+common.PathRole, c.Group.ChangeRole())
 					leader.POST(common.PathLeader, c.Group.HandOverLeader())
 				}
+			}
+			if c.Matrix != nil && mw.RequireTripRole != nil {
+				memberTrips.POST(common.PathMatrix+common.PathJoin, c.Matrix.JoinRoom())
 			}
 			if c.Requirements != nil {
 				memberTrips.GET(common.PathRequirements, c.Requirements.DeclarationStatuses())
