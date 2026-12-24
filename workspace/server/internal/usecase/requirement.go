@@ -131,9 +131,10 @@ func (u *requirementUsecase) SaveDeclaration(ctx context.Context, in *SaveDeclar
 	if err != nil {
 		return nil, err
 	}
-	if saved.Status == model.RequirementConfirmed && (!found || current.Status != model.RequirementConfirmed) {
+	if saved.Status == model.RequirementConfirmed {
 		// The write is committed, so a chat failure is only logged.
-		logSideEffect(ctx, u.announce(ctx, trip, saved), "announce declaration")
+		updated := found && current.Status == model.RequirementConfirmed
+		logSideEffect(ctx, u.announce(ctx, trip, saved, updated), "announce declaration")
 	}
 	return &DeclarationOutput{Requirement: saved}, nil
 }
@@ -193,7 +194,8 @@ func (u *requirementUsecase) DeclarationStatuses(ctx context.Context, in *GetTri
 	return out, nil
 }
 
-func (u *requirementUsecase) announce(ctx context.Context, trip model.Trip, saved model.PersonalRequirement) error {
+// announce tells the nhóm who declared or updated (UC-05-0009 step 6), never what they wrote.
+func (u *requirementUsecase) announce(ctx context.Context, trip model.Trip, saved model.PersonalRequirement, updated bool) error {
 	statuses, err := u.DeclarationStatuses(ctx, &GetTripInput{UserID: saved.UserID, TripID: trip.ID})
 	if err != nil {
 		return err
@@ -209,8 +211,11 @@ func (u *requirementUsecase) announce(ctx context.Context, trip model.Trip, save
 	}
 	room := service.MatrixRoom{ConversationID: trip.ConversationID, Name: trip.Name}
 	eventID := fmt.Sprintf("%s:%s:declared:%d", trip.ID, saved.UserID, time.Now().UnixNano())
-	return u.matrix.SendNotice(ctx, room, eventID,
-		fmt.Sprintf("%s đã xác nhận khai báo (%d/%d).", name, confirmed, len(statuses.Members)))
+	body := fmt.Sprintf("%s đã xác nhận khai báo (%d/%d).", name, confirmed, len(statuses.Members))
+	if updated {
+		body = name + " đã cập nhật khai báo."
+	}
+	return u.matrix.SendNotice(ctx, room, eventID, body)
 }
 
 // sharedOnly keeps the fields their owner chose to show the group.

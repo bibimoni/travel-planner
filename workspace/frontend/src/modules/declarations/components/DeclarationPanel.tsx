@@ -132,7 +132,8 @@ export function DeclarationPanel({
     list.includes(v) ? list.filter(x => x !== v) : [...list, v];
 
   const goReview = () => {
-    if (!values.freeDates.length)
+    // An update may clear the days (UC-05-0009 3.1).
+    if (saved.status !== 'confirmed' && !values.freeDates.length)
       return setError('Chọn ít nhất một ngày bạn rảnh.');
     if (values.budgetPerDay !== null && values.budgetPerDay <= 0)
       return setError('Ngân sách mỗi ngày cần lớn hơn 0.');
@@ -194,6 +195,7 @@ export function DeclarationPanel({
               declaration={saved}
               shared={saved.shared}
               onSharedChange={() => {}}
+              walkingFollows={isGinTripId(tripId)}
             />
           </>
         ) : isConfirmed ? (
@@ -208,6 +210,7 @@ export function DeclarationPanel({
               declaration={saved}
               shared={saved.shared}
               onSharedChange={() => {}}
+              walkingFollows={isGinTripId(tripId)}
             />
             <div className='mt-3 flex flex-wrap items-center gap-3'>
               <Button
@@ -227,6 +230,7 @@ export function DeclarationPanel({
         ) : step === 'review' ? (
           <DeclarationReview
             shared={values.shared}
+            walkingFollows={isGinTripId(tripId)}
             declaration={{ ...saved, ...values }}
             onSharedChange={shared => patch({ shared })}
             intro='HarmoTrek ghi nhận bản khai của bạn như sau. Chọn mục nào chia sẻ với nhóm, mặc định chỉ mình bạn thấy.'

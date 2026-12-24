@@ -7,6 +7,8 @@ import type {
 } from '@/modules/declarations/types';
 
 import { api } from '@/shared/lib/api';
+import { formatDm, formatVnd } from '@/shared/lib/format';
+import { assistantApi } from '@/modules/assistant-mock/services/assistant.api';
 import {
   WALKING_LABEL,
   CONSTRAINT_OPTIONS,
@@ -119,6 +121,37 @@ const toWire = (input: DeclarationDraftInput) => {
   };
 };
 
+/** The fields a member chose to share, as one line; null when there are none. */
+const summary = (d: WireDeclaration, placeName: Map<string, string>) => {
+  const shares = (field: string) => d.sharedFields?.includes(field);
+  const places = (ids: null | string[]) =>
+    (ids ?? []).map(id => placeName.get(id) ?? 'một địa điểm').join(', ');
+  const day = (r: WireDeclaration['dates'][number]) =>
+    r.startDate === r.endDate
+      ? formatDm(r.startDate)
+      : `${formatDm(r.startDate)}–${formatDm(r.endDate)}`;
+  return (
+    [
+      shares('dates') &&
+        d.dates.length > 0 &&
+        `rảnh ${d.dates.map(day).join(', ')}`,
+      shares('budget_max') &&
+        d.budgetMax !== null &&
+        d.budgetMax !== undefined &&
+        `ngân sách tối đa ${formatVnd(d.budgetMax)}/ngày`,
+      shares('constraints') && d.constraints,
+      shares('required_place_ids') &&
+        places(d.requiredPlaceIds) &&
+        `phải đến ${places(d.requiredPlaceIds)}`,
+      shares('preferred_place_ids') &&
+        places(d.preferredPlaceIds) &&
+        `muốn đến ${places(d.preferredPlaceIds)}`,
+    ]
+      .filter(Boolean)
+      .join(' · ') || null
+  );
+};
+
 const mineUrl = (tripId: string) => `/trips/${tripId}/requirements/me`;
 
 export const ginStatuses = (tripId: string) =>
@@ -143,13 +176,24 @@ export const ginDeclarationsApi = {
       ginStatuses(tripId),
       api.get<WireDeclaration>(mineUrl(tripId)),
     ]);
+    const sharesPlaces = statuses.members.some(m =>
+      m.declaration?.sharedFields?.some(f => f.endsWith('_place_ids'))
+    );
+    // Gin stores only place ids; without the list the line still says there is one.
+    const places = sharesPlaces
+      ? await assistantApi.mapPlaces().catch(() => [])
+      : [];
+    const placeName = new Map(places.map(p => [p.id, p.name]));
     return {
       tripDates: [],
       members: statuses.members.map(m => ({
         status: m.status,
-        sharedSummary: null,
         privateSummary: null,
         isMe: m.userId === mine.userId,
+        sharedSummary:
+          m.status === 'confirmed' && m.declaration
+            ? summary(m.declaration, placeName)
+            : null,
         user: {
           id: m.userId,
           avatarUrl: m.avatarUrl,
