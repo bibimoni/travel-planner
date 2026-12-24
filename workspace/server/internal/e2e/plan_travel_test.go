@@ -45,6 +45,10 @@ type travelPlan struct {
 	Stays     []outlineStay     `json:"stays"`
 	Transfers []outlineTransfer `json:"transfers"`
 	Dropped   []outlineTransfer `json:"dropped_transfers"`
+	Served    []struct {
+		Name    string `json:"name"`
+		Percent int    `json:"percent"`
+	} `json:"served"`
 }
 
 // answerWithRide plans one day: a walk to the first place, a ride of 5 km to the second and the same ride back.

@@ -550,8 +550,10 @@ type planResponse struct {
 	Notes         []string          `json:"notes,omitempty"`
 	Days          []planDayResponse `json:"days"`
 	planOutlineResponse
-	Requested int `json:"requested,omitempty"`
-	Found     int `json:"found,omitempty"`
+	// Served compares, for each member, the places of a plan over several điểm đến with their own favourites there.
+	Served    []memberServedResponse `json:"served,omitempty"`
+	Requested int                    `json:"requested,omitempty"`
+	Found     int                    `json:"found,omitempty"`
 	// A pointer keeps the shortfall's false visible while non-suggest responses omit it.
 	DiversitySatisfied *bool `json:"diversity_satisfied,omitempty"`
 	// FoundNote is the sentence a member reads when fewer plans than requested exist.
@@ -559,6 +561,12 @@ type planResponse struct {
 	Plans     []planResponse `json:"plans,omitempty"`
 	// InvalidPlaces stop this plan from being chốt; only the plan detail lists them.
 	InvalidPlaces []planPlaceResponse `json:"invalid_places,omitempty"`
+}
+
+type memberServedResponse struct {
+	UserID  string `json:"user_id"`
+	Name    string `json:"name"`
+	Percent int    `json:"percent"`
 }
 
 // planPlaceResponse is one place that stopped operating.
@@ -595,6 +603,9 @@ func presentPlan(plan model.Plan) planResponse {
 	}
 	if !plan.EndDate.IsZero() {
 		presented.EndDate = plan.EndDate.Format(time.DateOnly)
+	}
+	for _, member := range plan.Served {
+		presented.Served = append(presented.Served, memberServedResponse(member))
 	}
 	days := plan.Days
 	if plan.Outline != nil {

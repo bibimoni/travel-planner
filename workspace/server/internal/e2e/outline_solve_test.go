@@ -329,3 +329,26 @@ func TestUC_07_0001_Exception_ARequiredPlaceNeverGoesOnARestDay(t *testing.T) {
 	assert.Contains(t, trip.Stays[1].Failed, "chỉ có thể đến vào ngày nghỉ")
 	assert.Empty(t, trip.Stays[0].Failed)
 }
+
+func TestUC_07_0004_Extra_ALongTripShowsHowWellEachMemberIsServed(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	worker.answerStays(nil)
+	leader := seedRequestUser(t, app, "served-leader", "An")
+	member := addTripMember(t, app, leader, "served-member", "Bình")
+	var wished []string
+	require.NoError(t, app.DB.Raw(`SELECT p.place_id FROM places p JOIN destinations d USING (destination_id)
+		WHERE d.name = 'Hà Nội' AND NOT p.is_base AND NOT p.held_back ORDER BY p.name DESC LIMIT 3`).Scan(&wished).Error)
+	expect(t, call(t, app, member.asFriend(), http.MethodPut, "/trips/"+leader.tripID+"/requirements/me",
+		map[string]any{"status": "confirmed", "preferred_place_ids": wished}), http.StatusOK, "")
+
+	trip := read[suggestedTrip](t, expect(t, planOutline(t, app, leader, twoCities(t, app, 10), nil), http.StatusOK, ""))
+	require.Len(t, trip.Served, 2)
+	percent := map[string]int{}
+	for _, served := range trip.Served {
+		percent[served.Name] = served.Percent
+	}
+	assert.Equal(t, 100, percent["An"], "nothing suits An better")
+	assert.Less(t, percent["Bình"], 100, "none of the places Bình asked for is in it")
+	assert.Positive(t, percent["Bình"])
+	assert.Equal(t, trip.Served, planByID(t, app, member, trip.ID).Served)
+}

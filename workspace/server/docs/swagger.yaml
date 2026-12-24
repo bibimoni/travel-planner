@@ -1043,6 +1043,15 @@ definitions:
       user_id:
         type: string
     type: object
+  controller.memberServedResponse:
+    properties:
+      name:
+        type: string
+      percent:
+        type: integer
+      user_id:
+        type: string
+    type: object
   controller.notificationCountResponse:
     properties:
       count:
@@ -1426,6 +1435,12 @@ definitions:
         type: string
       requested:
         type: integer
+      served:
+        description: Served compares, for each member, the places of a plan over several
+          điểm đến with their own favourites there.
+        items:
+          $ref: '#/definitions/controller.memberServedResponse'
+        type: array
       start_date:
         type: string
       status:

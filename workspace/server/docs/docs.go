@@ -8480,6 +8480,20 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.memberServedResponse": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "percent": {
+                    "type": "integer"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.notificationCountResponse": {
             "type": "object",
             "properties": {
@@ -9054,6 +9068,13 @@ const docTemplate = `{
                 },
                 "requested": {
                     "type": "integer"
+                },
+                "served": {
+                    "description": "Served compares, for each member, the places of a plan over several điểm đến with their own favourites there.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.memberServedResponse"
+                    }
                 },
                 "start_date": {
                     "type": "string"

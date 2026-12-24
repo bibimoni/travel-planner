@@ -141,7 +141,11 @@ func NewPlanService(
 
 func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Plan, error) {
 	if in.Part != nil && in.Part.Plan.Outline != nil {
-		return s.suggestStays(ctx, in)
+		plans, err := s.suggestStays(ctx, in)
+		if err != nil {
+			return nil, err
+		}
+		return plans, s.withServed(ctx, in.TripID, plans)
 	}
 	return s.solve(ctx, in)
 }
@@ -557,11 +561,21 @@ func (s *planService) Get(ctx context.Context, planID, tripID string) (model.Pla
 	if _, err := uuid.Parse(planID); err != nil {
 		return model.Plan{}, model.InvalidFields{"plan_id": model.RuleFormat}
 	}
-	return s.plans.Get(ctx, planID, tripID)
+	plan, err := s.plans.Get(ctx, planID, tripID)
+	if err != nil {
+		return model.Plan{}, err
+	}
+	plans := []model.Plan{plan}
+	err = s.withServed(ctx, tripID, plans)
+	return plans[0], err
 }
 
 func (s *planService) ListKept(ctx context.Context, tripID string) ([]model.Plan, error) {
-	return s.plans.ListKept(ctx, tripID)
+	plans, err := s.plans.ListKept(ctx, tripID)
+	if err != nil {
+		return nil, err
+	}
+	return plans, s.withServed(ctx, tripID, plans)
 }
 
 // Keep is UC-07-0002: the plan joins the trip's kept list, owned by this member. The
