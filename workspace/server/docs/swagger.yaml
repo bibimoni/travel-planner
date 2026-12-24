@@ -953,6 +953,13 @@ definitions:
       start_base:
         type: string
     type: object
+  controller.planHistoryResponse:
+    properties:
+      runs:
+        items:
+          $ref: '#/definitions/controller.suggestionRunResponse'
+        type: array
+    type: object
   controller.planItemResponse:
     properties:
       arrive_at:
@@ -1378,6 +1385,17 @@ definitions:
       plan_count:
         type: integer
       start_date:
+        type: string
+    type: object
+  controller.suggestionRunResponse:
+    properties:
+      created_at:
+        type: string
+      plans:
+        items:
+          $ref: '#/definitions/controller.planResponse'
+        type: array
+      request_id:
         type: string
     type: object
   controller.systemRequestListResponse:
@@ -5290,6 +5308,53 @@ paths:
       security:
       - BearerAuth: []
       summary: Keep a suggested itinerary option
+      tags:
+      - plans
+  /api/v1/trips/{trip_id}/plans/history:
+    get:
+      description: Only the caller's own, the latest 20; deleted phương án are left
+        out.
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.planHistoryResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: List the caller's earlier suggestions, newest first
       tags:
       - plans
   /api/v1/trips/{trip_id}/plans/suggest:

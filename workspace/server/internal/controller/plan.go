@@ -106,6 +106,25 @@ func (pc *PlanController) ListKeptPlans() gin.HandlerFunc {
 	return Invoke(toListPlansInput, pc.uc.ListKept, writePlanList)
 }
 
+// ListSuggestionHistory implements UC-07-0001 10.2: the caller's own earlier suggestions of a trip.
+//
+//	@Summary		List the caller's earlier suggestions, newest first
+//	@Description	Only the caller's own, the latest 20; deleted phương án are left out.
+//	@Tags			plans
+//	@Produce		json
+//	@Param			trip_id	path		string	true	"Trip id (UUID)"
+//	@Success		200		{object}	response.OKBody{data=planHistoryResponse}
+//	@Failure		401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure		403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure		404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
+//	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.trip_id: INVALID_FORMAT"
+//	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security		BearerAuth
+//	@Router			/api/v1/trips/{trip_id}/plans/history [get]
+func (pc *PlanController) ListSuggestionHistory() gin.HandlerFunc {
+	return Invoke(toListPlansInput, pc.uc.History, writePlanHistory)
+}
+
 // GetPlan implements UC-07-0004: one option in full, day by day.
 //
 //	@Summary	Read one itinerary option
@@ -426,6 +445,16 @@ type planListResponse struct {
 	Plans []planResponse `json:"plans"`
 }
 
+type suggestionRunResponse struct {
+	RequestID string         `json:"request_id"`
+	CreatedAt time.Time      `json:"created_at"`
+	Plans     []planResponse `json:"plans"`
+}
+
+type planHistoryResponse struct {
+	Runs []suggestionRunResponse `json:"runs"`
+}
+
 // tripClock shows stored instants on the trip's clock: Postgres hands them back in UTC,
 // and a member (or the assistant) reading "01:00Z" would misread an 08:00 visit.
 var tripClock = func() *time.Location {
@@ -489,4 +518,17 @@ func writePlanList(c *gin.Context, out *usecase.ListPlansOutput) {
 		plans = append(plans, presentPlan(plan))
 	}
 	response.OK(c, planListResponse{Plans: plans})
+}
+
+func writePlanHistory(c *gin.Context, out *usecase.PlanHistoryOutput) {
+	runs := make([]suggestionRunResponse, 0, len(out.Runs))
+	for _, run := range out.Runs {
+		presented := suggestionRunResponse{RequestID: run.RequestID, CreatedAt: run.CreatedAt.In(tripClock),
+			Plans: make([]planResponse, 0, len(run.Plans))}
+		for _, plan := range run.Plans {
+			presented.Plans = append(presented.Plans, presentPlan(plan))
+		}
+		runs = append(runs, presented)
+	}
+	response.OK(c, planHistoryResponse{Runs: runs})
 }

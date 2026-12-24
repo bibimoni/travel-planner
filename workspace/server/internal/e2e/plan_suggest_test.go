@@ -536,6 +536,53 @@ func TestUC_07_0001_Exception_RemovedMemberOrEndedTrip(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, outsider.Code)
 }
 
+// TestUC_07_0001_Alternative_SenderLooksBackAtEarlierSuggestions is flow 10.2: each member reads their own gợi ý,
+// newest first, whether it came from the button or the hội thoại.
+func TestUC_07_0001_Alternative_SenderLooksBackAtEarlierSuggestions(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "plan-history", "Lan")
+	member := addTripMember(t, app, leader, "plan-history-other", "Vũ")
+	worker.answerFeasible()
+	body := map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"}
+
+	first := suggestByButton(t, app, leader, body)
+	require.Equal(t, http.StatusOK, first.code(), first.body())
+	asked := callConfirmedSuggestDuringRun(t, app, poller, leader, `{"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	require.Equal(t, http.StatusOK, asked.status, asked.toolReply)
+
+	history := func(user planUser) []struct {
+		CreatedAt string `json:"created_at"`
+		Plans     []struct {
+			ID string `json:"id"`
+		} `json:"plans"`
+	} {
+		recorder := authorizedJSON(t, app, user.token, http.MethodGet, "/api/v1/trips/"+leader.tripID+"/plans/history", nil)
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		var answer struct {
+			Data struct {
+				Runs []struct {
+					CreatedAt string `json:"created_at"`
+					Plans     []struct {
+						ID string `json:"id"`
+					} `json:"plans"`
+				} `json:"runs"`
+			} `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &answer))
+		return answer.Data.Runs
+	}
+
+	runs := history(leader)
+	require.Len(t, runs, 2, "one gợi ý from the hội thoại, one from the button")
+	assert.Equal(t, first.plan(t).Data.ID, runs[1].Plans[0].ID, "the earlier one comes last")
+	assert.Empty(t, history(member), "another member's gợi ý stay private")
+
+	var chat int64
+	require.NoError(t, app.DB.Raw("SELECT count(*) FROM system_requests WHERE sender_id = ? AND conversation_id IS NULL",
+		leader.id).Scan(&chat).Error)
+	assert.Equal(t, int64(1), chat, "the button's yêu cầu is in no hội thoại")
+}
+
 // TestUC_07_0001_Exception_SolverKeepsSilent hits the deadline: a suggestion that never
 // gets an answer ends lỗi instead of hanging.
 func TestUC_07_0001_Exception_SolverKeepsSilent(t *testing.T) {

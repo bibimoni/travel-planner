@@ -213,6 +213,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			memberTrips.POST(common.PathPlans+common.PathSuggest, c.Plans.SuggestPlan())
 			memberTrips.GET(common.PathPlanParameters, c.Plans.PlanParameters())
 			memberTrips.GET(common.PathPlans, c.Plans.ListKeptPlans())
+			memberTrips.GET(common.PathPlans+common.PathHistory, c.Plans.ListSuggestionHistory())
 			memberTrips.GET(common.PathPlans+common.PathPlanID, c.Plans.GetPlan())
 			memberTrips.POST(common.PathPlans+common.PathPlanID+common.PathKeep, c.Plans.KeepPlan())
 			memberTrips.DELETE(common.PathPlans+common.PathPlanID, c.Plans.DeletePlan())
