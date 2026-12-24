@@ -170,7 +170,9 @@ func (w *TripWatcher) look(ctx context.Context, trip model.Trip, places []servic
 	if everything {
 		// A problem of an earlier lịch trình is solved when this look could have found it and did not.
 		if err := w.warnings.Solve(ctx, plan, func(old model.WarningProblem) bool {
-			unknown := old.Source == model.FromWeather && noForecast[old.Day] || old.Source == model.FromTraffic && watch.Traffic != model.TrafficLive
+			// A slow chặng the lịch trình still travels is only known to be clear when its road was just asked about.
+			unknown := old.Source == model.FromWeather && noForecast[old.Day] || old.Leg != nil && plan.HasLeg(old.Day, *old.Leg) &&
+				!(watch.Traffic == model.TrafficLive && askedAbout(plan, leg, old.Day, *old.Leg))
 			return looked[old.Day] && !unknown && !slices.ContainsFunc(problems, func(found model.WarningProblem) bool { return found.Key == old.Key })
 		}); err != nil {
 			return err
@@ -178,6 +180,11 @@ func (w *TripWatcher) look(ctx context.Context, trip model.Trip, places []servic
 		w.lookedAt[trip.ID] = plan.ID
 	}
 	return nil
+}
+
+// askedAbout tells whether the chặng asked about in this look is this one.
+func askedAbout(plan model.Plan, asked service.LegAhead, day int, leg model.WarningLeg) bool {
+	return asked.Day == day && slices.ContainsFunc(plan.Days, func(planned model.PlanDay) bool { return planned.Day == day && planned.Leg(asked.Item) == leg })
 }
 
 // days are today and, from the configured evening hour on, tomorrow; between two full looks only today.

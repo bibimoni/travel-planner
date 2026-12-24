@@ -68,8 +68,44 @@ type WarningProblem struct {
 	Options []WarningOption `json:"options,omitempty"`
 	// Solved is set when a complete look at a changed lịch trình no longer finds it. It stays stored as told.
 	Solved bool `json:"solved,omitempty"`
+	// Leg is the slow chặng a problem of live traffic comes from.
+	Leg *WarningLeg `json:"leg,omitempty"`
 	// PlanID is the lịch trình the problem and its options were last worked out from.
 	PlanID string `json:"plan_id,omitempty"`
+}
+
+// WarningLeg names a chặng by the places it joins and the way it is travelled; the hotel is "".
+type WarningLeg struct {
+	From string `json:"from,omitempty"`
+	To   string `json:"to,omitempty"`
+	Mode string `json:"mode"`
+}
+
+// Leg is the chặng of a day that leads to its stop item, one past the last for the way back.
+func (d PlanDay) Leg(item int) (leg WarningLeg) {
+	if item > 0 {
+		leg.From = d.Items[item-1].PlaceID
+	}
+	way := d.Return
+	if item < len(d.Items) {
+		leg.To, way = d.Items[item].PlaceID, d.Items[item].Travel
+	}
+	if way != nil {
+		leg.Mode = way.Mode
+	}
+	return leg
+}
+
+// HasLeg tells whether the lịch trình still travels this chặng that way on that day.
+func (p Plan) HasLeg(day int, leg WarningLeg) bool {
+	for _, planned := range p.Days {
+		for item := 0; planned.Day == day && item <= len(planned.Items); item++ {
+			if planned.Leg(item) == leg {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // WarningOption is a checked alternative as it was when the warning was made; a member sends it as a đề xuất.

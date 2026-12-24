@@ -72,8 +72,11 @@ func (s *adjustmentService) Outlook(ctx context.Context, plan model.Plan, places
 	leg = s.legIn(planned, ways, leg)
 	expected := s.expectedDay(planned, roads, leg, now)
 	cause, source := "Theo thời gian đi đường ước tính", model.FromEstimate
+	var slow *model.WarningLeg
 	if leg != nil && leg.Live {
 		cause, source = "Đường đang đông", model.FromTraffic
+		asked := planned.Leg(leg.Item)
+		slow = &asked
 	}
 	var problems []model.WarningProblem
 	late := false
@@ -82,7 +85,7 @@ func (s *adjustmentService) Outlook(ctx context.Context, plan model.Plan, places
 		delay := arrives.ArriveAt.Sub(stop.ArriveAt)
 		problem := stopProblem(stop, slices.Contains(required, stop.PlaceID))
 		if delay > 0 {
-			problem.Source = source
+			problem.Source, problem.Leg = source, slow
 		}
 		if stop.ArriveAt.After(now) {
 			// The texts name planned times only: what the traffic source answered is not stored.
@@ -109,7 +112,7 @@ func (s *adjustmentService) Outlook(ctx context.Context, plan model.Plan, places
 			continue
 		}
 		problem.Kind, problem.Urgent, problem.Until = model.WarnBooking, true, *transfer.DepartAt
-		problem.Source = source
+		problem.Source, problem.Leg = source, slow
 		problem.Key = fmt.Sprintf("%s:%s:%d", model.WarnBooking, transfer.Name(), transfer.DepartAt.Unix())
 		// The stop itself is over soon, but the booking can still be saved.
 		problem.Text = fmt.Sprintf("%s: sau %s có thể không kịp chặng %s lúc %s", cause, stopLabel(stop), transfer.Name(),

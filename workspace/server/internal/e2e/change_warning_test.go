@@ -98,3 +98,44 @@ func TestUC_08_0001_Extra_SlowRoadStaysWhileNobodyAsksAgain(t *testing.T) {
 	watchAt(t, app, "09:20")
 	assert.Len(t, openLive(t, app, trip.member).Warnings, 1)
 }
+
+// TestUC_08_0001_Extra_SlowRoadIsSolvedWithItsLeg: a later stop at risk is safe once the slow chặng is travelled
+// another way, although nobody asks about the road again.
+func TestUC_08_0001_Extra_SlowRoadIsSolvedWithItsLeg(t *testing.T) {
+	source, slow := slowRoads(t, 200)
+	app, trip := startWatched(t, slow)
+	requirePlace(t, app, trip, "Đền")
+	places := func() (ids []string) {
+		for _, warning := range openLive(t, app, trip.member).Warnings {
+			for _, problem := range warning.Problems {
+				ids = append(ids, problem.PlaceID)
+			}
+		}
+		return ids
+	}
+	watchAt(t, app, "09:00")
+	require.Contains(t, places(), trip.place["Đền"])
+
+	// On foot the road source is not asked at all.
+	found := read[struct {
+		Alternatives []struct {
+			alternative
+			Mode string `json:"travel_mode"`
+		} `json:"alternatives"`
+	}](t, expect(t, call(t, app, trip.member.asFriend(), "QUERY", "/trips/"+trip.leader.tripID+"/adjustments/alternatives",
+		map[string]any{"plan_id": trip.planID, "day": 1, "seq": 2, "kind": "travel"}), http.StatusOK, "")).Alternatives
+	walk := slices.IndexFunc(found, func(option struct {
+		alternative
+		Mode string `json:"travel_mode"`
+	}) bool {
+		return option.Mode == "walk"
+	})
+	require.GreaterOrEqual(t, walk, 0)
+	p := read[adjustment](t, expect(t, call(t, app, trip.member.asFriend(), http.MethodPost, "/trips/"+trip.leader.tripID+"/adjustments",
+		map[string]any{"plan_id": trip.planID, "kind": "travel", "day": 1, "seq": 2, "travel_mode": "walk", "reason": "other", "revision": found[walk].Revision}),
+		http.StatusCreated, ""))
+	expect(t, apply(t, app, trip.leader, p.ID), http.StatusOK, "")
+	watchAt(t, app, "09:00")
+	require.Len(t, source.calls(), 1, "nobody asks about the road again")
+	assert.NotContains(t, places(), trip.place["Đền"])
+}
