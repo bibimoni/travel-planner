@@ -669,3 +669,27 @@ fn checker_judges_the_mode_and_the_price_of_every_leg() {
     own["config"]["day_vehicles"] = json!({"1": "walk"});
     assert!(has(&violations(&own, &output), "MODE"));
 }
+
+/// Not a test of the checker: judges the recorded plans of a run on the real stack (tools/final-trip.py).
+/// HARMOTREK_CHECK_DIR holds files {"instance", "output"}; each violation is printed as one line.
+#[test]
+#[ignore = "needs HARMOTREK_CHECK_DIR"]
+fn recorded_plans() {
+    let dir = std::env::var("HARMOTREK_CHECK_DIR").expect("HARMOTREK_CHECK_DIR");
+    let mut files: Vec<_> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+        .collect();
+    files.sort();
+    assert!(!files.is_empty(), "nothing to check");
+    for path in files {
+        let pair: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        let name = path.file_stem().unwrap().to_string_lossy().into_owned();
+        let found = violations(&pair["instance"], &pair["output"]);
+        println!("CHECKED {name} {}", found.len());
+        for v in found {
+            println!("VIOLATION {name} {} {}", v.constraint, v.detail);
+        }
+    }
+}
