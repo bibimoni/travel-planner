@@ -206,6 +206,8 @@ func TestUC_08_0003_Alternative_TheRestOfTheTripIsPlannedAgainLighter(t *testing
 	assert.Equal(t, []string{"Đền Ngọc Sơn 08:10-09:10", "Nhà hát Lớn 09:20-10:20"}, itinerary(t, app, trip.member), "past and current stops stay")
 	applied, original := planByID(t, app, trip.leader, live.PlanID), planByID(t, app, trip.leader, trip.planID)
 	assert.Equal(t, original.Days[0].Items[:2], applied.Days[0].Items)
+	assert.Equal(t, nights, applied.Lodging, "the hotel of every night still counts, although today goes on from a stop")
+	assert.Equal(t, nights, original.Lodging)
 	require.NotNil(t, applied.Days[0].Return, "the way back to the hotel is part of the day")
 	require.Len(t, applied.Days[1].Items, 1)
 	assert.Equal(t, original.Days[1].Items[1].PlaceID, applied.Days[1].Items[0].PlaceID)
