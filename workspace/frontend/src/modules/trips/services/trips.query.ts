@@ -149,14 +149,21 @@ export const useInvite = (tripId: string) => {
   return useMutation({
     onSuccess: invalidate,
     meta: { skipErrorToast: true },
-    mutationFn: (userIds: string[]) => tripsApi.invite(tripId, userIds),
+    mutationFn: ({
+      userIds,
+      expiresAt,
+    }: {
+      userIds: string[];
+      expiresAt?: string;
+    }) => tripsApi.invite(tripId, userIds, expiresAt),
   });
 };
 
 export const useRevokeInvitation = (tripId: string) => {
   const invalidate = useInvalidateTrips();
   return useMutation({
-    onSuccess: invalidate,
+    // An invitation answered a moment ago also has to leave the list.
+    onSettled: invalidate,
     mutationFn: (invitationId: string) =>
       tripsApi.revokeInvitation(tripId, invitationId),
   });
@@ -165,16 +172,35 @@ export const useRevokeInvitation = (tripId: string) => {
 export const useInviteLink = (tripId: string, enabled = true) =>
   useQuery({
     enabled,
+    // A stale "no link" would replace a link someone else has just made.
+    refetchOnMount: 'always',
     queryFn: () => tripsApi.inviteLink(tripId),
     queryKey: ['trips', tripId, 'invite-link'] as const,
   });
 
-/** Sets how long the link works; the link itself stays (UC-04-0002). */
+/** A new link; the old one stops working (UC-04-0002 1.1, 2.2). */
 export const useCreateInviteLink = (tripId: string) => {
   const qc = useQueryClient();
   return useMutation({
+    mutationFn: () => tripsApi.createInviteLink(tripId),
     onSuccess: link => qc.setQueryData(['trips', tripId, 'invite-link'], link),
-    mutationFn: (expiresInDays?: number) =>
-      tripsApi.createInviteLink(tripId, expiresInDays),
   });
 };
+
+/** Changes when the link stops working; the link stays (UC-04-0002 1.2). */
+export const useMoveInviteLink = (tripId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    meta: { skipErrorToast: true },
+    onSuccess: link => qc.setQueryData(['trips', tripId, 'invite-link'], link),
+    mutationFn: (expiresAt: string) =>
+      tripsApi.moveInviteLink(tripId, expiresAt),
+  });
+};
+
+export const usePreviousTripPeople = (tripId: string, fromTripId: string) =>
+  useQuery({
+    enabled: !!fromTripId,
+    queryFn: () => tripsApi.previousTripPeople(tripId, fromTripId),
+    queryKey: ['trips', tripId, 'previous-people', fromTripId] as const,
+  });

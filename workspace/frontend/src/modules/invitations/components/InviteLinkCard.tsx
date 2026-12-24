@@ -1,8 +1,12 @@
 'use client';
 
+import { useEffect } from 'react';
+
 import Link from 'next/link';
 import Image from 'next/image';
+import { toast } from 'sonner';
 import { LockIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 import { ApiError } from '@/shared/lib/api';
 import { Logo } from '@/shared/components/Logo';
@@ -10,11 +14,11 @@ import { ROUTES } from '@/shared/constants/routes';
 import { formatDateRange } from '@/shared/lib/format';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
-import { useMe } from '@/modules/auth/services/auth.query';
 import { PageLoader } from '@/shared/components/PageLoader';
 import { UserAvatar, AvatarStack } from '@/shared/components/UserAvatar';
 import {
   useJoinByLink,
+  useDeclineByLink,
   useInviteLinkPreview,
 } from '@/modules/invitations/services/invitations.query';
 
@@ -26,10 +30,19 @@ const joinedLabel = (names: string[]) =>
 /** Frame inv-link (UC-04-0003): opening an invite link, signed in or not. */
 export function InviteLinkCard({ code }: { code: string }) {
   const preview = useInviteLinkPreview(code);
-  const me = useMe();
   const join = useJoinByLink();
+  const decline = useDeclineByLink();
+  const router = useRouter();
   const back = ROUTES.INVITE_LINK(code);
   const query = `?invite=${code}&next=${encodeURIComponent(back)}`;
+
+  // 1.2: already in: say so and open the trip.
+  const joined = preview.data?.alreadyMember ? preview.data.trip.id : null;
+  useEffect(() => {
+    if (!joined) return;
+    toast.info('Bạn đã tham gia chuyến đi này.', { id: 'already-member' });
+    router.replace(ROUTES.TRIPS.DETAIL(joined));
+  }, [joined, router]);
 
   return (
     <div className='relative grid min-h-dvh place-items-center px-4 py-20'>
@@ -45,14 +58,30 @@ export function InviteLinkCard({ code }: { code: string }) {
       <Logo inverted className='absolute top-6 left-6 md:left-8' />
 
       <div className='relative w-full max-w-[460px] rounded-xl bg-card p-6 md:p-8'>
-        {preview.isPending ? (
+        {preview.isPending || joined ? (
           <PageLoader className='min-h-48' />
         ) : preview.isError ? (
-          <FormAlert>
-            {ApiError.from(preview.error).status === 401
-              ? 'Đăng nhập rồi mở lại liên kết để xem lời mời.'
-              : preview.error.message}
-          </FormAlert>
+          // 1.1: sign in or sign up first, then come back to this lời mời.
+          ApiError.from(preview.error).status === 401 ? (
+            <>
+              <h1 className='mb-4 text-xl font-bold'>Bạn được mời đi chơi</h1>
+              <Button asChild size='xl' className='mb-3 w-full'>
+                <Link href={`${ROUTES.AUTH.LOGIN}${query}`}>
+                  Đăng nhập để xem lời mời
+                </Link>
+              </Button>
+              <Button asChild size='lg' variant='outline' className='w-full'>
+                <Link href={`${ROUTES.AUTH.SIGNUP}${query}`}>
+                  Chưa có tài khoản? Đăng ký
+                </Link>
+              </Button>
+              <p className='mt-4 text-center text-[13px] text-muted-foreground'>
+                Sau khi đăng nhập, bạn sẽ quay lại lời mời này.
+              </p>
+            </>
+          ) : (
+            <FormAlert>{preview.error.message}</FormAlert>
+          )
         ) : (
           <>
             <p className='mb-4 flex items-center gap-3 text-[15px]'>
@@ -91,34 +120,39 @@ export function InviteLinkCard({ code }: { code: string }) {
               chia sẻ hay không.
             </p>
 
-            {preview.data.expired ? (
-              <FormAlert>
-                Liên kết mời đã hết hạn. Hãy xin người mời gửi liên kết mới.
-              </FormAlert>
-            ) : me.data ? (
-              <Button
-                size='xl'
-                className='w-full'
-                disabled={join.isPending}
-                onClick={() => join.mutate(code)}
-              >
-                Tham gia chuyến đi
-              </Button>
+            {decline.isSuccess ? (
+              <>
+                <p role='status' className='mb-3 text-sm'>
+                  Bạn đã từ chối lời mời này.
+                </p>
+                <Button asChild size='lg' variant='outline' className='w-full'>
+                  <Link href={ROUTES.DASHBOARD}>Về trang chính</Link>
+                </Button>
+              </>
             ) : (
               <>
-                <Button asChild size='xl' className='mb-3 w-full'>
-                  <Link href={`${ROUTES.AUTH.LOGIN}${query}`}>
-                    Đăng nhập để tham gia
-                  </Link>
+                {(join.isError || decline.isError) && (
+                  <FormAlert>
+                    {ApiError.from(join.error ?? decline.error).message}
+                  </FormAlert>
+                )}
+                <Button
+                  size='xl'
+                  className='mb-3 w-full'
+                  onClick={() => join.mutate(code)}
+                  disabled={join.isPending || decline.isPending}
+                >
+                  Tham gia chuyến đi
                 </Button>
-                <Button asChild size='lg' variant='outline' className='w-full'>
-                  <Link href={`${ROUTES.AUTH.SIGNUP}${query}`}>
-                    Chưa có tài khoản? Đăng ký
-                  </Link>
+                <Button
+                  size='lg'
+                  variant='outline'
+                  className='w-full'
+                  onClick={() => decline.mutate(code)}
+                  disabled={join.isPending || decline.isPending}
+                >
+                  Từ chối
                 </Button>
-                <p className='mt-4 text-center text-[13px] text-muted-foreground'>
-                  Sau khi đăng nhập, bạn sẽ quay lại lời mời này.
-                </p>
               </>
             )}
           </>

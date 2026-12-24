@@ -32,17 +32,27 @@ const byToken = (code: string) => `/invitations/by-token/${code}`;
 
 export const invitationsApi = {
   decline: (id: string) => api.post<null>(`/invitations/${id}/decline`),
+  declineLink: (code: string) => api.post<null>(`${byToken(code)}/decline`),
   accept: (id: string) => api.post<{ id: string }>(`/invitations/${id}/accept`),
   joinLink: (code: string) =>
     api.post<{ id: string }>(`${byToken(code)}/accept`),
   mine: async () =>
     (await api.get<WireInvitation[]>('/me/invitations')).map(toInvitation),
   preview: async (code: string): Promise<InviteLinkPreview> => {
-    const row = await api.get<WireInvitation>(byToken(code), {
-      skipAuthRedirect: true,
-    });
+    const row = await api.get<WireInvitation & { alreadyMember: boolean }>(
+      byToken(code),
+      { skipAuthRedirect: true }
+    );
     const { trip, inviter, joinedMembers } = toInvitation(row);
-    return { code, trip, inviter, joinedMembers, expired: false };
+    const { alreadyMember } = row;
+    return {
+      code,
+      trip,
+      inviter,
+      joinedMembers,
+      alreadyMember,
+      expired: false,
+    };
   },
 };
 
@@ -84,6 +94,9 @@ export const useJoinByLink = () =>
     onSuccess: useAfterJoin(),
     mutationFn: invitationsApi.joinLink,
   });
+
+export const useDeclineByLink = () =>
+  useMutation({ mutationFn: invitationsApi.declineLink });
 
 export const useDeclineInvitation = () => {
   const qc = useQueryClient();

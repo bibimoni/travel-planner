@@ -47,15 +47,30 @@ const toLink = (row: WireInvitation): InviteLink => ({
 export const ginInvitesApi = {
   revoke: (invitationId: string) =>
     api.post(`/invitations/${invitationId}/revoke`),
-  createLink: async (tripId: string, expiresInDays?: number) =>
+  /** A new link; the old one and its QR code stop working. */
+  createLink: async (tripId: string) =>
+    toLink(await api.post<WireInvitation>(`${base(tripId)}/invite-link`)),
+  /** Same link and QR code, new expiry. */
+  moveLink: async (tripId: string, expiresAt: string) =>
     toLink(
-      await api.post<WireInvitation>(`${base(tripId)}/invite-link`, {
-        expiresInDays,
+      await api.patch<WireInvitation>(`${base(tripId)}/invite-link`, {
+        expiresAt,
       })
     ),
   link: async (tripId: string): Promise<null | InviteLink> => {
     const row = (await list(tripId)).find(r => r.type !== 'direct' && r.token);
     return row ? toLink(row) : null;
+  },
+  /** Who was on an earlier trip, friends or not. */
+  previousTripPeople: async (
+    tripId: string,
+    fromTripId: string
+  ): Promise<UserBrief[]> => {
+    const out = await api.query<{ candidates: WirePerson[] }>(
+      `${base(tripId)}/invite-candidates`,
+      { tripId: fromTripId, source: 'previous_trip' }
+    );
+    return out.candidates.map(toUser);
   },
   friends: async (tripId: string): Promise<Contact[]> => {
     const out = await api.query<{
@@ -67,11 +82,15 @@ export const ginInvitesApi = {
       pendingInvite: c.status === 'pending',
     }));
   },
-  invite: async (tripId: string, userIds: string[]): Promise<InviteResult> => {
+  invite: async (
+    tripId: string,
+    userIds: string[],
+    expiresAt?: string
+  ): Promise<InviteResult> => {
     const out = await api.post<{
       invited: string[];
       skipped: (WirePerson & { reason: 'member' | 'pending' })[];
-    }>(`${base(tripId)}/invitations`, { userIds });
+    }>(`${base(tripId)}/invitations`, { userIds, expiresAt });
     return {
       invited: out.invited ?? [],
       skipped: out.skipped.map(s => ({
@@ -81,7 +100,7 @@ export const ginInvitesApi = {
       })),
     };
   },
-  /** One row per invitation still waiting; revoking works on the whole row. */
+  /** One row per invitation still waiting. */
   invitations: async (tripId: string): Promise<PendingInvitation[]> =>
     (await list(tripId)).flatMap<PendingInvitation>(row => {
       if (row.type !== 'direct')

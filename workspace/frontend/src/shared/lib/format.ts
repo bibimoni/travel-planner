@@ -79,6 +79,22 @@ export const daysFromToday = (iso: string) =>
       86_400_000
   );
 
+/** `yyyy-mm-dd`, this many days from today in the user's own time zone. */
+export const dateAfter = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date.toLocaleDateString('sv-SE');
+};
+
+/** An invitation or link lasts to the end of the chosen day, at most 30 days. */
+export const expiryAt = (date: string) =>
+  new Date(
+    Math.min(
+      new Date(`${date}T23:59:59`).getTime(),
+      Date.now() + 30 * 86_400_000 - 60_000
+    )
+  ).toISOString();
+
 /** Chat day separator: "Hôm nay", "Hôm qua", "Thứ 7, 01/11". */
 export const formatDayLabel = (iso: string) => {
   const diff = daysFromToday(iso);

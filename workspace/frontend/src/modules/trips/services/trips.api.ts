@@ -14,6 +14,7 @@ import type {
 } from '@/modules/trips/types';
 
 import { api } from '@/shared/lib/api';
+import { daysFromToday } from '@/shared/lib/format';
 import { isGinTripId } from '@/modules/trips/tripId';
 import { ENDPOINTS } from '@/shared/constants/endpoints';
 import { ginStatuses } from '@/modules/declarations/services/declarations.gin';
@@ -197,6 +198,10 @@ export const tripsApi = {
     isGinTripId(tripId)
       ? ginInvitesApi.link(tripId)
       : api.get<null | InviteLink>(ENDPOINTS.TRIPS.INVITE_LINK(tripId)),
+  createInviteLink: (tripId: string) =>
+    isGinTripId(tripId)
+      ? ginInvitesApi.createLink(tripId)
+      : api.post<InviteLink>(ENDPOINTS.TRIPS.INVITE_LINK(tripId)),
   invitations: (tripId: string) =>
     isGinTripId(tripId)
       ? ginInvitesApi.invitations(tripId)
@@ -209,17 +214,22 @@ export const tripsApi = {
     isGinTripId(tripId)
       ? ginInvitesApi.revoke(invitationId)
       : api.delete(ENDPOINTS.TRIPS.INVITATION(tripId, invitationId)),
-  invite: (tripId: string, userIds: string[]) =>
+  previousTripPeople: async (tripId: string, fromTripId: string) =>
     isGinTripId(tripId)
-      ? ginInvitesApi.invite(tripId, userIds)
+      ? ginInvitesApi.previousTripPeople(tripId, fromTripId)
+      : (await tripsApi.members(fromTripId)).map(m => m.user),
+  moveInviteLink: (tripId: string, expiresAt: string) =>
+    isGinTripId(tripId)
+      ? ginInvitesApi.moveLink(tripId, expiresAt)
+      : api.post<InviteLink>(ENDPOINTS.TRIPS.INVITE_LINK(tripId), {
+          expiresInDays: daysFromToday(expiresAt),
+        }),
+  invite: (tripId: string, userIds: string[], expiresAt?: string) =>
+    isGinTripId(tripId)
+      ? ginInvitesApi.invite(tripId, userIds, expiresAt)
       : api.post<InviteResult>(ENDPOINTS.TRIPS.INVITATIONS(tripId), {
           userIds,
-        }),
-  createInviteLink: (tripId: string, expiresInDays?: number) =>
-    isGinTripId(tripId)
-      ? ginInvitesApi.createLink(tripId, expiresInDays)
-      : api.post<InviteLink>(ENDPOINTS.TRIPS.INVITE_LINK(tripId), {
-          expiresInDays,
+          expiresAt,
         }),
 
   ledgerSummary: (tripId: string) =>

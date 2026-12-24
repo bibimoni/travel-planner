@@ -86,6 +86,7 @@ export const REAL_API_PATHS: RealRoute[] = [
   },
   { when: ginTrip, url: api('/trips/:tripId/invitations') },
   { when: ginTrip, method: 'POST', url: api('/trips/:tripId/invite-link') },
+  { when: ginTrip, method: 'PATCH', url: api('/trips/:tripId/invite-link') },
   { url: api('/invitations/*') },
   { when: ginTrip, method: 'DELETE', url: api('/trips/:tripId/plans/:planId') },
   // Chốt and the chuyến đi under way.
