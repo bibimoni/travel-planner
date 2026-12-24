@@ -127,7 +127,7 @@ func (s *adjustmentService) Alternatives(ctx context.Context, plan model.Plan, p
 	choices := []model.AdjustmentChoice{{Kind: model.AdjustLater, Day: day, Seq: seq}, {Kind: model.AdjustDrop, Day: day, Seq: seq}}
 	near := slices.DeleteFunc(slices.Clone(places), func(place Place) bool { return !s.mayReplace(stop, plan, place) })
 	slices.SortStableFunc(near, func(a, b Place) int {
-		return cmp.Compare(distanceKM(stop.Lat, stop.Lon, a.Lat, a.Lon), distanceKM(stop.Lat, stop.Lon, b.Lat, b.Lon))
+		return cmp.Compare(model.DistanceKM(stop.Lat, stop.Lon, a.Lat, a.Lon), model.DistanceKM(stop.Lat, stop.Lon, b.Lat, b.Lon))
 	})
 	for _, place := range near {
 		choices = append(choices, model.AdjustmentChoice{Kind: model.AdjustReplace, Day: day, Seq: seq, PlaceID: place.PlaceID})
@@ -269,7 +269,7 @@ func (w tripWays) place(id string) (Place, bool) {
 // mayReplace tells whether a place is near enough to a stop and not yet in the lịch trình.
 func (s *adjustmentService) mayReplace(stop model.ItineraryItem, plan model.Plan, place Place) bool {
 	return place.Kind != "base" && place.VisitMinutes > 0 &&
-		distanceKM(stop.Lat, stop.Lon, place.Lat, place.Lon)*1000 <= float64(s.config.ReplaceRadiusM) &&
+		model.DistanceKM(stop.Lat, stop.Lon, place.Lat, place.Lon)*1000 <= float64(s.config.ReplaceRadiusM) &&
 		!slices.ContainsFunc(allStops(plan), func(visited model.ItineraryItem) bool { return visited.PlaceID == place.PlaceID })
 }
 

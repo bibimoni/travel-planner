@@ -13,7 +13,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -716,14 +715,6 @@ func desiredImportValues(place Place, activities []placeActivityValue, destinati
 	}, nil
 }
 
-func distanceKM(lat1, lon1, lat2, lon2 float64) float64 {
-	const earthRadiusKM = 6371.0088
-	toRad := func(v float64) float64 { return v * math.Pi / 180 }
-	dLat, dLon := toRad(lat2-lat1), toRad(lon2-lon1)
-	a := math.Sin(dLat/2)*math.Sin(dLat/2) + math.Cos(toRad(lat1))*math.Cos(toRad(lat2))*math.Sin(dLon/2)*math.Sin(dLon/2)
-	return 2 * earthRadiusKM * math.Asin(math.Sqrt(a))
-}
-
 // importRun is one import inside its transaction.
 type importRun struct {
 	apply          bool
@@ -979,7 +970,7 @@ func (r *importRun) assignLegacyDestinations(tx *gorm.DB, ctx context.Context, c
 		}
 		nearest, distance := "", radiusKM
 		for name, sum := range centers {
-			if d := distanceKM(existing.Values.Lat, existing.Values.Lon, sum.lat/sum.count, sum.lon/sum.count); d < distance {
+			if d := model.DistanceKM(existing.Values.Lat, existing.Values.Lon, sum.lat/sum.count, sum.lon/sum.count); d < distance {
 				nearest, distance = name, d
 			}
 		}

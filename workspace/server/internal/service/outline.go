@@ -370,7 +370,7 @@ func (d InstanceDefaults) freeMinutes(outline model.Outline, stay int) (free flo
 func (d InstanceDefaults) easyNear(hotel, place Place) bool {
 	rules := d.Outline.RestDay
 	kcal, _ := d.visitEnergy(place)
-	return kcal <= rules.MaxVisitKcal && distanceKM(hotel.Lat, hotel.Lon, place.Lat, place.Lon)*1000 <= float64(rules.RadiusM)
+	return kcal <= rules.MaxVisitKcal && model.DistanceKM(hotel.Lat, hotel.Lon, place.Lat, place.Lon)*1000 <= float64(rules.RadiusM)
 }
 
 // transferWindow names a stop that the transfers of the khung leave no time for; empty when it fits.

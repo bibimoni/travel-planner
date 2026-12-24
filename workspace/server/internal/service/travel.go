@@ -10,7 +10,6 @@ import (
 )
 
 const (
-	earthRadiusKM = 6371.0088
 	minutesPerDay = 1440
 )
 
@@ -46,14 +45,6 @@ func estimatedNote(destination string) string {
 		"; quãng đường và thời gian di chuyển trong phương án này là ước tính theo đường thẳng, thực tế có thể lâu hơn."
 }
 
-// distanceKM is a straight line over the ground, as haversine_km in the worker's model.rs.
-func distanceKM(latA, lonA, latB, lonB float64) float64 {
-	const radian = math.Pi / 180
-	dLat, dLon := (latB-latA)*radian, (lonB-lonA)*radian
-	h := math.Pow(math.Sin(dLat/2), 2) + math.Cos(latA*radian)*math.Cos(latB*radian)*math.Pow(math.Sin(dLon/2), 2)
-	return 2 * earthRadiusKM * math.Asin(math.Sqrt(h))
-}
-
 // waysFor are the modes the solver may choose from on every chặng, and those left out because nobody knows their price.
 func (d InstanceDefaults) waysFor(request model.PlanRequest, fares map[string]Fare) (ways, withoutFare []string) {
 	asked := request.TravelModes
@@ -85,7 +76,7 @@ func (d InstanceDefaults) hourlyFactors(mode string) [][3]float64 {
 // road is the way between two places before the hourly factor; false when nobody can go there by this mode.
 func (d InstanceDefaults) road(roads RoadTable, mode string, from, to Place) (RoadLeg, bool) {
 	if roads.Estimated() {
-		km := distanceKM(from.Lat, from.Lon, to.Lat, to.Lon)
+		km := model.DistanceKM(from.Lat, from.Lon, to.Lat, to.Lon)
 		return RoadLeg{KM: km, Minutes: minutesPerHour * km / d.Modes[mode].SpeedKMH}, true
 	}
 	leg, ok := roads.Legs[RoadKey{From: from.PlaceID, To: to.PlaceID, Mode: d.roadMode(mode)}]

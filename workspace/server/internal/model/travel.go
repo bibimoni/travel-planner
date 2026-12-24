@@ -56,3 +56,11 @@ func FormatVND(amount int64) string {
 	groups = append([]string{digits}, groups...)
 	return strings.Join(groups, ".")
 }
+
+// DistanceKM is a straight line over the ground, as haversine_km in the worker's model.rs.
+func DistanceKM(latA, lonA, latB, lonB float64) float64 {
+	const earthRadiusKM, radian = 6371.0088, math.Pi / 180
+	dLat, dLon := (latB-latA)*radian, (lonB-lonA)*radian
+	h := math.Pow(math.Sin(dLat/2), 2) + math.Cos(latA*radian)*math.Cos(latB*radian)*math.Pow(math.Sin(dLon/2), 2)
+	return 2 * earthRadiusKM * math.Asin(math.Sqrt(h))
+}
