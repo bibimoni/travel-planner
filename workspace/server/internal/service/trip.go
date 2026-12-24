@@ -28,7 +28,7 @@ type TripService interface {
 	// IDs lists every chuyến đi, ended and archived included.
 	IDs(ctx context.Context) ([]string, error)
 	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
-	// Update replaces name and description if the trip still reads as old.
+	// Update replaces the editable fields if the trip still reads as old.
 	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
 	End(ctx context.Context, tripID string) error
 	Archive(ctx context.Context, tripID string) error
@@ -86,7 +86,7 @@ func (s *tripService) List(ctx context.Context, userID string, state model.TripS
 }
 
 func (s *tripService) Update(ctx context.Context, old model.Trip, draft model.TripDraft) error {
-	return s.trips.Update(ctx, old, draft.Name, draft.Description, draft.CoverURL)
+	return s.trips.Update(ctx, old, draft)
 }
 
 func (s *tripService) End(ctx context.Context, tripID string) error { return s.trips.End(ctx, tripID) }
