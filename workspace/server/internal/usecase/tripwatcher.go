@@ -170,7 +170,7 @@ func (w *TripWatcher) look(ctx context.Context, trip model.Trip, places []servic
 	if everything {
 		// A problem of an earlier lịch trình is solved when this look could have found it and did not.
 		if err := w.warnings.Solve(ctx, plan, func(old model.WarningProblem) bool {
-			unknown := old.Source == model.FromWeather && noForecast[old.Day] || old.Source == model.FromTraffic && watch.Traffic == model.TrafficEstimate
+			unknown := old.Source == model.FromWeather && noForecast[old.Day] || old.Source == model.FromTraffic && watch.Traffic != model.TrafficLive
 			return looked[old.Day] && !unknown && !slices.ContainsFunc(problems, func(found model.WarningProblem) bool { return found.Key == old.Key })
 		}); err != nil {
 			return err

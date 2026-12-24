@@ -83,3 +83,18 @@ func TestUC_08_0003_Extra_AReplanKeepsTheWarningsOfOtherDays(t *testing.T) {
 	assert.Contains(t, live.Notes, warning(1))
 	assert.NotContains(t, live.Notes, warning(2))
 }
+
+// TestUC_08_0001_Extra_SlowRoadStaysWhileNobodyAsksAgain: without a live answer nothing says the road cleared.
+func TestUC_08_0001_Extra_SlowRoadStaysWhileNobodyAsksAgain(t *testing.T) {
+	_, slow := slowRoads(t, 50)
+	app, trip := startWatched(t, slow)
+	watchAt(t, app, "09:00")
+	require.Len(t, openLive(t, app, trip.member).Warnings, 1)
+
+	// The slow chặng has left; dropping a later stop changes nothing about it.
+	setClock(t, app, "09:20")
+	p := propose(t, app, trip.member, 3, "drop")
+	expect(t, apply(t, app, trip.leader, p.ID), http.StatusOK, "")
+	watchAt(t, app, "09:20")
+	assert.Len(t, openLive(t, app, trip.member).Warnings, 1)
+}
