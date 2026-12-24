@@ -174,6 +174,8 @@ struct CheckInstance {
     leg_modes: Vec<String>,
     day_vehicles: HashMap<usize, String>,
     day_max_stops: Vec<u64>,
+    /// Days, from 1, that never count as the weakest one.
+    rest_days: Vec<usize>,
     members: Vec<String>,
     weights: HashMap<String, f64>,
     raw_weight_sum: f64,
@@ -310,6 +312,11 @@ impl CheckInstance {
         let day_max_stops: Vec<u64> = match config.get("day_max_stops").filter(|v| !v.is_null()) {
             Some(limits) => serde_json::from_value(limits.clone())
                 .map_err(|e| format!("config.day_max_stops: {e}"))?,
+            None => Vec::new(),
+        };
+        let rest_days: Vec<usize> = match config.get("rest_days").filter(|v| !v.is_null()) {
+            Some(days) => serde_json::from_value(days.clone())
+                .map_err(|e| format!("config.rest_days: {e}"))?,
             None => Vec::new(),
         };
         let travel = raw.get("travel").ok_or("missing travel")?;
@@ -504,6 +511,7 @@ impl CheckInstance {
             leg_modes,
             day_vehicles,
             day_max_stops,
+            rest_days,
             members,
             weights,
             raw_weight_sum,
@@ -1227,6 +1235,9 @@ fn check_plan(
     let used: Vec<f64> = if inst.mu_day_mode == "rest_penalized" {
         let mut used = Vec::new();
         for (di, (u, hv)) in per_day_u.iter().zip(&has_value_days).enumerate() {
+            if inst.rest_days.contains(&(di + 1)) {
+                continue;
+            }
             if *hv {
                 used.push(*u);
             } else {
@@ -1245,8 +1256,9 @@ fn check_plan(
         per_day_u
             .iter()
             .zip(&has_value_days)
-            .filter(|(_, hv)| **hv)
-            .map(|(u, _)| *u)
+            .enumerate()
+            .filter(|(di, (_, hv))| **hv && !inst.rest_days.contains(&(di + 1)))
+            .map(|(_, (u, _))| *u)
             .collect()
     };
     let mu = used.iter().copied().fold(f64::INFINITY, f64::min);

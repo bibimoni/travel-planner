@@ -241,6 +241,32 @@ fn the_rest_of_a_trip_starts_where_the_group_is_and_keeps_fixed_times_and_stop_l
     }
 }
 
+/// The weakest day counts in the objective. A ngày nghỉ is weak on purpose, so its easy stop must not cost anything.
+#[test]
+fn an_easy_stop_on_a_rest_day_is_better_than_none() {
+    let place = |id: &str, day: &str, value: f64| {
+        serde_json::json!({"id": id, "name": id, "kind": "poi", "lat": 0.001, "lon": 0.0,
+            "duration": 30.0, "fee": 0.0, "fee_kind": "flat", "values": {"h1": value},
+            "windows": {day: [[if day == "1" { 480.0 } else { 1920.0 }, 5000.0]]}})
+    };
+    let mut instance = tiny_instance(
+        600.0,
+        vec![place("great", "1", 1.0), place("easy", "2", 0.05)],
+    );
+    instance["config"]["days"] = serde_json::json!(2);
+    instance["config"]["day_start_abs"] = serde_json::json!([480.0, 1920.0]);
+    instance["config"]["day_budget"] = serde_json::json!([600.0, 600.0]);
+    for method in [Method::Alns, Method::Exact] {
+        for (rest, stops) in [(serde_json::json!([]), 0), (serde_json::json!([2]), 1)] {
+            instance["config"]["rest_days"] = rest;
+            let output = solve::solve(&instance, &solver(method.clone(), 5.0)).unwrap();
+            assert_eq!(output.status, OutputStatus::Feasible, "{:?}", output.reason);
+            assert_checker_accepts(&instance, &output);
+            assert_eq!(output.plans[0].days[1].visits.len(), stops);
+        }
+    }
+}
+
 fn tiny_instance(day_budget: f64, mut places: Vec<serde_json::Value>) -> serde_json::Value {
     let mut all = vec![serde_json::json!({
         "id": "base", "name": "Base", "kind": "base", "lat": 0.0, "lon": 0.0,

@@ -482,6 +482,9 @@ impl<'a> ExactSolver<'a> {
                 day_routes.iter().flat_map(|r| r.iter().copied()).collect();
             let mut used = Vec::new();
             for (d, utility) in per_day_u.iter().enumerate().take(inst.config.days) {
+                if inst.config.rest_days.contains(&(d + 1)) {
+                    continue;
+                }
                 if has_value[d] {
                     used.push(*utility);
                 } else {
@@ -503,8 +506,9 @@ impl<'a> ExactSolver<'a> {
                 .iter()
                 .copied()
                 .zip(&has_value)
-                .filter(|(_, has)| **has)
-                .map(|(u, _)| u)
+                .enumerate()
+                .filter(|(d, (_, has))| **has && !inst.config.rest_days.contains(&(d + 1)))
+                .map(|(_, (u, _))| u)
                 .fold(f64::INFINITY, f64::min)
         };
         let mu = if mu.is_finite() { mu } else { 0.0 };

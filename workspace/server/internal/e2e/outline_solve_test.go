@@ -26,6 +26,7 @@ type stayInstance struct {
 		DayStartAbs   []float64 `json:"day_start_abs"`
 		DayBudget     []float64 `json:"day_budget"`
 		DayMaxStops   []int     `json:"day_max_stops"`
+		RestDays      []int     `json:"rest_days"`
 		MoneyBudget   float64   `json:"money_budget"`
 	} `json:"config"`
 	Places []stayPlace `json:"places"`
@@ -308,6 +309,8 @@ func TestUC_07_0001_Extra_ARestDayStartsLateAndKeepsToEasyPlacesNearTheHotel(t *
 	instance := worker.stays()[danang]
 	assert.Equal(t, 1440+10*60.0, instance.Config.DayStartAbs[1])
 	assert.Equal(t, []int{len(instance.Places) - 1, rules.MaxStops}, instance.Config.DayMaxStops, "only the ngày nghỉ is limited")
+	assert.Equal(t, []int{2}, instance.Config.RestDays)
+	assert.Empty(t, worker.stays()[hotelOf(t, app, "Hà Nội")].Config.RestDays)
 	easy, hotel := 0, instance.Places[slices.IndexFunc(instance.Places, func(place stayPlace) bool { return place.ID == danang })]
 	for _, place := range instance.Places {
 		if place.ID == required {

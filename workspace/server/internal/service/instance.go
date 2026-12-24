@@ -65,6 +65,8 @@ type solverConfig struct {
 	DayVehicles map[string]string `json:"day_vehicles,omitempty"`
 	// DayMaxStops is the most stops of each day; empty means no limit.
 	DayMaxStops []int `json:"day_max_stops,omitempty"`
+	// RestDays are the ngày nghỉ, from 1: weak on purpose, so the solver's fairness between days leaves them out.
+	RestDays []int `json:"rest_days,omitempty"`
 }
 
 type solverParty struct {
@@ -435,7 +437,9 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	}
 	limited := in.Request.Limits.MaxStopsPerDay > 0
 	for day := 1; day <= days; day++ {
-		limited = limited || in.restDay(day)
+		if in.restDay(day) {
+			limited, instance.Config.RestDays = true, append(instance.Config.RestDays, day)
+		}
 	}
 	for day := 1; day <= days; day++ {
 		open, end := in.hours(day, ways)

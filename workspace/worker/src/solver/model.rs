@@ -45,6 +45,9 @@ pub struct RawConfig {
     /// The most stops each day may have, day 1 first; absent, or a day past its end, means no limit.
     #[serde(default)]
     pub day_max_stops: Vec<usize>,
+    /// 1-based days that are light on purpose; they never count as the weakest day in mu.
+    #[serde(default)]
+    pub rest_days: Vec<usize>,
     /// "used_only" (default, R1 semantics) or "rest_penalized": an empty day
     /// whose unvisited POIs still have an open window contributes 0 to mu.
     #[serde(default = "default_mu_day_mode")]

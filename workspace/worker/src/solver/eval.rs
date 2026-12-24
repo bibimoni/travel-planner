@@ -606,6 +606,7 @@ impl Evaluator {
             // window on it; genuinely exhausted days stay excused.
             days.iter()
                 .enumerate()
+                .filter(|(di, _)| !inst.config.rest_days.contains(&(di + 1)))
                 .filter_map(|(di, d)| {
                     if d.has_value_visit {
                         Some(d.utility)
@@ -623,8 +624,9 @@ impl Evaluator {
                 .fold(f64::INFINITY, f64::min)
         } else {
             days.iter()
-                .filter(|d| d.has_value_visit)
-                .map(|d| d.utility)
+                .enumerate()
+                .filter(|(di, d)| d.has_value_visit && !inst.config.rest_days.contains(&(di + 1)))
+                .map(|(_, d)| d.utility)
                 .fold(f64::INFINITY, f64::min)
         };
         let mu = if mu.is_finite() { mu } else { 0.0 };
