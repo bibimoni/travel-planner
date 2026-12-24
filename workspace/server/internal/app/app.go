@@ -203,6 +203,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			EmailBatchSize:    cfg.Notifications.Email.BatchSize,
 			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
+			SendAttempts:      cfg.Notifications.SendAttempts, RetryWait: cfg.Notifications.ResendWait,
 		})
 	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	clock := options.Clock
