@@ -125,21 +125,19 @@ func TestUC_07_0001_Extra_MemberCanChooseTheHotel(t *testing.T) {
 	assert.Equal(t, http.StatusUnprocessableEntity, wrongCity.code(), "a chosen hotel must belong to the trip's destination")
 }
 
-func TestUC_07_0001_Extra_RequiredPlaceOutsideDestinationStays(t *testing.T) {
+// Roads are computed inside one điểm đến only, so no road leads there; it is named, never dropped in silence.
+func TestUC_07_0001_Extra_RequiredPlaceOutsideDestinationIsRefused(t *testing.T) {
 	app, _, worker := newPlanApp(t)
 	member := seedRequestUser(t, app, "plan-required-outside", "Ngọc")
 	required := placeIDNamed(t, app, "Dinh Độc Lập") // TP. Hồ Chí Minh, trip is Hà Nội
 	worker.answerFeasible()
-	// The road job computes inside one điểm đến only.
-	setRoad(t, app, hotelOf(t, app, "Hà Nội"), required, 30, 5)
 
-	suggested := suggestByButton(t, app, member, map[string]any{
+	refused := suggestByButton(t, app, member, map[string]any{
 		"days": 2, "budget_vnd": 1500000, "start_date": "2026-12-20", "must_visit": []string{required},
 	})
-	require.Equal(t, http.StatusOK, suggested.code(), suggested.body())
-	instance := enqueuedInstance(t, worker)
-	place := conditionInstancePlace(t, instance, required)
-	assert.Equal(t, true, place["mandatory"], "a required place always stays in the pool")
+	assert.Equal(t, http.StatusConflict, refused.code(), refused.body())
+	assert.Contains(t, refused.body(), "Địa điểm bắt buộc 'Dinh Độc Lập' không có đường đi từ khách sạn")
+	assert.Zero(t, worker.tookJobs())
 }
 
 func TestUC_07_0001_Extra_BestMatchingPlaceStaysWhateverItsName(t *testing.T) {

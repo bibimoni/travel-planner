@@ -86,6 +86,9 @@ func startRunning(t *testing.T, adjust ...func(*config.Config)) (*testApp, runni
 	var ids []string
 	require.NoError(t, app.DB.Raw("SELECT place_id FROM places WHERE is_base = false AND held_back = false AND operating_status = 'active' ORDER BY name LIMIT 4").Scan(&ids).Error)
 	require.NoError(t, app.DB.Exec("UPDATE places SET location = ST_SetSRID(ST_MakePoint(107, 20), 4326)::geography WHERE is_base = false").Error)
+	// The road job computes inside one điểm đến, so the four are all of the hotel's.
+	require.NoError(t, app.DB.Exec("UPDATE places SET destination_id = (SELECT destination_id FROM places WHERE place_id = ?) WHERE place_id IN ?",
+		hotelOf(t, app, "Hà Nội"), ids).Error)
 	for i, place := range []struct {
 		name string
 		lat  float64

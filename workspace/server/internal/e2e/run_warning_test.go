@@ -82,7 +82,7 @@ func startWatched(t *testing.T, adjust ...func(*config.Config)) (*testApp, runni
 	require.NoError(t, app.DB.Exec(`UPDATE places SET location = ST_SetSRID(ST_MakePoint(105.85, 21.027), 4326)::geography WHERE is_base`).Error)
 	straightRoads(t, app)
 	require.NoError(t, app.DB.Exec(`INSERT INTO itinerary_returns (itinerary_id, day_no, base_place_id, travel_mode, travel_minutes, travel_km, fare_low, fare_high)
-		SELECT ?, 1, place_id, 'car', 4, 1, 0, 0 FROM places WHERE is_base ORDER BY name LIMIT 1`, trip.planID).Error)
+		VALUES (?, 1, ?, 'car', 4, 1, 0, 0)`, trip.planID, hotelOf(t, app, "Hà Nội")).Error)
 	require.NoError(t, app.DB.Exec("UPDATE places SET category = 'indoor', osm_tags = '{}'").Error)
 	require.NoError(t, app.DB.Exec("UPDATE places SET category = 'leisure' WHERE place_id = ?", trip.place["Chùa"]).Error)
 	return app, trip
