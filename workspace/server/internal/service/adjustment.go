@@ -211,7 +211,7 @@ func (s *adjustmentService) Retravel(ctx context.Context, plan model.Plan, place
 		return model.Alternative{}, model.AdjustmentInvalid(refused)
 	}
 	for _, conflict := range s.conflicts(plan, chosen.Plan, ways, never) {
-		chosen.Plan.Notes = append(chosen.Plan.Notes, changeWarning(conflict))
+		chosen.Plan.Notes = append(chosen.Plan.Notes, changeWarning(fmt.Sprintf("Ngày %d: %s", choice.Day, conflict)))
 	}
 	return chosen, nil
 }
@@ -406,7 +406,11 @@ func (s *adjustmentService) build(plan model.Plan, ways tripWays, choice model.A
 		}
 		chosen.Changes = slices.Insert(chosen.Changes, 0, model.AdjustmentChange{Kind: choice.Kind, Text: chosen.Summary + ": " + leg.Text()})
 	}
-	chosen.Plan.Notes = slices.DeleteFunc(slices.Clone(chosen.Plan.Notes), func(note string) bool { return strings.HasPrefix(note, changeWarningPrefix) })
+	// The changed day is judged again, and so is what is about the whole trip; the other days are as they were.
+	chosen.Plan.Notes = slices.DeleteFunc(slices.Clone(chosen.Plan.Notes), func(note string) bool {
+		day, ok := warningDay(note)
+		return ok && (day == 0 || day == changed.Day)
+	})
 	warnings := append(s.dayWarnings(*changed), s.energyWarnings(plan, plan.Days[position.day], *changed, ways.energy)...)
 	for _, warning := range append(warnings, vehicleWarnings(chosen.Plan.Days)...) {
 		change(model.AdjustWarning, warning)

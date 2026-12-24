@@ -22,6 +22,23 @@ const (
 
 func changeWarning(text string) string { return changeWarningPrefix + text + "." }
 
+// warningDay reads a note about a change by hand: the day it is about, or 0 for one about the whole trip.
+func warningDay(note string) (day int, ok bool) {
+	rest, ok := strings.CutPrefix(note, changeWarningPrefix)
+	if ok {
+		_, _ = fmt.Sscanf(rest, "Ngày %d", &day)
+	}
+	return day, ok
+}
+
+// dayNotes are the notes about changes by hand of one day; they stay as long as that day does.
+func dayNotes(notes []string, number int) []string {
+	return slices.DeleteFunc(slices.Clone(notes), func(note string) bool {
+		day, ok := warningDay(note)
+		return !ok || day != number
+	})
+}
+
 // legChange names the change of the chặng ending at a stop, or at the hotel after the last one; refused says why it cannot
 // be travelled by this mode.
 func (s *adjustmentService) legChange(day model.PlanDay, item int, mode string, ways tripWays, now time.Time) (summary, refused string) {

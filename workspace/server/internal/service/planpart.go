@@ -71,6 +71,9 @@ func (p PlanPart) keep(request *model.PlanRequest, people int, lodgingVND int64)
 		kept.Notes = []string{partNote(p)}
 	}
 	for _, day := range p.Plan.Days {
+		if day.Day < p.From || day.Day > p.To {
+			kept.Notes = append(kept.Notes, dayNotes(p.Plan.Notes, day.Day)...)
+		}
 		if day.Day >= p.From && day.Day <= p.To {
 			if day.Day != p.From || p.Rest == nil || len(p.Rest.Done) == 0 {
 				continue

@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -40,4 +41,45 @@ func TestUC_07_0004_Extra_ASecondChangeKeepsTheLimitsTheAINoted(t *testing.T) {
 	require.Len(t, notesStarting(walked.Notes, "Ngày 1 quá sức"), 1, walked.Notes)
 	again := otherWay(t, app, leader, walked.ID, 1, 1, "car")
 	assert.Len(t, notesStarting(again.Notes, "Ngày 1 quá sức"), 1, again.Notes)
+}
+
+// TestUC_07_0004_Extra_AChangeKeepsTheWarningsOfOtherDays: only the changed day is judged again.
+func TestUC_07_0004_Extra_AChangeKeepsTheWarningsOfOtherDays(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "other-days", "Hà")
+	far := []string{placeIDNamed(t, app, "Bảo tàng Hà Nội"), placeIDNamed(t, app, "Bảo tàng Lịch sử Quân sự Việt Nam")}
+	for _, id := range far {
+		setPlaceHours(t, app, id, [2]int{420, 1320})
+	}
+	worker.answerDays(hotelOf(t, app, "Hà Nội"), far[:1], far[1:])
+	plan := suggestedTravel(t, app, leader, map[string]any{"days": 2, "budget_vnd": 3000000, "start_date": tripDate(10)})
+
+	first := otherWay(t, app, leader, plan.ID, 1, 1, "walk")
+	kept := notesStarting(first.Notes, "Ngày 1 ")
+	require.NotEmpty(t, kept, first.Notes)
+	second := otherWay(t, app, leader, first.ID, 2, 1, "walk")
+	assert.Equal(t, kept, notesStarting(second.Notes, "Ngày 1 "), second.Notes)
+	require.NotEmpty(t, notesStarting(second.Notes, "Ngày 2 "), second.Notes)
+	mended := otherWay(t, app, leader, second.ID, 2, 1, "car")
+	assert.Equal(t, kept, notesStarting(mended.Notes, "Ngày 1 "), mended.Notes)
+	assert.Len(t, notesStarting(mended.Notes, "Ngày 2 "), 1, "the changed day is told once")
+}
+
+// TestUC_08_0003_Extra_AReplanKeepsTheWarningsOfOtherDays: the days it plans again lose theirs.
+func TestUC_08_0003_Extra_AReplanKeepsTheWarningsOfOtherDays(t *testing.T) {
+	app, trip := startTired(t)
+	warning := func(day int) string {
+		return fmt.Sprintf("%sNgày %d quá sức với 1 người trong nhóm.", changeNote, day)
+	}
+	require.NoError(t, app.DB.Exec(`UPDATE itinerary_plans SET notes = CAST(? AS jsonb) WHERE itinerary_id = ?`,
+		fmt.Sprintf("[%q,%q]", warning(1), warning(2)), trip.planID).Error)
+	trip.worker.answerDays(trip.hotel, []string{trip.id["E"]}, []string{trip.id["F"]})
+	reply := trip.askRest(t, app, map[string]any{"rest": true, "lighter": true, "from_day": 2}, func(restOutcome) {},
+		map[string]any{"budget_vnd": tiredBudget}, nil)
+	outcome := restReply(t, reply)
+	require.Equal(t, "proposed", outcome.Status, reply.toolReply)
+	expect(t, apply(t, app, trip.leader, outcome.Adjustment.ID), http.StatusOK, "")
+	live := planByID(t, app, trip.leader, openLive(t, app, trip.leader).PlanID)
+	assert.Contains(t, live.Notes, warning(1))
+	assert.NotContains(t, live.Notes, warning(2))
 }

@@ -297,6 +297,9 @@ func (s *planService) joined(whole PlanPart, stays []*stayPart, answer, people i
 	if !whole.fresh() {
 		plan.Notes = append(plan.Notes, partNote(whole))
 	}
+	for _, day := range plan.Days {
+		plan.Notes = append(plan.Notes, dayNotes(whole.Plan.Notes, day.Day)...)
+	}
 	for _, stay := range stays {
 		target := &outline.Stays[stay.index]
 		if stay.err != nil {

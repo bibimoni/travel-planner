@@ -169,7 +169,7 @@ func TestWhatNoLongerFitsIsAWarningBeforeTheTripAndARefusalDuringIt(t *testing.T
 	choice := model.AdjustmentChoice{Kind: model.AdjustTravel, Day: 1, Seq: 2, Mode: "walk"}
 	warned, err := changes.Retravel(context.Background(), plan, party, choice)
 	require.NoError(t, err)
-	assert.Contains(t, strings.Join(warned.Plan.Notes, " "), changeWarningPrefix+"C không mở cửa từ 12:09 đến 13:09")
+	assert.Contains(t, strings.Join(warned.Plan.Notes, " "), changeWarningPrefix+"Ngày 1: C không mở cửa từ 12:09 đến 13:09")
 	again, err := changes.Retravel(context.Background(), warned.Plan, party, model.AdjustmentChoice{Day: 1, Seq: 4, Mode: "walk"})
 	require.NoError(t, err)
 	assert.NotContains(t, strings.Join(again.Plan.Notes, " "), "C không mở cửa", "warnings of the change before are gone")
@@ -297,4 +297,11 @@ func TestEnoughRealPricesReplaceTheAssumedFactor(t *testing.T) {
 	}
 	assert.ErrorAs(t, fares.Report(ctx, "u1", RidePrice{DestinationID: "city", Mode: "motorbike", KM: 1, PriceVND: 10000}), &model.InvalidFields{})
 	assert.Len(t, prices.stored, kept, "a price far off is not kept")
+}
+
+func TestDayNotesTellDayOneFromDayTen(t *testing.T) {
+	one, ten := changeWarning("Ngày 1 quá sức với 1 người trong nhóm"), changeWarning("Ngày 10: Chùa đã đóng cửa")
+	notes := []string{one, ten, changeWarning("Cuối chuyến xe đang ở Chùa"), "Ngày 1 không có ghi chú này"}
+	assert.Equal(t, []string{one}, dayNotes(notes, 1))
+	assert.Equal(t, []string{ten}, dayNotes(notes, 10))
 }

@@ -143,6 +143,7 @@ func (s *adjustmentService) Replan(ctx context.Context, current, solved model.Pl
 	for number := part.From; number <= part.To; number++ {
 		before, after := dayNumber(current, number), dayNumber(solved, number)
 		if slices.Equal(dayLines(before), dayLines(after)) {
+			chosen.Plan.Notes = append(chosen.Plan.Notes, dayNotes(current.Notes, number)...)
 			continue
 		}
 		if chosen.Day == 0 {
