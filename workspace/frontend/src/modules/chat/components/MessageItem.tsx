@@ -51,6 +51,12 @@ type MessageItemProps = {
 /** Set by Gin on the assistant's public answers; only the server can post notices. */
 const AI_PREFIX = 'HarmoTrek AI: ';
 
+/** A kept-plan notice of the server: who kept it, its name and its id (UC-07-0002). */
+export const keptOf = (text: string) =>
+  /^([\s\S]+?) đã lưu phương án “([\s\S]+)”\. Xem phương án tại \S*\/plans\/([\w-]+)$/.exec(
+    text
+  );
+
 /** The server ends a proposal's notice with where to read and apply it. */
 export const proposalOf = (text: string) =>
   /^([\s\S]+) Trưởng nhóm xem và áp dụng tại \S*\/live\?adjustment=([\w-]+)$/.exec(
@@ -93,6 +99,7 @@ export function MessageItem(props: MessageItemProps) {
         );
       {
         const proposal = proposalOf(m.text);
+        const kept = keptOf(m.text);
         const line = (
           <div className='group/msg flex items-center justify-center gap-1.5'>
             <p className='inline-flex max-w-[92%] items-start gap-2 rounded-2xl border border-border/70 bg-card/80 px-3 py-1.5 text-left text-xs text-muted-foreground'>
@@ -108,6 +115,8 @@ export function MessageItem(props: MessageItemProps) {
                       Mở đề xuất
                     </Link>
                   </>
+                ) : kept ? (
+                  `${kept[1]} đã lưu phương án “${kept[2]}”.`
                 ) : (
                   m.text
                 )}
@@ -124,12 +133,10 @@ export function MessageItem(props: MessageItemProps) {
             )}
           </div>
         );
-        // The sentence the server posts when a plan is kept.
-        const kept = /^Một phương án đã được giữ: (.+)\.$/.exec(m.text);
         return kept ? (
           <KeptPlanCard
             fallback={line}
-            title={kept[1]!}
+            planId={kept[3]!}
             tripId={props.tripId}
           />
         ) : (

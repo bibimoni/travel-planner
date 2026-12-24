@@ -220,7 +220,7 @@ export function projectMatrixTimeline(
               id: replyID,
               authorName: reply ? author(reply).fullName : 'Thành viên',
               text: reply?.isRedacted()
-                ? 'Tin nhắn đã xóa'
+                ? 'Tin nhắn đã bị xóa'
                 : replyBody.slice(0, 80) || 'Tin nhắn trước đó',
             }
           : undefined,
