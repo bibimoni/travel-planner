@@ -1,0 +1,28 @@
+# What tools/final-trip.py adds to the e2e stack: the Harness with a fake model, fake TomTom and Open-Meteo, and a trip
+# watcher that looks every few seconds instead of every few minutes. E2E_FAKE_URL is where the script's fakes listen.
+
+services:
+  api:
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    environment:
+      HARMOTREK_LIVE__TRAFFIC__BASE_URL: ${E2E_FAKE_URL:?}
+      HARMOTREK_LIVE__TRAFFIC__API_KEY: fake
+      HARMOTREK_LIVE__WEATHER__BASE_URL: ${E2E_FAKE_URL:?}
+      HARMOTREK_LIVE__WEATHER__CACHE_TTL: 1s
+      HARMOTREK_TRIPS__START_INTERVAL: 5s
+      HARMOTREK_TRIPS__WARNINGS__CHECK_INTERVAL: 5s
+      HARMOTREK_TRIPS__WARNINGS__TRAFFIC_INTERVAL: 5s
+      HARMOTREK_TRIPS__WARNINGS__TRAFFIC_LEAD: 12h
+      # Tomorrow is looked at all day, so that a warning does not depend on the hour of the run.
+      HARMOTREK_TRIPS__WARNINGS__EVENING_BEFORE: "00:01"
+
+  harness:
+    image: ${E2E_PROJECT:?}/harness:local
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    environment:
+      LLM_BASE_URL: ${E2E_FAKE_URL:?}/v1
+      LLM_API_KEY: fake
+      HARNESS_CONFIG: /tmp/config.yaml
+    # The shipped config names the API's fixed address of the main stack.
+    entrypoint: ["sh", "-c", "sed 's#^api_url:.*#api_url: http://api:8080#' /config/harness/config.yaml >/tmp/config.yaml && exec node /sandbox/dist/src/index.js"]
+    command: []
