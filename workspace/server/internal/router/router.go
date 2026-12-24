@@ -20,6 +20,9 @@ type Middlewares struct {
 	Authenticate  gin.HandlerFunc
 	// RequireTripRole guards the member routes of one chuyến đi; nil means no guard.
 	RequireTripRole gin.HandlerFunc
+	// RequireDeputy and RequireLeader are the stricter tiers nested inside the member one.
+	RequireDeputy gin.HandlerFunc
+	RequireLeader gin.HandlerFunc
 	// RequireRunTool guards one agent tool route with the run token that allows that tool.
 	RequireRunTool func(tool string) gin.HandlerFunc
 	// RequireHarness guards the claim route; nil means no guard.
@@ -32,8 +35,11 @@ type Controllers struct {
 	Health        *controller.HealthController
 	Auth          *controller.AuthController
 	User          *controller.UserController
+	Uploads       *controller.UploadController
 	Friends       *controller.FriendController
 	Trip          *controller.TripController
+	Group         *controller.GroupController
+	Invites       *controller.InviteController
 	Requirements  *controller.RequirementController
 	Requests      *controller.SystemRequestController
 	Plans         *controller.PlanController
@@ -132,18 +138,55 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 				requests.POST(common.PathUserID+common.PathDecline, c.Friends.DeclineFriendRequest())
 			}
 		}
+		protected.POST(common.PathUploadImages, c.Uploads.UploadImage())
 		trips := protected.Group(common.PathTrips)
 		{
 			trips.POST("", c.Trip.CreateTrip())
 			trips.GET(common.PathTripID, c.Trip.GetTrip())
+			trips.POST(common.PathQuick, c.Trip.QuickCreateTrip())
+			trips.Handle(common.MethodQuery, "", c.Trip.ListTrips())
 		}
 		memberTrips := protected.Group(common.PathTrips + common.PathTripID)
 		if mw.RequireTripRole != nil {
 			memberTrips.Use(mw.RequireTripRole)
 		}
 		{
-			memberTrips.POST(common.PathMembers, c.Trip.AddMember())
+			if c.Group != nil {
+				memberTrips.GET(common.PathMembers, c.Group.ListMembers())
+				memberTrips.POST(common.PathLeave, c.Group.LeaveTrip())
+			}
+			deputy := memberTrips.Group("")
+			if mw.RequireDeputy != nil {
+				deputy.Use(mw.RequireDeputy)
+			}
+			{
+				if c.Group != nil {
+					deputy.PATCH("", c.Group.EditTrip())
+					deputy.DELETE(common.PathMembers+common.PathUserID, c.Group.RemoveMember())
+					deputy.POST(common.PathDeputy, c.Group.HandOverDeputy())
+				}
+				if c.Invites != nil {
+					deputy.Handle(common.MethodQuery, common.PathInviteCandidates, c.Invites.Candidates())
+					deputy.POST(common.PathInvitations, c.Invites.Invite())
+					deputy.GET(common.PathInvitations, c.Invites.ListTripInvitations())
+					deputy.POST(common.PathInviteLink, c.Invites.CreateLink())
+					deputy.PATCH(common.PathInviteLink, c.Invites.ChangeLinkExpiry())
+				}
+			}
+			leader := memberTrips.Group("")
+			if mw.RequireLeader != nil {
+				leader.Use(mw.RequireLeader)
+			}
+			{
+				leader.POST(common.PathEnd, c.Trip.EndTrip())
+				if c.Group != nil {
+					leader.POST(common.PathArchive, c.Group.ArchiveTrip())
+					leader.POST(common.PathMembers+common.PathUserID+common.PathRole, c.Group.ChangeRole())
+					leader.POST(common.PathLeader, c.Group.HandOverLeader())
+				}
+			}
 			if c.Requirements != nil {
+				memberTrips.GET(common.PathRequirements, c.Requirements.DeclarationStatuses())
 				memberTrips.PUT(common.PathRequirements+common.PathMe, c.Requirements.SaveDeclaration())
 			}
 			memberTrips.GET(common.PathSystemRequests, c.Requests.ListRequests())
@@ -156,6 +199,19 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			memberTrips.GET(common.PathPlans+common.PathPlanID, c.Plans.GetPlan())
 			memberTrips.POST(common.PathPlans+common.PathPlanID+common.PathKeep, c.Plans.KeepPlan())
 			memberTrips.DELETE(common.PathPlans+common.PathPlanID, c.Plans.DeletePlan())
+		}
+
+		if c.Invites != nil {
+			protected.GET(common.PathMe+common.PathInvitations, c.Invites.ListMyInvitations())
+			invitations := protected.Group(common.PathInvitations)
+			{
+				invitations.GET(common.PathByToken+common.PathToken, c.Invites.Preview())
+				invitations.POST(common.PathByToken+common.PathToken+common.PathAccept, c.Invites.AcceptByToken())
+				invitations.POST(common.PathByToken+common.PathToken+common.PathDecline, c.Invites.DeclineByToken())
+				invitations.POST(common.PathInviteID+common.PathAccept, c.Invites.Accept())
+				invitations.POST(common.PathInviteID+common.PathDecline, c.Invites.Decline())
+				invitations.POST(common.PathInviteID+common.PathRevoke, c.Invites.Revoke())
+			}
 		}
 
 		// Agent routes take a run token only, never a user token: the middleware tier is

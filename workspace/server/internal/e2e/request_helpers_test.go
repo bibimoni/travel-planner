@@ -98,9 +98,7 @@ func seedRequestUser(t *testing.T, app *testApp, localPart, displayName string) 
 func addTripMember(t *testing.T, app *testApp, leader requestUser, localPart, displayName string) requestUser {
 	t.Helper()
 	member := seedFriendUser(t, app, localPart, displayName)
-	recorder := authorizedJSON(t, app, leader.token, http.MethodPost, "/api/v1/trips/"+leader.tripID+"/members",
-		map[string]any{"user_id": member.id})
-	require.Equal(t, http.StatusCreated, recorder.Code, recorder.Body.String())
+	joinTrip(t, app, friendTestUser{id: leader.id, token: leader.token}, leader.tripID, member)
 	return requestUser{id: member.id, token: member.token, email: member.email, tripID: leader.tripID, groupID: leader.groupID}
 }
 

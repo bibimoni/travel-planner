@@ -194,7 +194,9 @@ export const tripHandlers = [
     const trip = createTrip(user.id, {
       name: input.name,
       description: input.description,
+      endDate: input.endDate || null,
       coverUrl: input.coverUrl ?? null,
+      startDate: input.startDate || null,
     });
     db.tripInvitations[trip.id] = input.inviteeIds.map(uid => ({
       id: id('pi'),
