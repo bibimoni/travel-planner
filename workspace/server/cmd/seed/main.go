@@ -83,7 +83,7 @@ func main() {
 func importRoads(ctx context.Context, roads service.RoadService, path string) error {
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
-		log.Printf("no road times at %s: plans use straight lines", path)
+		log.Printf("no road times at %s: nothing loaded, and places without a road cannot be planned (tools/road-matrix.sh)", path)
 		return nil
 	}
 	if err != nil {
