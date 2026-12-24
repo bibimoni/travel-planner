@@ -26,7 +26,9 @@ import { RouteMap } from '@/shared/components/RouteMap';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
+import { usePosition } from '@/modules/tracking/usePosition';
 import { useTrip } from '@/modules/trips/services/trips.query';
+import { distanceMetres } from '@/modules/assistant-mock/planView';
 import { formatTime, formatWeekdayDate } from '@/shared/lib/format';
 import { useCurrentUser } from '@/modules/auth/services/auth.query';
 import {
@@ -120,20 +122,50 @@ export function LivePage({ tripId }: { tripId: string }) {
   const day = d?.days[dayIndex];
   const isToday = !!d && dayIndex === d.todayIndex;
   const gps = d?.settings.gps ?? false;
+  const fix = usePosition(gps && isToday && d?.status === 'ongoing');
+  // 3.2: GPS off or refused: progress follows the clock only.
+  const byTime = !gps || fix === 'denied';
 
-  // Done = I confirmed arriving, or (time-only mode) the stop's time is over.
+  // Done = I arrived, or (time-only mode) the stop's time is over.
   const done = useMemo(() => {
     if (!day || !d || !isToday) return new Set<string>();
+    // By position, reaching a stop puts the ones before it behind.
+    const reached = byTime
+      ? -1
+      : day.stops.reduce(
+          (last, s, i) => (d.arrived.includes(s.id) ? i : last),
+          -1
+        );
     return new Set(
       day.stops
         .filter(
-          s =>
+          (s, i) =>
+            i < reached ||
             d.arrived.includes(s.id) ||
-            (!gps && toMin(s.leaveTime ?? s.time) <= now)
+            (byTime && toMin(s.leaveTime ?? s.time) <= now)
         )
         .map(s => s.id)
     );
-  }, [day, d, isToday, gps, now]);
+  }, [day, d, isToday, byTime, now]);
+
+  const radius = d?.settings.radiusM ?? 0;
+  const here = fix && typeof fix === 'object' ? fix : null;
+  const reliable = !!here && here.accuracy <= radius;
+  // Step 3: close enough to a stop still ahead means arrived.
+  const atStop = reliable
+    ? day?.stops.find(
+        s =>
+          !done.has(s.id) &&
+          s.lat !== undefined &&
+          distanceMetres(here, { lat: s.lat, lon: s.lon! }) <= radius
+      )?.id
+    : undefined;
+  const { mutate: markArrived } = arrive;
+  useEffect(() => {
+    if (atStop) markArrived(atStop);
+  }, [atStop, markArrived]);
+  // 3.1: a weak signal asks once per stop whether they are there.
+  const [notThere, setNotThere] = useState<null | string>(null);
 
   useEffect(() => {
     if (highlight)
@@ -301,9 +333,19 @@ export function LivePage({ tripId }: { tripId: string }) {
             <SlidersHorizontalIcon />
           </Button>
         </div>
-        {!gps && ongoing && (
-          <p className='absolute top-18 right-3 rounded-md bg-card px-3 py-1.5 text-xs shadow-card'>
-            GPS đang tắt · tiến độ chỉ tính theo thời gian
+        {byTime && ongoing && (
+          <p className='absolute top-18 right-3 max-w-[80%] rounded-md bg-card px-3 py-1.5 text-xs shadow-card'>
+            {gps
+              ? 'Trình duyệt đang chặn vị trí · tiến độ chỉ tính theo thời gian. Cho phép vị trí trong cài đặt trình duyệt để bật lại.'
+              : 'GPS đang tắt · tiến độ chỉ tính theo thời gian'}
+            {!gps && (
+              <button
+                onClick={() => setDialog('settings')}
+                className='ml-2 font-bold text-primary underline'
+              >
+                Bật
+              </button>
+            )}
           </p>
         )}
       </div>
@@ -326,6 +368,37 @@ export function LivePage({ tripId }: { tripId: string }) {
             Chuyến đi đã kết thúc. Lịch trình chỉ còn xem lại được.
           </p>
         )}
+
+        {next &&
+          !byTime &&
+          (fix === 'lost' || (here && !reliable)) &&
+          notThere !== next.id && (
+            <div
+              role='status'
+              className='rounded-md bg-warning-tint p-3 text-sm text-warning-text'
+            >
+              <p>
+                Tín hiệu vị trí chưa đủ tin cậy. Bạn đã đến {next.placeName}{' '}
+                chưa?
+              </p>
+              <div className='mt-2 flex gap-2'>
+                <Button
+                  size='sm'
+                  disabled={arrive.isPending}
+                  onClick={() => markArrived(next.id)}
+                >
+                  Đã đến
+                </Button>
+                <Button
+                  size='sm'
+                  variant='outline'
+                  onClick={() => setNotThere(next.id)}
+                >
+                  Chưa đến
+                </Button>
+              </div>
+            </div>
+          )}
 
         {next && !ended && (
           <section

@@ -272,3 +272,37 @@ it('shows the phone of every stop that has one, on every day', async () => {
     within(list).getByRole('link', { name: 'Gọi Văn Miếu: 024 3825 9999' })
   ).toHaveAttribute('href', 'tel:02438259999');
 });
+
+it('marks a stop as reached when the device gets there', async () => {
+  const watchPosition = vi.fn((found: PositionCallback) => {
+    found({
+      coords: { accuracy: 10, latitude: 21.03, longitude: 105.85 },
+    } as GeolocationPosition);
+    return 1;
+  });
+  vi.stubGlobal('navigator', {
+    ...navigator,
+    geolocation: { watchPosition, clearWatch: vi.fn() },
+  });
+  serveGin({
+    [`GET ${base}/live`]: () => ({
+      data: {
+        ...wireLive(
+          [],
+          [wireDay(1, [wireStop(1, 1, 'gallery', "Gallery d'art")])],
+          { today: 1 }
+        ),
+        settings: { gps: true, hints: true, radius_m: 100, remind_minutes: 15 },
+      },
+    }),
+  });
+  const client = makeQueryClient();
+  client.setQueryData(['auth', 'me'], testUser);
+  client.setQueryData(['trips', tripId], trip);
+
+  showLive(client);
+
+  expect(await screen.findByText('Xong lịch hôm nay')).toBeVisible();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
