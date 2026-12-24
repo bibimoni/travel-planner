@@ -37,6 +37,7 @@ type InviteService interface {
 	Revoke(ctx context.Context, inviteID string) (pending []string, err error)
 	Accept(ctx context.Context, inviteID, userID string) error
 	Decline(ctx context.Context, inviteID, userID string) error
+	DeclineLink(ctx context.Context, inviteID, userID string) error
 }
 
 type inviteService struct {
@@ -165,4 +166,8 @@ func (s *inviteService) Decline(ctx context.Context, inviteID, userID string) er
 		return model.InvalidFields{"invite_id": model.RuleFormat}
 	}
 	return s.invites.Decline(ctx, inviteID, userID)
+}
+
+func (s *inviteService) DeclineLink(ctx context.Context, inviteID, userID string) error {
+	return s.invites.DeclineLink(ctx, inviteID, userID)
 }

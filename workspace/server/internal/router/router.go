@@ -205,6 +205,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			{
 				invitations.GET(common.PathByToken+common.PathToken, c.Invites.Preview())
 				invitations.POST(common.PathByToken+common.PathToken+common.PathAccept, c.Invites.AcceptByToken())
+				invitations.POST(common.PathByToken+common.PathToken+common.PathDecline, c.Invites.DeclineByToken())
 				invitations.POST(common.PathInviteID+common.PathAccept, c.Invites.Accept())
 				invitations.POST(common.PathInviteID+common.PathDecline, c.Invites.Decline())
 				invitations.POST(common.PathInviteID+common.PathRevoke, c.Invites.Revoke())

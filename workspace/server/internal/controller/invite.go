@@ -194,7 +194,7 @@ func (ic *InviteController) AcceptByToken() gin.HandlerFunc {
 	return Invoke(toInvitationInput, ic.uc.AcceptByToken, writeJoinedTrip)
 }
 
-// Decline implements UC-04-0003 4.1.
+// Decline implements UC-04-0003 2.1.
 //
 //	@Summary	Decline a direct lời mời
 //	@Tags		invitations
@@ -212,6 +212,26 @@ func (ic *InviteController) AcceptByToken() gin.HandlerFunc {
 //	@Router		/api/v1/invitations/{invite_id}/decline [post]
 func (ic *InviteController) Decline() gin.HandlerFunc {
 	return InvokeNoContent(toInvitationInput, ic.uc.Decline, writeEmpty)
+}
+
+// DeclineByToken implements UC-04-0003 2.1.
+//
+//	@Summary	Turn down an invite opened by link or QR code
+//	@Tags		invitations
+//	@Produce	json
+//	@Param		token	path		string	true	"token"
+//	@Success	200		{object}	response.OKBody{data=object}
+//	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure	404		{object}	response.ErrorBody	"INVITE_NOT_FOUND"
+//	@Failure	409		{object}	response.ErrorBody	"ALREADY_MEMBER; INVITE_ANSWERED"
+//	@Failure	410		{object}	response.ErrorBody	"INVITE_EXPIRED; INVITE_REVOKED"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
+//	@Router		/api/v1/invitations/by-token/{token}/decline [post]
+func (ic *InviteController) DeclineByToken() gin.HandlerFunc {
+	return InvokeNoContent(toInvitationInput, ic.uc.DeclineByToken, writeEmpty)
 }
 
 // Revoke implements UC-04-0004.

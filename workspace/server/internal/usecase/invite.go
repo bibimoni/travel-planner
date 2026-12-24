@@ -23,6 +23,7 @@ type InviteUsecase interface {
 	Accept(ctx context.Context, in *InvitationInput) (*AcceptOutput, error)
 	AcceptByToken(ctx context.Context, in *InvitationInput) (*AcceptOutput, error)
 	Decline(ctx context.Context, in *InvitationInput) error
+	DeclineByToken(ctx context.Context, in *InvitationInput) error
 	Revoke(ctx context.Context, in *InvitationInput) error
 }
 
@@ -383,4 +384,16 @@ func (u *inviteUsecase) accept(ctx context.Context, invitation model.Invitation,
 // Decline changes only the caller's own answer.
 func (u *inviteUsecase) Decline(ctx context.Context, in *InvitationInput) error {
 	return u.invites.Decline(ctx, in.InviteID, in.UserID)
+}
+
+// DeclineByToken is UC-04-0003 2.1 through a link or QR code.
+func (u *inviteUsecase) DeclineByToken(ctx context.Context, in *InvitationInput) error {
+	invitation, err := u.invites.ByToken(ctx, in.Token)
+	if err != nil {
+		return err
+	}
+	if invitation.Type == model.InviteDirect {
+		return u.invites.Decline(ctx, invitation.ID, in.UserID)
+	}
+	return u.invites.DeclineLink(ctx, invitation.ID, in.UserID)
 }

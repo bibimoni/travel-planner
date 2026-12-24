@@ -78,6 +78,8 @@ type InviteRepository interface {
 	// Accept re-checks the lời mời, capacity and membership in one transaction and starts a stint.
 	Accept(ctx context.Context, inviteID, userID string, maxMembers int) error
 	Decline(ctx context.Context, inviteID, userID string) error
+	// DeclineLink records that this person turned the link down; it stays open for the others.
+	DeclineLink(ctx context.Context, inviteID, userID string) error
 }
 
 type inviteRepository struct{ db *gorm.DB }
@@ -468,5 +470,28 @@ func (r *inviteRepository) Decline(ctx context.Context, inviteID, userID string)
 		}
 		return tx.Exec(`UPDATE invitation_recipients SET response_status = 'declined', responded_at = now()
 			WHERE invite_id = ? AND user_id = ?`, inviteID, userID).Error
+	})
+}
+
+func (r *inviteRepository) DeclineLink(ctx context.Context, inviteID, userID string) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		row, err := lockInvite(tx, inviteID)
+		if err != nil {
+			return err
+		}
+		if err := liveInvite(row); err != nil {
+			return err
+		}
+		members, err := activeMembers(tx, row.GroupID)
+		if err != nil {
+			return err
+		}
+		if members[userID] {
+			return model.ErrAlreadyMember
+		}
+		return tx.Exec(`INSERT INTO invitation_recipients (invite_id, user_id, response_status, responded_at)
+			VALUES (?, ?, 'declined', now())
+			ON CONFLICT (invite_id, user_id) DO UPDATE SET response_status = 'declined', responded_at = now()`,
+			inviteID, userID).Error
 	})
 }
