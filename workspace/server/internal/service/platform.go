@@ -32,9 +32,15 @@ type RateLimiter interface {
 	Check(ctx context.Context, key string, limit int, window time.Duration) (bool, error)
 }
 
+// Claims is a RateLimiter whose claim on a key can be given back.
+type Claims interface {
+	RateLimiter
+	Release(ctx context.Context, key string) error
+}
+
 // LoginRateLimiter reserves e-mail/IP and IP-independent e-mail budgets in one atomic operation.
 type LoginRateLimiter interface {
-	RateLimiter
+	Claims
 	AllowLogin(ctx context.Context, email, clientIP string, pairLimit, emailLimit int, window time.Duration) (bool, error)
 	ReleaseLogin(ctx context.Context, email, clientIP string) error
 }

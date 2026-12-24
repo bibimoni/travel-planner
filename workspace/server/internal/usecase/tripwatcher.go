@@ -99,7 +99,7 @@ func (w *TripWatcher) Step(ctx context.Context, now time.Time) error {
 }
 
 // look finds the problems of one chuyến đi and stores those its nhóm has not heard of.
-func (w *TripWatcher) look(ctx context.Context, trip model.Trip, places []service.Place, everything bool, now time.Time) error {
+func (w *TripWatcher) look(ctx context.Context, trip model.Trip, places []service.Place, everything bool, now time.Time) (err error) {
 	plan, err := w.plans.Get(ctx, trip.ScheduleID, trip.ID)
 	if err != nil {
 		return err
@@ -111,6 +111,14 @@ func (w *TripWatcher) look(ctx context.Context, trip model.Trip, places []servic
 	watch := model.TripWatch{}
 	if due {
 		leg, watch.Traffic, due = w.warnings.Traffic(ctx, plan.ID, leg)
+	}
+	if due {
+		defer func() {
+			// Nothing was stored, so the next look asks about the road again.
+			if err != nil {
+				err = errors.Join(err, w.warnings.ReleaseTraffic(context.WithoutCancel(ctx), plan.ID, leg))
+			}
+		}()
 	}
 	if !due && !everything {
 		return nil

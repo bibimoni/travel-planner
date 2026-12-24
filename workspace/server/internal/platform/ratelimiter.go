@@ -51,6 +51,13 @@ func (s *redisRateLimiter) Check(ctx context.Context, key string, limit int, win
 	return count < limit, nil
 }
 
+func (s *redisRateLimiter) Release(ctx context.Context, key string) error {
+	if err := s.client.Del(ctx, rateLimitPrefix+key).Err(); err != nil {
+		return fmt.Errorf("release rate limit: %w", err)
+	}
+	return nil
+}
+
 var reserveLogin = redis.NewScript(`
 local pair = tonumber(redis.call('GET', KEYS[1]) or '0')
 local email = tonumber(redis.call('GET', KEYS[2]) or '0')
@@ -130,6 +137,13 @@ func (s *memoryRateLimiter) Check(_ context.Context, key string, limit int, wind
 	defer s.mu.Unlock()
 	current := s.windows[key]
 	return current.count < limit || current.count > 0 && time.Since(current.startedAt) >= window, nil
+}
+
+func (s *memoryRateLimiter) Release(_ context.Context, key string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.windows, key)
+	return nil
 }
 
 func (s *memoryRateLimiter) AllowLogin(_ context.Context, email, clientIP string, pairLimit, emailLimit int, window time.Duration) (bool, error) {

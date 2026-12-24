@@ -16,6 +16,8 @@ type WarningService interface {
 	// Traffic asks the live source for a chặng once, whichever replica comes first; ok is false when it was asked before.
 	// Without an answer the chặng keeps its estimate.
 	Traffic(ctx context.Context, planID string, leg LegAhead) (known LegAhead, state string, ok bool)
+	// ReleaseTraffic gives the question about a chặng back, for a look that stored nothing.
+	ReleaseTraffic(ctx context.Context, planID string, leg LegAhead) error
 	// Weather finds the stops outdoors of one day that rain or a storm threatens.
 	Weather(ctx context.Context, plan model.Plan, places []Place, required []string, day int, now time.Time) (problems []model.WarningProblem, state string)
 	// Holiday finds the public holiday of one day with stops.
@@ -65,11 +67,11 @@ type warningService struct {
 	warnings repository.WarningRepository
 	traffic  TrafficSource
 	weather  WeatherSource
-	limiter  RateLimiter
+	limiter  Claims
 	config   WarningConfig
 }
 
-func NewWarningService(warnings repository.WarningRepository, traffic TrafficSource, weather WeatherSource, limiter RateLimiter, config WarningConfig) WarningService {
+func NewWarningService(warnings repository.WarningRepository, traffic TrafficSource, weather WeatherSource, limiter Claims, config WarningConfig) WarningService {
 	return &warningService{warnings: warnings, traffic: traffic, weather: weather, limiter: limiter, config: config}
 }
 
@@ -78,7 +80,7 @@ func (s *warningService) Traffic(ctx context.Context, planID string, leg LegAhea
 	if !s.traffic.Covers(mode) {
 		return leg, "", false
 	}
-	first, err := s.limiter.Allow(ctx, fmt.Sprintf("traffic-leg:%s:%d:%d", planID, leg.Day, leg.Item), 1, s.config.LegWindow)
+	first, err := s.limiter.Allow(ctx, legClaim(planID, leg), 1, s.config.LegWindow)
 	if err != nil {
 		logger.Get(ctx).Warn().Err(err).Msg("claim traffic check")
 	}
@@ -92,6 +94,14 @@ func (s *warningService) Traffic(ctx context.Context, planID string, leg LegAhea
 	}
 	leg.Minutes, leg.Live = minutes, true
 	return leg, model.TrafficLive, true
+}
+
+func legClaim(planID string, leg LegAhead) string {
+	return fmt.Sprintf("traffic-leg:%s:%d:%d", planID, leg.Day, leg.Item)
+}
+
+func (s *warningService) ReleaseTraffic(ctx context.Context, planID string, leg LegAhead) error {
+	return s.limiter.Release(ctx, legClaim(planID, leg))
 }
 
 func (s *warningService) Weather(ctx context.Context, plan model.Plan, places []Place, required []string, number int, now time.Time) ([]model.WarningProblem, string) {

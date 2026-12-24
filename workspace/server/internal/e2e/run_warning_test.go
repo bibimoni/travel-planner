@@ -345,3 +345,17 @@ func TestUC_08_0001_Extra_WarningIsPostedOnceTheChatIsBack(t *testing.T) {
 	assert.True(t, strings.HasPrefix(trip.heard(app)[0], "Cảnh báo hành trình"))
 	assert.Equal(t, int64(1), notificationCountOfType(t, app, trip.member.id, "trip.warning"))
 }
+
+func TestUC_08_0001_Extra_FailedLookAsksAboutTheRoadAgain(t *testing.T) {
+	source, slow := slowRoads(t, 50)
+	app, trip := startWatched(t, slow)
+	require.NoError(t, app.DB.Exec("ALTER TABLE trip_warnings RENAME TO trip_warnings_away").Error)
+	setClock(t, app, "09:00")
+	assert.Error(t, app.TripWatcher.Step(t.Context(), app.now))
+	require.NoError(t, app.DB.Exec("ALTER TABLE trip_warnings_away RENAME TO trip_warnings").Error)
+
+	watchAt(t, app, "09:05")
+
+	assert.Len(t, source.calls(), 2)
+	require.Len(t, trip.heard(app), 1)
+}
