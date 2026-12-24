@@ -173,7 +173,8 @@ func (s *planService) solve(ctx context.Context, in SuggestParams) ([]model.Plan
 	if trip.DestinationID == "" || (in.Part != nil && in.Part.Plan.Outline != nil) {
 		trip.DestinationID = in.DestinationID
 	}
-	destination, baseID, err := s.resolveBase(ctx, trip, rows, in.HotelPlaceID)
+	wanted := append(uniqueIDs(in.Request.MustVisit, members, true), uniqueIDs(in.Request.PlaceIDs, members, false)...)
+	destination, baseID, err := s.resolveBase(ctx, trip, rows, in.HotelPlaceID, wanted)
 	if err != nil {
 		return nil, err
 	}
@@ -963,8 +964,8 @@ func rowHasOpenWindow(row repository.PlaceRow, startDate time.Time, days int, de
 }
 
 // resolveBase picks the trip's điểm đến and its hotel: a member's chosen hotel wins, else
-// the destination's hotel.
-func (s *planService) resolveBase(ctx context.Context, trip model.Trip, rows []repository.PlaceRow, hotelPlaceID string) (model.Destination, string, error) {
+// the one closest to the places the nhóm wants, else the destination's hotel.
+func (s *planService) resolveBase(ctx context.Context, trip model.Trip, rows []repository.PlaceRow, hotelPlaceID string, wanted []string) (model.Destination, string, error) {
 	var destination model.Destination
 	var err error
 	switch {
@@ -998,7 +999,54 @@ func (s *planService) resolveBase(ctx context.Context, trip model.Trip, rows []r
 	if _, ok := findBase(rows, destination.HotelPlaceID); !ok {
 		return model.Destination{}, "", noFeasible("khách sạn của điểm đến %s chưa sẵn sàng", destination.Name)
 	}
-	return destination, destination.HotelPlaceID, nil
+	hotelID, err := s.closestHotel(ctx, destination, rows, wanted)
+	return destination, hotelID, err
+}
+
+// closestHotel compares the hotels of a điểm đến by the way there and back to every wanted place, the fastest way each.
+// The usual hotel stays when no other one is closer.
+func (s *planService) closestHotel(ctx context.Context, destination model.Destination, rows []repository.PlaceRow, wanted []string) (string, error) {
+	hotels, visits := []string{destination.HotelPlaceID}, map[string]bool{}
+	for _, row := range rows {
+		switch {
+		case row.DestinationID != destination.ID:
+		case row.IsBase && row.PlaceID != destination.HotelPlaceID:
+			hotels = append(hotels, row.PlaceID)
+		case !row.IsBase && slices.Contains(wanted, row.PlaceID):
+			visits[row.PlaceID] = true
+		}
+	}
+	if len(hotels) == 1 || len(visits) == 0 {
+		return destination.HotelPlaceID, nil
+	}
+	roads, err := s.roads.Around(ctx, hotels)
+	if err != nil {
+		return "", err
+	}
+	fastest := map[[2]string]float64{}
+	for key, leg := range roads.Legs {
+		way := [2]string{key.From, key.To}
+		if known, ok := fastest[way]; !ok || leg.Minutes < known {
+			fastest[way] = leg.Minutes
+		}
+	}
+	best, bestMissing, bestMinutes := "", 0, 0.0
+	for _, hotel := range hotels {
+		missing, minutes := 0, 0.0
+		for place := range visits {
+			there, goes := fastest[[2]string{hotel, place}]
+			back, returns := fastest[[2]string{place, hotel}]
+			if !goes || !returns {
+				missing++
+				continue
+			}
+			minutes += there + back
+		}
+		if best == "" || missing < bestMissing || (missing == bestMissing && minutes < bestMinutes) {
+			best, bestMissing, bestMinutes = hotel, missing, minutes
+		}
+	}
+	return best, nil
 }
 
 func findBase(rows []repository.PlaceRow, placeID string) (repository.PlaceRow, bool) {

@@ -154,6 +154,8 @@ type rawHotel struct {
 	Destination string  `json:"destination"`
 	Province    string  `json:"province"`
 	Kind        string  `json:"kind"`
+	Website     string  `json:"website"`
+	Wikidata    string  `json:"wikidata"`
 }
 
 type aiFile struct {
@@ -214,6 +216,7 @@ func Read(dir string) (State, error) {
 		place, err := convert(rawPlace{
 			OSMID: hotel.OSMID, Name: hotel.Name, Lat: hotel.Lat, Lon: hotel.Lon,
 			Destination: hotel.Destination, Province: hotel.Province, Kind: hotel.Kind,
+			Website: hotel.Website, Wikidata: hotel.Wikidata,
 		}, true)
 		if err != nil {
 			return State{}, err

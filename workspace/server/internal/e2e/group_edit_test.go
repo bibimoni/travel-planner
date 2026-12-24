@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -85,8 +86,9 @@ func TestUC_03_0001_Extra_ListDestinationsAndEditDestination(t *testing.T) {
 	names := map[string]destinationChoice{}
 	for _, choice := range listed {
 		names[choice.Name] = choice
-		assert.NotEmpty(t, choice.Hotels, "%s lists its hotels", choice.Name)
-		assert.Equal(t, choice.HotelPlaceID, choice.Hotels[0].ID)
+		assert.Greater(t, len(choice.Hotels), 1, "%s has hotels to choose from", choice.Name)
+		assert.True(t, slices.ContainsFunc(choice.Hotels, func(hotel hotelChoice) bool { return hotel.ID == choice.HotelPlaceID }),
+			"the usual hotel of %s is one of them", choice.Name)
 	}
 	require.Contains(t, names, "Đà Nẵng")
 	daNang := names["Đà Nẵng"]

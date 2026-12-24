@@ -329,3 +329,35 @@ func TestUC_07_0001_Extra_AMemberSearchesPlacesAndSeesTheirSources(t *testing.T)
 	assert.Equal(t, "INVALID", expect(t, find(leader, map[string]any{"q": "đền", "destination_id": temple}), http.StatusUnprocessableEntity, "INVALID_INPUT").Errors["destination_id"])
 	expect(t, find(outsider, map[string]any{"q": "đền"}), http.StatusNotFound, "TRIP_NOT_FOUND")
 }
+
+func TestUC_07_0001_Extra_TheSuggestedHotelIsCloseToWhatTheGroupVisits(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "hotel-close", "Hà")
+	hanoi, usual := destinationID(t, app, "Hà Nội"), hotelOf(t, app, "Hà Nội")
+	require.NoError(t, app.DB.Exec("UPDATE trips SET destination_id = ? WHERE trip_id = ?", hanoi, leader.tripID).Error)
+	worker.answerFeasible()
+	start := func(body map[string]any) any {
+		body["days"], body["budget_vnd"], body["start_date"] = 1, 1500000, tripDate(10)
+		reply := suggestByButton(t, app, leader, body)
+		require.Equal(t, http.StatusOK, reply.code(), reply.body())
+		return enqueuedInstance(t, worker)["start_base"]
+	}
+	// The place for which another hotel saves the most, by the fastest way there and back.
+	var far struct{ PlaceID, Hotel string }
+	require.NoError(t, app.DB.Raw(`WITH way AS (
+			SELECT h.place_id AS hotel, p.place_id, (SELECT min(minutes) FROM road_pairs WHERE from_place_id = h.place_id AND to_place_id = p.place_id)
+				+ (SELECT min(minutes) FROM road_pairs WHERE from_place_id = p.place_id AND to_place_id = h.place_id) AS minutes
+			FROM places h JOIN places p ON p.destination_id = h.destination_id AND NOT p.is_base AND NOT p.held_back AND p.operating_status = 'active'
+				AND EXISTS (SELECT 1 FROM place_activities a WHERE a.place_id = p.place_id)
+			WHERE h.is_base AND h.destination_id = ?)
+		SELECT a.place_id, a.hotel FROM way a JOIN way u ON u.place_id = a.place_id AND u.hotel = ?
+		WHERE a.minutes = (SELECT min(minutes) FROM way b WHERE b.place_id = a.place_id)
+		ORDER BY u.minutes - a.minutes DESC, a.place_id LIMIT 1`, hanoi, usual).Scan(&far).Error)
+	require.NotEmpty(t, far.Hotel)
+	require.NotEqual(t, usual, far.Hotel)
+	setPlaceHours(t, app, far.PlaceID, [2]int{420, 1320})
+
+	assert.Equal(t, usual, start(map[string]any{}), "nothing asked for: the usual hotel")
+	assert.Equal(t, far.Hotel, start(map[string]any{"must_visit": []string{far.PlaceID}}))
+	assert.Equal(t, usual, start(map[string]any{"must_visit": []string{far.PlaceID}, "hotel_place_id": usual}), "the member's own choice wins")
+}

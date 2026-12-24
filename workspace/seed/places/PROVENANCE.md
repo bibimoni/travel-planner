@@ -14,8 +14,24 @@ plan time.
   2026-09-23 OpenStreetMap Overpass snapshot), filtered to the three cities:
   Hà Nội (55 places), TP. Hồ Chí Minh (55), Đà Nẵng (32). Three hotels, one per city,
   chosen as the nearest named hotel to each destination centroid in the research policy
-  (`build_vn500_instance.py`): Vanmieu Hotel (node/1000087537), Khách sạn Sofitel Plaza
+  (`build_vn500_instance.py`), stay the usual ones: Vanmieu Hotel (node/1000087537), Khách sạn Sofitel Plaza
   Saigon (way/39598491), Phu An (node/12175129739).
+- Twelve more hotels, four per city, from OpenStreetMap (Overpass API, map of 2026-12-24 21:57 UTC). Taken from the
+  hotels of the city area with a name, an official website, a star rating or a Wikidata entry, and an edit in 2024
+  or later: each time the one that shortens the average distance from the places to their nearest hotel the most.
+  Left out: node/13504233437, whose website is of a management company. Nobody checked prices or free rooms.
+  - Hà Nội: Sofitel Legend Metropole Hà Nội (way/1582903175), https://www.sofitel-legend-metropole-hanoi.com/vi/
+  - Hà Nội: Khách sạn Hà Nội Daewoo (way/1247039155), https://www.daewoohotel.com/
+  - Hà Nội: Nesta Boutique Hotel Hanoi (way/1246805133), https://nestahotel.com.vn/en/hotel/nesta-boutique-hotel-hanoi-126
+  - Hà Nội: Army Hotel (way/698018247), http://armyhotel.com.vn/
+  - TP. Hồ Chí Minh: Khách sạn Nikko Saigon (way/289968621), https://www.hotelnikkosaigon.com.vn/
+  - TP. Hồ Chí Minh: Saigon Hanoi Hotel (way/440707744), http://saigonhanoihotel.vn/
+  - TP. Hồ Chí Minh: Khách sạn Rex Sài Gòn (way/39598474), https://www.rexhotelsaigon.com
+  - TP. Hồ Chí Minh: Bay Hotel (way/409004249), https://www.bayhotelhcm.com/
+  - Đà Nẵng: Hyatt Regency Danang Resort and Spa (way/164333086), https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-danang-resort-and-spa/danhr
+  - Đà Nẵng: Crowne Plaza Danang City Centre by IHG (way/1472741992), https://www.ihg.com/crowneplaza/hotels/us/en/da-nang/dadcc/hoteldetail
+  - Đà Nẵng: Four Points by Sheraton Danang (way/693392824), https://www.marriott.com/en-us/hotels/dadfp-four-points-by-sheraton-danang/overview/
+  - Đà Nẵng: Furama Resort (way/485212452), https://furamavietnam.com
 - Licence: OpenStreetMap ODbL 1.0 (see `NOTICE`).
 - Official opening hours/fees: read on 2026-12-23 from the venue or government page listed
   below, quoted verbatim from the sentence read on the page. The page URL and check date are

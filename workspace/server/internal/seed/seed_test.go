@@ -30,7 +30,7 @@ const (
 	dataDir        = "../../../seed/places"
 	activitiesCSV  = "../../../seed/compendium/activities.csv"
 	countPlaces    = 142
-	countHotels    = 3
+	countHotels    = 15
 	countHeldBack  = 39
 	countActivePoi = 101
 	wholeTableRows = 1111

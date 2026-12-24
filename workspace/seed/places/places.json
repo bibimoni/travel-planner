@@ -5314,6 +5314,138 @@
    "destination": "Đà Nẵng",
    "province": "Đà Nẵng",
    "kind": "hotel"
+  },
+  {
+   "osm_id": "way/1582903175",
+   "name": "Sofitel Legend Metropole Hà Nội",
+   "lat": 21.025596,
+   "lon": 105.8559891,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "kind": "hotel",
+   "website": "https://www.sofitel-legend-metropole-hanoi.com/vi/",
+   "wikidata": ""
+  },
+  {
+   "osm_id": "way/1247039155",
+   "name": "Khách sạn Hà Nội Daewoo",
+   "lat": 21.0309521,
+   "lon": 105.8116136,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "kind": "hotel",
+   "website": "https://www.daewoohotel.com/",
+   "wikidata": ""
+  },
+  {
+   "osm_id": "way/1246805133",
+   "name": "Nesta Boutique Hotel Hanoi",
+   "lat": 21.0130732,
+   "lon": 105.8476354,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "kind": "hotel",
+   "website": "https://nestahotel.com.vn/en/hotel/nesta-boutique-hotel-hanoi-126",
+   "wikidata": ""
+  },
+  {
+   "osm_id": "way/698018247",
+   "name": "Army Hotel",
+   "lat": 21.0401404,
+   "lon": 105.8424375,
+   "destination": "Hà Nội",
+   "province": "Hà Nội",
+   "kind": "hotel",
+   "website": "http://armyhotel.com.vn/",
+   "wikidata": ""
+  },
+  {
+   "osm_id": "way/289968621",
+   "name": "Khách sạn Nikko Saigon",
+   "lat": 10.764313,
+   "lon": 106.6830061,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "kind": "hotel",
+   "website": "https://www.hotelnikkosaigon.com.vn/",
+   "wikidata": ""
+  },
+  {
+   "osm_id": "way/440707744",
+   "name": "Saigon Hanoi Hotel",
+   "lat": 10.7943042,
+   "lon": 106.6759527,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "kind": "hotel",
+   "website": "http://saigonhanoihotel.vn/",
+   "wikidata": ""
+  },
+  {
+   "osm_id": "way/39598474",
+   "name": "Khách sạn Rex Sài Gòn",
+   "lat": 10.7755862,
+   "lon": 106.701106,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "kind": "hotel",
+   "website": "https://www.rexhotelsaigon.com",
+   "wikidata": ""
+  },
+  {
+   "osm_id": "way/409004249",
+   "name": "Bay Hotel",
+   "lat": 10.7808007,
+   "lon": 106.7069264,
+   "destination": "TP. Hồ Chí Minh",
+   "province": "TP. Hồ Chí Minh",
+   "kind": "hotel",
+   "website": "https://www.bayhotelhcm.com/",
+   "wikidata": "Q117325880"
+  },
+  {
+   "osm_id": "way/164333086",
+   "name": "Hyatt Regency Danang Resort and Spa",
+   "lat": 16.0126126,
+   "lon": 108.2637436,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "kind": "hotel",
+   "website": "https://www.hyatt.com/en-US/hotel/vietnam/hyatt-regency-danang-resort-and-spa/danhr",
+   "wikidata": "Q111402875"
+  },
+  {
+   "osm_id": "way/1472741992",
+   "name": "Crowne Plaza Danang City Centre by IHG",
+   "lat": 16.0748404,
+   "lon": 108.2218384,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "kind": "hotel",
+   "website": "https://www.ihg.com/crowneplaza/hotels/us/en/da-nang/dadcc/hoteldetail",
+   "wikidata": ""
+  },
+  {
+   "osm_id": "way/693392824",
+   "name": "Four Points by Sheraton Danang",
+   "lat": 16.0779034,
+   "lon": 108.2452038,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "kind": "hotel",
+   "website": "https://www.marriott.com/en-us/hotels/dadfp-four-points-by-sheraton-danang/overview/",
+   "wikidata": ""
+  },
+  {
+   "osm_id": "way/485212452",
+   "name": "Furama Resort",
+   "lat": 16.0397373,
+   "lon": 108.2513983,
+   "destination": "Đà Nẵng",
+   "province": "Đà Nẵng",
+   "kind": "hotel",
+   "website": "https://furamavietnam.com",
+   "wikidata": ""
   }
  ]
 }
