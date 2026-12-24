@@ -79,7 +79,7 @@ func legTestChanges(t *testing.T) (AdjustmentService, []Place, *fixedPrices) {
 	delete(table.Legs, RoadKey{From: "hotel", To: "A", Mode: "motorbike"})
 	prices := &fixedPrices{}
 	travel := legTestDefaults()
-	fares := NewFareService(prices, prices, FareConfig{
+	fares := NewFareService(prices, prices, nil, FareConfig{
 		Rides: map[string]map[string]Fare{"City": {"car": {BaseVND: 20000, BaseKM: 2, PerKMVND: 10000,
 			Hourly: [][4]float64{{0, 1440, 1, 2}}}}},
 		Everywhere: map[string]Fare{"walk": {}, "own_motorbike": {PerKMVND: 400}},
@@ -242,10 +242,16 @@ func TestAStopWithoutDestinationDoesNotBreakTheOthers(t *testing.T) {
 	assert.Contains(t, strings.Join(conflicts, " "), "chưa có điểm đến")
 }
 
+type alwaysAllowed struct{ RateLimiter }
+
+func (alwaysAllowed) Allow(context.Context, string, int, time.Duration) (bool, error) {
+	return true, nil
+}
+
 func TestEnoughRealPricesReplaceTheAssumedFactor(t *testing.T) {
 	_, _, prices := legTestChanges(t)
 	travel := legTestDefaults()
-	fares := NewFareService(prices, prices, FareConfig{Travel: travel, MinPrices: 3, MinFactor: 0.5, MaxFactor: 3,
+	fares := NewFareService(prices, prices, alwaysAllowed{}, FareConfig{Travel: travel, ReportRate: RateRule{Count: 100}, MinPrices: 3, MinFactor: 0.5, MaxFactor: 3,
 		Rides: map[string]map[string]Fare{"City": {"car": {BaseVND: 20000, BaseKM: 2, PerKMVND: 10000, FeeVND: [2]float64{1000, 3000},
 			Hourly: [][4]float64{{0, 990, 1, 1.2}, {990, 1440, 1, 1.6}}}}}})
 	ctx := context.Background()
@@ -256,7 +262,7 @@ func TestEnoughRealPricesReplaceTheAssumedFactor(t *testing.T) {
 		return high
 	}
 	report := func(hour int, price int64) error {
-		return fares.Report(ctx, RidePrice{DestinationID: "city", Mode: "car", KM: 4.5, Hour: hour, PriceVND: price})
+		return fares.Report(ctx, "u1", RidePrice{DestinationID: "city", Mode: "car", KM: 4.5, Hour: hour, PriceVND: price})
 	}
 	// The published price of 4.5 km is 45000, the middle of the fee 2000.
 	require.NoError(t, report(16, 47000))
@@ -272,6 +278,6 @@ func TestEnoughRealPricesReplaceTheAssumedFactor(t *testing.T) {
 	for _, price := range []int64{10000, 500000} {
 		assert.ErrorAs(t, report(16, price), &model.InvalidFields{})
 	}
-	assert.ErrorAs(t, fares.Report(ctx, RidePrice{DestinationID: "city", Mode: "motorbike", KM: 1, PriceVND: 10000}), &model.InvalidFields{})
+	assert.ErrorAs(t, fares.Report(ctx, "u1", RidePrice{DestinationID: "city", Mode: "motorbike", KM: 1, PriceVND: 10000}), &model.InvalidFields{})
 	assert.Len(t, prices.stored, kept, "a price far off is not kept")
 }

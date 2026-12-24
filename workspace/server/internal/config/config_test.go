@@ -25,7 +25,7 @@ auth:
   session_cleanup_interval: 1h
   session_history_retention: 24h
   password_reset_queue: {capacity: 1000, poll_interval: 100ms, max_attempts: 3, visibility_timeout: 30s}
-rate_limit: {login: {email_count: 50}}
+rate_limit: {login: {email_count: 50}, ride_price: {count: 5, window: 25h}}
 smtp: {dial_timeout: 10s, io_timeout: 10s}
 storage: {avatar_max_bytes: 5242880, avatar_multipart_overhead_bytes: 65536, avatar_output_side: 512, cover_output_side: 1600, avatar_max_axis: 10000, avatar_max_pixels: 25000000, avatar_max_concurrent_decodes: 2, startup_timeout: 15s, retry_interval: 100ms}
 requests:
@@ -186,6 +186,8 @@ func TestTunableValidation(t *testing.T) {
 		{name: "users.search_result_limit", setting: "search_result_limit: 50"},
 		{name: "users.search_query_max_length", setting: "search_query_max_length: 200"},
 		{name: "rate_limit.login.email_count", setting: "email_count: 50"},
+		{name: "rate_limit.ride_price.count", setting: "count: 5"},
+		{name: "rate_limit.ride_price.window", setting: "window: 25h"},
 		{name: "auth.session_cleanup_interval", setting: "session_cleanup_interval: 1h"},
 		{name: "auth.session_history_retention", setting: "session_history_retention: 24h"},
 		{name: "auth.password_reset_queue.capacity", setting: "capacity: 1000"},

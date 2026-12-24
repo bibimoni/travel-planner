@@ -68,6 +68,7 @@ rate_limit:
   login:           { count: 10, email_count: 50, window: 15m }
   forgot:          { count: 5,  window: 15m }
   reset:           { count: 10, window: 15m }
+  ride_price:      { count: 5,  window: 24h }   # per account; far below plans.fares.reports.min_prices
 
 smtp:
   host: mailpit

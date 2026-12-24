@@ -6281,6 +6281,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/response.ErrorBody"
                         }
                     },
+                    "429": {
+                        "description": "RATE_LIMITED: the account has sent its prices for the day",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
                     "500": {
                         "description": "INTERNAL_ERROR",
                         "schema": {

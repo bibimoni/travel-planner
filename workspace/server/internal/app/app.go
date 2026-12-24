@@ -173,7 +173,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	requirementRepo := repository.NewRequirementRepository(db)
 	planParameterSvc := service.NewPlanParameterService(memberRepo, requirementRepo, profileRepo, placeRepo,
 		preferenceScoreRepo, cfg.Embedding.Model, builderDefaults.Conditions, builderDefaults.PlaceTagRules, builderDefaults.Ways)
-	fareSvc := service.NewFareService(repository.NewFareRepository(db), placeRepo, fareConfig(cfg, builderDefaults))
+	fareSvc := service.NewFareService(repository.NewFareRepository(db), placeRepo, rateLimiter, fareConfig(cfg, builderDefaults))
 	solveQueue := platform.NewRedisSolveQueue(redisClient, solveQueueConfig(cfg))
 	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, preferenceScoreRepo, tripRepo, roadSvc, fareSvc, solveQueue,
 		service.PlanConfig{
@@ -466,7 +466,8 @@ func fareConfig(cfg config.Config, travel service.InstanceDefaults) service.Fare
 	built := service.FareConfig{Rides: map[string]map[string]service.Fare{}, Everywhere: map[string]service.Fare{},
 		Travel: travel, MinPrices: fares.Reports.MinPrices, MinFactor: fares.Reports.MinFactor, MaxFactor: fares.Reports.MaxFactor,
 		RideSource: service.PriceSource{URL: fares.Source, PublishedOn: fares.PublishedOn},
-		FuelSource: service.PriceSource{URL: fares.Fuel.Source, PublishedOn: fares.Fuel.PublishedOn}}
+		FuelSource: service.PriceSource{URL: fares.Fuel.Source, PublishedOn: fares.Fuel.PublishedOn},
+		ReportRate: service.RateRule{Count: cfg.RateLimit.RidePrice.Count, Window: cfg.RateLimit.RidePrice.Window}}
 	for name, mode := range cfg.Plans.Defaults.TravelModes {
 		if name == model.TravelWalk || mode.LitresPer100KM > 0 {
 			built.Everywhere[name] = service.Fare{PerKMVND: mode.LitresPer100KM * litresPerKM * fares.Fuel.VNDPerLitre}

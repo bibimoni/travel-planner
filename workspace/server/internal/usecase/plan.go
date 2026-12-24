@@ -303,7 +303,7 @@ func (u *planUsecase) ReportRidePrice(ctx context.Context, in *RidePriceInput) e
 	if trip.DestinationID == "" {
 		return model.InvalidFields{"destination_id": model.RuleRequired}
 	}
-	return u.fares.Report(ctx, service.RidePrice{DestinationID: trip.DestinationID, Mode: in.Mode, KM: in.KM,
+	return u.fares.Report(ctx, in.UserID, service.RidePrice{DestinationID: trip.DestinationID, Mode: in.Mode, KM: in.KM,
 		Hour: in.Hour, PriceVND: in.PriceVND})
 }
 

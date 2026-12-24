@@ -41,15 +41,16 @@ const NotFoundInTimePrefix = "Chưa tìm được phương án trong thời gian
 
 // Every error the client can see. Add one line per new error.
 var (
-	ErrMalformed       = &Error{KindMalformed, "MALFORMED_REQUEST", "The request body could not be read."}
-	ErrInvalidInput    = &Error{KindInvalid, "INVALID_INPUT", "Some fields are not valid."}
-	ErrUnauthenticated = &Error{KindUnauthenticated, "UNAUTHENTICATED", "Please log in."}
-	ErrForbidden       = &Error{KindForbidden, "FORBIDDEN", "You do not have permission for this action."}
-	ErrNotFound        = &Error{KindNotFound, "NOT_FOUND", "Not found."}
-	ErrConflict        = &Error{KindConflict, "CONFLICT", "This conflicts with the current state."}
-	ErrUnavailable     = &Error{KindUnavailable, "UNAVAILABLE", "The service is temporarily unavailable."}
-	ErrRateLimited     = &Error{KindRateLimited, "RATE_LIMITED", "Bạn thử lại sau vài phút"}
-	ErrInternal        = &Error{KindInternal, "INTERNAL_ERROR", "Something went wrong."}
+	ErrMalformed         = &Error{KindMalformed, "MALFORMED_REQUEST", "The request body could not be read."}
+	ErrInvalidInput      = &Error{KindInvalid, "INVALID_INPUT", "Some fields are not valid."}
+	ErrUnauthenticated   = &Error{KindUnauthenticated, "UNAUTHENTICATED", "Please log in."}
+	ErrForbidden         = &Error{KindForbidden, "FORBIDDEN", "You do not have permission for this action."}
+	ErrNotFound          = &Error{KindNotFound, "NOT_FOUND", "Not found."}
+	ErrConflict          = &Error{KindConflict, "CONFLICT", "This conflicts with the current state."}
+	ErrUnavailable       = &Error{KindUnavailable, "UNAVAILABLE", "The service is temporarily unavailable."}
+	ErrRateLimited       = &Error{KindRateLimited, "RATE_LIMITED", "Bạn thử lại sau vài phút"}
+	ErrTooManyRidePrices = &Error{KindRateLimited, "RATE_LIMITED", "Bạn đã gửi đủ số giá cho hôm nay. Hãy gửi tiếp vào ngày mai."}
+	ErrInternal          = &Error{KindInternal, "INTERNAL_ERROR", "Something went wrong."}
 
 	ErrTripNotFound = &Error{KindNotFound, "TRIP_NOT_FOUND", "Trip not found."}
 	ErrTripEnded    = &Error{KindConflict, "TRIP_ENDED", "This trip has already ended."}

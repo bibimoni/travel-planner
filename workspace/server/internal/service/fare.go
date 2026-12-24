@@ -82,6 +82,8 @@ type FareConfig struct {
 	// RideSource and FuelSource are where the prices were published.
 	RideSource PriceSource
 	FuelSource PriceSource
+	// ReportRate is how many prices one account may send.
+	ReportRate RateRule
 }
 
 // PriceSource is a page with prices and the day they were published, as YYYY-MM-DD.
@@ -93,8 +95,9 @@ type FareService interface {
 	For(ctx context.Context, destinationID string, people int) (map[string]Fare, error)
 	// Notes tell the member where the prices of a plan are from.
 	Notes(plan model.Plan) []string
-	// Report stores what a member paid for one vehicle, unless it is too far from the published price to be true.
-	Report(ctx context.Context, price RidePrice) error
+	// Report stores what a member paid for one vehicle, unless it is too far from the published price to be true
+	// or the account has sent its share of prices. The account is only counted, never stored with the price.
+	Report(ctx context.Context, account string, price RidePrice) error
 }
 
 // RidePrice is a real price of one vehicle in a điểm đến. It never carries the person or the chuyến đi.
@@ -103,11 +106,13 @@ type RidePrice = repository.RidePrice
 type fareService struct {
 	prices repository.FareRepository
 	places repository.PlaceRepository
+	limits RateLimiter
 	config FareConfig
 }
 
-func NewFareService(prices repository.FareRepository, places repository.PlaceRepository, config FareConfig) FareService {
-	return &fareService{prices: prices, places: places, config: config}
+func NewFareService(prices repository.FareRepository, places repository.PlaceRepository,
+	limits RateLimiter, config FareConfig) FareService {
+	return &fareService{prices: prices, places: places, limits: limits, config: config}
 }
 
 func (s *fareService) For(ctx context.Context, destinationID string, people int) (map[string]Fare, error) {
@@ -181,7 +186,7 @@ func withFactor(rows [][4]float64, from, to, factor float64) [][4]float64 {
 	return cut
 }
 
-func (s *fareService) Report(ctx context.Context, price RidePrice) error {
+func (s *fareService) Report(ctx context.Context, account string, price RidePrice) error {
 	destination, err := s.places.DestinationByID(ctx, price.DestinationID)
 	if err != nil {
 		return fmt.Errorf("read the điểm đến of a ride price: %w", err)
@@ -192,6 +197,14 @@ func (s *fareService) Report(ctx context.Context, price RidePrice) error {
 	}
 	if factor := s.factorOf(price, fare); factor < s.config.MinFactor || factor > s.config.MaxFactor {
 		return model.InvalidFields{"price_vnd": model.RuleInvalid}
+	}
+	// Last, so that a refused price does not count.
+	allowed, err := s.limits.Allow(ctx, "ride-price:"+account, s.config.ReportRate.Count, s.config.ReportRate.Window)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		return model.ErrTooManyRidePrices
 	}
 	return s.prices.SavePrice(ctx, price)
 }

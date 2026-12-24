@@ -186,6 +186,7 @@ func (pc *PlanController) ChangeTravel() gin.HandlerFunc {
 //	@Failure		403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure		404	{object}	response.ErrorBody	"TRIP_NOT_FOUND"
 //	@Failure		422	{object}	response.ErrorBody	"INVALID_INPUT; errors.travel_mode, errors.km, errors.hour, errors.price_vnd: REQUIRED, INVALID_TYPE, INVALID; errors.travel_mode: NOT_ALLOWED; errors.destination_id: REQUIRED"
+//	@Failure		429	{object}	response.ErrorBody	"RATE_LIMITED: the account has sent its prices for the day"
 //	@Failure		500	{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security		BearerAuth
 //	@Router			/api/v1/trips/{trip_id}/ride-prices [post]

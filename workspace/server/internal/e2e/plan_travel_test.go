@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
@@ -269,8 +270,27 @@ func TestUC_08_0003_Extra_AnotherWayDuringTheTrip(t *testing.T) {
 	assert.Equal(t, plan.Days[0].Items[1].Travel, live.Days[0].Items[1].Travel, "the other chặng stay as they were")
 }
 
+func TestUC_07_0004_Extra_OneAccountSendsFewPricesADay(t *testing.T) {
+	app, _, _ := newPlanApp(t)
+	leader := seedRequestUser(t, app, "travel-limit", "Hà")
+	require.NoError(t, app.DB.Exec("UPDATE trips SET destination_id = (SELECT destination_id FROM destinations WHERE name = 'Hà Nội') WHERE trip_id = ?", leader.tripID).Error)
+	report := func(price int64) int {
+		return authorizedJSON(t, app, leader.token, http.MethodPost, "/api/v1/trips/"+leader.tripID+"/ride-prices",
+			map[string]any{"travel_mode": "car", "km": 5, "hour": 10, "price_vnd": price}).Code
+	}
+	allowed := app.config.RateLimit.RidePrice.Count
+	assert.Equal(t, http.StatusUnprocessableEntity, report(5000), "a refused price does not count")
+	for range allowed {
+		assert.Equal(t, http.StatusNoContent, report(100000))
+	}
+	assert.Equal(t, http.StatusTooManyRequests, report(100000))
+	var stored int
+	require.NoError(t, app.DB.Raw("SELECT count(*) FROM ride_prices").Scan(&stored).Error)
+	assert.Equal(t, allowed, stored)
+}
+
 func TestUC_07_0004_Extra_RealPricesReplaceTheAssumedOnes(t *testing.T) {
-	app, _, worker := newPlanApp(t)
+	app, _, worker := newPlanApp(t, func(c *config.Config) { c.RateLimit.RidePrice.Count = c.Plans.Fares.Reports.MinPrices })
 	leader := seedRequestUser(t, app, "travel-prices", "Hà")
 	require.NoError(t, app.DB.Exec("UPDATE trips SET destination_id = (SELECT destination_id FROM destinations WHERE name = 'Hà Nội') WHERE trip_id = ?", leader.tripID).Error)
 	report := func(price int64) groupReply {

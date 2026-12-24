@@ -132,6 +132,8 @@ type RateLimit struct {
 	Login          LoginRateLimitRule `koanf:"login"`
 	Forgot         RateLimitRule      `koanf:"forgot"`
 	Reset          RateLimitRule      `koanf:"reset"`
+	// RidePrice is how many ride prices one account may send.
+	RidePrice RateLimitRule `koanf:"ride_price"`
 }
 
 type RateLimitRule struct {
@@ -691,6 +693,7 @@ func (c Config) validate() error {
 		"auth.password_reset_queue.capacity":          c.Auth.PasswordResetQueue.Capacity,
 		"auth.password_reset_queue.max_attempts":      c.Auth.PasswordResetQueue.MaxAttempts,
 		"rate_limit.login.email_count":                c.RateLimit.Login.EmailCount,
+		"rate_limit.ride_price.count":                 c.RateLimit.RidePrice.Count,
 		"database.max_open_conns":                     c.Database.MaxOpenConns,
 		"database.max_idle_conns":                     c.Database.MaxIdleConns,
 		"storage.avatar_output_side":                  c.Storage.AvatarOutputSide,
@@ -753,6 +756,7 @@ func (c Config) validate() error {
 		"database.slow_query_threshold":                c.Database.SlowQueryThreshold,
 		"database.conn_max_lifetime":                   c.Database.ConnMaxLifetime,
 		"auth.session_cleanup_interval":                c.Auth.SessionCleanupInterval,
+		"rate_limit.ride_price.window":                 c.RateLimit.RidePrice.Window,
 		"auth.session_history_retention":               c.Auth.SessionHistoryRetention,
 		"auth.password_reset_queue.poll_interval":      c.Auth.PasswordResetQueue.PollInterval,
 		"auth.password_reset_queue.visibility_timeout": c.Auth.PasswordResetQueue.VisibilityTimeout,
