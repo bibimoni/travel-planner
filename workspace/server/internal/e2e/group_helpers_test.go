@@ -29,7 +29,6 @@ type groupTrip struct {
 	StartDate   string `json:"start_date"`
 	EndDate     string `json:"end_date"`
 	Archived    bool   `json:"archived"`
-	Existing    bool   `json:"existing"`
 	Revision    string `json:"revision"`
 	MemberCount int    `json:"member_count"`
 	Members     []struct {

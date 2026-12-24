@@ -23,21 +23,18 @@ func TestUC_05_0001_Basic_QuickCreate(t *testing.T) {
 	assert.Equal(t, "leader", openTrip(t, app, me, trip.ID).Role)
 }
 
-func TestUC_05_0001_Alternative_MatchingNameOffersTheExistingTrip(t *testing.T) {
+func TestUC_05_0001_Extra_SameNameMakesANewTrip(t *testing.T) {
 	app := newGroupApp(t)
 	me := seedFriendUser(t, app, "quick", "An")
 	existing := createGroupTrip(t, app, me, "Hội An")
 
-	found := read[groupTrip](t, expect(t, quick(t, app, me, map[string]any{"idea": "hội an"}), http.StatusOK, ""))
-	assert.True(t, found.Existing)
-	assert.Equal(t, existing.ID, found.ID)
+	trip := read[groupTrip](t, expect(t, quick(t, app, me, map[string]any{"prompt": "hội an"}), http.StatusCreated, ""))
 
-	anyway := read[groupTrip](t, expect(t, quick(t, app, me, map[string]any{"prompt": "Hội An", "create_anyway": true}), http.StatusCreated, ""))
-	assert.NotEqual(t, existing.ID, anyway.ID)
+	assert.NotEqual(t, existing.ID, trip.ID)
 }
 
-// 4.1: naming the trip afterwards is UC-03-0001.
-func TestUC_05_0001_Alternative_NameItAfterwards(t *testing.T) {
+// Naming the trip afterwards is UC-03-0001.
+func TestUC_05_0001_Extra_NameItAfterwards(t *testing.T) {
 	app := newGroupApp(t)
 	me := seedFriendUser(t, app, "quick", "An")
 	trip := read[groupTrip](t, quick(t, app, me, map[string]any{"prompt": "đi đâu đó"}))

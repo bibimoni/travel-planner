@@ -2922,7 +2922,6 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "200 with existing=true when the text matches the name of one of the caller's trips; send create_anyway to create regardless. The client then sends the text as the first system request.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2945,24 +2944,6 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/response.OKBody"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/controller.quickTripResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
                     "201": {
                         "description": "Created",
                         "schema": {
@@ -2974,7 +2955,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/controller.quickTripResponse"
+                                            "$ref": "#/definitions/controller.tripResponse"
                                         }
                                     }
                                 }
@@ -7188,59 +7169,11 @@ const docTemplate = `{
         "controller.quickCreateRequest": {
             "type": "object",
             "properties": {
-                "create_anyway": {
-                    "type": "boolean"
-                },
                 "idea": {
                     "description": "Idea is the name the web app's home input already sends.",
                     "type": "string"
                 },
                 "prompt": {
-                    "type": "string"
-                }
-            }
-        },
-        "controller.quickTripResponse": {
-            "type": "object",
-            "properties": {
-                "archived": {
-                    "type": "boolean"
-                },
-                "conversation_id": {
-                    "type": "string"
-                },
-                "cover_url": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "end_date": {
-                    "type": "string"
-                },
-                "existing": {
-                    "type": "boolean"
-                },
-                "group_id": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "revision": {
-                    "description": "Revision is sent back with an edit so a newer change is not overwritten.",
-                    "type": "string"
-                },
-                "start_date": {
-                    "type": "string"
-                },
-                "status": {
                     "type": "string"
                 }
             }
