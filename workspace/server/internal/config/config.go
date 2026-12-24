@@ -101,6 +101,7 @@ type Groups struct {
 type Invites struct {
 	DirectTTL time.Duration `koanf:"direct_ttl"`
 	LinkTTL   time.Duration `koanf:"link_ttl"`
+	MaxTTL    time.Duration `koanf:"max_ttl"`
 }
 
 type Users struct {
@@ -539,6 +540,7 @@ func (c Config) validate() error {
 		"smtp.dial_timeout":                            c.SMTP.DialTimeout,
 		"invites.direct_ttl":                           c.Invites.DirectTTL,
 		"invites.link_ttl":                             c.Invites.LinkTTL,
+		"invites.max_ttl":                              c.Invites.MaxTTL,
 		"smtp.io_timeout":                              c.SMTP.IOTimeout,
 		"notifications.heartbeat_interval":             c.Notifications.HeartbeatInterval,
 		"notifications.email.poll_interval":            c.Notifications.Email.PollInterval,

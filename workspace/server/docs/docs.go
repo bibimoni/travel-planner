@@ -1359,6 +1359,93 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/invitations/by-token/{token}/decline": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "invitations"
+                ],
+                "summary": "Turn down an invite opened by link or QR code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "INVITE_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "ALREADY_MEMBER; INVITE_ANSWERED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "410": {
+                        "description": "INVITE_EXPIRED; INVITE_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/invitations/{invite_id}/accept": {
             "post": {
                 "security": [
@@ -3029,7 +3116,6 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "200 with existing=true when the text matches the name of one of the caller's trips; send create_anyway to create regardless. The client then sends the text as the first system request.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3052,24 +3138,6 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/response.OKBody"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/controller.quickTripResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
                     "201": {
                         "description": "Created",
                         "schema": {
@@ -3081,7 +3149,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/controller.quickTripResponse"
+                                            "$ref": "#/definitions/controller.tripResponse"
                                         }
                                     }
                                 }
@@ -3216,7 +3284,7 @@ const docTemplate = `{
                 "tags": [
                     "trips"
                 ],
-                "summary": "Edit name and description (Phó nhóm and up)",
+                "summary": "Edit name, description, cover and days (Phó nhóm and up)",
                 "parameters": [
                     {
                         "type": "string",
@@ -3279,13 +3347,13 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_EDIT_CONFLICT; TRIP_ENDED; TRIP_ARCHIVED",
+                        "description": "TRIP_EDIT_CONFLICT; TRIP_ARCHIVED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
                     },
                     "422": {
-                        "description": "INVALID_INPUT; errors.name: REQUIRED, TOO_LONG",
+                        "description": "INVALID_INPUT; errors.name: REQUIRED, TOO_LONG; errors.start_date, errors.end_date: REQUIRED, INVALID_FORMAT; errors.end_date: INVALID",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3743,13 +3811,115 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_NOT_ENDED; LEDGER_NOT_SETTLED; TRIP_ARCHIVED",
+                        "description": "TRIP_NOT_ENDED; TRIP_ARCHIVED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
                     },
                     "422": {
                         "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/deputy": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "trips"
+                ],
+                "summary": "Pass the caller's Phó nhóm role to an ordinary member",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "trip_id",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.handOverRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/controller.memberResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "FORBIDDEN; ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; MEMBER_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_ARCHIVED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.user_id: REQUIRED, INVALID_FORMAT, NOT_ALLOWED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3936,7 +4106,7 @@ const docTemplate = `{
                 "tags": [
                     "trips"
                 ],
-                "summary": "Send one lời mời to many people",
+                "summary": "Invite people, each with their own lời mời",
                 "parameters": [
                     {
                         "type": "string",
@@ -4005,7 +4175,7 @@ const docTemplate = `{
                         }
                     },
                     "422": {
-                        "description": "INVALID_INPUT; errors.user_ids: REQUIRED, INVALID_FORMAT, INVALID",
+                        "description": "INVALID_INPUT; errors.user_ids: REQUIRED, INVALID_FORMAT, INVALID; errors.expires_at: INVALID",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -4191,6 +4361,109 @@ const docTemplate = `{
                         }
                     }
                 }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "trips"
+                ],
+                "summary": "Change when the invite link and its QR code stop working",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "trip_id",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.linkExpiryRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.invitationResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "FORBIDDEN; ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; INVITE_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_ENDED; TRIP_ARCHIVED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "410": {
+                        "description": "INVITE_EXPIRED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.expires_at: REQUIRED, INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
             }
         },
         "/api/v1/trips/{trip_id}/itinerary.ics": {
@@ -4279,7 +4552,7 @@ const docTemplate = `{
                 "tags": [
                     "trips"
                 ],
-                "summary": "Hand the Trưởng nhóm role to another member",
+                "summary": "Swap roles with another member, making them Trưởng nhóm",
                 "parameters": [
                     {
                         "type": "string",
@@ -5479,6 +5752,81 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "INVALID_INPUT; errors.name: TOO_LONG; errors.plan_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/requirements": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "requirements"
+                ],
+                "summary": "List the members' declaration statuses",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.declarationStatusesResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -7057,6 +7405,23 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.declarationStatusesResponse": {
+            "type": "object",
+            "properties": {
+                "confirmed_count": {
+                    "type": "integer"
+                },
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.memberDeclarationResponse"
+                    }
+                },
+                "my_status": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.editTripRequest": {
             "type": "object",
             "properties": {
@@ -7067,10 +7432,17 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "end_date": {
+                    "type": "string"
+                },
                 "name": {
                     "type": "string"
                 },
                 "revision": {
+                    "type": "string"
+                },
+                "start_date": {
+                    "description": "StartDate and EndDate are YYYY-MM-DD; send both empty to remove the days.",
                     "type": "string"
                 }
             }
@@ -7282,6 +7654,10 @@ const docTemplate = `{
                 "user_ids"
             ],
             "properties": {
+                "expires_at": {
+                    "description": "ExpiresAt replaces the default deadline.",
+                    "type": "string"
+                },
                 "user_ids": {
                     "type": "array",
                     "items": {
@@ -7293,8 +7669,12 @@ const docTemplate = `{
         "controller.inviteResultResponse": {
             "type": "object",
             "properties": {
-                "invite_id": {
-                    "type": "string"
+                "invite_ids": {
+                    "description": "InviteIDs is in the order of Invited.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "invited": {
                     "type": "array",
@@ -7314,6 +7694,17 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.linkExpiryRequest": {
+            "type": "object",
+            "required": [
+                "expires_at"
+            ],
+            "properties": {
+                "expires_at": {
                     "type": "string"
                 }
             }
@@ -7459,6 +7850,32 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "token": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.memberDeclarationResponse": {
+            "type": "object",
+            "properties": {
+                "avatar_url": {
+                    "type": "string"
+                },
+                "declaration": {
+                    "description": "Declaration carries only the fields the caller may read.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.declarationResponse"
+                        }
+                    ]
+                },
+                "display_name": {
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status is none, draft or confirmed.",
+                    "type": "string"
+                },
+                "user_id": {
                     "type": "string"
                 }
             }
@@ -8112,63 +8529,11 @@ const docTemplate = `{
         "controller.quickCreateRequest": {
             "type": "object",
             "properties": {
-                "create_anyway": {
-                    "type": "boolean"
-                },
                 "idea": {
                     "description": "Idea is the name the web app's home input already sends.",
                     "type": "string"
                 },
                 "prompt": {
-                    "type": "string"
-                }
-            }
-        },
-        "controller.quickTripResponse": {
-            "type": "object",
-            "properties": {
-                "archived": {
-                    "type": "boolean"
-                },
-                "conversation_id": {
-                    "type": "string"
-                },
-                "cover_url": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "end_date": {
-                    "type": "string"
-                },
-                "existing": {
-                    "type": "boolean"
-                },
-                "group_id": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "revision": {
-                    "description": "Revision is sent back with an edit so a newer change is not overwritten.",
-                    "type": "string"
-                },
-                "schedule_id": {
-                    "description": "ScheduleID is the phương án the trip follows, absent until one is chốt.",
-                    "type": "string"
-                },
-                "start_date": {
-                    "type": "string"
-                },
-                "status": {
                     "type": "string"
                 }
             }

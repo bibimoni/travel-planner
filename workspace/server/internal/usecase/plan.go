@@ -176,7 +176,9 @@ func (u *planUsecase) Keep(ctx context.Context, in *KeepPlanInput) (*PlanOutput,
 	if err != nil {
 		return nil, err
 	}
-	logSideEffect(ctx, u.matrix.SendNotice(ctx, chatRoom(trip), plan.ID+":kept", "Một phương án đã được giữ: "+plan.Title+"."),
+	// The link is the reference to the phương án; the web app turns it into a button.
+	logSideEffect(ctx, u.matrix.SendNotice(ctx, chatRoom(trip), plan.ID+":kept",
+		plan.KeptByName+" đã lưu phương án “"+plan.Title+"”. Xem phương án tại "+tripLink(trip.ID)+"/plans/"+plan.ID),
 		"tell chat room about kept plan "+plan.ID)
 	return &PlanOutput{Plan: plan}, nil
 }
