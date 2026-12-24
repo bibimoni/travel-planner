@@ -25,6 +25,7 @@ import {
   DialogContent,
 } from '@/shared/components/ui/dialog';
 
+import { RemovePlanButton } from './RemovePlanButton';
 import { assistantApi } from '../services/assistant.api';
 import { usePlan, FinalizePlan, type TripInForce } from './FinalizePlan';
 
@@ -120,6 +121,7 @@ function PlanSummary({
           </Button>
         )}
         {plan.status === 'kept' && <FinalizePlan plan={plan} trip={trip} />}
+        {plan.status === 'kept' && <RemovePlanButton plan={plan} trip={trip} />}
       </div>
 
       <Dialog open={open} onOpenChange={o => !o && setOpen(false)}>

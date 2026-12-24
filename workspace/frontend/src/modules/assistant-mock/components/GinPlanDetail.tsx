@@ -5,10 +5,8 @@ import type { PlanItem } from '../types';
 import { useState } from 'react';
 
 import Link from 'next/link';
-import { toast } from 'sonner';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   SunIcon,
   MoonIcon,
@@ -26,12 +24,11 @@ import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { useTrip } from '@/modules/trips/services/trips.query';
-import { useCurrentUser } from '@/modules/auth/services/auth.query';
 import { formatVnd, formatTime, formatWeekdayDate } from '@/shared/lib/format';
 
 import { useMapPlaces } from '../useMapPlaces';
+import { RemovePlanButton } from './RemovePlanButton';
 import { usePlan, FinalizePlan } from './FinalizePlan';
-import { assistantApi } from '../services/assistant.api';
 import { useKeepAssistantPlan } from './AssistantPlanResults';
 import {
   planDate,
@@ -67,23 +64,12 @@ export function GinPlanDetail({
   tripId: string;
   planId: string;
 }) {
-  const me = useCurrentUser();
   const trip = useTrip(tripId).data;
   const plan = usePlan(tripId, planId);
   const keepPlan = useKeepAssistantPlan(tripId);
   const places = useMapPlaces();
   const number = useSearchParams().get('n') ?? '';
   const router = useRouter();
-  const client = useQueryClient();
-  const [confirming, setConfirming] = useState(false);
-  const remove = useMutation({
-    mutationFn: () => assistantApi.removePlan(tripId, planId),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ['trips', tripId] });
-      toast.success('Đã xoá phương án đã giữ.');
-      router.push(ROUTES.TRIPS.TAB(tripId, 'itinerary'));
-    },
-  });
   const [day, setDay] = useState(0);
   const [pick, setPick] = useState(0);
   const [name, setName] = useState('');
@@ -119,9 +105,6 @@ export function GinPlanDetail({
   const p = plan.data;
   const open = !!trip && !trip.archived && trip.status !== 'ended';
   const inForce = p.id === trip?.scheduleId;
-  // The server asks the same: the person who kept it, or a Trưởng/Phó nhóm.
-  const canRemove =
-    open && !inForce && (p.keptBy === me.id || trip.myRole !== 'member');
   const current = p.days[Math.min(day, p.days.length - 1)];
   const items = current?.items ?? [];
   const lodging = places.data?.find(x => x.base);
@@ -169,18 +152,14 @@ export function GinPlanDetail({
               <BookmarkIcon className='size-4' /> Đã giữ
               {p.keptByName && ` bởi ${p.keptByName}`}
             </p>
-            {canRemove && (
-              <Button
-                size='sm'
-                variant='outline'
-                disabled={remove.isPending}
-                className='text-destructive-text'
-                onClick={() =>
-                  confirming ? remove.mutate() : setConfirming(true)
+            {trip && (
+              <RemovePlanButton
+                plan={p}
+                trip={trip}
+                onRemoved={() =>
+                  router.push(ROUTES.TRIPS.TAB(tripId, 'itinerary'))
                 }
-              >
-                {confirming ? 'Bấm lần nữa để xoá' : 'Xoá phương án'}
-              </Button>
+              />
             )}
             {trip && <FinalizePlan plan={p} trip={trip} />}
           </div>
