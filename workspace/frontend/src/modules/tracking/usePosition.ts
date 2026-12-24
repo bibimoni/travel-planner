@@ -4,7 +4,8 @@ export type Fix = { lat: number; lon: number; accuracy: number };
 
 /**
  * The device position while GPS tracking runs (UC-08-0001 step 3): 'lost' when
- * there is no signal, 'denied' when the browser refuses. It never leaves the device.
+ * there is no signal, 'denied' when the browser refuses or has no location.
+ * The position never leaves the device.
  */
 export function usePosition(active: boolean): Fix | null | 'lost' | 'denied' {
   const [fix, setFix] = useState<Fix | null | 'lost' | 'denied'>(null);
@@ -23,5 +24,8 @@ export function usePosition(active: boolean): Fix | null | 'lost' | 'denied' {
     );
     return () => device.clearWatch(watch);
   }, [active]);
-  return active ? fix : null;
+  if (!active) return null;
+  return typeof navigator !== 'undefined' && !navigator.geolocation
+    ? 'denied'
+    : fix;
 }
