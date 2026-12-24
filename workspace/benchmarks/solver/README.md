@@ -81,7 +81,7 @@ compare seed 1 with seed 2 change nothing but the seed: they are the noise to ho
 for k=1 seeds 1 and 2 and k=3 seed 1 (same options as above): 36 of 36 equal in every column but the wall time,
 including the places in visiting order. The CSV has two new last columns for this, `travel_minutes` and `places`.
 
-## Walking and car mixed, against walking only (ticket 05, 2026-12-24, worker `7702baf`)
+## Walking and car mixed, against walking only (ticket 05, rerun 2026-12-24, worker `de0d9d59`)
 
 Heuristic results (`alns`), no optimality claim. The 12 pilots as they are (`near`) and with every distance five times
 as long (`far`, made up to get trips nobody walks), once on foot only and once with walking or a car per leg. Car prices
@@ -95,38 +95,77 @@ $B --instances /tmp/mixed/near-mixed --method alns --seed 1 --time-limit 10 --ou
 python3 workspace/benchmarks/instances/mixed_modes.py compare /tmp/mixed-csv
 ```
 
-Apple M5 Pro, 24 GiB, 10 s limit. 24 = 12 pilots x 2 seeds.
+Apple M5 Pro, 24 GiB, 10 s limit. 24 = 12 pilots x 2 seeds. Measured again 18:11-18:23 +0700 under `heavy.sh`, no
+sleep in `pmset -g log`; the first measurement ran on a partly sleeping laptop and is in the git history of this file.
+The worker has the fix that starts an empty day (`1dbaa92f`).
 
 | pilots | plans found, walking → mixed | mean L1 (better / same / worse) | mean visits | mean travel minutes | legs by car | mean solve time |
 |---|---|---|---|---|---|---|
-| near | 24/24 → 24/24 | 0.753 → 0.863 (16 / 3 / 5) | 11.1 → 13.0 | 171.3 → 130.5 | 135/347 | 8.0 → 9.2 s |
-| far | 24/24 → 24/24 | 0.403 → 0.604 (18 / 2 / 4) | 6.2 → 9.8 | 359.6 → 264.5 | 143/270 | 4.5 → 7.7 s |
+| near | 24/24 → 24/24 | 0.759 → 0.865 (15 / 2 / 7) | 11.2 → 13.1 | 170.7 → 129.0 | 133/348 | 6.7 → 8.4 s |
+| far | 24/24 → 24/24 | 0.403 → 0.607 (17 / 2 / 5) | 6.2 → 10.0 | 359.6 → 277.1 | 146/274 | 3.6 → 7.2 s |
 
-The first version let the 30-minute cap empty whole days when the budget paid no ride; `far` `n20_d2_p2` was "found"
-without any stop. Now such a day starts a second search inside the same 10 s, in which a walk may be longer where the
-budget does not pay the ride (`long_walk_time_limit_s`). Only the pilots with an empty day can change, so only those
-(and `far` `n20_d1_p2`, as a control) were run again; the other mixed rows are from `7702baf`. Mean L1 before the fix:
-near 0.862, far 0.504.
+The first version let the 30-minute cap empty whole days when the budget paid no ride. Such a day now starts a second
+search inside the same 10 s, in which a walk may be longer where the budget does not pay the ride
+(`long_walk_time_limit_s`). The pilots that needed it, or still have an empty day:
 
-| pilot (seed 1 / seed 2) | walking only | mixed before | mixed now | empty days now |
-|---|---|---|---|---|
-| near n20_d2_p2 | 0.892 / 0.892 | 0.892 / 0.892 | 0.892 / 0.892 | 1, as when walking |
-| near n20_d2_p4 | 0.921 / 0.921 | 0.908 / 0.908 | 0.921 / 0.919 | 0 |
-| far n20_d2_p2 | 0.789 / 0.789 | 0.000 / 0.000 | 0.789 / 0.789 | 0 |
-| far n20_d2_p4 | 0.513 / 0.513 | 0.513 / 0.513 | 0.647 / 0.647 | 0 |
-| far n40_d2_p2 | 0.792 / 0.783 | 0.550 / 0.528 | 0.787 / 0.787 | 0 |
-| far n40_d2_p4 | 0.461 / 0.429 | 0.645 / 0.655 | 0.634 / 0.655 | 1 |
-| far n60_d2_p2 | 0.578 / 0.618 | 0.573 / 0.574 | 0.620 / 0.610 | 0 |
-| far n20_d1_p2 | 0.404 / 0.404 | 0.216 / 0.216 | 0.216 / 0.216 | 0 |
+| pilot (seed 1 / seed 2) | walking only | mixed | empty days, mixed |
+|---|---|---|---|
+| near n20_d2_p2 | 0.892 / 0.892 | 0.892 / 0.892 | 1 / 1, as when walking |
+| near n20_d2_p4 | 0.921 / 0.921 | 0.920 / 0.920 | 0 |
+| far n20_d2_p2 | 0.789 / 0.789 | 0.789 / 0.789 | 0 |
+| far n20_d2_p4 | 0.513 / 0.513 | 0.647 / 0.647 | 0 |
+| far n40_d2_p2 | 0.792 / 0.783 | 0.792 / 0.768 | 0 |
+| far n40_d2_p4 | 0.461 / 0.429 | 0.663 / 0.655 | 0 / 1 |
+| far n60_d2_p2 | 0.578 / 0.618 | 0.665 / 0.610 | 0 |
+| far n20_d1_p2 | 0.404 / 0.404 | 0.216 / 0.216 | 0 |
 
-`far` `n40_d2_p4` keeps an empty day because one full day scores higher than what the second search found, and still
-higher than walking only. `far` `n20_d1_p2` stays below walking only: its one day has stops, so the cap holds there. The
-mixed search is also slower per iteration: on the larger pilots the clock stops it after tens of iterations where walking
-only gets hundreds.
+`far` `n40_d2_p4` seed 2 keeps an empty day and is still higher than walking only. `far` `n20_d1_p2` stays below walking
+only: its one day has stops, so the cap holds there. The mixed search is also slower per iteration: on the 40 and 60
+place pilots its last attempt often gets tens to a few hundred iterations where walking only gets hundreds to thousands.
 
-Instances with one mode are untouched: the pilots (`alns`, k=1 seeds 1 and 2, k=3 seed 1) give the same 36 rows with
-`bfe20ce`, `7702baf` and the fix, in every column but the times. `7702baf` run beside `bfe20ce` took 3-6% longer in total
-(573.7 → 604.4 s, 641.6 → 659.5 s, 638.6 → 676.7 s); the fix was run at another moment, so its times do not compare.
+Instances with one mode were untouched by the mixed search: the pilots (`alns`, k=1 seeds 1 and 2, k=3 seed 1) gave the
+same 36 rows with `bfe20ce`, `7702baf` and the fix, in every column but the times (measured before `1dbaa92f`).
+
+## Area grouping (ticket 09, 2026-12-24): tried, not kept
+
+Idea: group places by road time and finish one area before the next (cluster-based TOPTW heuristics, Gavalas et al.).
+
+**Tried.** Areas by complete linkage over the instance's road matrix, the slower direction counting: every pair in an
+area at most T minutes apart, T = 10 and 15 (the only two tried). An ALNS destroy move took all optional stops of one
+area out for the repair to rebuild; on equal L1, fewer area changes won, before L2 (restarts still compared L1, L2).
+L1 and the checker were unchanged, and with the feature off the plans equalled those without the code (20 runs).
+
+**Measured.** The 12 pilots with the walking roads of the router, plus 8 Đà Nẵng instances made from
+`seed/roads/roads.json` (its 12 places, the synthetic fields of the 20-place pilots, hotel placed at the Chăm museum;
+walking and motorbike, 1 and 2 days, 2 and 4 people). Seeds 1-5, 10 s, one run at a time, off / T=10 / T=15 in rotating
+order, on a worker with `1dbaa92f`. Apple M5 Pro, 17:43-18:08 +0700 under `heavy.sh`, no sleep in `pmset -g log`.
+Area changes are consecutive stops of a day in different areas, counted for all sides with the areas of T=10 and of
+T=15. Iterations are those of the last attempt. W/T/L is L1 against "off", run by run. The spread is the range over
+the five seeds of the group's mean L1 with the feature off.
+
+| group | side | mean L1 (spread) | travel min | changes, T=10 / T=15 | iterations | W / T / L |
+|---|---|---|---|---|---|---|
+| 20 places | off | 0.9315 (0.0197) | 110.3 | 3.70 / 3.60 | 1550 | |
+| | T=10 | 0.9310 | 111.3 | 3.75 / 3.60 | 1550 | 3 / 14 / 3 |
+| | T=15 | 0.9277 | 109.3 | 3.55 / 3.55 | 1550 | 5 / 12 / 3 |
+| 40 places | off | 0.8156 (0.0281) | 135.2 | 7.35 / 4.65 | 1468 | |
+| | T=10 | 0.8164 | 143.4 | 7.65 / 5.00 | 1594 | 8 / 3 / 9 |
+| | T=15 | 0.8220 | 143.1 | 7.50 / 5.30 | 1356 | 13 / 0 / 7 |
+| 60 places | off | 0.6347 (0.0071) | 158.9 | 8.95 / 7.90 | 1024 | |
+| | T=10 | 0.6366 | 153.1 | 8.25 / 7.15 | 790 | 11 / 1 / 8 |
+| | T=15 | 0.6346 | 154.6 | 8.40 / 7.40 | 664 | 10 / 0 / 10 |
+| Đà Nẵng, walking | off | 0.6396 (0.0047) | 145.2 | 3.75 / 2.50 | 1500 | |
+| | T=10 | 0.6408 | 147.3 | 3.65 / 2.55 | 1500 | 2 / 17 / 1 |
+| | T=15 | 0.6405 | 145.8 | 3.75 / 2.50 | 1500 | 2 / 17 / 1 |
+| Đà Nẵng, motorbike | off | 0.7548 (0.0000) | 76.5 | 3.00 / 2.50 | 1500 | |
+| | T=10 | 0.7548 | 76.9 | 2.75 / 2.25 | 1500 | 0 / 20 / 0 |
+| | T=15 | 0.7548 | 76.9 | 2.75 / 2.25 | 1500 | 0 / 20 / 0 |
+
+**Decision: not kept.** The rule, fixed before measuring: keep it only if mean L1 is higher at 40 and at 60 places by
+more than the spread between seeds, and lower nowhere by more than that spread. The largest gains are +0.0064 at 40
+(spread 0.0281) and +0.0019 at 60 (spread 0.0071): noise. It did not clearly lower area changes either. Code and config
+are removed. The Đà Nẵng catalog has only 12 places and its bridges are part of the road times, so a case where two
+banks are close in a straight line but far by road hardly occurs; a larger catalog there was not tested.
 
 ## Real roads against straight lines (ticket 03, 2026-12-24)
 
