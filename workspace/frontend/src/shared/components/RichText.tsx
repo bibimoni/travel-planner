@@ -25,11 +25,14 @@ const REF_STYLE_ON_DARK: Record<string, string> = {
 export function RichText({
   text,
   onDark,
+  gonePlan,
   className,
 }: {
   text: string;
   onDark?: boolean;
   className?: string;
+  /** True for a phương án no longer in the kept list (UC-07-0003). */
+  gonePlan?: (id: string) => boolean;
 }) {
   const parts: React.ReactNode[] = [];
   let last = 0;
@@ -50,7 +53,7 @@ export function RichText({
     } else if (m[5]) {
       parts.push(<strong key={m.index}>{m[5]}</strong>);
     } else {
-      const [, sigil, label] = m;
+      const [, sigil, label, type, id] = m;
       parts.push(
         <span
           key={m.index}
@@ -61,6 +64,9 @@ export function RichText({
         >
           {sigil}
           {label}
+          {type === 'plan' && gonePlan?.(id!) && (
+            <span className='font-normal italic'> (phương án không còn)</span>
+          )}
         </span>
       );
     }

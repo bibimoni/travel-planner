@@ -23,6 +23,7 @@ import {
 
 import { cn } from '@/shared/lib/utils';
 import { ROUTES } from '@/shared/constants/routes';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { Button } from '@/shared/components/ui/button';
 import { RichText } from '@/shared/components/RichText';
 import { downloadMatrixAttachment } from '@/shared/lib/matrix';
@@ -33,6 +34,7 @@ import { formatVnd, formatTime, formatBytes } from '@/shared/lib/format';
 import { DeclarationReview } from '@/modules/declarations/components/DeclarationReview';
 import { AssistantMarkdown } from '@/modules/assistant-mock/components/AssistantMarkdown';
 import { useConfirmDeclaration } from '@/modules/declarations/services/declarations.query';
+import { useAssistantKeptPlans } from '@/modules/assistant-mock/components/AssistantPlanResults';
 
 import { PollCard } from './PollCard';
 import { KeptPlanCard } from './KeptPlanCard';
@@ -266,6 +268,8 @@ function TextBubble({
   const own = m.author.id === me.id;
   const del = useDeleteMessage(tripId);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const kept = useAssistantKeptPlans(tripId, isGinTripId(tripId)).data;
+  const gonePlan = kept && ((id: string) => !kept.some(p => p.id === id));
 
   return (
     <div className={cn('group/msg flex gap-2.5', own && 'flex-row-reverse')}>
@@ -318,13 +322,18 @@ function TextBubble({
                   )}
                 >
                   <strong>{m.replyTo.authorName}</strong>:{' '}
-                  <RichText onDark={own} text={m.replyTo.text} />
+                  <RichText
+                    onDark={own}
+                    gonePlan={gonePlan}
+                    text={m.replyTo.text}
+                  />
                 </p>
               )}
               {m.text && (
                 <RichText
                   onDark={own}
                   text={m.text}
+                  gonePlan={gonePlan}
                   className='break-words whitespace-pre-wrap'
                 />
               )}
