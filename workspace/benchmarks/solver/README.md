@@ -128,6 +128,34 @@ Instances with one mode are untouched: the pilots (`alns`, k=1 seeds 1 and 2, k=
 `bfe20ce`, `7702baf` and the fix, in every column but the times. `7702baf` run beside `bfe20ce` took 3-6% longer in total
 (573.7 → 604.4 s, 641.6 → 659.5 s, 638.6 → 676.7 s); the fix was run at another moment, so its times do not compare.
 
+## Real roads against straight lines (ticket 03, 2026-12-24)
+
+The 12 pilots as in the ticket 01 baseline (walking, straight line at 4.5 km/h) and with the walking roads of the
+router the road job uses (map `vietnam-20261224`; median road 1.25 straight lines, speed about 5.1 km/h). Both sides
+were run again, one after the other, with the hourly profile of the pilots. k=1, 10 s, seeds 1-5, compared seed by seed.
+Heuristic results, no optimality claim. Apple M5 Pro, under `heavy.sh`, no sleep in `pmset -g log`.
+
+```bash
+# <router> is the `router` service of the `roads` profile, its port 8002 published
+python3 workspace/benchmarks/instances/real_roads.py build <router> /tmp/roads
+# for seeds 1-5: the pilot folder as straight-s<seed>.csv and /tmp/roads as road-s<seed>.csv
+$B --instances workspace/benchmarks/instances/pilot --method alns --seed 1 --time-limit 10 --out /tmp/roads-csv/straight-s1.csv
+$B --instances /tmp/roads --method alns --seed 1 --time-limit 10 --out /tmp/roads-csv/road-s1.csv
+python3 workspace/benchmarks/instances/real_roads.py compare /tmp/roads-csv
+```
+
+| places | runs | plans found | mean L1 | mean share of places changed | mean visits | mean travel minutes |
+|---|---|---|---|---|---|---|
+| 20 | 20 | 20 → 20 | 0.933 → 0.931 | 12.2% | 7.3 → 7.3 | 100.7 → 110.3 |
+| 40 | 20 | 20 → 20 | 0.825 → 0.819 | 26.5% | 13.3 → 13.1 | 119.8 → 138.0 |
+| 60 | 20 | 20 → 20 | 0.649 → 0.634 | 35.8% | 15.5 → 15.0 | 131.5 → 155.1 |
+
+- Plans on real roads are a little worse by score, and they are the honest ones: straight lines promised 10-18% less
+  time on the road than walking takes. L1 falls by 0.2% (20 places), 0.7% (40) and 2.3% (60), with up to half a visit less.
+- At 40 and 60 places the places chosen change no more than between two seeds (seed 1 against 2: 33% and 35% on
+  straight lines). At 20 places two seeds give the same places, so the 12% there is the roads.
+- The pilots lie within Hoàn Kiếm. Longer trips, the other two ways of travelling and other cities are not measured.
+
 ## Ticket 02 note (2026-12-23)
 
 The solver evaluator and independent checker now run the F7 energy ledger as a running peak
