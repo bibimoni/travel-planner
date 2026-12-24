@@ -32,16 +32,11 @@ type (
 	}
 
 	QuickCreateTripInput struct {
-		CreatorID    string
-		Prompt       string
-		CreateAnyway bool
+		CreatorID string
+		Prompt    string
 	}
 
-	// QuickCreateTripOutput holds the new trip, or the one whose name the prompt matched.
-	QuickCreateTripOutput struct {
-		Trip     model.Trip
-		Existing bool
-	}
+	QuickCreateTripOutput struct{ Trip model.Trip }
 
 	ListTripsInput struct {
 		UserID  string
@@ -121,7 +116,7 @@ func (u *tripUsecase) CreateTrip(ctx context.Context, in *CreateTripInput) (*Tri
 	}
 	out := &TripOutput{Trip: trip}
 	if len(invitees) > 0 {
-		result, err := u.invites.Invite(ctx, trip.GroupID, in.CreatorID, invitees)
+		result, err := u.invites.Invite(ctx, trip.GroupID, in.CreatorID, invitees, nil)
 		if err != nil {
 			// The trip exists; the creator can invite again from its screen.
 			logSideEffect(ctx, err, "invite from the create form")
@@ -166,23 +161,11 @@ func (u *tripUsecase) dropUnusedRoom(ctx context.Context, roomID string) {
 	}
 }
 
-// QuickCreateTrip (UC-05-0001) names a trip after what was typed. The client then sends the same
-// text as the first system request, which runs as UC-05-0007.
+// QuickCreateTrip (UC-05-0001) names a new trip after the destination that was typed.
 func (u *tripUsecase) QuickCreateTrip(ctx context.Context, in *QuickCreateTripInput) (*QuickCreateTripOutput, error) {
 	prompt := strings.TrimSpace(in.Prompt)
 	if prompt == "" {
 		return nil, model.InvalidFields{"prompt": model.RuleRequired}
-	}
-	if !in.CreateAnyway {
-		mine, err := u.trips.List(ctx, in.CreatorID, "", "")
-		if err != nil {
-			return nil, err
-		}
-		for _, trip := range mine {
-			if trip.ArchivedAt == nil && strings.EqualFold(trip.Name, prompt) {
-				return &QuickCreateTripOutput{Trip: trip.Trip, Existing: true}, nil
-			}
-		}
 	}
 	name, _, _ := strings.Cut(prompt, "\n")
 	if runes := []rune(name); len(runes) > model.MaxTripNameLen {

@@ -19,8 +19,8 @@ type MemberService interface {
 	Remove(ctx context.Context, groupID, actorID, targetID string) error
 	// SetRole promotes or demotes; changed is false when the member already has the role.
 	SetRole(ctx context.Context, groupID, actorID, targetID string, role model.MemberRole) (changed bool, err error)
-	// HandOver makes the target Trưởng nhóm and the actor Phó nhóm in one step.
-	HandOver(ctx context.Context, groupID, actorID, targetID string) error
+	// HandOver swaps the actor's role, leader or deputy, with the target's in one step.
+	HandOver(ctx context.Context, groupID, actorID, targetID string, role model.MemberRole) error
 	// History lists everyone who ever belonged to the group.
 	History(ctx context.Context, groupID string) ([]model.Person, error)
 }
@@ -92,23 +92,24 @@ func (s *memberService) SetRole(ctx context.Context, groupID, actorID, targetID 
 	return changed && err == nil, err
 }
 
-func (s *memberService) HandOver(ctx context.Context, groupID, actorID, targetID string) error {
+func (s *memberService) HandOver(ctx context.Context, groupID, actorID, targetID string, role model.MemberRole) error {
 	// Allowed on an ended trip too, or its Trưởng nhóm could never leave.
 	return s.members.Change(ctx, groupID, func(trip model.Trip, members []model.Member) (repository.MemberChange, error) {
 		var none repository.MemberChange
 		actor, _ := roleIn(members, actorID)
-		_, ok := roleIn(members, targetID)
+		target, ok := roleIn(members, targetID)
 		switch {
 		case trip.ArchivedAt != nil:
 			return none, model.ErrTripArchived
-		case actor != model.MemberLeader || actorID == targetID:
+		case actor != role || actorID == targetID:
 			return none, model.ErrForbidden
 		case !ok:
 			return none, model.ErrMemberNotFound
+		// A Phó nhóm passes the role to an ordinary member only.
+		case role == model.MemberDeputy && target != model.MemberTraveler:
+			return none, model.InvalidFields{"user_id": model.RuleNotAllowed}
 		}
-		return repository.MemberChange{Roles: map[string]model.MemberRole{
-			targetID: model.MemberLeader, actorID: model.MemberDeputy,
-		}}, nil
+		return repository.MemberChange{Roles: map[string]model.MemberRole{targetID: role, actorID: target}}, nil
 	})
 }
 

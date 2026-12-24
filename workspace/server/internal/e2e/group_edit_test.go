@@ -63,3 +63,54 @@ func TestUC_03_0001_Exception_SomeoneElseSavedFirst(t *testing.T) {
 
 	assert.Equal(t, "Huế", openTrip(t, app, deputy, trip.ID).Name)
 }
+
+func TestUC_03_0001_Basic_EditTheDays(t *testing.T) {
+	app := newGroupApp(t)
+	leader, deputy, member, trip := trio(t, app)
+
+	expect(t, edit(t, app, deputy, trip.ID, map[string]any{"start_date": "2027-03-01", "end_date": "2027-03-04"}), http.StatusOK, "")
+	expect(t, edit(t, app, leader, trip.ID, map[string]any{"name": "Huế"}), http.StatusOK, "")
+
+	seen := openTrip(t, app, member, trip.ID)
+	assert.Equal(t, "2027-03-01", seen.StartDate, "an edit that sends no days keeps them")
+	assert.Equal(t, "2027-03-04", seen.EndDate)
+
+	expect(t, edit(t, app, leader, trip.ID, map[string]any{"start_date": "", "end_date": ""}), http.StatusOK, "")
+
+	assert.Empty(t, openTrip(t, app, member, trip.ID).StartDate)
+}
+
+func TestUC_03_0001_Exception_BadDays(t *testing.T) {
+	app := newGroupApp(t)
+	leader, _, _, trip := trio(t, app)
+
+	one := expect(t, edit(t, app, leader, trip.ID, map[string]any{"start_date": "2027-03-04"}), http.StatusUnprocessableEntity, "INVALID_INPUT")
+	assert.Equal(t, "REQUIRED", one.Errors["end_date"])
+	reversed := expect(t, edit(t, app, leader, trip.ID, map[string]any{"start_date": "2027-03-04", "end_date": "2027-03-01"}),
+		http.StatusUnprocessableEntity, "INVALID_INPUT")
+	assert.Equal(t, "INVALID", reversed.Errors["end_date"])
+
+	assert.Empty(t, openTrip(t, app, leader, trip.ID).StartDate)
+}
+
+func TestUC_03_0001_Extra_NewDaysAlsoMakeAnOldFormStale(t *testing.T) {
+	app := newGroupApp(t)
+	leader, deputy, _, trip := trio(t, app)
+	stale := openTrip(t, app, deputy, trip.ID).Revision
+	expect(t, edit(t, app, leader, trip.ID, map[string]any{"start_date": "2027-03-01", "end_date": "2027-03-04"}), http.StatusOK, "")
+
+	expect(t, edit(t, app, deputy, trip.ID, map[string]any{"name": "x", "revision": stale}), http.StatusConflict, "TRIP_EDIT_CONFLICT")
+}
+
+// The pre-condition only excludes an archived trip.
+func TestUC_03_0001_Extra_EndedTripIsEditableUntilArchived(t *testing.T) {
+	app := newGroupApp(t)
+	leader, _, _, trip := trio(t, app)
+	endTrip(t, app, leader, trip.ID)
+	expect(t, edit(t, app, leader, trip.ID, map[string]any{"name": "Đà Lạt 2027"}), http.StatusOK, "")
+
+	expect(t, archive(t, app, leader, trip.ID), http.StatusOK, "")
+
+	expect(t, edit(t, app, leader, trip.ID, map[string]any{"name": "x"}), http.StatusConflict, "TRIP_ARCHIVED")
+	assert.Equal(t, "Đà Lạt 2027", openTrip(t, app, leader, trip.ID).Name)
+}
