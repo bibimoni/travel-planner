@@ -42,6 +42,11 @@ type AdjustmentService interface {
 	Replan(ctx context.Context, current, solved model.Plan, part PlanPart, limits model.PlanLimits, places []Place, now time.Time) (model.Alternative, error)
 	// Check judges changed against the lịch trình in force.
 	Check(ctx context.Context, current, changed model.Plan, places []Place, now time.Time) error
+	// NextLeg is the chặng of today that starts next, and whether it does within lead.
+	NextLeg(ctx context.Context, plan model.Plan, places []Place, now time.Time, lead time.Duration) (LegAhead, bool, error)
+	// Outlook is what may no longer work on one day of the lịch trình in force, when each chặng takes the stored road
+	// time and leg, if any, takes its own. required are the places that must not be missed.
+	Outlook(ctx context.Context, plan model.Plan, places []Place, required []string, day int, leg *LegAhead, now time.Time) ([]model.WarningProblem, error)
 	// Create stores an alternative as pending while plan is still the lịch trình in force.
 	Create(ctx context.Context, plan model.Plan, authorID, reason, note string, chosen model.Alternative) (model.Adjustment, error)
 	Get(ctx context.Context, id, tripID string) (model.Adjustment, error)
@@ -64,6 +69,7 @@ type AdjustmentConfig struct {
 	Recent     int
 	// ReplanLead is how long after now a new rest of the trip changes nothing yet.
 	ReplanLead time.Duration
+	Outlook    OutlookRules
 }
 
 // tripWays is what one change is worked out from.

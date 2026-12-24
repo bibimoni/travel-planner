@@ -364,14 +364,11 @@ func (d InstanceDefaults) transferWindow(plan model.Plan, day model.PlanDay, ind
 	if stay < 0 {
 		return ""
 	}
-	stop, back := day.Items[index], 0.0
-	from, until := d.stayWindow(*plan.Outline, stay)
-	if index == len(day.Items)-1 && day.Return != nil {
-		back = day.Return.Minutes
+	stop := day.Items[index]
+	if transfer, missed := d.missedTransfer(plan, day, index); missed {
+		return fmt.Sprintf("Sau %s không kịp chặng %s", stopLabel(stop), transfer.Name())
 	}
-	if !until.IsZero() && stop.DepartAt.Add(minutesLong(back)).After(until.Add(roundedAway)) {
-		return fmt.Sprintf("Sau %s không kịp chặng %s", stopLabel(stop), plan.Outline.Transfers[stay].Name())
-	}
+	from, _ := d.stayWindow(*plan.Outline, stay)
 	leave := stop.ArriveAt
 	if index == 0 && stop.Travel != nil {
 		leave = leave.Add(-minutesLong(stop.Travel.Minutes))
@@ -380,6 +377,27 @@ func (d InstanceDefaults) transferWindow(plan model.Plan, day model.PlanDay, ind
 		return fmt.Sprintf("Chưa đến %s kịp để đi %s", plan.Outline.Stays[stay].Destination, stopLabel(stop))
 	}
 	return ""
+}
+
+// missedTransfer is the booked transfer out of the điểm đến for which the nhóm leaves this stop, or the hotel after the
+// last one, too late.
+func (d InstanceDefaults) missedTransfer(plan model.Plan, day model.PlanDay, index int) (model.Transfer, bool) {
+	if plan.Outline == nil {
+		return model.Transfer{}, false
+	}
+	stay := plan.Outline.StayOn(day.Day)
+	if stay < 0 {
+		return model.Transfer{}, false
+	}
+	_, until := d.stayWindow(*plan.Outline, stay)
+	back := 0.0
+	if index == len(day.Items)-1 && day.Return != nil {
+		back = day.Return.Minutes
+	}
+	if until.IsZero() || !day.Items[index].DepartAt.Add(minutesLong(back)).After(until.Add(roundedAway)) {
+		return model.Transfer{}, false
+	}
+	return plan.Outline.Transfers[stay], true
 }
 
 // VehicleWithin counts the own-vehicle days from the first day of a part; no vehicle when none of them is in it.

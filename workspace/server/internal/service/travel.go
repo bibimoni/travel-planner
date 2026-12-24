@@ -95,6 +95,9 @@ func (d InstanceDefaults) road(roads RoadTable, mode string, from, to Place) (Ro
 // clockMinute is the minute of the day on the trip's clock.
 func clockMinute(at time.Time) float64 { return minuteOfDay(at.In(tripLocation)) }
 
+// MinuteOfDay is clockMinute for the use cases.
+func MinuteOfDay(at time.Time) float64 { return clockMinute(at) }
+
 // travelMinutes is how long a road of so many minutes takes when leaving at a minute of the day: travel_min in
 // the worker's model.rs, so an adjusted lịch trình is judged like a suggested one. Keep the two the same.
 func (d InstanceDefaults) travelMinutes(mode string, roadMinutes, leaveMinute float64) float64 {
