@@ -681,7 +681,8 @@ func overBudget(snapshot, solved json.RawMessage, changed model.Plan) (int64, er
 	return 0, nil
 }
 
-// datesAndBudget is what a copy keeps of the instance: enough to check the next change, without places and roads.
+// datesAndBudget is what a copy keeps of the instance: enough to check the next change, with each member's limits,
+// without places and roads.
 func datesAndBudget(snapshot json.RawMessage, planID string) (json.RawMessage, error) {
 	var instance map[string]json.RawMessage
 	if err := json.Unmarshal(snapshot, &instance); err != nil {
@@ -691,7 +692,7 @@ func datesAndBudget(snapshot json.RawMessage, planID string) (json.RawMessage, e
 	if err != nil {
 		return nil, fmt.Errorf("name the instance of a changed plan: %w", err)
 	}
-	return json.Marshal(map[string]json.RawMessage{"id": id, "schema": instance["schema"], "config": instance["config"], "provenance": instance["provenance"]})
+	return json.Marshal(map[string]json.RawMessage{"id": id, "schema": instance["schema"], "config": instance["config"], "party": instance["party"], "provenance": instance["provenance"]})
 }
 
 func (s *planService) Delete(ctx context.Context, in DeletePlanParams) (DeletePlanResult, error) {
