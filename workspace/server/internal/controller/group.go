@@ -114,9 +114,9 @@ func (gc *GroupController) ChangeRole() gin.HandlerFunc {
 	return Invoke(toChangeRoleInput, gc.uc.ChangeRole, writeMembers)
 }
 
-// HandOverLeader implements UC-03-0005 2.1.
+// HandOverLeader implements UC-03-0005 1.1.
 //
-//	@Summary	Hand the Trưởng nhóm role to another member
+//	@Summary	Swap roles with another member, making them Trưởng nhóm
 //	@Tags		trips
 //	@Accept		json
 //	@Produce	json
@@ -134,6 +134,28 @@ func (gc *GroupController) ChangeRole() gin.HandlerFunc {
 //	@Router		/api/v1/trips/{trip_id}/leader [post]
 func (gc *GroupController) HandOverLeader() gin.HandlerFunc {
 	return Invoke(toHandOverInput, gc.uc.HandOverLeader, writeMembers)
+}
+
+// HandOverDeputy implements UC-03-0005 1.2.
+//
+//	@Summary	Pass the caller's Phó nhóm role to an ordinary member
+//	@Tags		trips
+//	@Accept		json
+//	@Produce	json
+//	@Param		trip_id	path		string			true	"trip_id"
+//	@Param		body	body		handOverRequest	true	"Request"
+//	@Success	200		{object}	response.OKBody{data=[]memberResponse}
+//	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403		{object}	response.ErrorBody	"FORBIDDEN; ACCOUNT_LOCKED"
+//	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND; MEMBER_NOT_FOUND"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_ARCHIVED"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.user_id: REQUIRED, INVALID_FORMAT, NOT_ALLOWED"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
+//	@Router		/api/v1/trips/{trip_id}/deputy [post]
+func (gc *GroupController) HandOverDeputy() gin.HandlerFunc {
+	return Invoke(toHandOverInput, gc.uc.HandOverDeputy, writeMembers)
 }
 
 // ArchiveTrip implements UC-03-0006.

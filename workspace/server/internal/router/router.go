@@ -163,6 +163,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 				if c.Group != nil {
 					deputy.PATCH("", c.Group.EditTrip())
 					deputy.DELETE(common.PathMembers+common.PathUserID, c.Group.RemoveMember())
+					deputy.POST(common.PathDeputy, c.Group.HandOverDeputy())
 				}
 				if c.Invites != nil {
 					deputy.Handle(common.MethodQuery, common.PathInviteCandidates, c.Invites.Candidates())

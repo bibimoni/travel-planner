@@ -61,6 +61,7 @@ func TestTripRoleMatrix(t *testing.T) {
 		{http.MethodPost, "/archive", 3},
 		{http.MethodPost, "/members/u/role", 3},
 		{http.MethodPost, "/leader", 3},
+		{http.MethodPost, "/deputy", 2},
 	}
 	for _, route := range routes {
 		for user, have := range rank {
