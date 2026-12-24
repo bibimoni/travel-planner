@@ -176,7 +176,12 @@ func (s *planService) elsewhere(ctx context.Context, outline model.Outline, stay
 	})
 	ids := slices.Clone(visited)
 	for _, row := range rows {
-		if row.DestinationID != destination || (slices.Contains(required, row.PlaceID) && serves >= 0 && stays[serves] != stay) {
+		// One the lịch trình already has stays where it is.
+		planned := slices.IndexFunc(stays, func(other *stayPart) bool { return visitsPlace(other.part.ahead(), row.PlaceID) })
+		if planned < 0 {
+			planned = serves
+		}
+		if row.DestinationID != destination || (slices.Contains(required, row.PlaceID) && planned >= 0 && stays[planned] != stay) {
 			ids = append(ids, row.PlaceID)
 		}
 	}

@@ -205,3 +205,32 @@ func TestUC_08_0003_Alternative_ALighterRestOverTwoProvinces(t *testing.T) {
 	assert.Equal(t, before.Transfers, after.Transfers)
 	assert.Empty(t, after.Dropped)
 }
+
+func TestUC_08_0003_Alternative_ARequiredStopStaysInItsOwnStayOfACitySeenTwice(t *testing.T) {
+	app, trip := runLongTrip(t, func(app *testApp) map[string]any {
+		body := twoCities(t, app, 0)
+		hanoi, danang := destinationID(t, app, "Hà Nội"), destinationID(t, app, "Đà Nẵng")
+		body["stays"] = []map[string]any{{"destination_id": hanoi, "days": 2}, {"destination_id": danang, "days": 2}, {"destination_id": hanoi, "days": 2}}
+		body["transfers"] = []map[string]any{{"mode": "flight"}, {"mode": "flight"}}
+		return body
+	})
+	required := planByID(t, app, trip.leader, trip.planID).Days[4].Items[0]
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirements (user_id, trip_id, status) VALUES (?, ?, 'confirmed')`, trip.leader.id, trip.leader.tripID).Error)
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_places (user_id, trip_id, place_id, level) VALUES (?, ?, ?, 'required')`,
+		trip.leader.id, trip.leader.tripID, required.PlaceID).Error)
+	reply := trip.askRest(t, app, map[string]any{"rest": true, "from_day": 2}, func(restOutcome) {},
+		map[string]any{"budget_vnd": 20_000_000, "max_stops_per_day": 1}, nil)
+	outcome := restReply(t, reply)
+	require.Equal(t, "proposed", outcome.Status, reply.toolReply)
+	expect(t, apply(t, app, trip.leader, outcome.Adjustment.ID), http.StatusOK, "")
+	for _, day := range planByID(t, app, trip.leader, openLive(t, app, trip.member).PlanID).Days {
+		for _, stop := range day.Items {
+			if stop.PlaceID == required.PlaceID {
+				assert.Equal(t, 5, day.Day)
+				assert.Equal(t, required.ArriveAt, stop.ArriveAt)
+				return
+			}
+		}
+	}
+	t.Error("the required stop is gone")
+}
