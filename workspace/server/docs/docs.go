@@ -3353,7 +3353,7 @@ const docTemplate = `{
                 "tags": [
                     "trips"
                 ],
-                "summary": "Send one lời mời to many people",
+                "summary": "Invite people, each with their own lời mời",
                 "parameters": [
                     {
                         "type": "string",
@@ -6232,8 +6232,12 @@ const docTemplate = `{
         "controller.inviteResultResponse": {
             "type": "object",
             "properties": {
-                "invite_id": {
-                    "type": "string"
+                "invite_ids": {
+                    "description": "InviteIDs is in the order of Invited.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "invited": {
                     "type": "array",

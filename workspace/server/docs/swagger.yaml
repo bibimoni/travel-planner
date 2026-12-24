@@ -530,8 +530,11 @@ definitions:
     type: object
   controller.inviteResultResponse:
     properties:
-      invite_id:
-        type: string
+      invite_ids:
+        description: InviteIDs is in the order of Invited.
+        items:
+          type: string
+        type: array
       invited:
         items:
           type: string
@@ -3505,7 +3508,7 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Send one lời mời to many people
+      summary: Invite people, each with their own lời mời
       tags:
       - trips
   /api/v1/trips/{trip_id}/invite-candidates:

@@ -61,7 +61,8 @@ type SkippedInvitee struct {
 
 // InviteResult says who got the lời mời and who was skipped (UC-04-0001 4.1, 4.2).
 type InviteResult struct {
-	InviteID string
-	Invited  []string
-	Skipped  []SkippedInvitee
+	// InviteIDs follows Invited: each person has a lời mời of their own, so one can be revoked alone.
+	InviteIDs []string
+	Invited   []string
+	Skipped   []SkippedInvitee
 }

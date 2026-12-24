@@ -73,17 +73,21 @@ func (s *inviteService) Pending(ctx context.Context, groupID string) (map[string
 	return s.invites.PendingInvitees(ctx, groupID)
 }
 
-func (s *inviteService) params(groupID, senderID string, ttl time.Duration) repository.CreateInviteParams {
+func newInviteToken() string {
 	token := make([]byte, 32)
 	_, _ = rand.Read(token) // crypto/rand.Read never fails since Go 1.24.
+	return base64.RawURLEncoding.EncodeToString(token)
+}
+
+func (s *inviteService) params(groupID, senderID string, ttl time.Duration) repository.CreateInviteParams {
 	return repository.CreateInviteParams{
 		GroupID: groupID, SenderID: senderID, MaxMembers: s.config.MaxMembers,
-		Token: base64.RawURLEncoding.EncodeToString(token), ExpiresAt: time.Now().Add(ttl),
+		Token: newInviteToken(), ExpiresAt: time.Now().Add(ttl),
 	}
 }
 
 func (s *inviteService) Invite(ctx context.Context, groupID, senderID string, invitees []model.Person) (model.InviteResult, error) {
-	return s.invites.CreateDirect(ctx, s.params(groupID, senderID, s.config.DirectTTL), invitees)
+	return s.invites.CreateDirect(ctx, s.params(groupID, senderID, s.config.DirectTTL), invitees, newInviteToken)
 }
 
 func (s *inviteService) CreateLink(ctx context.Context, groupID, senderID string) (model.Invitation, error) {

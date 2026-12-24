@@ -61,8 +61,8 @@ type InviteRepository interface {
 	Travelers(ctx context.Context, ids []string) ([]model.Person, error)
 	// PendingInvitees lists who has a live direct lời mời to the group.
 	PendingInvitees(ctx context.Context, groupID string) (map[string]bool, error)
-	// CreateDirect writes one lời mời for those who are neither members nor already pending.
-	CreateDirect(ctx context.Context, p CreateInviteParams, invitees []model.Person) (model.InviteResult, error)
+	// CreateDirect writes a lời mời for each person who is neither a member nor already pending.
+	CreateDirect(ctx context.Context, p CreateInviteParams, invitees []model.Person, newToken func() string) (model.InviteResult, error)
 	// CreateLink revokes the group's live link and stores a new one.
 	CreateLink(ctx context.Context, p CreateInviteParams) (string, error)
 	Get(ctx context.Context, inviteID string) (model.Invitation, error)
@@ -147,7 +147,8 @@ func insertInvite(tx *gorm.DB, p CreateInviteParams, kind model.InviteType) (str
 	return row.InviteID, nil
 }
 
-func (r *inviteRepository) CreateDirect(ctx context.Context, p CreateInviteParams, invitees []model.Person) (model.InviteResult, error) {
+func (r *inviteRepository) CreateDirect(ctx context.Context, p CreateInviteParams, invitees []model.Person,
+	newToken func() string) (model.InviteResult, error) {
 	var result model.InviteResult
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		result = model.InviteResult{}
@@ -183,15 +184,19 @@ func (r *inviteRepository) CreateDirect(ctx context.Context, p CreateInviteParam
 			}
 			return model.ErrInvitePending
 		}
-		if result.InviteID, err = insertInvite(tx, p, model.InviteDirect); err != nil {
-			return err
-		}
 		for _, userID := range result.Invited {
-			err := tx.Exec(`INSERT INTO invitation_recipients (invite_id, user_id, channel) VALUES (?, ?, 'in_app')`,
-				result.InviteID, userID).Error
+			own := p
+			own.Token = newToken()
+			inviteID, err := insertInvite(tx, own, model.InviteDirect)
+			if err != nil {
+				return err
+			}
+			err = tx.Exec(`INSERT INTO invitation_recipients (invite_id, user_id, channel) VALUES (?, ?, 'in_app')`,
+				inviteID, userID).Error
 			if err != nil {
 				return fmt.Errorf("insert recipient: %w", err)
 			}
+			result.InviteIDs = append(result.InviteIDs, inviteID)
 		}
 		return nil
 	})

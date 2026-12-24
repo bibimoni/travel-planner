@@ -40,7 +40,7 @@ func (ic *InviteController) Candidates() gin.HandlerFunc {
 
 // Invite implements UC-04-0001.
 //
-//	@Summary	Send one lời mời to many people
+//	@Summary	Invite people, each with their own lời mời
 //	@Tags		trips
 //	@Accept		json
 //	@Produce	json
@@ -243,9 +243,10 @@ type skippedResponse struct {
 }
 
 type inviteResultResponse struct {
-	InviteID string            `json:"invite_id"`
-	Invited  []string          `json:"invited"`
-	Skipped  []skippedResponse `json:"skipped"`
+	// InviteIDs is in the order of Invited.
+	InviteIDs []string          `json:"invite_ids"`
+	Invited   []string          `json:"invited"`
+	Skipped   []skippedResponse `json:"skipped"`
 }
 
 type recipientResponse struct {
@@ -310,7 +311,7 @@ func presentPerson(p model.Person) personResponse {
 }
 
 func presentInviteResult(r model.InviteResult) inviteResultResponse {
-	out := inviteResultResponse{InviteID: r.InviteID, Invited: r.Invited, Skipped: make([]skippedResponse, 0, len(r.Skipped))}
+	out := inviteResultResponse{InviteIDs: r.InviteIDs, Invited: r.Invited, Skipped: make([]skippedResponse, 0, len(r.Skipped))}
 	for _, s := range r.Skipped {
 		out.Skipped = append(out.Skipped, skippedResponse{personResponse: presentPerson(s.Person), Reason: string(s.Reason)})
 	}

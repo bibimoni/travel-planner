@@ -37,7 +37,8 @@ func TestUC_04_0001_Basic_InviteByEmail(t *testing.T) {
 	sent := read[groupInvite](t, expect(t, inviteTo(t, app, leader, trip.ID, a, b), http.StatusCreated, ""))
 
 	assert.ElementsMatch(t, []string{a.id, b.id}, sent.Invited)
-	assert.Equal(t, int64(1), countRows(t, app, "SELECT count(*) FROM invitations"))
+	assert.Len(t, sent.InviteIDs, 2, "each person has a lời mời of their own")
+	assert.Equal(t, int64(2), countRows(t, app, "SELECT count(*) FROM invitations"))
 	assert.Equal(t, int64(1), notificationCountOfType(t, app, b.id, "trip_invite.received"))
 	emails, err := app.EmailQueue.Dequeue(app.ctx, 10)
 	require.NoError(t, err)

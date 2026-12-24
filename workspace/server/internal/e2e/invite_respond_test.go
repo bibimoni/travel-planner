@@ -14,7 +14,7 @@ func pendingInvite(t *testing.T, app *testApp) (leader, guest friendTestUser, tr
 	leader, trip = ownTrip(t, app)
 	guest = seedFriendUser(t, app, "guest", "Bình")
 	sent := read[groupInvite](t, expect(t, inviteTo(t, app, leader, trip.ID, guest), http.StatusCreated, ""))
-	return leader, guest, trip, sent.InviteID
+	return leader, guest, trip, sent.InviteIDs[0]
 }
 
 func TestUC_04_0003_Basic_Accept(t *testing.T) {
@@ -84,10 +84,11 @@ func TestUC_04_0003_Exception_GroupFull(t *testing.T) {
 	app := newGroupApp(t, withMaxMembers(2))
 	leader, trip := ownTrip(t, app)
 	a, b := seedFriendUser(t, app, "guest-a", "Bình"), seedFriendUser(t, app, "guest-b", "Chi")
-	sent := read[groupInvite](t, expect(t, inviteTo(t, app, leader, trip.ID, a, b), http.StatusCreated, ""))
-	expect(t, answer(t, app, a, sent.InviteID, "accept"), http.StatusOK, "")
+	expect(t, inviteTo(t, app, leader, trip.ID, a, b), http.StatusCreated, "")
+	ids := invitationByPerson(t, app, leader, trip.ID)
+	expect(t, answer(t, app, a, ids[a.id], "accept"), http.StatusOK, "")
 
-	expect(t, answer(t, app, b, sent.InviteID, "accept"), http.StatusConflict, "GROUP_FULL")
+	expect(t, answer(t, app, b, ids[b.id], "accept"), http.StatusConflict, "GROUP_FULL")
 }
 
 func TestUC_04_0003_Extra_RacingAcceptsNeverExceedTheLimit(t *testing.T) {
