@@ -27,7 +27,7 @@ type WarningService interface {
 	Open(ctx context.Context, plan model.Plan, now time.Time) ([]model.Warning, error)
 	// Unsent lists the cảnh báo to be told that still matter.
 	Unsent(ctx context.Context, now time.Time) ([]model.Warning, error)
-	Lease(ctx context.Context, id string) (bool, error)
+	Lease(ctx context.Context, warning *model.Warning) (bool, error)
 	MarkNotified(ctx context.Context, id string) error
 	MarkPosted(ctx context.Context, id string) error
 	SaveWatch(ctx context.Context, tripID string, watch model.TripWatch) error
@@ -206,8 +206,8 @@ func (s *warningService) Unsent(ctx context.Context, now time.Time) ([]model.War
 	}), err
 }
 
-func (s *warningService) Lease(ctx context.Context, id string) (bool, error) {
-	return s.warnings.Lease(ctx, id, s.config.DeliveryLease)
+func (s *warningService) Lease(ctx context.Context, warning *model.Warning) (bool, error) {
+	return s.warnings.Lease(ctx, warning, s.config.DeliveryLease)
 }
 
 func (s *warningService) MarkNotified(ctx context.Context, id string) error {

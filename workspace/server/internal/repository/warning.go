@@ -24,8 +24,9 @@ type WarningRepository interface {
 	List(ctx context.Context, tripID string) ([]model.Warning, error)
 	// Unsent returns the cảnh báo of the running chuyến đi that still have to be told, oldest first.
 	Unsent(ctx context.Context) ([]model.Warning, error)
-	// Lease gives one caller the time to send a cảnh báo; false when another has it or all is sent.
-	Lease(ctx context.Context, id string, lease time.Duration) (bool, error)
+	// Lease gives one caller the time to send a cảnh báo, and reads anew what of it is already sent; false when another has
+	// it or all is sent.
+	Lease(ctx context.Context, warning *model.Warning, lease time.Duration) (bool, error)
 	MarkNotified(ctx context.Context, id string) error
 	MarkPosted(ctx context.Context, id string) error
 	// SaveWatch stores the last look; an empty field and a nil CheckedAt keep what is there.
@@ -126,13 +127,19 @@ func (r *warningRepository) find(query *gorm.DB) ([]model.Warning, error) {
 	return warnings, nil
 }
 
-func (r *warningRepository) Lease(ctx context.Context, id string, lease time.Duration) (bool, error) {
-	result := r.db.WithContext(ctx).Exec(`UPDATE trip_warnings SET sending_until = now() + make_interval(secs => ?)
-		WHERE warning_id = ? AND (notified_at IS NULL OR posted_at IS NULL) AND (sending_until IS NULL OR sending_until < now())`, lease.Seconds(), id)
+func (r *warningRepository) Lease(ctx context.Context, warning *model.Warning, lease time.Duration) (bool, error) {
+	var sent warningRow
+	result := r.db.WithContext(ctx).Raw(`UPDATE trip_warnings SET sending_until = now() + make_interval(secs => ?)
+		WHERE warning_id = ? AND (notified_at IS NULL OR posted_at IS NULL) AND (sending_until IS NULL OR sending_until < now())
+		RETURNING notified_at, posted_at`, lease.Seconds(), warning.ID).Scan(&sent)
 	if result.Error != nil {
-		return false, fmt.Errorf("lease warning %s: %w", id, result.Error)
+		return false, fmt.Errorf("lease warning %s: %w", warning.ID, result.Error)
 	}
-	return result.RowsAffected == 1, nil
+	if result.RowsAffected == 1 {
+		warning.NotifiedAt, warning.PostedAt = sent.NotifiedAt, sent.PostedAt
+		return true, nil
+	}
+	return false, nil
 }
 
 func (r *warningRepository) MarkNotified(ctx context.Context, id string) error {

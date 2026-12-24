@@ -15,6 +15,8 @@ import (
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/app"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/usecase"
 )
 
@@ -331,6 +333,14 @@ func TestUC_08_0001_Extra_WarningIsPostedOnceTheChatIsBack(t *testing.T) {
 	watchAt(t, app, "09:05")
 	watchAt(t, app, "09:10")
 
+	var id string
+	require.NoError(t, app.DB.Raw("SELECT warning_id FROM trip_warnings").Scan(&id).Error)
+	require.NoError(t, app.DB.Exec("UPDATE trip_warnings SET posted_at = NULL, sending_until = NULL").Error)
+	stale := model.Warning{ID: id}
+	mine, err := repository.NewWarningRepository(app.DB).Lease(t.Context(), &stale, time.Millisecond)
+	require.NoError(t, err)
+	assert.True(t, mine)
+	assert.NotNil(t, stale.NotifiedAt, "a replica with an older reading does not notify again")
 	require.Len(t, trip.heard(app), 1)
 	assert.True(t, strings.HasPrefix(trip.heard(app)[0], "Cảnh báo hành trình"))
 	assert.Equal(t, int64(1), notificationCountOfType(t, app, trip.member.id, "trip.warning"))

@@ -223,7 +223,7 @@ func (w *TripWatcher) options(ctx context.Context, plan model.Plan, places []ser
 
 // tell sends one cảnh báo to the members and the hội thoại. What fails is tried again once the lease is over.
 func (w *TripWatcher) tell(ctx context.Context, trip model.Trip, warning model.Warning) error {
-	if mine, err := w.warnings.Lease(ctx, warning.ID); err != nil || !mine {
+	if mine, err := w.warnings.Lease(ctx, &warning); err != nil || !mine {
 		return err
 	}
 	title := "Cảnh báo hành trình: " + trip.Name
