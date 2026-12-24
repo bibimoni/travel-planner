@@ -376,6 +376,17 @@ definitions:
       user_id:
         type: string
     type: object
+  controller.declarationStatusesResponse:
+    properties:
+      confirmed_count:
+        type: integer
+      members:
+        items:
+          $ref: '#/definitions/controller.memberDeclarationResponse'
+        type: array
+      my_status:
+        type: string
+    type: object
   controller.editTripRequest:
     properties:
       cover_url:
@@ -585,6 +596,22 @@ definitions:
     required:
     - email
     - password
+    type: object
+  controller.memberDeclarationResponse:
+    properties:
+      avatar_url:
+        type: string
+      declaration:
+        allOf:
+        - $ref: '#/definitions/controller.declarationResponse'
+        description: Declaration carries only the fields the caller may read.
+      display_name:
+        type: string
+      status:
+        description: Status is none, draft or confirmed.
+        type: string
+      user_id:
+        type: string
     type: object
   controller.memberResponse:
     properties:
@@ -4385,6 +4412,51 @@ paths:
       summary: Ask the solver for itinerary options for the trip
       tags:
       - plans
+  /api/v1/trips/{trip_id}/requirements:
+    get:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.declarationStatusesResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: List the members' declaration statuses
+      tags:
+      - requirements
   /api/v1/trips/{trip_id}/requirements/me:
     put:
       consumes:

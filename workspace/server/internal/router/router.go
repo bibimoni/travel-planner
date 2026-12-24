@@ -186,6 +186,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 				}
 			}
 			if c.Requirements != nil {
+				memberTrips.GET(common.PathRequirements, c.Requirements.DeclarationStatuses())
 				memberTrips.PUT(common.PathRequirements+common.PathMe, c.Requirements.SaveDeclaration())
 			}
 			memberTrips.GET(common.PathSystemRequests, c.Requests.ListRequests())
