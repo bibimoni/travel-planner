@@ -171,6 +171,13 @@ export type SuggestedPlans = Plan & {
 
 export type AssistantSuggestions = { plans: Plan[]; answer: string };
 
+/** The phương án of one gợi ý of mine (UC-07-0001 10.2). */
+export type SuggestionRun = {
+  plans: Plan[];
+  requestId: string;
+  createdAt: string;
+};
+
 export type MapPlace = {
   id: string;
   lat: number;

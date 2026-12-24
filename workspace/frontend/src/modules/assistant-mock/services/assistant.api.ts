@@ -2,6 +2,7 @@ import type {
   Plan,
   MapPlace,
   SystemRequest,
+  SuggestionRun,
   PlanParameters,
   SuggestedPlans,
   SuggestPlanInput,
@@ -28,6 +29,8 @@ export const assistantApi = {
   mapPlaces: () => api.get<MapPlace[]>('/map/places'),
   removePlan: (tripId: string, planId: string) =>
     api.delete(`${plansPath(tripId)}/${planId}`),
+  history: (tripId: string) =>
+    api.get<{ runs: SuggestionRun[] }>(`${plansPath(tripId)}/history`),
   createTrip: (name: string, accessToken: string) =>
     api.post<{ id: string }>('/trips', { name }, auth(accessToken)),
   getPlan: (tripId: string, planId: string, accessToken?: string) =>

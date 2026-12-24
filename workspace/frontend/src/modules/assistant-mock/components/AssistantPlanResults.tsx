@@ -26,6 +26,7 @@ import {
 } from '@/shared/components/ui/dialog';
 
 import { RemovePlanButton } from './RemovePlanButton';
+import { SuggestionHistory } from './SuggestionHistory';
 import { assistantApi } from '../services/assistant.api';
 import { usePlan, FinalizePlan, type TripInForce } from './FinalizePlan';
 
@@ -302,6 +303,10 @@ export function AssistantPlanResults({
       ) : (
         <EmptyState title='Chưa có phương án nào được giữ' />
       )}
+      <SuggestionHistory
+        tripId={tripId}
+        shown={result?.plans.map(plan => plan.id) ?? []}
+      />
     </div>
   );
 }

@@ -108,6 +108,7 @@ afterEach(() => {
 
 const declared = {
   [`GET ${base}/members`]: () => ({ data: [] }),
+  [`GET ${base}/plans/history`]: () => ({ data: { runs: [] } }),
   [`GET ${base}/requirements`]: () => ({ data: { members: [] } }),
 };
 const parameters = {
@@ -207,6 +208,36 @@ describe('gợi ý phương án', () => {
     );
     // Everything is kept, so the private results have nothing left to offer.
     expect(result).not.toBeInTheDocument();
+  });
+
+  it('lists my earlier suggestions, each opening onto its plans', async () => {
+    serveGin({
+      ...declared,
+      [`GET ${base}/plans`]: () => ({ data: { plans: [] } }),
+      [`GET ${base}/plans/history`]: () => ({
+        data: {
+          runs: [
+            {
+              request_id: 'run-1',
+              created_at: '2030-05-01T10:00:00+07:00',
+              plans: [wirePlan('plan-9', 'Lần trước')],
+            },
+          ],
+        },
+      }),
+    });
+    const user = userEvent.setup();
+    show();
+
+    const history = await screen.findByRole('region', {
+      name: 'Lịch sử phương án đã gợi ý',
+    });
+    await user.click(within(history).getByText(/1 phương án/));
+
+    expect(within(history).getByText('Lần trước')).toBeVisible();
+    expect(
+      within(history).getByRole('link', { name: 'Xem chi tiết' })
+    ).toHaveAttribute('href', `${base}/plans/plan-9`);
   });
 
   it('keeps the form open with the reason when the solver finds nothing', async () => {
