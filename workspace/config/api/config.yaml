@@ -363,6 +363,9 @@ roads:
   request_timeout: 5m
   max_response_bytes: 16777216
   block_pairs: 2500           # Valhalla's own default for service_limits.<costing>.max_matrix_location_pairs
+  # Both, sent with every place: by default (0 and 50) some places snap to a closed-off lane and get no road at all.
+  radius_m: 100
+  minimum_reachability: 100   # Valhalla's own max_reachability
   modes:                      # way of travelling → Valhalla costing model
     walk: pedestrian
     motorbike: motor_scooter

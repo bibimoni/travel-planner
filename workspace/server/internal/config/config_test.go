@@ -52,7 +52,7 @@ plans:
     category_variety_share: 0.25
     place_tags: [{tag: outdoor, categories: [leisure]}]
   worker_config_path: ../../../config/worker/config.yaml
-roads: {router_url: http://router:8002, request_timeout: 2m, max_response_bytes: 4194304, block_pairs: 2500}
+roads: {router_url: http://router:8002, request_timeout: 2m, max_response_bytes: 4194304, block_pairs: 2500, radius_m: 100, minimum_reachability: 100}
 live:
   traffic: {base_url: http://traffic, timeout: 3s, max_response_bytes: 1048576, max_calls: 600, call_window: 24h, modes: {car: car}, credit: T, credit_url: http://t}
   weather: {base_url: http://weather, timeout: 3s, max_response_bytes: 1048576, max_calls: 4000, call_window: 24h, cell_degrees: 0.1, cache_ttl: 1h, retry_after: 5m, credit: W, credit_url: http://w}

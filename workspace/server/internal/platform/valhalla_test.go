@@ -24,14 +24,22 @@ func TestValhallaMatrixReadsRoadsAndIsolatesPlacesWithoutOne(t *testing.T) {
 		requests++
 		assert.Equal(t, "/sources_to_targets", r.URL.Path)
 		var asked struct {
-			Sources, Targets []struct{ Lat, Lon float64 }
-			Costing, Units   string
-			Verbose          *bool
+			Sources, Targets []struct {
+				Lat, Lon            float64
+				Radius              int
+				MinimumReachability int `json:"minimum_reachability"`
+			}
+			Costing, Units string
+			Verbose        *bool
 		}
 		assert.NoError(t, json.NewDecoder(r.Body).Decode(&asked))
 		assert.Equal(t, "motor_scooter", asked.Costing)
 		assert.Equal(t, "kilometers", asked.Units)
 		assert.Equal(t, false, *asked.Verbose)
+		for _, location := range append(asked.Sources, asked.Targets...) {
+			assert.Equal(t, 7, location.Radius)
+			assert.Equal(t, 9, location.MinimumReachability)
+		}
 		durations, distances := [][]any{}, [][]any{}
 		for _, from := range asked.Sources {
 			var minutes, km []any
@@ -53,7 +61,7 @@ func TestValhallaMatrixReadsRoadsAndIsolatesPlacesWithoutOne(t *testing.T) {
 			"sources_to_targets": map[string]any{"durations": durations, "distances": distances}})
 	}))
 	defer server.Close()
-	router := platform.NewValhalla(platform.ValhallaConfig{BaseURL: server.URL, Timeout: time.Second, MaxResponseBytes: 1 << 20})
+	router := platform.NewValhalla(platform.ValhallaConfig{BaseURL: server.URL, Timeout: time.Second, MaxResponseBytes: 1 << 20, RadiusM: 7, MinReachability: 9})
 
 	points := []service.RoadPoint{{Lat: 1}, {Lat: 2}, {Lat: 3}}
 	legs, err := router.Matrix(context.Background(), "motor_scooter", points, points)

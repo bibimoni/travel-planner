@@ -324,6 +324,7 @@ func NewRoads(cfg config.Config, db *gorm.DB) service.RoadService {
 	return service.NewRoadService(repository.NewRoadRepository(db), repository.NewPlaceRepository(db),
 		platform.NewValhalla(platform.ValhallaConfig{
 			BaseURL: cfg.Roads.RouterURL, Timeout: cfg.Roads.RequestTimeout, MaxResponseBytes: cfg.Roads.MaxResponseBytes,
+			RadiusM: cfg.Roads.RadiusM, MinReachability: cfg.Roads.MinimumReachability,
 		}), service.RoadConfig{Costings: cfg.Roads.Modes, BlockPairs: cfg.Roads.BlockPairs})
 }
 

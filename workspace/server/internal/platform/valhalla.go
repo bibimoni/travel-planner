@@ -30,6 +30,9 @@ type ValhallaConfig struct {
 	BaseURL          string
 	Timeout          time.Duration
 	MaxResponseBytes int64
+	// RadiusM and MinReachability are sent with every location, see roads in config/api/config.yaml.
+	RadiusM         int
+	MinReachability int
 }
 
 type valhalla struct {
@@ -43,8 +46,10 @@ func NewValhalla(config ValhallaConfig) service.RoadRouter {
 }
 
 type valhallaLocation struct {
-	Lat float64 `json:"lat"`
-	Lon float64 `json:"lon"`
+	Lat                 float64 `json:"lat"`
+	Lon                 float64 `json:"lon"`
+	Radius              int     `json:"radius"`
+	MinimumReachability int     `json:"minimum_reachability"`
 }
 
 type valhallaError struct {
@@ -91,7 +96,7 @@ func (v *valhalla) Matrix(ctx context.Context, costing string, sources, targets 
 
 func (v *valhalla) ask(ctx context.Context, costing string, sources, targets []service.RoadPoint) ([][]*service.RoadLeg, error) {
 	encoded, err := json.Marshal(map[string]any{
-		"sources": valhallaLocations(sources), "targets": valhallaLocations(targets),
+		"sources": v.locations(sources), "targets": v.locations(targets),
 		"costing": costing, "units": "kilometers", "verbose": false,
 	})
 	if err != nil {
@@ -150,10 +155,11 @@ func (v *valhalla) ask(ctx context.Context, costing string, sources, targets []s
 	return legs, nil
 }
 
-func valhallaLocations(points []service.RoadPoint) []valhallaLocation {
+func (v *valhalla) locations(points []service.RoadPoint) []valhallaLocation {
 	locations := make([]valhallaLocation, 0, len(points))
 	for _, point := range points {
-		locations = append(locations, valhallaLocation(point))
+		locations = append(locations, valhallaLocation{Lat: point.Lat, Lon: point.Lon,
+			Radius: v.config.RadiusM, MinimumReachability: v.config.MinReachability})
 	}
 	return locations
 }
