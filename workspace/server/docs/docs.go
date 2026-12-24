@@ -3347,7 +3347,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_EDIT_CONFLICT; TRIP_ARCHIVED",
+                        "description": "TRIP_EDIT_CONFLICT; TRIP_ARCHIVED; TRIP_DATES_LOCKED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }

@@ -99,6 +99,10 @@ func (u *groupUsecase) EditTrip(ctx context.Context, in *EditTripInput) (*TripDe
 	if err != nil {
 		return nil, err
 	}
+	// A chốt lịch trình changes only through a đề xuất điều chỉnh (UC-08-0004), so its days stay.
+	if trip.ScheduleID != "" && (day(draft.StartDate) != day(trip.StartDate) || day(draft.EndDate) != day(trip.EndDate)) {
+		return nil, model.ErrTripDatesLocked
+	}
 	if err := u.trips.Update(ctx, trip, draft); err != nil {
 		return nil, err
 	}
@@ -116,13 +120,17 @@ func (u *groupUsecase) EditTrip(ctx context.Context, in *EditTripInput) (*TripDe
 
 // sentDay is the day as the edit leaves it: the one sent, else the stored one, "" for none.
 func sentDay(sent *string, stored time.Time) string {
-	switch {
-	case sent != nil:
+	if sent != nil {
 		return *sent
-	case stored.IsZero():
+	}
+	return day(stored)
+}
+
+func day(at time.Time) string {
+	if at.IsZero() {
 		return ""
 	}
-	return stored.Format(time.DateOnly)
+	return at.Format(time.DateOnly)
 }
 
 // ListMembers is UC-03-0002: only name, avatar and role are shared.

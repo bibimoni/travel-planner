@@ -236,8 +236,12 @@ func (r *tripRepository) List(ctx context.Context, userID string, state model.Tr
 }
 
 func (r *tripRepository) Update(ctx context.Context, old model.Trip, draft model.TripDraft) error {
-	result := r.db.WithContext(ctx).Table("trips").
-		Where("trip_id = ? AND archived_at IS NULL", old.ID).
+	query := r.db.WithContext(ctx).Table("trips")
+	// A chốt can land after the trip was read without changing its days, so new days check again.
+	if !draft.StartDate.Equal(old.StartDate) || !draft.EndDate.Equal(old.EndDate) {
+		query = query.Where("schedule_id IS NULL")
+	}
+	result := query.Where("trip_id = ? AND archived_at IS NULL", old.ID).
 		Where("name = ? AND coalesce(description, '') = ? AND coalesce(cover_url, '') = ?", old.Name, old.Description, old.CoverURL).
 		Where("start_date IS NOT DISTINCT FROM ? AND end_date IS NOT DISTINCT FROM ?", nullableDay(old.StartDate), nullableDay(old.EndDate)).
 		Updates(map[string]any{

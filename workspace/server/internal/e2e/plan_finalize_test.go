@@ -377,7 +377,7 @@ func TestUC_07_0006_Extra_TheDatesAreLockedAfterwards(t *testing.T) {
 	leader := seedRequestUser(t, app, "final-dates", "Hà")
 	worker.answerFeasible()
 	plan := keptPlan(t, app, leader, "Phố cổ", 10).Data
-	// No route edits the dates yet; every one that will goes through SetDates.
+	// A new suggestion stores its days through SetDates; editing the trip is covered by UC-03-0001.
 	setDates := func() error {
 		day := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
 		return service.NewTripService(repository.NewTripRepository(app.DB)).SetDates(t.Context(), leader.tripID, day, day)
