@@ -1,6 +1,7 @@
 package model
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -105,6 +106,36 @@ type Plan struct {
 	TotalCostVND int64
 	Days         []PlanDay
 	CreatedAt    time.Time
+}
+
+// SuggestionHistoryRuns is how many of their latest gợi ý a member can look back at.
+const SuggestionHistoryRuns = 20
+
+// SuggestionRun is the phương án one gợi ý of a member produced (UC-07-0001 10.2).
+type SuggestionRun struct {
+	RequestID string
+	CreatedAt time.Time
+	Plans     []Plan
+}
+
+// SuggestionRuns groups phương án by the yêu cầu that produced them, newest first.
+func SuggestionRuns(plans []Plan) []SuggestionRun {
+	byRequest := make(map[string]int, len(plans))
+	var runs []SuggestionRun
+	for _, plan := range plans {
+		at, seen := byRequest[plan.RequestID]
+		if !seen {
+			at = len(runs)
+			byRequest[plan.RequestID] = at
+			runs = append(runs, SuggestionRun{RequestID: plan.RequestID, CreatedAt: plan.CreatedAt})
+		}
+		runs[at].Plans = append(runs[at].Plans, plan)
+		if plan.CreatedAt.Before(runs[at].CreatedAt) {
+			runs[at].CreatedAt = plan.CreatedAt
+		}
+	}
+	slices.SortStableFunc(runs, func(a, b SuggestionRun) int { return b.CreatedAt.Compare(a.CreatedAt) })
+	return runs
 }
 
 // Kept reports whether this phương án is in the chuyến đi's kept list.

@@ -157,6 +157,10 @@ func (stubPlans) Get(context.Context, *usecase.GetPlanInput) (*usecase.PlanOutpu
 	return nil, nil
 }
 
+func (stubPlans) History(context.Context, *usecase.ListPlansInput) (*usecase.PlanHistoryOutput, error) {
+	return nil, nil
+}
+
 type stubNotifications struct{}
 
 func (stubNotifications) ListNotifications(context.Context, *usecase.NotificationListInput) (*usecase.NotificationListOutput, error) {

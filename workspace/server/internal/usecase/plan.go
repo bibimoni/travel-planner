@@ -19,6 +19,7 @@ type PlanUsecase interface {
 	Parameters(ctx context.Context, in *PlanParametersInput) (*PlanParametersOutput, error)
 	Keep(ctx context.Context, in *KeepPlanInput) (*PlanOutput, error)
 	ListKept(ctx context.Context, in *ListPlansInput) (*ListPlansOutput, error)
+	History(ctx context.Context, in *ListPlansInput) (*PlanHistoryOutput, error)
 	Get(ctx context.Context, in *GetPlanInput) (*PlanOutput, error)
 	Delete(ctx context.Context, in *GetPlanInput) error
 	Finalize(ctx context.Context, in *GetPlanInput) (*TripOutput, error)
@@ -82,6 +83,10 @@ type (
 
 	ListPlansOutput struct {
 		Plans []model.Plan
+	}
+
+	PlanHistoryOutput struct {
+		Runs []model.SuggestionRun
 	}
 )
 
@@ -154,9 +159,26 @@ func (u *planUsecase) Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanO
 	if len(plans) == 0 {
 		return nil, model.ErrNoFeasiblePlan
 	}
+	// A gợi ý from the trợ lý already has its yêu cầu; one from the button gets one here (UC-07-0001 10.2).
+	if in.RequestID == "" {
+		logSideEffect(ctx, u.plans.RecordSuggestion(ctx, in.UserID, plans), "record the suggestion history of trip "+trip.ID)
+	}
 	found := len(plans)
 	return &PlanOutput{Plan: plans[0], Plans: plans, Requested: request.PlanCount, Found: found,
 		DiversitySatisfied: found == request.PlanCount}, nil
+}
+
+// History is UC-07-0001 10.2: a member looks back at their own earlier gợi ý of this chuyến đi.
+func (u *planUsecase) History(ctx context.Context, in *ListPlansInput) (*PlanHistoryOutput, error) {
+	trip, err := u.member(ctx, in.TripID, in.UserID)
+	if err != nil {
+		return nil, err
+	}
+	runs, err := u.plans.History(ctx, trip.ID, in.UserID)
+	if err != nil {
+		return nil, err
+	}
+	return &PlanHistoryOutput{Runs: runs}, nil
 }
 
 // Keep is UC-07-0002: a member of an active chuyến đi keeps a plan, optionally named.

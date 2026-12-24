@@ -20,6 +20,8 @@ const (
 const (
 	RequestVisibilityPrivate = "private"
 	RequestKindQuestion      = "question"
+	// RequestKindSuggestion is a gợi ý phương án asked from the button, outside any hội thoại.
+	RequestKindSuggestion = "plan_suggestion"
 
 	// MaxRequestInputMessages bounds the history a caller may replay into one run.
 	MaxRequestInputMessages = 200

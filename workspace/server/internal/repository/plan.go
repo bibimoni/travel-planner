@@ -170,6 +170,10 @@ type PlanRepository interface {
 	Get(ctx context.Context, planID, tripID string) (model.Plan, error)
 	// ListKept returns the trip's kept plans, oldest kept first.
 	ListKept(ctx context.Context, tripID string) ([]model.Plan, error)
+	// ListSuggestedTo returns the phương án of one person's latest yêu cầu in this trip.
+	ListSuggestedTo(ctx context.Context, tripID, userID string) ([]model.Plan, error)
+	// RecordSuggestion files phương án asked for outside a hội thoại under a finished yêu cầu of their sender.
+	RecordSuggestion(ctx context.Context, userID string, planIDs []string) error
 	// ListByRequest returns the plans one request produced.
 	ListByRequest(ctx context.Context, requestID string) ([]model.Plan, error)
 	// ListByInstance returns only the alternatives produced by one solve instance.
@@ -545,6 +549,30 @@ func (r *planRepository) Get(ctx context.Context, planID, tripID string) (model.
 
 func (r *planRepository) ListKept(ctx context.Context, tripID string) ([]model.Plan, error) {
 	return r.findPlans(ctx, "itinerary_plans.trip_id = ? AND itinerary_plans.kept_by IS NOT NULL AND "+visiblePlan, tripID)
+}
+
+// ownRecentRequests limits to the yêu cầu one person sent last in a trip.
+const ownRecentRequests = `itinerary_plans.request_id IN (SELECT request_id FROM system_requests WHERE sender_id = ?
+	AND request_id IN (SELECT request_id FROM itinerary_plans WHERE trip_id = ?) ORDER BY created_at DESC LIMIT ?)`
+
+func (r *planRepository) ListSuggestedTo(ctx context.Context, tripID, userID string) ([]model.Plan, error) {
+	return r.findPlans(ctx, "itinerary_plans.trip_id = ? AND "+ownRecentRequests+" AND "+visiblePlan+" AND "+notFromProposal,
+		tripID, userID, tripID, model.SuggestionHistoryRuns)
+}
+
+func (r *planRepository) RecordSuggestion(ctx context.Context, userID string, planIDs []string) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var requestID string
+		if err := tx.Raw(`INSERT INTO system_requests (sender_id, visibility, kind, status, itinerary_id, finished_at)
+			VALUES (?, ?, ?, ?, ?, now()) RETURNING request_id`, userID, model.RequestVisibilityPrivate,
+			model.RequestKindSuggestion, model.RequestCompleted, planIDs[0]).Scan(&requestID).Error; err != nil {
+			return fmt.Errorf("insert suggestion request: %w", err)
+		}
+		if err := tx.Table("itinerary_plans").Where("itinerary_id IN ?", planIDs).Update("request_id", requestID).Error; err != nil {
+			return fmt.Errorf("file plans under their request: %w", err)
+		}
+		return nil
+	})
 }
 
 func (r *planRepository) ListByRequest(ctx context.Context, requestID string) ([]model.Plan, error) {

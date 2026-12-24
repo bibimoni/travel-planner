@@ -28,6 +28,10 @@ type PlanService interface {
 	Expire(ctx context.Context) (int64, error)
 	Get(ctx context.Context, planID, tripID string) (model.Plan, error)
 	ListKept(ctx context.Context, tripID string) ([]model.Plan, error)
+	// History is UC-07-0001 10.2: the member's earlier gợi ý of this trip, newest first.
+	History(ctx context.Context, tripID, userID string) ([]model.SuggestionRun, error)
+	// RecordSuggestion keeps a gợi ý asked from the button findable by its sender.
+	RecordSuggestion(ctx context.Context, userID string, plans []model.Plan) error
 	// Keep is UC-07-0002: the plan joins the trip's kept list, owned by this member.
 	Keep(ctx context.Context, in KeepParams) (model.Plan, error)
 	Delete(ctx context.Context, in DeletePlanParams) (DeletePlanResult, error)
@@ -121,6 +125,22 @@ func NewPlanService(
 		plans: plans, requests: requests, places: places, preferences: preferences, scores: scores,
 		trips: trips, queue: queue, config: config,
 	}
+}
+
+func (s *planService) History(ctx context.Context, tripID, userID string) ([]model.SuggestionRun, error) {
+	plans, err := s.plans.ListSuggestedTo(ctx, tripID, userID)
+	if err != nil {
+		return nil, err
+	}
+	return model.SuggestionRuns(plans), nil
+}
+
+func (s *planService) RecordSuggestion(ctx context.Context, userID string, plans []model.Plan) error {
+	ids := make([]string, 0, len(plans))
+	for _, plan := range plans {
+		ids = append(ids, plan.ID)
+	}
+	return s.plans.RecordSuggestion(ctx, userID, ids)
 }
 
 func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Plan, error) {

@@ -94,6 +94,7 @@ const (
 
 	PathPlans          = "/plans"
 	PathPlanParameters = "/plan-parameters"
+	PathHistory        = "/history"
 	PathSuggest        = "/suggest"
 	PathKeep           = "/keep"
 	PathFinalize       = "/finalize"
