@@ -58,6 +58,17 @@ func TestUC_03_0005_Alternative_DeputyHandsOverOwnRole(t *testing.T) {
 	assert.Equal(t, int64(1), notificationCountOfType(t, app, member.id, "group.role_changed"))
 }
 
+func TestUC_03_0005_Extra_OnlyTheLeaderHandsOverAfterTheEnd(t *testing.T) {
+	app := newGroupApp(t)
+	leader, deputy, member, trip := trio(t, app)
+	endTrip(t, app, leader, trip.ID)
+
+	expect(t, handOverDeputy(t, app, deputy, trip.ID, member), http.StatusConflict, "TRIP_ENDED")
+
+	assert.Equal(t, "deputy", openTrip(t, app, deputy, trip.ID).Role)
+	expect(t, handOver(t, app, leader, trip.ID, member), http.StatusOK, "")
+}
+
 func TestUC_03_0005_Exception_CancelKeepsRoles(t *testing.T) {
 	app := newGroupApp(t)
 	_, _, member, trip := trio(t, app)

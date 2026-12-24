@@ -149,7 +149,7 @@ func (gc *GroupController) HandOverLeader() gin.HandlerFunc {
 //	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403		{object}	response.ErrorBody	"FORBIDDEN; ACCOUNT_LOCKED"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND; MEMBER_NOT_FOUND"
-//	@Failure	409		{object}	response.ErrorBody	"TRIP_ARCHIVED"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; TRIP_ARCHIVED"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.user_id: REQUIRED, INVALID_FORMAT, NOT_ALLOWED"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security	BearerAuth
