@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
 use crate::solver::eval::{Eval, Evaluator};
-use crate::solver::model::{EPS, Instance, RawPlace};
+use crate::solver::model::{EPS, Instance, REST_PENALIZED, RawPlace};
 
 #[derive(Clone, Debug, Default)]
 pub struct ExactStats {
@@ -477,7 +477,7 @@ impl<'a> ExactSolver<'a> {
             .iter()
             .map(|route| route.iter().any(|&i| self.ev.gval[i] > 0.0))
             .collect();
-        let mu = if inst.config.mu_day_mode == "rest_penalized" {
+        let mu = if inst.config.mu_day_mode == REST_PENALIZED {
             let visited_idx: HashSet<usize> =
                 day_routes.iter().flat_map(|r| r.iter().copied()).collect();
             let mut used = Vec::new();

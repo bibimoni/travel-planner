@@ -1718,3 +1718,23 @@ fn keep_only(instance: &mut serde_json::Value, id: &str) {
         .unwrap()
         .retain(|place| place["kind"] == "base" || place["id"] == id);
 }
+
+/// One place in an empty day makes that day the weakest (μ), so no single insertion starts it,
+/// although the day filled is worth more.
+#[test]
+fn no_day_stays_empty_when_filling_it_is_worth_more() {
+    let mut value = seed_instance();
+    value["config"]["lambda_day"] = serde_json::json!(5.0);
+    value["config"]["day_max_stops"] = serde_json::json!([3, 3]);
+    let instance = parsed_instance(&value);
+    let (_, _, eval) = search::greedy_solve(&instance, 1, 2000);
+    assert!(eval.feasible);
+    assert!(
+        eval.days.iter().all(|day| !day.visits.is_empty()),
+        "visits per day: {:?}",
+        eval.days
+            .iter()
+            .map(|day| day.visits.len())
+            .collect::<Vec<_>>()
+    );
+}

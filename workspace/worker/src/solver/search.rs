@@ -4,7 +4,7 @@
 
 use crate::diversity;
 use crate::solver::eval::{Eval, Evaluator};
-use crate::solver::model::Instance;
+use crate::solver::model::{Instance, REST_PENALIZED};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::time::{Duration, Instant};
 
@@ -565,6 +565,24 @@ fn greedy_solve_inner(
         cut_deadline,
     );
     let ev = s.evaluate(inst, &routes, &end_bases);
+    // μ is the weakest day with stops, so one place never starts an empty day although a filled
+    // day may be worth more: build again counting empty days, and keep what the real L1 prefers.
+    if inst.config.mu_day_mode != REST_PENALIZED && routes.iter().any(Vec::is_empty) {
+        let mut spread = inst.clone();
+        spread.config.mu_day_mode = REST_PENALIZED.into();
+        let (other, other_bases, _, cut) = greedy_solve_inner(
+            &spread,
+            seed,
+            top_jitter,
+            mandatory_max_nodes,
+            cut_deadline,
+            retry_deadline,
+        );
+        let other_ev = s.evaluate(inst, &other, &other_bases);
+        if other_ev.better_than(&ev) {
+            return (other, other_bases, other_ev, cut);
+        }
+    }
     (routes, end_bases, ev, timed_out)
 }
 

@@ -59,6 +59,9 @@ pub struct RawConfig {
     pub night_pins: std::collections::HashMap<String, String>,
 }
 
+/// The `mu_day_mode` that counts an empty day as 0 in μ.
+pub const REST_PENALIZED: &str = "rest_penalized";
+
 fn default_mu_day_mode() -> String {
     "used_only".to_string()
 }

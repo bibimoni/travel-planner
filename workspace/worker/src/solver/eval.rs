@@ -2,7 +2,7 @@
 //! replay per day (F3/F4), capacity/accessibility (F6), fatigue (F7),
 //! plan-level F1/F2/F5/F8, and the lexicographic objective (L1, L2, score).
 
-use crate::solver::model::{EPS, Instance};
+use crate::solver::model::{EPS, Instance, REST_PENALIZED};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -600,7 +600,7 @@ impl Evaluator {
             })
             .collect();
         let per_day_utility: Vec<f64> = days.iter().map(|d| d.utility).collect();
-        let mu = if inst.config.mu_day_mode == "rest_penalized" {
+        let mu = if inst.config.mu_day_mode == REST_PENALIZED {
             // Parity with python spip.evaluate.Evaluator._mu_days: a visitless
             // day enters mu at 0.0 when some unvisited POI still has an open
             // window on it; genuinely exhausted days stay excused.
