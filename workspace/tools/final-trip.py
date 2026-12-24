@@ -7,6 +7,8 @@ Real: API, Postgres with the seeded places and roads, Redis, Synapse, the Harnes
 stack of tools/e2e-stack.sh (project harmotrek-trip). Faked, by this script: the language model, TomTom and Open-Meteo.
 The one thing done outside HTTP: after chốt the stored dates go back seven days, so that the trip is on its day 3.
 At the end every plan goes to the worker's independent checker (cargo), and the stack is removed unless --keep.
+A lịch trình changed by hand may break a rule the app warned about (RULE below); every other one must pass.
+On any failure the docker events, container states and the logs of nginx, api, worker and harness stay in --work.
 """
 
 import argparse
@@ -14,6 +16,7 @@ import datetime as dt
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -42,6 +45,12 @@ ENV = {
 BASE = f"http://127.0.0.1:{ENV['E2E_HTTP_PORT']}"
 MAIL = f"http://127.0.0.1:{ENV['E2E_MAIL_PORT']}"
 SHIFT_DAYS = 7
+WAIT_MINUTES = 15  # a wait for the opening from this long on is listed in the record
+LEAVES = "phải rời khách sạn lúc"
+TIRED = re.compile(r"Ngày (\d+) quá sức với (\d+) người")
+RULE = ("A `travel-*` lịch trình (a chặng changed by hand) may break a rule only if the app warned about it: F3 of a "
+        f"day's first stop (arrive before the day starts) with \"{LEAVES}\", F7 with \"quá sức\" for as many members. "
+        "A \"quá sức\" warning without F7 fails too. Every other lịch trình must pass without exception.")
 BUDGET_VND = 80_000_000
 
 
@@ -327,6 +336,43 @@ def check(out: Path, pairs: dict[str, dict]) -> dict[str, list[str]]:
     return found
 
 
+def judge(found: list[str], first_stops: dict[int, str], warnings: list[str]) -> list[str]:
+    """What is wrong with a lịch trình changed by hand (RULE). first_stops is per trip day of the stay, and `day` in a
+    violation is already a trip day."""
+    leaves = {int(m[1]) for w in warnings if (m := re.match(rf"Ngày (\d+) {LEAVES}", w))}
+    tired = {int(m[1]): int(m[2]) for w in warnings if (m := TIRED.match(w))}
+    wrong, over = [], {}
+    for violation in found:
+        early = re.match(r"F3 (\S+) day (\d+): arrive \S+ < earliest", violation)
+        energy = re.match(r"F7 member (\S+) day (\d+): ", violation)
+        if early and int(early[2]) in leaves and first_stops.get(int(early[2])) == early[1]:
+            continue
+        if energy and int(energy[2]) in tired:
+            over.setdefault(int(energy[2]), set()).add(energy[1])
+            continue
+        wrong.append(violation)
+    for day, members in tired.items():
+        if day in first_stops and len(over.get(day, ())) != members:
+            wrong.append(f"the app warns of {members} too tired on day {day}, the checker finds {len(over.get(day, ()))}")
+    return wrong
+
+
+assert judge(["F3 a day 4: arrive 1 < earliest 2", "F7 member m day 4: return leg"], {4: "a"},
+             [f"Ngày 4 {LEAVES} 07:50", "Ngày 4 quá sức với 1 người trong nhóm"]) == []
+assert len(judge(["F3 b day 4: arrive 1 < earliest 2", "F7 member m day 4: x"], {4: "a"}, [])) == 2
+assert judge([], {4: "a"}, ["Ngày 4 quá sức với 1 người trong nhóm"])
+
+
+def waits(solve: dict, first_day: dt.date) -> list[str]:
+    """The long waits for an opening, which a stored lịch trình shows as part of the visit."""
+    start = dt.date.fromisoformat(solve["instance"]["provenance"]["start_date"])
+    names = {place["id"]: place["name"] for place in solve["instance"]["places"]}
+    of_day = lambda minutes: f"{int(minutes % 1440 // 60):02}:{int(minutes % 60):02}"
+    return [f"- day {(start - first_day).days + day['day']}: {names[v['place_id']]} arrive {of_day(v['arrive'])}, "
+            f"visit {of_day(v['start'])}-{of_day(v['depart'])}"
+            for day in solve["output"]["plans"][0]["days"] for v in day["visits"] if v["start"] - v["arrive"] >= WAIT_MINUTES]
+
+
 # ── The record ───────────────────────────────────────────────────────────────
 
 def clock(epoch: float) -> str:
@@ -531,6 +577,19 @@ def play(out: Path) -> tuple[str, dict[str, list[str]]]:
     for name, changed in changed_stays.items():
         if changed:
             found[name] = [v for v in found[name] if not v.startswith("OBJ ")]
+    bad = {name: v for name, v in found.items() if v}
+    by_hand = [c["text"] for c in record["changes"][0][1]["changes"] if c["kind"] == "warning"]
+    for name in [name for name in found if name.startswith("travel-")]:
+        instance, output = pairs[name]["instance"], pairs[name]["output"]
+        offset = (dt.date.fromisoformat(instance["provenance"]["start_date"]) - first_day).days
+        # The checker counts days from the start of the stay.
+        found[name] = [re.sub(r"(?<= day )\d+(?=:)", lambda m: str(int(m[0]) + offset), v) for v in found[name]]
+        first_stops = {offset + d["day"]: (d["visits"] or [{"place_id": None}])[0]["place_id"]
+                       for d in output["plans"][0]["days"]}
+        if wrong := judge(found[name], first_stops, by_hand):
+            bad[name] = wrong
+        else:
+            bad.pop(name, None)
 
     lines = [
         "# The final trip on the real stack", "",
@@ -547,6 +606,7 @@ def play(out: Path) -> tuple[str, dict[str, list[str]]]:
     for (city, first, last), solve in zip(stays, sorted(base, key=lambda s: s["instance"]["provenance"]["start_date"])):
         lines.append(f"| {city} | {first}-{last} | {solve['seconds']:.1f} | {solve['output']['plans'][0]['objective']['L1']:.4f} |")
     later = [s for s in all_solves if s["id"] not in record["base_solves"]]
+    waiting = [line for solve in base for line in waits(solve, first_day)]
     lines += ["", f"The whole request took {record['suggest_seconds']:.1f} s (times per stay include waiting for the one worker).",
               f"The replan on day 3: {record['replan_seconds']:.1f} s from the confirmed form to the đề xuất; solves "
               + ", ".join(f"{s['seconds']:.1f} s" for s in later) + ".", "",
@@ -555,6 +615,8 @@ def play(out: Path) -> tuple[str, dict[str, list[str]]]:
     plan = record["plan"]
     empty = [n for n in range(1, 15) if not record["versions"][0][1].get(n, {}).get("items")]
     lines += ["", f"Days without a stop, as chosen: {', '.join(map(str, empty)) or 'none'}."]
+    lines += ["", f"Waits of {WAIT_MINUTES} minutes or more for an opening, shown above as part of the visit:"]
+    lines += waiting or ["- none"]
     lines += ["", f"Total for the four: {record['cost_chosen']:,} đ of a budget of {BUDGET_VND:,} đ (hotels {plan['lodging_vnd']:,} đ, "
               f"fares {plan['fare_low_vnd']:,}-{plan['fare_high_vnd']:,} đ; flights typed in: 12,000,000 đ). At the end: {record['cost_end']:,} đ.",
               f"Travel by way, as chosen: {travel_by_way(record['versions'][0][1])}.",
@@ -577,14 +639,40 @@ def play(out: Path) -> tuple[str, dict[str, list[str]]]:
               "## Independent checker (`worker/src/checker.rs`)", "",
               "`solve-N`: each solve's stored instance and output, as it is. `<version>-stayN`: the stored lịch trình after that",
               "step, rebuilt as the output of the stay's first solve (stored seconds put back to the exact minutes within 1 s);",
-              "where a day differs from the solve, OBJ is not judged.", "", "| plan | result |", "| --- | --- |"]
-    lines += [f"| {name} | {'pass' if not v else '; '.join(v)} |" for name, v in found.items()]
+              "where a day differs from the solve, OBJ is not judged. Days below are days of the trip for `travel-*`.", "",
+              RULE, "", "| plan | result |", "| --- | --- |"]
+    result = lambda name, v: ("FAIL: " + "; ".join(bad[name]) if name in bad
+                              else "breaks what the app warned about: " + "; ".join(v) if v else "pass")
+    lines += [f"| {name} | {result(name, v)} |" for name, v in found.items()]
     (out / "record.md").write_text("\n".join(lines) + "\n")
-    bad = {name: v for name, v in found.items() if v}
-    say(f"checker: {len(found) - len(bad)} of {len(found)} pass; fakes asked {Fakes.calls}")
+    warned = sum(1 for name, v in found.items() if v and name not in bad)
+    say(f"checker: {len(found) - len(bad) - warned} of {len(found)} pass, {warned} break only what was warned, "
+        f"{len(bad)} fail; fakes asked {Fakes.calls}")
     if bad:
         say(json.dumps(bad, ensure_ascii=False, indent=1))
     return (out / "record.md").read_text(), bad
+
+
+def save_evidence(out: Path, since: int) -> None:
+    """What the stack was doing, before it is removed."""
+    dest = Path(tempfile.mkdtemp(prefix="failure-", dir=out))
+    label = f"label=com.docker.compose.project={ENV['E2E_PROJECT']}"
+
+    def save(name: str, *command: str) -> str:
+        done = subprocess.run(command, env={**os.environ, **ENV}, text=True, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, check=False, timeout=120)
+        (dest / name).write_text(done.stdout)
+        return done.stdout
+
+    save("events.log", "docker", "events", "--since", str(since), "--until", str(int(time.time()) + 1), "--filter", label)
+    ids = save("containers.txt", "docker", "ps", "-aq", "--filter", label).split()
+    if ids:
+        save("containers.txt", "docker", "inspect", "--format",
+             "{{.Name}} status={{.State.Status}} restarts={{.RestartCount}} exit={{.State.ExitCode}} "
+             "oom={{.State.OOMKilled}} started={{.State.StartedAt}} finished={{.State.FinishedAt}}", *ids)
+    for service in ("nginx", "api", "worker", "harness"):
+        save(f"{service}.log", str(WORKSPACE / "tools" / "e2e-stack.sh"), "logs", "--no-color", "--timestamps", service)
+    say(f"evidence of the failure in {dest}")
 
 
 def main() -> None:
@@ -597,6 +685,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     server = ThreadingHTTPServer(("127.0.0.1", FAKE_PORT), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    since = int(time.time())
     try:
         stack("down")  # its own project only; every run starts from an empty database
         stack("up", "harness")
@@ -607,6 +696,9 @@ def main() -> None:
             Path(args.record).write_text(record)
         if bad:
             raise AssertionError(f"the checker rejects {', '.join(bad)}")
+    except BaseException:
+        save_evidence(out, since)
+        raise
     finally:
         if not args.keep:
             stack("down")
