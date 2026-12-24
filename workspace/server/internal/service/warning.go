@@ -25,6 +25,8 @@ type WarningService interface {
 	// Untold leaves out what need not be stored; Create does so again, so that several replicas tell it once.
 	Untold(ctx context.Context, plan model.Plan, problems []model.WarningProblem, now time.Time) ([]model.WarningProblem, error)
 	Create(ctx context.Context, plan model.Plan, problems []model.WarningProblem, now time.Time) (bool, error)
+	// Solve takes away the problems of an earlier lịch trình that a look at this one has solved, as solved tells.
+	Solve(ctx context.Context, plan model.Plan, solved func(model.WarningProblem) bool) error
 	// Open lists what still matters for the lịch trình in force, newest first. Options of an earlier one are left out.
 	Open(ctx context.Context, plan model.Plan, now time.Time) ([]model.Warning, error)
 	// Unsent lists the cảnh báo to be told that still matter.
@@ -198,6 +200,10 @@ func (s *warningService) limits(now time.Time) repository.WarningLimits {
 	return repository.WarningLimits{Day: tripDay(now), MaxMinor: s.config.MaxMinorPerDay, RetellAfter: s.config.RetellAfter}
 }
 
+func (s *warningService) Solve(ctx context.Context, plan model.Plan, solved func(model.WarningProblem) bool) error {
+	return s.warnings.Solve(ctx, plan.TripID, plan.ID, solved)
+}
+
 func (s *warningService) Open(ctx context.Context, plan model.Plan, now time.Time) ([]model.Warning, error) {
 	warnings, err := s.warnings.List(ctx, plan.TripID)
 	if err != nil {
@@ -212,7 +218,7 @@ func (s *warningService) Open(ctx context.Context, plan model.Plan, now time.Tim
 			keys = append(keys, problem.Key)
 		}
 		warnings[i].Problems = slices.DeleteFunc(warnings[i].Problems, func(problem model.WarningProblem) bool {
-			return newer[problem.Key] || !problem.Until.After(now) || (problem.PlaceID != "" && !slices.ContainsFunc(stops, func(stop model.ItineraryItem) bool {
+			return newer[problem.Key] || problem.Solved || !problem.Until.After(now) || (problem.PlaceID != "" && !slices.ContainsFunc(stops, func(stop model.ItineraryItem) bool {
 				return stop.PlaceID == problem.PlaceID && stop.ArriveAt.Equal(problem.ArriveAt)
 			}))
 		})
@@ -230,6 +236,9 @@ func (s *warningService) Open(ctx context.Context, plan model.Plan, now time.Tim
 
 func (s *warningService) Unsent(ctx context.Context, now time.Time) ([]model.Warning, error) {
 	warnings, err := s.warnings.Unsent(ctx)
+	for i := range warnings {
+		warnings[i].Problems = slices.DeleteFunc(warnings[i].Problems, func(problem model.WarningProblem) bool { return problem.Solved })
+	}
 	return slices.DeleteFunc(warnings, func(warning model.Warning) bool {
 		return !slices.ContainsFunc(warning.Problems, func(problem model.WarningProblem) bool { return problem.Until.After(now) })
 	}), err

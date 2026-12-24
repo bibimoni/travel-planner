@@ -132,6 +132,7 @@ func (w *TripWatcher) look(ctx context.Context, trip model.Trip, places []servic
 		return err
 	}
 	var problems []model.WarningProblem
+	looked, noForecast := map[int]bool{}, map[int]bool{}
 	for _, day := range w.days(plan, everything, now) {
 		var known *service.LegAhead
 		if due && day == leg.Day {
@@ -146,6 +147,7 @@ func (w *TripWatcher) look(ctx context.Context, trip model.Trip, places []servic
 			continue
 		}
 		wet, state := w.warnings.Weather(ctx, plan, places, asked.MustVisit, day, now)
+		looked[day], noForecast[day] = true, state == model.WeatherUnavailable
 		// One day without a forecast is enough to say so.
 		if watch.Weather == "" || watch.Weather == model.WeatherNotNeeded || state == model.WeatherUnavailable {
 			watch.Weather = state
@@ -166,6 +168,13 @@ func (w *TripWatcher) look(ctx context.Context, trip model.Trip, places []servic
 		return err
 	}
 	if everything {
+		// A problem of an earlier lịch trình is solved when this look could have found it and did not.
+		if err := w.warnings.Solve(ctx, plan, func(old model.WarningProblem) bool {
+			unknown := old.Source == model.FromWeather && noForecast[old.Day] || old.Source == model.FromTraffic && watch.Traffic == model.TrafficEstimate
+			return looked[old.Day] && !unknown && !slices.ContainsFunc(problems, func(found model.WarningProblem) bool { return found.Key == old.Key })
+		}); err != nil {
+			return err
+		}
 		w.lookedAt[trip.ID] = plan.ID
 	}
 	return nil

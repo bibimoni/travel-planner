@@ -31,6 +31,9 @@ type WarningRepository interface {
 	// nhóm has not heard of within the daily limit, and the urgent ones told for another lịch trình long enough ago.
 	// Other told ones are brought up to date without telling; false when nothing is to be told.
 	Create(ctx context.Context, warning model.Warning, limits WarningLimits) (bool, error)
+	// Solve marks, while that lịch trình is in force, the stored problems last worked out from another one for which
+	// solved is true.
+	Solve(ctx context.Context, tripID, planID string, solved func(model.WarningProblem) bool) error
 	// List returns the cảnh báo of a chuyến đi, newest first.
 	List(ctx context.Context, tripID string) ([]model.Warning, error)
 	// Unsent returns the cảnh báo of the running chuyến đi that still have to be told, oldest first.
@@ -138,13 +141,8 @@ func (r *warningRepository) Create(ctx context.Context, warning model.Warning, l
 			kept := slices.DeleteFunc(row.Problems, func(old model.WarningProblem) bool {
 				return slices.ContainsFunc(fresh, func(problem model.WarningProblem) bool { return problem.Key == old.Key })
 			})
-			problems, err := json.Marshal(append(kept, fresh...))
-			if err != nil {
-				return fmt.Errorf("encode warning: %w", err)
-			}
-			err = tx.Exec("UPDATE trip_warnings SET problems = CAST(? AS jsonb) WHERE warning_id = ?", string(problems), row.ID).Error
-			if err != nil {
-				return fmt.Errorf("update warning %s: %w", row.ID, err)
+			if err := saveProblems(tx, row.ID, append(kept, fresh...)); err != nil {
+				return err
 			}
 		}
 		if len(sorted.tell) == 0 {
@@ -163,6 +161,47 @@ func (r *warningRepository) Create(ctx context.Context, warning model.Warning, l
 		return nil
 	})
 	return created && err == nil, err
+}
+
+func saveProblems(tx *gorm.DB, id string, problems []model.WarningProblem) error {
+	encoded, err := json.Marshal(problems)
+	if err != nil {
+		return fmt.Errorf("encode warning: %w", err)
+	}
+	if err := tx.Exec("UPDATE trip_warnings SET problems = CAST(? AS jsonb) WHERE warning_id = ?", string(encoded), id).Error; err != nil {
+		return fmt.Errorf("update warning %s: %w", id, err)
+	}
+	return nil
+}
+
+func (r *warningRepository) Solve(ctx context.Context, tripID, planID string, solved func(model.WarningProblem) bool) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		trip, err := lockTripByID(tx, tripID)
+		if err != nil {
+			return err
+		}
+		if trip.ScheduleID == nil || *trip.ScheduleID != planID {
+			return nil
+		}
+		rows, err := (&warningRepository{db: tx}).List(ctx, tripID)
+		if err != nil {
+			return err
+		}
+		for _, row := range rows {
+			changed := false
+			for i, problem := range row.Problems {
+				if !problem.Solved && problem.PlanID != planID && solved(problem) {
+					row.Problems[i].Solved, changed = true, true
+				}
+			}
+			if changed {
+				if err := saveProblems(tx, row.ID, row.Problems); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
 }
 
 func (r *warningRepository) List(ctx context.Context, tripID string) ([]model.Warning, error) {

@@ -66,6 +66,8 @@ type WarningProblem struct {
 	// Until is when nothing can be done about it any more.
 	Until   time.Time       `json:"until"`
 	Options []WarningOption `json:"options,omitempty"`
+	// Solved is set when a complete look at a changed lịch trình no longer finds it. It stays stored as told.
+	Solved bool `json:"solved,omitempty"`
 	// PlanID is the lịch trình the problem and its options were last worked out from.
 	PlanID string `json:"plan_id,omitempty"`
 }

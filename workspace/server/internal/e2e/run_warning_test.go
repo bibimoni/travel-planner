@@ -455,3 +455,23 @@ func TestUC_08_0001_Extra_FailedLookAsksAboutTheRoadAgain(t *testing.T) {
 	assert.Len(t, source.calls(), 2)
 	require.Len(t, trip.heard(app), 1)
 }
+
+func TestUC_08_0001_Extra_SolvedRiskIsGoneAfterALookAtTheNewSchedule(t *testing.T) {
+	codes := map[int]int{9: 95, 10: 95, 11: 95, 12: 95, 13: 95}
+	_, storm := forecast(t, codes)
+	// The forecast is asked again at every look.
+	app, trip := startWatched(t, storm, func(cfg *config.Config) { cfg.Live.Weather.CacheTTL = time.Millisecond })
+	watchAt(t, app, "07:00")
+	shown := func() int { return len(openLive(t, app, trip.member).Warnings) }
+	require.Equal(t, 1, shown())
+
+	// A change after the stop outdoors leaves it where it was, and the storm passes.
+	setClock(t, app, "07:40")
+	p := propose(t, app, trip.member, 3, "later")
+	expect(t, apply(t, app, trip.leader, p.ID), http.StatusOK, "")
+	clear(codes)
+	assert.Equal(t, 1, shown(), "nobody has looked at the new lịch trình yet")
+	watchAt(t, app, "07:40")
+	assert.Zero(t, shown())
+	assert.Equal(t, int64(1), notificationCountOfType(t, app, trip.member.id, "trip.warning"))
+}
