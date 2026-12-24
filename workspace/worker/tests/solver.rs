@@ -1641,7 +1641,7 @@ fn a_required_stop_the_budget_pays_no_ride_to_is_walked_to() {
 }
 
 #[test]
-fn a_mixed_trip_without_any_stop_is_not_called_found() {
+fn a_trip_without_any_stop_is_not_called_found() {
     // The entrance fee alone is above what the hotel leaves.
     let mut instance = far_stop_without_ride_money(50.0);
     let output = solve::solve(&instance, &solver(Method::Alns, 5.0)).unwrap();
@@ -1649,12 +1649,13 @@ fn a_mixed_trip_without_any_stop_is_not_called_found() {
     assert!(output.plans.is_empty() && output.reason.is_some());
     assert_checker_accepts(&instance, &output);
 
-    // One way of travelling keeps the answer it always gave.
+    // With one way of travelling it is the same answer.
     let config = instance["config"].as_object_mut().unwrap();
     config.remove("leg_modes");
     let output = solve::solve(&instance, &solver(Method::Alns, 5.0)).unwrap();
-    assert_eq!(output.status, OutputStatus::Feasible);
-    assert!(output.plans[0].days[0].visits.is_empty());
+    assert_eq!(output.status, OutputStatus::NotFoundInTime);
+    assert!(output.plans.is_empty() && output.reason.is_some());
+    assert_checker_accepts(&instance, &output);
 }
 
 #[test]
