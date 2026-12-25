@@ -52,6 +52,8 @@ type TripSummary struct {
 	Trip
 	Role        MemberRole
 	MemberCount int
+	// Left tells that the person is no longer a member; only a list that asks for those trips has them.
+	Left bool
 }
 
 // ParseTripState accepts an empty filter or one of the trip states.

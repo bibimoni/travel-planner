@@ -3,9 +3,11 @@ package e2e
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -592,13 +594,13 @@ func TestUC_07_0001_Alternative_LosingADeclaredMemberSuggestsAgain(t *testing.T)
 	room := conversationOf(t, app, leader.tripID)
 	worker.answerFeasible()
 	putDeclaration(t, app, declared, map[string]any{"budget_max": 2000000, "status": "confirmed"})
-	first := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"})
+	first := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(20)})
 	require.Equal(t, http.StatusOK, first.code(), first.body())
 	plans := "/api/v1/trips/" + leader.tripID + "/plans"
 	old := first.plan(t).Data.ID
 	kept := authorizedJSON(t, app, leader.token, http.MethodPost, plans+"/"+old+"/keep", map[string]any{})
 	require.Equal(t, http.StatusOK, kept.Code, kept.Body.String())
-	second := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"})
+	second := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(20)})
 	require.Equal(t, http.StatusOK, second.code(), second.body())
 	spare := second.plan(t).Data.ID
 
@@ -675,7 +677,7 @@ func TestUC_07_0001_Alternative_SuggestingAgainKeepsPlaceChoices(t *testing.T) {
 				asker = leaver
 			}
 			first := suggestByButton(t, app, asker, map[string]any{"days": 2, "budget_vnd": 900000,
-				"start_date": "2026-12-20", "must_visit": []string{askedMust}, "avoid": []string{askedAvoid}})
+				"start_date": tripDate(20), "must_visit": []string{askedMust}, "avoid": []string{askedAvoid}})
 			require.Equal(t, http.StatusOK, first.code(), first.body())
 
 			left := authorizedJSON(t, app, leaver.token, http.MethodPost, "/api/v1/trips/"+leader.tripID+"/leave", nil)
@@ -710,6 +712,334 @@ func TestUC_07_0001_Alternative_SuggestingAgainKeepsPlaceChoices(t *testing.T) {
 			assert.Equal(t, leaverAsked, offered, "an avoided place is left out")
 		})
 	}
+}
+
+// suggestedAgain is the instance of the gợi ý the system made after a member left.
+func suggestedAgain(t *testing.T, app *testApp, tripID string) map[string]any {
+	t.Helper()
+	var found []string
+	require.Eventually(t, func() bool {
+		require.NoError(t, app.DB.Raw(`SELECT p.input_snapshot::text FROM itinerary_plans p
+			JOIN system_requests r ON r.request_id = p.request_id
+			WHERE p.trip_id = ? AND r.kind = 'plan_resuggestion'`, tripID).Scan(&found).Error)
+		return len(found) > 0
+	}, 30*time.Second, 200*time.Millisecond)
+	var instance map[string]any
+	require.NoError(t, json.Unmarshal([]byte(found[0]), &instance))
+	return instance
+}
+
+func leaveTrip(t *testing.T, app *testApp, member requestUser, tripID string) {
+	t.Helper()
+	left := authorizedJSON(t, app, member.token, http.MethodPost, "/api/v1/trips/"+tripID+"/leave", nil)
+	require.Equal(t, http.StatusOK, left.Code, left.Body.String())
+}
+
+// TestUC_07_0001_Alternative_SuggestingAgainForgetsTheDepartedDeclaration is the post-condition of UC-03-0003 and
+// UC-03-0004: the budget and days the form took from the departed member are taken from those who remain.
+func TestUC_07_0001_Alternative_SuggestingAgainForgetsTheDepartedDeclaration(t *testing.T) {
+	days := func(span ...string) (spans []map[string]any) {
+		for i := 0; i < len(span); i += 2 {
+			spans = append(spans, map[string]any{"start_date": span[i], "end_date": span[i+1]})
+		}
+		return spans
+	}
+	for name, tc := range map[string]struct {
+		asked     map[string]any
+		changed   int
+		budgetVND float64
+		start     string
+		days      int
+	}{
+		"values from the declarations": {
+			asked:     map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(20)},
+			budgetVND: 3000000, start: tripDate(19), days: 2,
+		},
+		"values somebody typed": {
+			asked:     map[string]any{"days": 1, "budget_vnd": 800000, "start_date": tripDate(21)},
+			budgetVND: 800000, start: tripDate(21), days: 1,
+		},
+		"a typed start with the declared number of days": {
+			asked:     map[string]any{"days": 2, "budget_vnd": 800000, "start_date": tripDate(21)},
+			budgetVND: 800000, start: tripDate(21), days: 2,
+		},
+		"typed days in another open range": {
+			asked:     map[string]any{"days": 3, "budget_vnd": 800000, "start_date": tripDate(36)},
+			budgetVND: 800000, start: tripDate(36), days: 3,
+		},
+		"a declaration changed since": {
+			asked:     map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(20)},
+			changed:   700000,
+			budgetVND: 700000, start: tripDate(19), days: 2,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			app, _, worker := newPlanApp(t)
+			leader := seedRequestUser(t, app, "plan-forget", "Lan")
+			leaver := addTripMember(t, app, leader, "plan-forget-leaver", "Vũ")
+			worker.answerFeasible()
+			putDeclaration(t, app, leader, map[string]any{"budget_max": 3000000, "dates": days(tripDate(-9), tripDate(-7), tripDate(19), tripDate(22), tripDate(35), tripDate(38)), "status": "confirmed"})
+			putDeclaration(t, app, leaver, map[string]any{"budget_max": 900000, "dates": days(tripDate(20), tripDate(21)), "status": "confirmed"})
+			first := suggestByButton(t, app, leader, tc.asked)
+			require.Equal(t, http.StatusOK, first.code(), first.body())
+			if tc.changed > 0 {
+				putDeclaration(t, app, leader, map[string]any{"budget_max": tc.changed, "status": "confirmed"})
+			}
+
+			leaveTrip(t, app, leaver, leader.tripID)
+
+			again := suggestedAgain(t, app, leader.tripID)
+			config, provenance := again["config"].(map[string]any), again["provenance"].(map[string]any)
+			assert.InDelta(t, tc.budgetVND, config["money_budget"].(float64)*provenance["money_unit_vnd"].(float64), 1)
+			assert.EqualValues(t, tc.days, config["days"])
+			assert.Equal(t, tc.start, provenance["start_date"])
+		})
+	}
+}
+
+// TestUC_07_0001_Alternative_SuggestingAgainKeepsConfirmedLimits: the ràng buộc of 4.2 hold for the new gợi ý too,
+// except the ones that belong to somebody who is gone.
+func TestUC_07_0001_Alternative_SuggestingAgainKeepsConfirmedLimits(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "plan-limits", "Lan")
+	silent := addTripMember(t, app, leader, "plan-limits-silent", "Minh")
+	recovered := addTripMember(t, app, leader, "plan-limits-recovered", "Hà")
+	putDeclaration(t, app, recovered, map[string]any{"condition": "đau gối", "status": "confirmed"})
+	leaver := addTripMember(t, app, leader, "plan-limits-leaver", "Vũ")
+	worker.answerFeasible()
+	putDeclaration(t, app, leaver, map[string]any{"budget_max": 2000000, "status": "confirmed"})
+	tired := func(member requestUser, scale float64) map[string]any {
+		return map[string]any{"member": member.id, "conditions": []map[string]any{{"quote": "đau gối", "label": "Đau gối",
+			"effects": []map[string]any{{"kind": "fatigue_scale", "level": "vừa", "value": scale, "why": "Đi nhẹ."}}}}}
+	}
+	body, err := json.Marshal(map[string]any{
+		"check": true, "days": 2, "budget_vnd": 900000, "start_date": tripDate(20), "max_leg_minutes": 25,
+		"inferred": map[string]any{"members": []any{tired(leader, 0.7), tired(silent, 0.6), tired(leaver, 0.6), tired(recovered, 0.6)}, "unapplied": []any{}},
+	})
+	require.NoError(t, err)
+	checked := callSuggestDuringRun(t, app, poller, leader, string(body))
+	require.Equal(t, http.StatusOK, checked.status, checked.toolReply)
+	solved := replayConditionInput(t, app, poller, leader, checked)
+	require.Equal(t, http.StatusOK, solved.status, solved.toolReply)
+
+	// Somebody who had declared nothing leaves without a new gợi ý; their condition must not break the next one.
+	leaveTrip(t, app, silent, leader.tripID)
+	putDeclaration(t, app, recovered, map[string]any{"condition": "", "status": "confirmed"})
+	leaveTrip(t, app, leaver, leader.tripID)
+
+	again := suggestedAgain(t, app, leader.tripID)
+	party := again["party"].(map[string]any)
+	assert.EqualValues(t, 25, party["max_leg_minutes"])
+	limits := party["fatigue_limit"].(map[string]any)
+	assert.Len(t, limits, 2)
+	assert.InDelta(t, 1031.8*0.7, limits[leader.id], 1e-9)
+	assert.InDelta(t, 1031.8, limits[recovered.id], 1e-9, "the note behind the condition is gone")
+	assert.NotContains(t, fmt.Sprint(again), "đau gối", "the words of a note are not stored with the phương án")
+}
+
+// TestUC_07_0001_Exception_TheLeaderLearnsWhyNothingWasSuggestedAgain is the exception of flow 1.2.
+func TestUC_07_0001_Exception_TheLeaderLearnsWhyNothingWasSuggestedAgain(t *testing.T) {
+	for name, tc := range map[string]struct {
+		leaverBudget int
+		reason       string
+	}{
+		"the solver finds nothing":             {leaverBudget: 2000000, reason: "ngân sách quá thấp"},
+		"the budget was the departed member's": {leaverBudget: 900000, reason: "cần chọn lại ngân sách"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			app, _, worker := newPlanApp(t)
+			leader := seedRequestUser(t, app, "plan-why", "Lan")
+			leaver := addTripMember(t, app, leader, "plan-why-leaver", "Vũ")
+			staying := addTripMember(t, app, leader, "plan-why-staying", "Hà")
+			room := conversationOf(t, app, leader.tripID)
+			worker.answerFeasible()
+			putDeclaration(t, app, leaver, map[string]any{"budget_max": tc.leaverBudget, "status": "confirmed"})
+			first := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(20)})
+			require.Equal(t, http.StatusOK, first.code(), first.body())
+			worker.answerNoPlan("ngân sách quá thấp")
+			told := len(app.Matrix.Notices(room))
+
+			leaveTrip(t, app, leaver, leader.tripID)
+
+			require.Eventually(t, func() bool { return len(app.Matrix.Notices(room)) > told }, 30*time.Second, 200*time.Millisecond)
+			assert.NotContains(t, app.Matrix.Notices(room)[told], tc.reason, "the reason is for the Trưởng nhóm only")
+			var bodies []string
+			require.NoError(t, app.DB.Raw(`SELECT body FROM notifications WHERE user_id = ? AND type = 'plan.resuggest_failed'`,
+				leader.id).Scan(&bodies).Error)
+			require.Len(t, bodies, 1)
+			assert.Contains(t, bodies[0], tc.reason)
+			assert.Zero(t, notificationCountOfType(t, app, staying.id, "plan.resuggest_failed"))
+		})
+	}
+}
+
+// departureCase is a chuyến đi with one gợi ý, a member who stays and one who has declared and can leave.
+type departureCase struct {
+	app            *testApp
+	worker         *fakeWorker
+	leader, leaver requestUser
+	room           string
+}
+
+func newDepartureCase(t *testing.T, name string) departureCase {
+	t.Helper()
+	app, _, worker := newPlanApp(t)
+	c := departureCase{app: app, worker: worker, leader: seedRequestUser(t, app, name, "Lan")}
+	c.leaver = addTripMember(t, app, c.leader, name+"-leaver", "Vũ")
+	c.room = conversationOf(t, app, c.leader.tripID)
+	worker.answerFeasible()
+	putDeclaration(t, app, c.leader, map[string]any{"budget_max": 3000000, "status": "confirmed"})
+	putDeclaration(t, app, c.leaver, map[string]any{"budget_max": 900000, "status": "confirmed"})
+	first := suggestByButton(t, app, c.leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(20)})
+	require.Equal(t, http.StatusOK, first.code(), first.body())
+	return c
+}
+
+// notices waits for the message about the new gợi ý and returns every such message.
+func (c departureCase) notices(t *testing.T) []string {
+	t.Helper()
+	var found []string
+	require.Eventually(t, func() bool {
+		found = nil
+		for _, notice := range c.app.Matrix.Notices(c.room) {
+			if strings.Contains(notice, "mất hiệu lực") {
+				found = append(found, notice)
+			}
+		}
+		return len(found) > 0
+	}, 30*time.Second, 200*time.Millisecond)
+	return found
+}
+
+func TestUC_07_0001_Extra_SuggestingAgainGoesOnWhenTheLeaverHasGone(t *testing.T) {
+	c := newDepartureCase(t, "plan-gone")
+	ctx, disconnect := context.WithCancel(t.Context())
+	duringMatrixCall(c.app, "MemberRemoved", func() error { disconnect(); return nil })
+
+	callLoggedWith(ctx, t, c.app, c.leaver.asFriend(), http.MethodPost, "/trips/"+c.leader.tripID+"/leave", nil)
+
+	assert.Contains(t, c.notices(t)[0], "đã gợi ý lại")
+}
+
+func TestUC_07_0001_Extra_SuggestingAgainFollowsTheTripsNewDays(t *testing.T) {
+	c := newDepartureCase(t, "plan-moved")
+	expect(t, call(t, c.app, c.leader.asFriend(), http.MethodPatch, "/trips/"+c.leader.tripID,
+		map[string]any{"start_date": tripDate(30), "end_date": tripDate(32)}), http.StatusOK, "")
+
+	leaveTrip(t, c.app, c.leaver, c.leader.tripID)
+
+	again := suggestedAgain(t, c.app, c.leader.tripID)
+	assert.Equal(t, tripDate(30), again["provenance"].(map[string]any)["start_date"])
+	assert.EqualValues(t, 3, again["config"].(map[string]any)["days"])
+}
+
+func TestUC_07_0001_Exception_TheEarlierDaysHavePassed(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "plan-passed", "Lan")
+	leaver := addTripMember(t, app, leader, "plan-passed-leaver", "Vũ")
+	worker.answerFeasible()
+	putDeclaration(t, app, leaver, map[string]any{"budget_max": 2000000, "status": "confirmed"})
+	first := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(-3)})
+	require.Equal(t, http.StatusOK, first.code(), first.body())
+
+	leaveTrip(t, app, leaver, leader.tripID)
+
+	require.Eventually(t, func() bool {
+		return notificationCountOfType(t, app, leader.id, "plan.resuggest_failed") == 1
+	}, 30*time.Second, 200*time.Millisecond)
+	assert.Equal(t, 1, worker.tookJobs(), "nothing is solved for days nobody can take")
+}
+
+func TestUC_07_0001_Extra_TwoDeparturesAnnounceOneNewSuggestion(t *testing.T) {
+	c := newDepartureCase(t, "plan-two")
+	second := addTripMember(t, c.app, c.leader, "plan-two-second", "Minh")
+	putDeclaration(t, c.app, second, map[string]any{"budget_max": 1000000, "status": "confirmed"})
+	solve := c.worker.augment
+	var once sync.Once
+	c.worker.respond(func(job service.SolverJob) any {
+		// The second member leaves while the gợi ý caused by the first is being solved.
+		once.Do(func() { leaveTrip(t, c.app, second, c.leader.tripID) })
+		return solve(job)
+	})
+
+	leaveTrip(t, c.app, c.leaver, c.leader.tripID)
+
+	again := suggestedAgain(t, c.app, c.leader.tripID)
+	budget := again["config"].(map[string]any)["money_budget"].(float64) * again["provenance"].(map[string]any)["money_unit_vnd"].(float64)
+	assert.InDelta(t, 3000000, budget, 1, "neither departed member's budget is used")
+	assert.Len(t, c.notices(t), 1)
+	assert.Equal(t, int64(1), countRows(t, c.app, `SELECT count(DISTINCT request_id) FROM itinerary_plans
+		JOIN system_requests USING (request_id) WHERE trip_id = ? AND kind = 'plan_resuggestion'`, c.leader.tripID))
+}
+
+func TestUC_07_0001_Extra_AFailedSuggestionReplacedByALaterOneStaysSilent(t *testing.T) {
+	c := newDepartureCase(t, "plan-late")
+	second := addTripMember(t, c.app, c.leader, "plan-late-second", "Minh")
+	putDeclaration(t, c.app, second, map[string]any{"budget_max": 1000000, "status": "confirmed"})
+	feasible := c.worker.augment
+	c.worker.answerNoPlan("ngân sách quá thấp")
+	refuse := c.worker.augment
+	var solves int
+	c.worker.respond(func(job service.SolverJob) any {
+		solves++
+		if solves > 1 {
+			return feasible(job)
+		}
+		leaveTrip(t, c.app, second, c.leader.tripID)
+		return refuse(job)
+	})
+
+	leaveTrip(t, c.app, c.leaver, c.leader.tripID)
+
+	suggestedAgain(t, c.app, c.leader.tripID)
+	notices := c.notices(t)
+	require.Len(t, notices, 1)
+	assert.Contains(t, notices[0], "đã gợi ý lại")
+	assert.Zero(t, notificationCountOfType(t, c.app, c.leader.id, "plan.resuggest_failed"))
+}
+
+func TestUC_07_0001_Exception_ASuggestionThatCannotBeFiledIsNotAnnounced(t *testing.T) {
+	c := newDepartureCase(t, "plan-unfiled")
+	failWrites(t, c.app, "system_requests", "INSERT")
+
+	leaveTrip(t, c.app, c.leaver, c.leader.tripID)
+
+	assert.Contains(t, c.notices(t)[0], "chưa lập được phương án mới")
+	assert.Equal(t, int64(1), notificationCountOfType(t, c.app, c.leader.id, "plan.resuggest_failed"))
+}
+
+func TestUC_07_0001_Exception_SomebodyLeavesWhileASuggestionIsBuilt(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "plan-build", "Lan")
+	leaver := addTripMember(t, app, leader, "plan-build-leaver", "Vũ")
+	worker.answerFeasible()
+	slowUpdates(t, app, "group_members")
+
+	left, suggested := overlap(
+		func() groupReply { return leave(t, app, leaver.asFriend(), leader.tripID) },
+		func() groupReply {
+			return call(t, app, leader.asFriend(), http.MethodPost, "/trips/"+leader.tripID+"/plans/suggest",
+				map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(20)})
+		})
+
+	require.Equal(t, http.StatusOK, left.Status, left.Code)
+	assert.Equal(t, "GROUP_CHANGED", suggested.Code, "the accepted parameters counted the one who left")
+	assert.Zero(t, worker.tookJobs())
+}
+
+func TestUC_07_0001_Extra_FailedSuggestionsDoNotPushOutTheHistory(t *testing.T) {
+	app, poller, worker := newPlanApp(t, func(c *config.Config) { c.Plans.HistoryRuns = 1 })
+	leader := seedRequestUser(t, app, "plan-crowded", "Lan")
+	worker.answerFeasible()
+	first := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"})
+	require.Equal(t, http.StatusOK, first.code(), first.body())
+	worker.answerNoPlan("ngân sách quá thấp")
+	callConfirmedSuggestDuringRun(t, app, poller, leader, `{"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+
+	seen := authorizedJSON(t, app, leader.token, http.MethodGet, "/api/v1/trips/"+leader.tripID+"/plans/history", nil)
+
+	require.Equal(t, http.StatusOK, seen.Code, seen.Body.String())
+	assert.Contains(t, seen.Body.String(), first.plan(t).Data.ID)
 }
 
 // TestUC_07_0001_Exception_SolverKeepsSilent hits the deadline: a suggestion that never
@@ -1328,6 +1658,37 @@ func TestUC_07_0001_Alternative_ConditionCapsWarnAndStillSolve(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 45, remaining, "only one quarter of the sixty seeded places may be excluded")
+}
+
+// TestUC_07_0001_Extra_TheReviewFormHidesWhatOthersDidNotShare is flow 1.1 going through step 3.
+func TestUC_07_0001_Extra_TheReviewFormHidesWhatOthersDidNotShare(t *testing.T) {
+	app, poller, _ := newPlanApp(t)
+	sender := seedRequestUser(t, app, "form-private", "Lan")
+	other := addTripMember(t, app, sender, "form-private-other", "Vũ")
+	putDeclaration(t, app, other, fullDeclaration(placeIDNamed(t, app, "0 km")))
+
+	checked := callSuggestDuringRun(t, app, poller, sender, conditionToolBody(t, other.id, true, []map[string]any{
+		{"kind": "fatigue_scale", "level": "nhẹ", "value": 0.9},
+	}, []map[string]any{{"quote": "ít cầu thang", "why": "Chưa có cách áp dụng."}}))
+
+	form := checked.outcome(t).Form
+	require.NotNil(t, form, checked.toolReply)
+	shown, err := json.Marshal(form)
+	require.NoError(t, err)
+	assert.NotContains(t, strings.ToLower(string(shown)), "đau gối")
+	assert.NotContains(t, string(shown), "cầu thang")
+	assert.Empty(t, form.Places)
+	assert.Contains(t, string(shown), "cường độ nhẹ nhàng", "the effect to confirm is still shown")
+
+	require.NoError(t, app.DB.Exec(`UPDATE places SET osm_tags = osm_tags || '{"wheelchair":"no"}' WHERE place_id = ?`,
+		placeIDNamed(t, app, "0 km")).Error)
+	excluding := callSuggestDuringRun(t, app, poller, sender, conditionToolBody(t, other.id, true, []map[string]any{
+		{"kind": "exclude", "match": map[string]any{"tags_any": []string{"no_wheelchair"}}},
+	}, nil))
+	form = excluding.outcome(t).Form
+	require.NotNil(t, form, excluding.toolReply)
+	require.Len(t, form.Conflicts, 1)
+	assert.NotContains(t, form.Conflicts[0].Text, "0 km", "which place another member requires is theirs to share")
 }
 
 func TestUC_07_0001_Alternative_ConfirmationFormIsCompleteAndSingular(t *testing.T) {

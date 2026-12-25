@@ -39,8 +39,8 @@ type TripRepository interface {
 	GetByID(ctx context.Context, id string) (model.Trip, error)
 	// IDs lists every chuyến đi, ended and archived included, oldest first.
 	IDs(ctx context.Context) ([]string, error)
-	// List returns the chuyến đi the person is an active member of, newest first.
-	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
+	// List returns the chuyến đi the person is an active member of, newest first, and with includeLeft also those they left.
+	List(ctx context.Context, userID string, state model.TripStatus, keyword string, includeLeft bool) ([]model.TripSummary, error)
 	// Update writes the draft only if old is still stored and the trip is not archived, else model.ErrTripEditConflict.
 	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
 	// SetSchedule makes a kept plan the lịch trình of a trip still being planned, for the person who is Trưởng
@@ -124,7 +124,7 @@ const setSchedule = `WITH plan AS (
 		SELECT p.itinerary_id, p.trip_id, i.start_date, i.end_date, i.start_date <= CAST(@today AS date) AS started
 		FROM itinerary_plans p JOIN itineraries i ON i.itinerary_id = p.itinerary_id
 		WHERE p.itinerary_id = @plan AND p.trip_id = @trip AND p.kept_by IS NOT NULL AND p.deleted_at IS NULL
-			AND i.end_date >= CAST(@today AS date))
+			AND p.feasibility = 'feasible' AND i.end_date >= CAST(@today AS date))
 	UPDATE trips SET schedule_id = plan.itinerary_id, start_date = plan.start_date, end_date = plan.end_date,
 		status = CASE WHEN plan.started THEN 'in_progress' ELSE 'not_started' END::trip_status,
 		confirmed_at = now(), started_at = CASE WHEN plan.started THEN now() END
@@ -153,15 +153,17 @@ func (r *tripRepository) SetSchedule(ctx context.Context, tripID, planID, userID
 		default:
 			return model.ErrTripFinalized
 		}
-		var kept int64
+		var kept []string
 		err = tx.Table("itinerary_plans").
 			Where("itinerary_id = ? AND trip_id = ? AND kept_by IS NOT NULL AND deleted_at IS NULL", planID, tripID).
-			Count(&kept).Error
+			Pluck("feasibility::text", &kept).Error
 		switch {
 		case err != nil:
 			return fmt.Errorf("read plan %s: %w", planID, err)
-		case kept == 0:
+		case len(kept) == 0:
 			return model.ErrPlanNotFound
+		case kept[0] != "feasible":
+			return model.ErrPlanInvalid
 		}
 		return model.ErrPlanPast
 	})
@@ -205,17 +207,19 @@ func (r *tripRepository) IDs(ctx context.Context) ([]string, error) {
 	return ids, nil
 }
 
-func (r *tripRepository) List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error) {
+func (r *tripRepository) List(ctx context.Context, userID string, state model.TripStatus, keyword string, includeLeft bool) ([]model.TripSummary, error) {
 	var rows []struct {
 		Trip           tripRow `gorm:"embedded"`
 		ConversationID string
 		Role           model.MemberRole
 		MemberCount    int
+		Departed       bool
 	}
 	query := r.db.WithContext(ctx).Table("trips").
-		Select(`trips.*, conversations.conversation_id, me.role,
+		Select(`trips.*, conversations.conversation_id, me.role, me.left_at IS NOT NULL AS departed,
 			(SELECT count(*) FROM group_members m WHERE m.group_id = trips.group_id AND m.left_at IS NULL) AS member_count`).
-		Joins("JOIN group_members me ON me.group_id = trips.group_id AND me.user_id = ? AND me.left_at IS NULL", userID).
+		Joins(`JOIN (SELECT DISTINCT ON (group_id) group_id, role, left_at FROM group_members
+			WHERE user_id = ? AND (left_at IS NULL OR ?) ORDER BY group_id, joined_at DESC) me ON me.group_id = trips.group_id`, userID, includeLeft).
 		Joins("JOIN conversations ON conversations.group_id = trips.group_id")
 	if state != "" {
 		// An archived trip has left everyone's active list; it shows under "ended" or no filter.
@@ -230,7 +234,7 @@ func (r *tripRepository) List(ctx context.Context, userID string, state model.Tr
 	trips := make([]model.TripSummary, 0, len(rows))
 	for _, row := range rows {
 		row.Trip.Conversation.ConversationID = row.ConversationID
-		trips = append(trips, model.TripSummary{Trip: row.Trip.toModel(), Role: row.Role, MemberCount: row.MemberCount})
+		trips = append(trips, model.TripSummary{Trip: row.Trip.toModel(), Role: row.Role, MemberCount: row.MemberCount, Left: row.Departed})
 	}
 	return trips, nil
 }

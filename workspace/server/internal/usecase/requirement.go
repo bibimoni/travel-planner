@@ -172,6 +172,7 @@ func sharedOnly(r model.PersonalRequirement) model.PersonalRequirement {
 		UserID: r.UserID, TripID: r.TripID, Status: r.Status, ConfirmedAt: r.ConfirmedAt,
 		SharedFields: r.SharedFields, Dates: []model.DateRange{},
 		RequiredPlaceIDs: []string{}, PreferredPlaceIDs: []string{},
+		PlaceTypes: []string{}, Activities: []string{}, Avoid: []string{},
 	}
 	for _, field := range r.SharedFields {
 		switch field {
@@ -187,6 +188,14 @@ func sharedOnly(r model.PersonalRequirement) model.PersonalRequirement {
 			out.RequiredPlaceIDs = r.RequiredPlaceIDs
 		case "preferred_place_ids":
 			out.PreferredPlaceIDs = r.PreferredPlaceIDs
+		case "place_types":
+			out.PlaceTypes = r.PlaceTypes
+		case "activities":
+			out.Activities = r.Activities
+		case "avoid":
+			out.Avoid = r.Avoid
+		case "travel_pace":
+			out.TravelPace = r.TravelPace
 		}
 	}
 	return out

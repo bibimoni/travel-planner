@@ -326,6 +326,44 @@ func TestUC_07_0006_Extra_AgainstDelete(t *testing.T) {
 	})
 }
 
+func TestUC_07_0006_Extra_AgainstADepartureThatInvalidates(t *testing.T) {
+	setup := func(t *testing.T) (*testApp, requestUser, requestUser, string) {
+		app, _, worker := newPlanApp(t)
+		leader := seedRequestUser(t, app, "final-gone", "Hà")
+		leaver := addTripMember(t, app, leader, "final-gone-2", "Linh")
+		worker.answerFeasible()
+		putDeclaration(t, app, leaver, map[string]any{"budget_max": 2000000, "status": "confirmed"})
+		return app, leader, leaver, keptPlan(t, app, leader, "Phố cổ", 10).Data.ID
+	}
+	leaving := func(t *testing.T, app *testApp, leaver requestUser, tripID string) func() groupReply {
+		return func() groupReply { return leave(t, app, leaver.asFriend(), tripID) }
+	}
+	t.Run("departure first", func(t *testing.T) {
+		app, leader, leaver, plan := setup(t)
+		slowUpdates(t, app, "itinerary_plans")
+
+		left, finalized := overlap(leaving(t, app, leaver, leader.tripID),
+			func() groupReply { return finalize(t, app, leader, plan) })
+
+		assert.Equal(t, http.StatusOK, left.Status, left.Code)
+		assert.Equal(t, "PLAN_INVALID", finalized.Code)
+		assertNotFinalized(t, app, leader, 1)
+	})
+	t.Run("finalize first", func(t *testing.T) {
+		app, leader, leaver, plan := setup(t)
+		slowUpdates(t, app, "trips")
+
+		finalized, left := overlap(func() groupReply { return finalize(t, app, leader, plan) },
+			leaving(t, app, leaver, leader.tripID))
+
+		assert.Equal(t, http.StatusOK, finalized.Status, finalized.Code)
+		assert.Equal(t, http.StatusOK, left.Status, left.Code)
+		var feasibility string
+		require.NoError(t, app.DB.Raw(`SELECT feasibility FROM itinerary_plans WHERE itinerary_id = ?`, plan).Scan(&feasibility).Error)
+		assert.Equal(t, "feasible", feasibility, "the lịch trình in force stays valid")
+	})
+}
+
 func TestUC_07_0006_Extra_AgainstHandingOver(t *testing.T) {
 	app, _, worker := newPlanApp(t)
 	leader := seedRequestUser(t, app, "final-hand", "Hà")

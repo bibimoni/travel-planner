@@ -18,6 +18,8 @@ const (
 	AdjustLater   AdjustmentKind = "later"
 	AdjustDrop    AdjustmentKind = "drop"
 	AdjustReplace AdjustmentKind = "replace"
+	// AdjustRefit drops the fewest stops that make the lịch trình fit the members there are now (UC-08-0003 1.2).
+	AdjustRefit AdjustmentKind = "refit"
 )
 
 // MaxAdjustmentNoteLen bounds the private note of a đề xuất điều chỉnh.

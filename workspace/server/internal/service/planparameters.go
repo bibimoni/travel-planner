@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -76,6 +77,9 @@ type PlanParameters struct {
 // PlanParameterInput contains only values explicitly supplied by this request. A nil scalar
 // or slice means the sender omitted it; an empty, non-nil slice is an explicit empty value.
 type PlanParameterInput struct {
+	// ViewerID is the member who reads the result: of the others they see only what those shared. It is empty
+	// for the planning tool, which needs every note (UC-07-0001 4.2).
+	ViewerID          string
 	Days              *int
 	PlanCount         *int
 	BudgetVND         *int64
@@ -91,6 +95,77 @@ type PlanParameterInput struct {
 // PlanParameterService builds the same read model for the member view and the planning tool.
 type PlanParameterService interface {
 	Build(ctx context.Context, trip model.Trip, input PlanParameterInput) (PlanParameters, error)
+	// WithoutDeparted turns what an earlier gợi ý asked for into what to ask for the members who remain
+	// (UC-07-0001 1.2): nothing of the declaration of somebody who left is in it.
+	WithoutDeparted(ctx context.Context, trip model.Trip, earlier SuggestParams) (SuggestParams, error)
+	// Declared is what the form takes from the declarations of the members there are now.
+	Declared(ctx context.Context, trip model.Trip) (DeclaredValues, error)
+	// BudgetsBelow lists who has declared a budget lower than this cost, with that budget.
+	BudgetsBelow(ctx context.Context, trip model.Trip, members []model.Member, costVND int64) (map[string]int64, error)
+	// Fit is each member's mức đáp ứng for this phương án now: of the others the viewer sees only what those shared.
+	Fit(ctx context.Context, trip model.Trip, members []model.Member, plan model.Plan, costVND int64, viewerID string) ([]model.MemberFit, error)
+	// Needs is what these members declared that a change of the lịch trình must respect, without its Cost.
+	Needs(ctx context.Context, trip model.Trip, members []model.Member) (RefitNeeds, error)
+	// DeclaredMemberLeft tells whether one of these people has left the nhóm since and had declared.
+	DeclaredMemberLeft(ctx context.Context, trip model.Trip, before []model.Member) (bool, error)
+}
+
+// DeclaredValues are the budget and days the declarations fill the form with, empty where nobody declared any.
+type DeclaredValues struct {
+	BudgetVND int64  `json:"budget_vnd,omitempty"`
+	StartDate string `json:"start_date,omitempty"`
+	Days      int    `json:"days,omitempty"`
+	// Notes holds a fingerprint of each member's notes, so that what was inferred from them is not used once they change.
+	Notes map[string]string `json:"notes,omitempty"`
+}
+
+// declaredLimits is what the confirmed declarations together allow: the lowest budget, the days everybody has and every required and preferred place.
+type declaredLimits struct {
+	budget    *int64
+	dates     []model.DateRange
+	hasDates  bool
+	required  []string
+	preferred []string
+}
+
+func (d declaredLimits) with(requirement model.PersonalRequirement) declaredLimits {
+	if requirement.BudgetMax != nil && (d.budget == nil || *requirement.BudgetMax < *d.budget) {
+		d.budget = requirement.BudgetMax
+	}
+	if len(requirement.Dates) > 0 {
+		if d.hasDates {
+			d.dates = intersectDates(d.dates, requirement.Dates)
+		} else {
+			d.dates = requirement.Dates
+		}
+		d.hasDates = true
+	}
+	d.required = append(d.required, requirement.RequiredPlaceIDs...)
+	d.preferred = append(d.preferred, requirement.PreferredPlaceIDs...)
+	return d
+}
+
+func (d declaredLimits) values() DeclaredValues {
+	var out DeclaredValues
+	if d.budget != nil {
+		out.BudgetVND = *d.budget
+	}
+	if len(d.dates) > 0 {
+		out.StartDate, out.Days = dateString(d.dates[0].StartDate), daysIn(d.dates[0])
+	}
+	return out
+}
+
+// span is the days to plan on: the declared ones, else the trip's own. It is empty when nobody chose any, or
+// when the declared ones have no day in common.
+func (d declaredLimits) span(trip model.Trip) (model.DateRange, string) {
+	if !d.hasDates {
+		return model.DateRange{StartDate: trip.StartDate, EndDate: trip.EndDate}, PlanParameterSourceTrip
+	}
+	if len(d.dates) == 0 {
+		return model.DateRange{}, PlanParameterSourceMemberRequirement
+	}
+	return d.dates[0], PlanParameterSourceMemberRequirement
 }
 
 type planParameterService struct {
@@ -141,9 +216,7 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 	parameters.Fields["must_visit"] = PlanParameterValue{Value: []string{}, Source: PlanParameterSourceDefault}
 	parameters.Fields["avoid"] = PlanParameterValue{Value: []string{}, Source: PlanParameterSourceDefault}
 
-	var lowestBudget *int64
-	var sharedDates []model.DateRange
-	hasDeclaredDates := false
+	var declared declaredLimits
 	required := map[string]string{}
 	preferred := map[string]string{}
 	for _, member := range members {
@@ -161,6 +234,9 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 			Fields: preferenceFields(model.PreferenceProfile{}, PlanParameterSourceDefault), Notes: []PlanParameterNote{},
 		}
 		confirmed := requirementErr == nil && requirement.Status == model.RequirementConfirmed
+		visible := func(field string) bool {
+			return input.ViewerID == "" || input.ViewerID == member.UserID || confirmed && slices.Contains(requirement.SharedFields, field)
+		}
 		if requirementErr == nil {
 			view.DeclarationStatus = string(requirement.Status)
 		}
@@ -170,31 +246,23 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 				PlaceTypes: requirement.PlaceTypes, Activities: requirement.Activities,
 				Avoid: requirement.Avoid, TravelPace: requirement.TravelPace,
 			}, PlanParameterSourceMemberRequirement)
-			view.Notes = requirementNotes(requirement)
-			if requirement.BudgetMax != nil && (lowestBudget == nil || *requirement.BudgetMax < *lowestBudget) {
-				budget := *requirement.BudgetMax
-				lowestBudget = &budget
+			declared = declared.with(requirement)
+			if visible("required_place_ids") {
+				collectPlaces(required, requirement.RequiredPlaceIDs, PlanParameterSourceMemberRequirement)
 			}
-			if len(requirement.Dates) > 0 {
-				if !hasDeclaredDates {
-					sharedDates = append([]model.DateRange(nil), requirement.Dates...)
-				} else {
-					sharedDates = intersectDates(sharedDates, requirement.Dates)
-				}
-				hasDeclaredDates = true
+			if visible("preferred_place_ids") {
+				collectPlaces(preferred, requirement.PreferredPlaceIDs, PlanParameterSourceMemberRequirement)
 			}
-			collectPlaces(required, requirement.RequiredPlaceIDs, PlanParameterSourceMemberRequirement)
-			collectPlaces(preferred, requirement.PreferredPlaceIDs, PlanParameterSourceMemberRequirement)
 		} else {
 			if profile.RespondedAt != nil {
 				view.Source = PlanParameterSourcePreference
 			}
 			view.Fields = preferenceFields(profile, view.Source)
-			// A profile note is a fallback only when no trip declaration, even a draft, exists.
-			if errors.Is(requirementErr, model.ErrNotFound) && strings.TrimSpace(profile.FreeText) != "" {
-				view.Notes = append(view.Notes, PlanParameterNote{
-					Field: "preference", Value: profile.FreeText, Source: PlanParameterSourcePreference,
-				})
+		}
+		view.Notes = slices.DeleteFunc(memberNotes(requirement, profile), func(note PlanParameterNote) bool { return !visible(note.Field) })
+		for field, empty := range preferenceFields(model.PreferenceProfile{}, view.Source) {
+			if !visible(field) {
+				view.Fields[field] = empty
 			}
 		}
 		// Only saved preferences or a declaration (even a draft) can be pending; a member
@@ -209,17 +277,13 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 		parameters.Members = append(parameters.Members, view)
 	}
 
-	if lowestBudget != nil {
-		parameters.Fields["budget_vnd"] = PlanParameterValue{Value: *lowestBudget, Source: PlanParameterSourceMemberRequirement}
+	if declared.budget != nil {
+		parameters.Fields["budget_vnd"] = PlanParameterValue{Value: *declared.budget, Source: PlanParameterSourceMemberRequirement}
 	}
-	if hasDeclaredDates && len(sharedDates) > 0 {
-		span := sharedDates[0]
-		parameters.Fields["start_date"] = PlanParameterValue{Value: dateString(span.StartDate), Source: PlanParameterSourceMemberRequirement}
-		parameters.Fields["end_date"] = PlanParameterValue{Value: dateString(span.EndDate), Source: PlanParameterSourceMemberRequirement}
-	} else if !hasDeclaredDates && !trip.StartDate.IsZero() {
-		parameters.Fields["start_date"] = PlanParameterValue{Value: dateString(trip.StartDate), Source: PlanParameterSourceTrip}
-		if !trip.EndDate.IsZero() {
-			parameters.Fields["end_date"] = PlanParameterValue{Value: dateString(trip.EndDate), Source: PlanParameterSourceTrip}
+	if span, source := declared.span(trip); !span.StartDate.IsZero() {
+		parameters.Fields["start_date"] = PlanParameterValue{Value: dateString(span.StartDate), Source: source}
+		if !span.EndDate.IsZero() {
+			parameters.Fields["end_date"] = PlanParameterValue{Value: dateString(span.EndDate), Source: source}
 		}
 	}
 
@@ -325,6 +389,271 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 	}
 	parameters.NotesFingerprint = planNotesFingerprint(parameters.Members)
 	return parameters, nil
+}
+
+// declared merges the confirmed declarations of these people.
+func (s *planParameterService) declared(ctx context.Context, trip model.Trip, members []model.Member) (declaredLimits, error) {
+	var limits declaredLimits
+	for _, member := range members {
+		requirement, err := s.requirements.Get(ctx, member.UserID, trip.ID)
+		if err != nil && !errors.Is(err, model.ErrNotFound) {
+			return declaredLimits{}, err
+		}
+		if requirement.Status == model.RequirementConfirmed {
+			limits = limits.with(requirement)
+		}
+	}
+	return limits, nil
+}
+
+func (s *planParameterService) Declared(ctx context.Context, trip model.Trip) (DeclaredValues, error) {
+	members, err := s.members.List(ctx, trip.GroupID)
+	if err != nil {
+		return DeclaredValues{}, err
+	}
+	_, values, err := s.formValues(ctx, trip, members)
+	return values, err
+}
+
+func (s *planParameterService) formValues(ctx context.Context, trip model.Trip, members []model.Member) (declaredLimits, DeclaredValues, error) {
+	limits, err := s.declared(ctx, trip, members)
+	if err != nil {
+		return declaredLimits{}, DeclaredValues{}, err
+	}
+	values := limits.values()
+	values.Notes = make(map[string]string, len(members))
+	for _, member := range members {
+		requirement, requirementErr := s.requirements.Get(ctx, member.UserID, trip.ID)
+		if requirementErr != nil && !errors.Is(requirementErr, model.ErrNotFound) {
+			return declaredLimits{}, DeclaredValues{}, requirementErr
+		}
+		profile, err := s.profiles.Get(ctx, member.UserID)
+		if err != nil {
+			return declaredLimits{}, DeclaredValues{}, err
+		}
+		values.Notes[member.UserID] = planNotesFingerprint([]PlanParameterMember{
+			{UserID: member.UserID, Notes: memberNotes(requirement, profile)}})
+	}
+	return limits, values, nil
+}
+
+// memberNotes are the words the planning tool may infer conditions from: those of a confirmed declaration, or the
+// profile note when no declaration, not even a draft, exists.
+func memberNotes(requirement model.PersonalRequirement, profile model.PreferenceProfile) []PlanParameterNote {
+	switch {
+	case requirement.Status == model.RequirementConfirmed:
+		return requirementNotes(requirement)
+	case requirement.Status == "" && strings.TrimSpace(profile.FreeText) != "":
+		return []PlanParameterNote{{Field: "preference", Value: profile.FreeText, Source: PlanParameterSourcePreference}}
+	}
+	return []PlanParameterNote{}
+}
+
+func (s *planParameterService) BudgetsBelow(ctx context.Context, trip model.Trip, members []model.Member, costVND int64) (map[string]int64, error) {
+	below := map[string]int64{}
+	for _, member := range members {
+		limits, err := s.declared(ctx, trip, []model.Member{member})
+		if err != nil {
+			return nil, err
+		}
+		if limits.budget != nil && *limits.budget < costVND {
+			below[member.UserID] = *limits.budget
+		}
+	}
+	return below, nil
+}
+
+// Fit checks the wishes a phương án can be held against. shortcut: kinds of place, activities, things to avoid and
+// notes are free words and are not counted; count them once they are matched to places.
+func (s *planParameterService) Fit(ctx context.Context, trip model.Trip, members []model.Member, plan model.Plan, costVND int64, viewerID string) ([]model.MemberFit, error) {
+	visited := map[string]bool{}
+	for _, stop := range allStops(plan) {
+		visited[stop.PlaceID] = true
+	}
+	fits := make([]model.MemberFit, 0, len(members))
+	for _, member := range members {
+		requirement, err := s.requirements.Get(ctx, member.UserID, trip.ID)
+		if err != nil && !errors.Is(err, model.ErrNotFound) {
+			return nil, err
+		}
+		fit := model.MemberFit{Person: model.Person{UserID: member.UserID, DisplayName: member.DisplayName, AvatarURL: member.AvatarURL}}
+		count := func(field, placeID string, met bool) {
+			if member.UserID != viewerID && !slices.Contains(requirement.SharedFields, field) {
+				return
+			}
+			fit.Total++
+			if met {
+				fit.Met++
+			} else {
+				fit.Unmet = append(fit.Unmet, model.UnmetWish{Field: field, PlaceID: placeID})
+			}
+		}
+		if requirement.Status == model.RequirementConfirmed {
+			if len(requirement.Dates) > 0 {
+				count("dates", "", allCovered(requirement.Dates, plan))
+			}
+			if requirement.BudgetMax != nil {
+				count("budget_max", "", costVND <= *requirement.BudgetMax)
+			}
+			for _, placeID := range requirement.RequiredPlaceIDs {
+				count("required_place_ids", placeID, visited[placeID])
+			}
+			for _, placeID := range requirement.PreferredPlaceIDs {
+				count("preferred_place_ids", placeID, visited[placeID])
+			}
+		}
+		fits = append(fits, fit)
+	}
+	return fits, nil
+}
+
+// allCovered tells whether the member is free on every day of the phương án.
+func allCovered(free []model.DateRange, plan model.Plan) bool {
+	for day := plan.StartDate; !day.After(plan.EndDate); day = day.AddDate(0, 0, 1) {
+		if !slices.ContainsFunc(free, func(span model.DateRange) bool { return covers(span, day) }) {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *planParameterService) Needs(ctx context.Context, trip model.Trip, members []model.Member) (RefitNeeds, error) {
+	limits, err := s.declared(ctx, trip, members)
+	return RefitNeeds{Budget: limits.budget, Required: limits.required, Preferred: limits.preferred}, err
+}
+
+func (s *planParameterService) DeclaredMemberLeft(ctx context.Context, trip model.Trip, before []model.Member) (bool, error) {
+	members, err := s.members.List(ctx, trip.GroupID)
+	if err != nil {
+		return false, err
+	}
+	for _, person := range before {
+		if slices.ContainsFunc(members, func(member model.Member) bool { return member.UserID == person.UserID }) {
+			continue
+		}
+		requirement, err := s.requirements.Get(ctx, person.UserID, trip.ID)
+		if err != nil && !errors.Is(err, model.ErrNotFound) {
+			return false, err
+		}
+		if requirement.Status == model.RequirementConfirmed {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// WithoutDeparted fills in again what the form had taken from the declarations. A value somebody typed stays,
+// as long as it is inside the days that are open now.
+func (s *planParameterService) WithoutDeparted(ctx context.Context, trip model.Trip, earlier SuggestParams) (SuggestParams, error) {
+	asked := earlier
+	members, err := s.members.List(ctx, trip.GroupID)
+	if err != nil {
+		return SuggestParams{}, err
+	}
+	remaining, values, err := s.formValues(ctx, trip, members)
+	if err != nil {
+		return SuggestParams{}, err
+	}
+	stays := make(map[string]bool, len(members))
+	for _, member := range members {
+		stays[member.UserID] = true
+	}
+	was, request := earlier.Declared, &asked.Request
+	asked.Declared = values
+	if was.BudgetVND > 0 && request.BudgetVND == was.BudgetVND {
+		request.BudgetVND = asked.Declared.BudgetVND
+	}
+	// Nobody reviews this gợi ý first, so it must not start on a day that has passed.
+	today := dateString(time.Now().In(tripLocation))
+	remaining.dates = upcoming(remaining.dates, today)
+	// Somebody moved the trip since: its own length counts then, not the earlier one.
+	moved := !remaining.hasDates && !trip.StartDate.IsZero() &&
+		!covers(model.DateRange{StartDate: trip.StartDate, EndDate: trip.EndDate}, asked.StartDate)
+	trip.StartDate, trip.EndDate = fromToday(model.DateRange{StartDate: trip.StartDate, EndDate: trip.EndDate}, today)
+	now, _ := remaining.span(trip)
+	if dateString(asked.StartDate) == was.StartDate {
+		asked.StartDate = now.StartDate
+	} else if chosen := slices.IndexFunc(remaining.dates, func(open model.DateRange) bool { return covers(open, asked.StartDate) }); chosen >= 0 {
+		now = remaining.dates[chosen]
+	}
+	open := daysIn(now)
+	if was.Days > 0 && request.Days == was.Days && open == 0 {
+		request.Days = 0
+	}
+	if open > 0 {
+		if !covers(now, asked.StartDate) {
+			asked.StartDate = now.StartDate
+			if moved {
+				request.Days = open
+			}
+		}
+		// Only ever shorter: more days cost more, and nobody asked for them.
+		request.Days = min(request.Days, daysIn(model.DateRange{StartDate: asked.StartDate, EndDate: now.EndDate}))
+	}
+	if dateString(asked.StartDate) < today {
+		asked.StartDate = time.Time{}
+	}
+	missing := []string{}
+	for name, isMissing := range map[string]bool{
+		"ngân sách": request.BudgetVND <= 0, "ngày đi": asked.StartDate.IsZero(), "số ngày": request.Days <= 0,
+	} {
+		if isMissing {
+			missing = append(missing, name)
+		}
+	}
+	if len(missing) > 0 {
+		sort.Strings(missing)
+		return SuggestParams{}, model.NoFeasiblePlan("cần chọn lại " + strings.Join(missing, ", ") +
+			", vì giá trị trước đó đã qua hoặc lấy từ khai báo của người vừa rời nhóm.")
+	}
+
+	if !stays[request.AskedBy] {
+		request.AskedBy, request.MaxLegMinutes, request.MustVisit, request.Avoid = "", nil, nil, nil
+	}
+	if asked.Inferred != nil {
+		kept := ConditionSet{}
+		for _, member := range asked.Inferred.Members {
+			if stays[member.Member] && was.Notes[member.Member] == values.Notes[member.Member] {
+				kept.Members = append(kept.Members, member)
+			}
+		}
+		asked.Inferred = &kept
+	}
+	return asked, nil
+}
+
+// upcoming keeps what is left of these ranges from today on.
+func upcoming(ranges []model.DateRange, today string) []model.DateRange {
+	left := []model.DateRange{}
+	for _, open := range ranges {
+		if start, end := fromToday(open, today); !start.IsZero() {
+			left = append(left, model.DateRange{StartDate: start, EndDate: end})
+		}
+	}
+	return left
+}
+
+// fromToday is the range without the days that have passed, empty when all have.
+func fromToday(open model.DateRange, today string) (start, end time.Time) {
+	if open.EndDate.IsZero() || dateString(open.EndDate) < today {
+		return time.Time{}, time.Time{}
+	}
+	if dateString(open.StartDate) < today {
+		open.StartDate, _ = time.Parse(time.DateOnly, today)
+	}
+	return open.StartDate, open.EndDate
+}
+
+func covers(open model.DateRange, day time.Time) bool {
+	return dateString(open.StartDate) <= dateString(day) && dateString(day) <= dateString(open.EndDate)
+}
+
+// daysIn is how many days the span covers, 0 when it has no end or no start.
+func daysIn(span model.DateRange) int {
+	if span.StartDate.IsZero() || span.EndDate.IsZero() {
+		return 0
+	}
+	return int(span.EndDate.Sub(span.StartDate).Hours()/24) + 1
 }
 
 func planNotesFingerprint(members []PlanParameterMember) string {

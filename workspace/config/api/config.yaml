@@ -118,6 +118,7 @@ requests:
   tools:
     - faq
     - suggest_itinerary
+    - adjust_itinerary
     - ask_user
 
 trips:
@@ -135,6 +136,8 @@ plans:
   max_days: 7                  # also the tool's days upper bound; never a default for a missing value
   max_plan_count: 3            # plan_count above this is invalid with this value as the suggestion
   suggest_timeout: 60s        # a silent solver ends as ASSISTANT_UNAVAILABLE (lỗi), never NO_FEASIBLE_PLAN
+  resuggest_timeout: 5m       # the whole gợi ý made again after a declared member left, messages included
+  history_runs: 20            # how many of their latest gợi ý a member can look back at
   conditions:
     # Quantified effect values: absolute bounds plus inclusive ranges for each level.
     # exclude is boolean; avoid_hours is a validated clock interval rather than a scalar effect.

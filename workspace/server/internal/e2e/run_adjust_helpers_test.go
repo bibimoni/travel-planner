@@ -80,7 +80,13 @@ type running struct {
 
 func startRunning(t *testing.T, adjust ...func(*config.Config)) (*testApp, running) {
 	t.Helper()
-	app, _, worker := newPlanApp(t, adjust...)
+	app, _, trip := startRunningWithPoller(t, adjust...)
+	return app, trip
+}
+
+func startRunningWithPoller(t *testing.T, adjust ...func(*config.Config)) (*testApp, *fakePoller, running) {
+	t.Helper()
+	app, poller, worker := newPlanApp(t, adjust...)
 	leader := seedRequestUser(t, app, "adjust-leader", "Hà")
 	trip := running{leader: leader, member: addTripMember(t, app, leader, "adjust-member", "Linh"), place: map[string]string{}}
 	var ids []string
@@ -100,7 +106,7 @@ func startRunning(t *testing.T, adjust ...func(*config.Config)) (*testApp, runni
 	trip.room = conversationOf(t, app, leader.tripID)
 	trip.told = len(app.Matrix.Notices(trip.room))
 	setClock(t, app, "07:00")
-	return app, trip
+	return app, poller, trip
 }
 
 // setClock makes it this time in Vietnam on the first day of the chuyến đi, for following and adjusting it only.

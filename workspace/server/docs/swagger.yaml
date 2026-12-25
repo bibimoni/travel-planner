@@ -256,6 +256,7 @@ definitions:
         - later
         - drop
         - replace
+        - refit
         type: string
       place_id:
         type: string
@@ -276,6 +277,8 @@ definitions:
         type: integer
       plan_id:
         type: string
+      refit:
+        type: boolean
       seq:
         type: integer
     type: object
@@ -294,6 +297,11 @@ definitions:
         type: string
       question:
         description: Question and Stops answer a member who named no stop.
+        type: string
+      send_link:
+        description: SendLink is the screen where the member sends a proposal.
+        type: string
+      server_time:
         type: string
       stops:
         items:
@@ -686,6 +694,10 @@ definitions:
     type: object
   controller.listTripsRequest:
     properties:
+      include_left:
+        description: IncludeLeft adds the trips the caller left, each with only its
+          id, name and left, to invite from.
+        type: boolean
       q:
         type: string
       state:
@@ -794,6 +806,23 @@ definitions:
       status:
         description: Status is none, draft or confirmed.
         type: string
+      user_id:
+        type: string
+    type: object
+  controller.memberFitResponse:
+    properties:
+      avatar_url:
+        type: string
+      display_name:
+        type: string
+      met:
+        type: integer
+      total:
+        type: integer
+      unmet:
+        items:
+          $ref: '#/definitions/controller.unmetWishResponse'
+        type: array
       user_id:
         type: string
     type: object
@@ -1062,6 +1091,10 @@ definitions:
     type: object
   controller.planResponse:
     properties:
+      cost_per_person_vnd:
+        description: CostPerPersonVND and Fits are worked out for the group as it
+          is now; only the plan detail has them.
+        type: integer
       days:
         items:
           $ref: '#/definitions/controller.planDayResponse'
@@ -1072,6 +1105,10 @@ definitions:
         type: boolean
       end_date:
         type: string
+      fits:
+        items:
+          $ref: '#/definitions/controller.memberFitResponse'
+        type: array
       found:
         type: integer
       id:
@@ -1211,6 +1248,7 @@ definitions:
         - later
         - drop
         - replace
+        - refit
         type: string
       note:
         type: string
@@ -1559,6 +1597,8 @@ definitions:
         type: string
       id:
         type: string
+      left:
+        type: boolean
       member_count:
         type: integer
       name:
@@ -1575,6 +1615,18 @@ definitions:
       start_date:
         type: string
       status:
+        type: string
+    type: object
+  controller.unmetWishResponse:
+    properties:
+      field:
+        enum:
+        - dates
+        - budget_max
+        - required_place_ids
+        - preferred_place_ids
+        type: string
+      place_id:
         type: string
     type: object
   controller.uploadResponse:
@@ -1603,11 +1655,13 @@ definitions:
     - later
     - drop
     - replace
+    - refit
     type: string
     x-enum-varnames:
     - AdjustLater
     - AdjustDrop
     - AdjustReplace
+    - AdjustRefit
   model.AskUserCall:
     properties:
       conflicts:
@@ -1824,6 +1878,68 @@ info:
   title: HarmoTrek API
   version: "1.0"
 paths:
+  /api/v1/agent/adjust-itinerary:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Empty for the stops that can still change; then plan_id, day
+          and seq
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/controller.alternativesRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.alternativesResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: RUN_TOKEN_INVALID
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: FORBIDDEN
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "410":
+          description: RUN_GONE
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.plan_id, errors.day, errors.seq: REQUIRED,
+            INVALID_TYPE; errors.seq: INVALID'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Preview what can be done with one stop, for this run's sender (run
+        token only)
+      tags:
+      - agent
   /api/v1/agent/faq:
     get:
       parameters:
@@ -1900,7 +2016,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "409":
-          description: TRIP_ENDED
+          description: TRIP_ENDED; GROUP_CHANGED
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "410":
@@ -3860,7 +3976,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "403":
-          description: ACCOUNT_LOCKED
+          description: FORBIDDEN; ACCOUNT_LOCKED
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "404":
@@ -4013,7 +4129,8 @@ paths:
         stand-in because Swagger 2.0 has no QUERY method. Saves nothing and tells
         nobody. With a stop: the alternatives, or conflicts saying why none fits.
         Without one, for a member who is unsure: a question and the stops that can
-        still change.'
+        still change. With refit, for the Trưởng nhóm after a member left: the one
+        alternative that drops the fewest stops to fit the remaining members, or conflicts.'
       parameters:
       - description: Trip id (UUID)
         in: path
@@ -4046,7 +4163,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "403":
-          description: ACCOUNT_LOCKED
+          description: FORBIDDEN; ACCOUNT_LOCKED
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "404":
@@ -5127,7 +5244,8 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Read one itinerary option
+      summary: Read one itinerary option, with its cost per person and how far it
+        meets each member's declaration
       tags:
       - plans
   /api/v1/trips/{trip_id}/plans/{plan_id}/finalize:
@@ -5343,7 +5461,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "409":
-          description: TRIP_ENDED; NO_FEASIBLE_PLAN
+          description: TRIP_ENDED; NO_FEASIBLE_PLAN; GROUP_CHANGED
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "422":

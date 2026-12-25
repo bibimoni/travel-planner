@@ -37,6 +37,8 @@ plans:
   max_days: 7
   max_plan_count: 3
   suggest_timeout: 60s
+  resuggest_timeout: 5m
+  history_runs: 20
   queue: {name: plan:solve:queue, results_name: plan:solve:results, processing_name: plan:solve:processing, dead_name: plan:solve:dead, visibility_timeout: 30s, max_attempts: 3, collect_batch: 20, poll_interval: 200ms, block_wait: 1s}
   defaults:
     candidate_size: 60

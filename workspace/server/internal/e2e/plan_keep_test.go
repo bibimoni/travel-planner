@@ -355,3 +355,64 @@ func TestUC_07_0002_Extra_TwoMembersKeepAtOnce(t *testing.T) {
 	expect(t, second, http.StatusOK, "")
 	assert.Equal(t, [2]string{"Phương án 1", "Phương án 2"}, titles)
 }
+
+type planFits struct {
+	CostPerPersonVND int64 `json:"cost_per_person_vnd"`
+	Fits             []struct {
+		UserID string `json:"user_id"`
+		Met    int    `json:"met"`
+		Total  int    `json:"total"`
+		Unmet  []struct {
+			Field   string `json:"field"`
+			PlaceID string `json:"place_id"`
+		} `json:"unmet"`
+	} `json:"fits"`
+}
+
+func planDetail(t *testing.T, app *testApp, who planUser, planID string) planFits {
+	t.Helper()
+	return read[planFits](t, expect(t, call(t, app, who.asFriend(), http.MethodGet, "/trips/"+who.tripID+"/plans/"+planID, nil), http.StatusOK, ""))
+}
+
+func scheduleOf(t *testing.T, app *testApp, tripID string) string {
+	t.Helper()
+	id := scheduleID(t, app, tripID)
+	require.NotNil(t, id)
+	return *id
+}
+
+func TestUC_07_0004_Basic_HowFarThePlanMeetsEachMember(t *testing.T) {
+	app, trip := startRunning(t)
+	putDeclaration(t, app, trip.member, map[string]any{
+		"dates":      []map[string]any{{"start_date": tripDate(0), "end_date": tripDate(5)}},
+		"budget_max": 1, "required_place_ids": []string{trip.place["Hồ"], trip.place["Quán"]},
+		"shared_fields": []string{"dates", "required_place_ids"}, "status": "confirmed"})
+	fitOf := func(reader planUser) (met, total int, unmet []string) {
+		detail := planDetail(t, app, reader, trip.planID)
+		assert.Positive(t, detail.CostPerPersonVND)
+		require.Len(t, detail.Fits, 2)
+		for _, fit := range detail.Fits {
+			if fit.UserID == trip.leader.id {
+				assert.Zero(t, fit.Total, "the Trưởng nhóm declared nothing")
+				continue
+			}
+			met, total = fit.Met, fit.Total
+			for _, wish := range fit.Unmet {
+				unmet = append(unmet, wish.Field+wish.PlaceID)
+			}
+		}
+		return met, total, unmet
+	}
+
+	met, total, unmet := fitOf(trip.leader)
+	assert.Equal(t, []int{2, 3}, []int{met, total})
+	assert.Equal(t, []string{"required_place_ids" + trip.place["Quán"]}, unmet, "the unshared budget is not mentioned")
+	met, total, unmet = fitOf(trip.member)
+	assert.Equal(t, []int{2, 4}, []int{met, total}, "one's own declaration counts in full")
+	assert.Contains(t, unmet, "budget_max")
+
+	// It follows the declaration as it is now.
+	putDeclaration(t, app, trip.member, map[string]any{"required_place_ids": []string{trip.place["Hồ"]}, "status": "confirmed"})
+	met, total, _ = fitOf(trip.leader)
+	assert.Equal(t, []int{2, 2}, []int{met, total})
+}

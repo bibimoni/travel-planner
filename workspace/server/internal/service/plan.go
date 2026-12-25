@@ -33,8 +33,12 @@ type PlanService interface {
 	// RecordSuggestion keeps a gợi ý asked from the button findable by its sender.
 	RecordSuggestion(ctx context.Context, senderID string, plans []model.Plan, forGroup bool) error
 	// Invalidate is UC-07-0001 1.2: the nhóm lost a member, so phương án built on their declaration are
-	// marked mất hiệu lực. It returns what to suggest again, or nil.
-	Invalidate(ctx context.Context, tripID, userID string) (*model.Resuggestion, error)
+	// marked mất hiệu lực. It returns what the latest gợi ý asked for, or nil when there is nothing to suggest again.
+	Invalidate(ctx context.Context, tripID, userID string) (*SuggestParams, error)
+	// Costs tells what this phương án, or a copy of it without some of its stops, costs each person of a nhóm of a size.
+	Costs(ctx context.Context, plan model.Plan) (func(plan model.Plan, people int) int64, error)
+	// CostPerPerson is what the phương án costs each person of a nhóm of this size.
+	CostPerPerson(ctx context.Context, plan model.Plan, people int) (int64, error)
 	// Keep is UC-07-0002: the plan joins the trip's kept list, owned by this member.
 	Keep(ctx context.Context, in KeepParams) (model.Plan, error)
 	Delete(ctx context.Context, in DeletePlanParams) (DeletePlanResult, error)
@@ -49,6 +53,8 @@ type SuggestParams struct {
 	StartDate       time.Time
 	Inferred        *ConditionSet
 	ExternalFactors map[string]any
+	// Declared is what the form took from the members' declarations at that moment.
+	Declared DeclaredValues
 }
 
 // SolvedOutput is one collected result with how many times Gin already tried it.
@@ -101,6 +107,8 @@ type PlanConfig struct {
 	EmbeddingModel string
 	SuggestTimeout time.Duration
 	PollInterval   time.Duration
+	// HistoryRuns is how many gợi ý History goes back.
+	HistoryRuns int
 }
 
 type planService struct {
@@ -131,7 +139,7 @@ func NewPlanService(
 }
 
 func (s *planService) History(ctx context.Context, tripID, userID string) ([]model.SuggestionRun, error) {
-	plans, err := s.plans.ListSuggestedTo(ctx, tripID, userID)
+	plans, err := s.plans.ListSuggestedTo(ctx, tripID, userID, s.config.HistoryRuns)
 	if err != nil {
 		return nil, err
 	}
@@ -146,42 +154,85 @@ func (s *planService) RecordSuggestion(ctx context.Context, senderID string, pla
 	return s.plans.RecordSuggestion(ctx, senderID, ids, forGroup)
 }
 
-func (s *planService) Invalidate(ctx context.Context, tripID, userID string) (*model.Resuggestion, error) {
+func (s *planService) Invalidate(ctx context.Context, tripID, userID string) (*SuggestParams, error) {
 	instance, err := s.plans.Invalidate(ctx, tripID, userID)
 	if err != nil || instance == nil {
 		return nil, err
 	}
-	return resuggestionOf(instance, userID)
+	return askedFor(tripID, instance)
 }
 
-// resuggestionOf reads what a gợi ý asked for back from its instance. The places asked for in it go along,
-// unless the one who asked is who departed; each member's own are read again from their declaration.
-func resuggestionOf(instance json.RawMessage, departed string) (*model.Resuggestion, error) {
+func (s *planService) CostPerPerson(ctx context.Context, plan model.Plan, people int) (int64, error) {
+	cost, err := s.Costs(ctx, plan)
+	if err != nil {
+		return 0, err
+	}
+	return cost(plan, people), nil
+}
+
+// Costs counts as the solver does: a fee is per person or shared, and the lodging is shared.
+// shortcut: lodging is the one configured price; read it from the phương án once a trip can choose its hotel.
+func (s *planService) Costs(ctx context.Context, plan model.Plan) (func(plan model.Plan, people int) int64, error) {
+	stops := allStops(plan)
+	placeIDs := make([]string, 0, len(stops))
+	for _, stop := range stops {
+		placeIDs = append(placeIDs, stop.PlaceID)
+	}
+	places, err := s.places.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	closed, err := s.places.Closed(ctx, placeIDs)
+	if err != nil {
+		return nil, err
+	}
+	shared := map[string]bool{}
+	for _, place := range append(places, closed...) {
+		shared[place.PlaceID] = place.FeeKind != "per_person"
+	}
+	return func(plan model.Plan, people int) int64 {
+		// A day left without a stop still has its lodging.
+		nights := daysIn(model.DateRange{StartDate: plan.StartDate, EndDate: plan.EndDate})
+		each, together := int64(0), s.config.Defaults.LodgingVND*int64(nights)
+		for _, stop := range allStops(plan) {
+			if shared[stop.PlaceID] {
+				together += stop.EstCostVND
+			} else {
+				each += stop.EstCostVND
+			}
+		}
+		return each + int64(math.Ceil(float64(together)/float64(people)))
+	}, nil
+}
+
+// askedFor reads what a gợi ý asked for back from its instance; the members' own choices are not part of it.
+func askedFor(tripID string, instance json.RawMessage) (*SuggestParams, error) {
 	var stored struct {
 		Config     solverConfig `json:"config"`
 		Provenance struct {
-			StartDate    string   `json:"start_date"`
-			MoneyUnitVND float64  `json:"money_unit_vnd"`
-			AskedBy      string   `json:"asked_by"`
-			MustVisit    []string `json:"asked_must_visit"`
-			Avoid        []string `json:"asked_avoid"`
+			StartDate     string         `json:"start_date"`
+			MoneyUnitVND  float64        `json:"money_unit_vnd"`
+			AskedBy       string         `json:"asked_by"`
+			MaxLegMinutes *float64       `json:"asked_max_leg_minutes"`
+			MustVisit     []string       `json:"asked_must_visit"`
+			Avoid         []string       `json:"asked_avoid"`
+			Conditions    *ConditionSet  `json:"conditions"`
+			Declared      DeclaredValues `json:"declared"`
 		} `json:"provenance"`
 	}
 	if err := json.Unmarshal(instance, &stored); err != nil {
 		return nil, fmt.Errorf("read plan instance: %w", err)
 	}
-	startDate, err := time.Parse(time.DateOnly, stored.Provenance.StartDate)
+	asked := stored.Provenance
+	startDate, err := time.Parse(time.DateOnly, asked.StartDate)
 	if err != nil {
 		return nil, fmt.Errorf("read plan start date: %w", err)
 	}
-	request := model.PlanRequest{
+	return &SuggestParams{TripID: tripID, StartDate: startDate, Inferred: asked.Conditions, Declared: asked.Declared, Request: model.PlanRequest{
 		Days: stored.Config.Days, PlanCount: stored.Config.KAlternatives,
-		BudgetVND: int64(math.Round(stored.Config.MoneyBudget * stored.Provenance.MoneyUnitVND)),
-	}
-	if asked := stored.Provenance; asked.AskedBy != departed {
-		request.AskedBy, request.MustVisit, request.Avoid = asked.AskedBy, asked.MustVisit, asked.Avoid
-	}
-	return &model.Resuggestion{StartDate: startDate, Request: request}, nil
+		BudgetVND:     int64(math.Round(stored.Config.MoneyBudget * asked.MoneyUnitVND)),
+		MaxLegMinutes: asked.MaxLegMinutes, MustVisit: asked.MustVisit, Avoid: asked.Avoid, AskedBy: asked.AskedBy,
+	}}, nil
 }
 
 func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Plan, error) {
@@ -222,17 +273,22 @@ func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Pl
 	planID := uuid.NewString()
 	instance, err := BuildInstance(InstanceInput{
 		InstanceID: planID, StartDate: in.StartDate, Members: asPlanMembers(members),
-		Request: in.Request, Places: places, Scores: scores, Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
+		Request: in.Request, Places: places, Scores: scores, Inferred: in.Inferred, ExternalFactors: in.ExternalFactors, Declared: in.Declared,
 		StartBase: startBase, EndBaseFixed: startBase, Defaults: s.config.Defaults,
 	})
 	if err != nil {
 		return nil, err
 	}
 	// The plan and its solve land together, so a queued job always has a row.
-	if err := s.plans.StoreSolve(ctx, repository.StoreSolveParams{
-		PlanID: planID, TripID: in.TripID, RequestID: in.RequestID,
+	memberIDs := make([]string, 0, len(members))
+	for _, member := range members {
+		memberIDs = append(memberIDs, member.UserID)
+	}
+	err = s.plans.StoreSolve(ctx, repository.StoreSolveParams{
+		PlanID: planID, TripID: in.TripID, RequestID: in.RequestID, MemberIDs: memberIDs,
 		Instance: instance, DeadlineAt: time.Now().Add(s.config.SuggestTimeout),
-	}); err != nil {
+	})
+	if err != nil {
 		return nil, err
 	}
 	if in.RequestID != "" {
@@ -463,7 +519,7 @@ func infeasibleOutcome(output SolveOutput, fallback string) *model.InfeasiblePla
 		outcome.Detail = "Ngân sách không đủ cho các địa điểm bắt buộc."
 		for _, relax := range output.Relax {
 			if relax.Field == "budget_vnd" && relax.To != nil {
-				outcome.Detail = "Cần ít nhất " + formatVND(*relax.To) + " VND cho các địa điểm bắt buộc."
+				outcome.Detail = "Cần ít nhất " + FormatVND(*relax.To) + " VND cho các địa điểm bắt buộc."
 			}
 		}
 	case "time":
@@ -489,7 +545,8 @@ func infeasibleOutcome(output SolveOutput, fallback string) *model.InfeasiblePla
 	return outcome
 }
 
-func formatVND(amount int64) string {
+// FormatVND groups the digits of an amount in đồng.
+func FormatVND(amount int64) string {
 	digits := strconv.FormatInt(amount, 10)
 	groups := make([]string, 0, (len(digits)+2)/3)
 	for len(digits) > 3 {

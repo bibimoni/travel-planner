@@ -54,6 +54,23 @@ func TestUC_05_0010_Basic_StatusesAndSharedFields(t *testing.T) {
 	assert.Nil(t, draft.Declaration)
 }
 
+func TestUC_05_0010_Basic_EveryFieldThatCanBeSharedIsShown(t *testing.T) {
+	app := newGroupApp(t)
+	leader, deputy, _, trip := trio(t, app)
+	require.Equal(t, http.StatusOK, authorizedJSON(t, app, deputy.token, http.MethodPut, "/api/v1/me/preferences", map[string]any{
+		"place_types": []string{"museum"}, "activities": []string{"hiking"}, "avoid": []string{"bar"}, "travel_pace": "relaxed",
+	}).Code)
+	expect(t, call(t, app, deputy, http.MethodPut, "/trips/"+trip.ID+"/requirements/me", map[string]any{
+		"shared_fields": []string{"place_types", "activities", "avoid", "travel_pace"}, "status": "confirmed",
+	}), http.StatusOK, "")
+
+	seen := authorizedJSON(t, app, leader.token, http.MethodGet, "/api/v1/trips/"+trip.ID+"/requirements", nil)
+
+	for _, value := range []string{`"museum"`, `"hiking"`, `"bar"`, `"relaxed"`} {
+		assert.Contains(t, seen.Body.String(), value)
+	}
+}
+
 func TestUC_05_0010_Exception_JustRemoved(t *testing.T) {
 	app := newGroupApp(t)
 	leader, _, member, trip := trio(t, app)

@@ -42,6 +42,8 @@ type (
 		UserID  string
 		State   string
 		Keyword string
+		// IncludeLeft adds the chuyến đi the person left, to invite from (UC-04-0001 2.2).
+		IncludeLeft bool
 	}
 
 	ListTripsOutput struct{ Trips []model.TripSummary }
@@ -188,7 +190,7 @@ func (u *tripUsecase) ListTrips(ctx context.Context, in *ListTripsInput) (*ListT
 	if err != nil {
 		return nil, err
 	}
-	trips, err := u.trips.List(ctx, in.UserID, state, strings.TrimSpace(in.Keyword))
+	trips, err := u.trips.List(ctx, in.UserID, state, strings.TrimSpace(in.Keyword), in.IncludeLeft)
 	if err != nil {
 		return nil, err
 	}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -286,12 +287,12 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		return &AgentSuggestOutput{Status: "invalid", Errors: invalid, Known: known}, nil
 	}
 	if len(parameters.MissingFields) > 0 {
-		sender.MustVisit = in.MustVisit
-		sender.Avoid = in.Avoid
-		form, formErr := u.planReviewForm(ctx, parameters)
+		form, formErr := u.planReviewForm(ctx, trip, in.Run.UserID, sender, parameters)
 		if formErr != nil {
 			return nil, formErr
 		}
+		sender.MustVisit = in.MustVisit
+		sender.Avoid = in.Avoid
 		missing := make([]AgentMissingField, 0, len(parameters.MissingFields))
 		for _, field := range parameters.MissingFields {
 			missing = append(missing, missingField(u.field(field)))
@@ -344,7 +345,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	prepared := readyParameters(parameters)
 	known = knownParameters(parameters)
 	if parameters.Status == service.PlanParameterStatusConflict {
-		form, formErr := u.planReviewForm(ctx, parameters)
+		form, formErr := u.planReviewForm(ctx, trip, in.Run.UserID, sender, parameters)
 		if formErr != nil {
 			return nil, formErr
 		}
@@ -369,7 +370,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		var form *model.AskUserCall
 		if reviewRequired {
 			status = service.PlanParameterStatusNeedsReview
-			form, err = u.planReviewForm(ctx, parameters)
+			form, err = u.planReviewForm(ctx, trip, in.Run.UserID, sender, parameters)
 			if err != nil {
 				return nil, err
 			}
@@ -447,7 +448,23 @@ func hasParameterNotes(members []service.PlanParameterMember) bool {
 	return false
 }
 
-func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters service.PlanParameters) (*model.AskUserCall, error) {
+// planReviewForm shows the sender the parameters, and of the other members only what those shared.
+func (u *agentToolUsecase) planReviewForm(ctx context.Context, trip model.Trip, viewerID string, sender service.PlanParameterInput,
+	parameters service.PlanParameters) (*model.AskUserCall, error) {
+	sender.ViewerID = viewerID
+	visible, err := u.parameters.Build(ctx, trip, sender)
+	if err != nil {
+		return nil, err
+	}
+	// The trợ lý may shorten a quote, so while some note is unshared only words found in a visible one are shown.
+	unshared := noteCount(visible.Members) < noteCount(parameters.Members)
+	hidden := func(quote string) bool { return unshared && !quotes(visible.Members, "", quote) }
+	conflicts := slices.Clone(parameters.Conflicts)
+	for i, conflict := range conflicts {
+		if conflict.PlaceID != "" && !containsPlace(visible.RequiredPlaces, conflict.PlaceID) {
+			conflicts[i].Text = "Một địa điểm bắt buộc chưa được chia sẻ bị loại do tình trạng của thành viên."
+		}
+	}
 	choices, err := u.places.Choices(ctx)
 	if err != nil {
 		return nil, err
@@ -458,8 +475,8 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 	}
 	form := &model.AskUserCall{Kind: "plan_parameters", Reason: "Kiểm tra và chỉnh sửa tham số trước khi hệ thống lập phương án.",
 		Questions: []model.AskUserQuestion{}, Places: []model.AskUserPlace{},
-		Warnings: reviewNotices(parameters.Warnings), Unapplied: reviewNotices(parameters.Unapplied),
-		Conflicts: reviewNotices(parameters.Conflicts)}
+		Warnings: reviewNotices(parameters.Warnings, hidden), Unapplied: reviewNotices(parameters.Unapplied, hidden),
+		Conflicts: reviewNotices(conflicts, hidden)}
 	for _, definition := range []struct {
 		id, prompt, valueType string
 		required, readOnly    bool
@@ -486,7 +503,7 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 		}
 		form.Questions = append(form.Questions, question)
 	}
-	for memberIndex, member := range parameters.Members {
+	for memberIndex, member := range visible.Members {
 		for _, definition := range []struct{ id, label string }{
 			{id: "place_types", label: "Loại địa điểm"}, {id: "activities", label: "Hoạt động"},
 			{id: "avoid", label: "Điều cần tránh"}, {id: "travel_pace", label: "Nhịp di chuyển"},
@@ -511,16 +528,16 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 		}
 	}
 	places := map[string]int{}
-	for _, place := range append(append([]service.PlanParameterPlace{}, parameters.RequiredPlaces...), parameters.PreferredPlaces...) {
+	for _, place := range append(append([]service.PlanParameterPlace{}, visible.RequiredPlaces...), visible.PreferredPlaces...) {
 		view := model.AskUserPlace{PlaceID: place.PlaceID, Name: place.Name, Source: place.Source,
 			SourceLabel: planParameterSourceLabel(place.Source)}
 		if index, ok := places[place.PlaceID]; ok {
-			form.Places[index].Required = form.Places[index].Required || containsPlace(parameters.RequiredPlaces, place.PlaceID)
-			form.Places[index].Preferred = form.Places[index].Preferred || containsPlace(parameters.PreferredPlaces, place.PlaceID)
+			form.Places[index].Required = form.Places[index].Required || containsPlace(visible.RequiredPlaces, place.PlaceID)
+			form.Places[index].Preferred = form.Places[index].Preferred || containsPlace(visible.PreferredPlaces, place.PlaceID)
 			continue
 		}
-		view.Required = containsPlace(parameters.RequiredPlaces, place.PlaceID)
-		view.Preferred = containsPlace(parameters.PreferredPlaces, place.PlaceID)
+		view.Required = containsPlace(visible.RequiredPlaces, place.PlaceID)
+		view.Preferred = containsPlace(visible.PreferredPlaces, place.PlaceID)
 		places[place.PlaceID] = len(form.Places)
 		form.Places = append(form.Places, view)
 	}
@@ -529,7 +546,10 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 			for conditionIndex, condition := range member.Conditions {
 				for effectIndex, effect := range condition.Effects {
 					text, memberName := conditionEffectText(parameters.Conditions, member.Member, condition.Quote, effect.Kind)
-					prompt := fmt.Sprintf("%s — %s Tình trạng: “%s”.", memberName, text, condition.Quote)
+					prompt := fmt.Sprintf("%s — %s", memberName, text)
+					if member.Member == viewerID || quotes(visible.Members, member.Member, condition.Quote) {
+						prompt += fmt.Sprintf(" Tình trạng: “%s”.", condition.Quote)
+					}
 					question := model.AskUserQuestion{ID: fmt.Sprintf("inferred.members.%d.conditions.%d.effects.%d.level", memberIndex, conditionIndex, effectIndex),
 						Prompt: prompt, Type: "text", ReadOnly: true, Value: text,
 						Source: service.PlanParameterSourceInferred, SourceLabel: planParameterSourceLabel(service.PlanParameterSourceInferred)}
@@ -615,9 +635,34 @@ func planParameterSourceLabel(source string) string {
 	}
 }
 
-func reviewNotices(messages []service.PlanParameterMessage) []model.AskUserNotice {
+// quotes tells whether the words come from a note of this member, or of anybody when memberID is empty.
+func quotes(members []service.PlanParameterMember, memberID, words string) bool {
+	for _, member := range members {
+		for _, note := range member.Notes {
+			if (memberID == "" || member.UserID == memberID) && strings.Contains(strings.ToLower(note.Value), strings.ToLower(words)) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func noteCount(members []service.PlanParameterMember) (count int) {
+	for _, member := range members {
+		count += len(member.Notes)
+	}
+	return count
+}
+
+func reviewNotices(messages []service.PlanParameterMessage, hidden func(quote string) bool) []model.AskUserNotice {
 	notices := make([]model.AskUserNotice, 0, len(messages))
 	for _, message := range messages {
+		if message.Quote != "" && hidden(message.Quote) && strings.Contains(message.Text, message.Quote) {
+			message.Text = "Có ghi chú chưa được chia sẻ mà hệ thống chưa áp dụng được."
+		}
+		if message.Quote != "" && hidden(message.Quote) {
+			message.Quote = ""
+		}
 		notices = append(notices, model.AskUserNotice{Text: message.Text, Quote: message.Quote})
 	}
 	return notices

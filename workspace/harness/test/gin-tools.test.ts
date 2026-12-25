@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { resolve } from "node:path";
 import test from "node:test";
 import ginTools, { asksForm } from "../src/gin-tools.js";
-import { HTTPStatusError } from "../src/gin.js";
+import { callGinTool, HTTPStatusError } from "../src/gin.js";
 
 const bodies = {
   unprocessable: {
@@ -108,6 +108,18 @@ test("ask_user rejects more than the configured number of questions", async () =
     { id: "days", prompt: "Số ngày?", type: "integer" },
     { id: "budget", prompt: "Ngân sách?", type: "vnd" },
   ] }, undefined, undefined, { abort: () => {} }), /at most 1 question/i);
+});
+
+test("adjust_itinerary asks Gin's own route", async (t) => {
+  const paths: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: any) => {
+    paths.push(new URL(url).pathname);
+    return Response.json({ success: true, data: { plan_id: "p" } });
+  }) as typeof fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  assert.deepEqual(await callGinTool("http://gin.test", "token", "adjust_itinerary", {}, 1000), { plan_id: "p" });
+  assert.deepEqual(paths, ["/api/v1/agent/adjust-itinerary"]);
 });
 
 test("suggest_itinerary exposes the requested plan count", () => {

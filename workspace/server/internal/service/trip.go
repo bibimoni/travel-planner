@@ -27,7 +27,7 @@ type TripService interface {
 	SetDates(ctx context.Context, tripID string, start, end time.Time) error
 	// IDs lists every chuyến đi, ended and archived included.
 	IDs(ctx context.Context) ([]string, error)
-	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
+	List(ctx context.Context, userID string, state model.TripStatus, keyword string, includeLeft bool) ([]model.TripSummary, error)
 	// Update replaces the editable fields if the trip still reads as old.
 	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
 	// SetSchedule is chốt by the Trưởng nhóm: the kept plan becomes the lịch trình, and the trip takes its dates
@@ -86,8 +86,8 @@ func (s *tripService) Get(ctx context.Context, id string) (model.Trip, error) {
 
 func (s *tripService) IDs(ctx context.Context) ([]string, error) { return s.trips.IDs(ctx) }
 
-func (s *tripService) List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error) {
-	return s.trips.List(ctx, userID, state, keyword)
+func (s *tripService) List(ctx context.Context, userID string, state model.TripStatus, keyword string, includeLeft bool) ([]model.TripSummary, error) {
+	return s.trips.List(ctx, userID, state, keyword, includeLeft)
 }
 
 func (s *tripService) Update(ctx context.Context, old model.Trip, draft model.TripDraft) error {

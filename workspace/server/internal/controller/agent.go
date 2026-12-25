@@ -89,7 +89,7 @@ func presentMissingFields(fields []usecase.AgentMissingField) []agentMissingFiel
 //	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
 //	@Failure	401		{object}	response.ErrorBody	"RUN_TOKEN_INVALID"
 //	@Failure	403		{object}	response.ErrorBody	"FORBIDDEN"
-//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; GROUP_CHANGED"
 //	@Failure	410		{object}	response.ErrorBody	"RUN_GONE"
 //	@Failure	503		{object}	response.ErrorBody	"ASSISTANT_UNAVAILABLE"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"

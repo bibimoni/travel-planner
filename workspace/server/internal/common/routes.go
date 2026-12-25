@@ -91,6 +91,7 @@ const (
 	PathEvents          = "/events"
 
 	PathSuggestItinerary = "/suggest-itinerary"
+	PathAdjustItinerary  = "/adjust-itinerary"
 
 	PathPlans          = "/plans"
 	PathPlanParameters = "/plan-parameters"

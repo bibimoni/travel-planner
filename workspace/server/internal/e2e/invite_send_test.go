@@ -163,3 +163,26 @@ func TestUC_04_0001_Extra_NoDirectAdd(t *testing.T) {
 
 	assert.Len(t, listMembers(t, app, leader, trip.ID), 1)
 }
+
+func TestUC_04_0001_Alternative_FromATripTheInviterLeft(t *testing.T) {
+	app := newGroupApp(t)
+	_, _, member, previous := trio(t, app)
+	expect(t, leave(t, app, member, previous.ID), http.StatusOK, "")
+	next := createGroupTrip(t, app, member, "Huế")
+	type listed struct {
+		ID             string `json:"id"`
+		Name           string `json:"name"`
+		ConversationID string `json:"conversation_id"`
+		Left           bool   `json:"left"`
+	}
+	list := func(body map[string]any) []listed {
+		return read[[]listed](t, expect(t, call(t, app, member, "QUERY", "/trips", body), http.StatusOK, ""))
+	}
+
+	assert.Len(t, list(nil), 1, "the trip list itself does not change")
+	trips := list(map[string]any{"include_left": true})
+
+	require.Len(t, trips, 2)
+	assert.Equal(t, listed{ID: previous.ID, Name: "Đà Lạt", Left: true}, trips[1], "nothing else of a trip they left")
+	assert.Len(t, candidates(t, app, member, next.ID, map[string]any{"source": "previous_trip", "trip_id": previous.ID}).Candidates, 2)
+}

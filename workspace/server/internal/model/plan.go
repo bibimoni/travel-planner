@@ -36,7 +36,7 @@ type PlanRequest struct {
 	// the instance. Personal avoid keyword lists never remove a place from the nhóm.
 	MustVisit []string
 	Avoid     []string
-	// AskedBy is whose choice MustVisit and Avoid were.
+	// AskedBy is whose choice MaxLegMinutes, MustVisit and Avoid were.
 	AskedBy string
 }
 
@@ -114,15 +114,6 @@ type Plan struct {
 	ForGroup bool
 }
 
-// Resuggestion is what the latest gợi ý asked for, so it can be asked again for the people who remain.
-type Resuggestion struct {
-	Request   PlanRequest
-	StartDate time.Time
-}
-
-// SuggestionHistoryRuns is how many of their latest gợi ý a member can look back at.
-const SuggestionHistoryRuns = 20
-
 // SuggestionRun is the phương án one gợi ý of a member produced (UC-07-0001 10.2).
 type SuggestionRun struct {
 	RequestID string
@@ -191,4 +182,19 @@ func NewPlanRequest(raw PlanRequest, maxDays, maxPlanCount int) (PlanRequest, er
 		Days: raw.Days, PlanCount: raw.PlanCount, BudgetVND: raw.BudgetVND, MaxLegMinutes: raw.MaxLegMinutes,
 		MustVisit: raw.MustVisit, Avoid: raw.Avoid, AskedBy: raw.AskedBy,
 	}, nil
+}
+
+// MemberFit is MỨC ĐÁP ỨNG: how many wishes of a member's confirmed declaration a phương án meets, counting only
+// what the reader may see. A member with none is in the list with Total 0.
+type MemberFit struct {
+	Person
+	Met   int
+	Total int
+	Unmet []UnmetWish
+}
+
+// UnmetWish names the declaration field a phương án does not meet, and the place it leaves out if it is about one.
+type UnmetWish struct {
+	Field   string
+	PlaceID string
 }

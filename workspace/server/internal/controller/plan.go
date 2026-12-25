@@ -34,7 +34,7 @@ func NewPlanController(uc usecase.PlanUsecase) *PlanController {
 //	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
-//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; NO_FEASIBLE_PLAN"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; NO_FEASIBLE_PLAN; GROUP_CHANGED"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd: REQUIRED; errors.start_date: INVALID_FORMAT; errors.plan_count: INVALID"
 //	@Failure	503		{object}	response.ErrorBody	"ASSISTANT_UNAVAILABLE"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
@@ -125,9 +125,9 @@ func (pc *PlanController) ListSuggestionHistory() gin.HandlerFunc {
 	return Invoke(toListPlansInput, pc.uc.History, writePlanHistory)
 }
 
-// GetPlan implements UC-07-0004: one option in full, day by day.
+// GetPlan implements UC-07-0004: one option in full, day by day. UC-07-0005 reads two of them.
 //
-//	@Summary	Read one itinerary option
+//	@Summary	Read one itinerary option, with its cost per person and how far it meets each member's declaration
 //	@Tags		plans
 //	@Produce	json
 //	@Param		trip_id	path		string	true	"Trip id (UUID)"
@@ -433,6 +433,23 @@ type planResponse struct {
 	Plans              []planResponse `json:"plans,omitempty"`
 	// InvalidPlaces stop this plan from being chốt; only the plan detail lists them.
 	InvalidPlaces []planPlaceResponse `json:"invalid_places,omitempty"`
+	// CostPerPersonVND and Fits are worked out for the group as it is now; only the plan detail has them.
+	CostPerPersonVND int64               `json:"cost_per_person_vnd,omitempty"`
+	Fits             []memberFitResponse `json:"fits,omitempty"`
+}
+
+// memberFitResponse counts the declared wishes the plan meets, of another member only the shared ones.
+// total is 0 when there is nothing to compare.
+type memberFitResponse struct {
+	personResponse
+	Met   int                 `json:"met"`
+	Total int                 `json:"total"`
+	Unmet []unmetWishResponse `json:"unmet"`
+}
+
+type unmetWishResponse struct {
+	Field   string `json:"field" enums:"dates,budget_max,required_place_ids,preferred_place_ids"`
+	PlaceID string `json:"place_id,omitempty"`
 }
 
 // planPlaceResponse is one place that stopped operating.
@@ -503,6 +520,14 @@ func writePlan(c *gin.Context, out *usecase.PlanOutput) {
 	presented := presentPlan(out.Plan)
 	for _, place := range out.ClosedPlaces {
 		presented.InvalidPlaces = append(presented.InvalidPlaces, planPlaceResponse{PlaceID: place.ID, Name: place.Name})
+	}
+	presented.CostPerPersonVND = out.CostPerPerson
+	for _, fit := range out.Fits {
+		unmet := make([]unmetWishResponse, 0, len(fit.Unmet))
+		for _, wish := range fit.Unmet {
+			unmet = append(unmet, unmetWishResponse{Field: wish.Field, PlaceID: wish.PlaceID})
+		}
+		presented.Fits = append(presented.Fits, memberFitResponse{personResponse: presentPerson(fit.Person), Met: fit.Met, Total: fit.Total, Unmet: unmet})
 	}
 	if len(out.Plans) > 0 {
 		presented.Requested, presented.Found = out.Requested, out.Found

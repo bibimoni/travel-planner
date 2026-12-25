@@ -223,12 +223,16 @@ type Adjustments struct {
 // Plans holds the phương án settings: the solve queue, the collection loop and the
 // defaults the instance builder fills in from the solver's research instance.
 type Plans struct {
-	MaxDays        int            `koanf:"max_days"`
-	MaxPlanCount   int            `koanf:"max_plan_count"`
-	SuggestTimeout time.Duration  `koanf:"suggest_timeout"`
-	Queue          PlanQueue      `koanf:"queue"`
-	Defaults       PlanDefaults   `koanf:"defaults"`
-	Conditions     PlanConditions `koanf:"conditions"`
+	MaxDays        int           `koanf:"max_days"`
+	MaxPlanCount   int           `koanf:"max_plan_count"`
+	SuggestTimeout time.Duration `koanf:"suggest_timeout"`
+	// HistoryRuns is how many of their latest gợi ý a member can look back at.
+	HistoryRuns int `koanf:"history_runs"`
+	// ResuggestTimeout bounds the whole gợi ý made again after a member left, messages included.
+	ResuggestTimeout time.Duration  `koanf:"resuggest_timeout"`
+	Queue            PlanQueue      `koanf:"queue"`
+	Defaults         PlanDefaults   `koanf:"defaults"`
+	Conditions       PlanConditions `koanf:"conditions"`
 	// WorkerConfigPath is the Rust worker's config.yaml. Its solver.money_unit_vnd is the
 	// only money unit in the system; this service reads it instead of keeping a copy.
 	WorkerConfigPath string `koanf:"worker_config_path"`
@@ -493,6 +497,7 @@ func (c Config) validate() error {
 		"harness.stream_buffer":                  c.Harness.StreamBuffer,
 		"plans.max_days":                         c.Plans.MaxDays,
 		"plans.max_plan_count":                   c.Plans.MaxPlanCount,
+		"plans.history_runs":                     c.Plans.HistoryRuns,
 		"trips.adjustments.replace_radius_m":     c.Trips.Adjustments.ReplaceRadiusM,
 		"trips.adjustments.max_alternatives":     c.Trips.Adjustments.MaxAlternatives,
 		"trips.adjustments.max_pending":          c.Trips.Adjustments.MaxPending,
@@ -561,6 +566,7 @@ func (c Config) validate() error {
 		"trips.start_interval":                         c.Trips.StartInterval,
 		"trips.adjustments.later_by":                   c.Trips.Adjustments.LaterBy,
 		"plans.suggest_timeout":                        c.Plans.SuggestTimeout,
+		"plans.resuggest_timeout":                      c.Plans.ResuggestTimeout,
 		"plans.queue.visibility_timeout":               c.Plans.Queue.VisibilityTimeout,
 		"plans.queue.poll_interval":                    c.Plans.Queue.PollInterval,
 		"plans.queue.block_wait":                       c.Plans.Queue.BlockWait,

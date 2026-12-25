@@ -188,6 +188,7 @@ type InstanceInput struct {
 	Scores          map[string]map[string]float64
 	Inferred        *ConditionSet
 	ExternalFactors map[string]any
+	Declared        DeclaredValues
 	StartBase       string
 	EndBaseFixed    string
 	Defaults        InstanceDefaults
@@ -293,6 +294,7 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			"timezone":       TripTimeZone,
 			// The plan's times are placed on this date by the collector.
 			"start_date": in.StartDate.Format(time.DateOnly),
+			"declared":   in.Declared,
 		},
 		Config: solverConfig{
 			Days:            days,
@@ -313,10 +315,14 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		EndBaseFixed: in.EndBaseFixed,
 	}
 	// Kept apart from the members' own choices, so that a gợi ý made again can ask for the same.
-	if len(in.Request.MustVisit)+len(in.Request.Avoid) > 0 {
+	if len(in.Request.MustVisit)+len(in.Request.Avoid) > 0 || in.Request.MaxLegMinutes != nil {
 		instance.Provenance["asked_by"] = in.Request.AskedBy
+		instance.Provenance["asked_max_leg_minutes"] = in.Request.MaxLegMinutes
 		instance.Provenance["asked_must_visit"] = in.Request.MustVisit
 		instance.Provenance["asked_avoid"] = in.Request.Avoid
+	}
+	if len(conditions.normalized.Members) > 0 {
+		instance.Provenance["conditions"] = conditions.normalized.effectsOnly()
 	}
 	// Day d's absolute start is (d-1)·1440 + the trip's own day start, so the solver's
 	// minutes are a whole-trip epoch and every window below is shifted onto it.

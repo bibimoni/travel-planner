@@ -127,12 +127,15 @@ type quickCreateRequest struct {
 type listTripsRequest struct {
 	State string `json:"state"`
 	Q     string `json:"q"`
+	// IncludeLeft adds the trips the caller left, each with only its id, name and left, to invite from.
+	IncludeLeft bool `json:"include_left"`
 }
 
 type tripSummaryResponse struct {
 	tripResponse
 	Role        string `json:"role"`
 	MemberCount int    `json:"member_count"`
+	Left        bool   `json:"left,omitempty"`
 }
 
 func toQuickCreateInput(c *gin.Context) (*usecase.QuickCreateTripInput, error) {
@@ -159,7 +162,7 @@ func toListTripsInput(c *gin.Context) (*usecase.ListTripsInput, error) {
 	if err := c.ShouldBindJSON(&req); err != nil && !errors.Is(err, io.EOF) {
 		return nil, err
 	}
-	return &usecase.ListTripsInput{UserID: principal.UserID, State: req.State, Keyword: req.Q}, nil
+	return &usecase.ListTripsInput{UserID: principal.UserID, State: req.State, Keyword: req.Q, IncludeLeft: req.IncludeLeft}, nil
 }
 
 func toTripActionInput(c *gin.Context) (*usecase.TripActionInput, error) {
@@ -177,6 +180,11 @@ func writeQuickTrip(c *gin.Context, out *usecase.QuickCreateTripOutput) {
 func writeTripList(c *gin.Context, out *usecase.ListTripsOutput) {
 	trips := make([]tripSummaryResponse, 0, len(out.Trips))
 	for _, t := range out.Trips {
+		if t.Left {
+			// What the nhóm did since is no longer theirs to read.
+			trips = append(trips, tripSummaryResponse{tripResponse: tripResponse{ID: t.ID, Name: t.Name}, Left: true})
+			continue
+		}
 		trips = append(trips, tripSummaryResponse{tripResponse: presentTrip(t.Trip), Role: string(t.Role), MemberCount: t.MemberCount})
 	}
 	response.OK(c, trips)

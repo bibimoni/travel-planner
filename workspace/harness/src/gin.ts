@@ -74,14 +74,14 @@ export class GinTransport {
 export async function callGinTool(
   apiUrl: string,
   runToken: string,
-  name: "faq" | "suggest_itinerary",
+  name: "faq" | "suggest_itinerary" | "adjust_itinerary",
   args: Record<string, unknown>,
   timeoutMs: number,
   parentSignal?: AbortSignal,
 ): Promise<unknown> {
   const path = name === "faq"
     ? `/api/v1/agent/faq?q=${encodeURIComponent(typeof args.q === "string" ? args.q : "")}`
-    : "/api/v1/agent/suggest-itinerary";
+    : `/api/v1/agent/${name.replace("_", "-")}`;
   const signals = [AbortSignal.timeout(timeoutMs)];
   if (parentSignal) signals.push(parentSignal);
   const response = await fetch(new URL(path, apiUrl), {

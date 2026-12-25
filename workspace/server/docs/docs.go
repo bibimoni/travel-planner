@@ -15,6 +15,103 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/api/v1/agent/adjust-itinerary": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "agent"
+                ],
+                "summary": "Preview what can be done with one stop, for this run's sender (run token only)",
+                "parameters": [
+                    {
+                        "description": "Empty for the stops that can still change; then plan_id, day and seq",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/controller.alternativesRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.alternativesResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "RUN_TOKEN_INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "FORBIDDEN",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "410": {
+                        "description": "RUN_GONE",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.plan_id, errors.day, errors.seq: REQUIRED, INVALID_TYPE; errors.seq: INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/agent/faq": {
             "get": {
                 "security": [
@@ -149,7 +246,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_ENDED",
+                        "description": "TRIP_ENDED; GROUP_CHANGED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3435,7 +3532,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "ACCOUNT_LOCKED",
+                        "description": "FORBIDDEN; ACCOUNT_LOCKED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3474,7 +3571,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. Saves nothing and tells nobody. With a stop: the alternatives, or conflicts saying why none fits. Without one, for a member who is unsure: a question and the stops that can still change.",
+                "description": "The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. Saves nothing and tells nobody. With a stop: the alternatives, or conflicts saying why none fits. Without one, for a member who is unsure: a question and the stops that can still change. With refit, for the Trưởng nhóm after a member left: the one alternative that drops the fewest stops to fit the remaining members, or conflicts.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3534,7 +3631,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "ACCOUNT_LOCKED",
+                        "description": "FORBIDDEN; ACCOUNT_LOCKED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -5468,7 +5565,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_ENDED; NO_FEASIBLE_PLAN",
+                        "description": "TRIP_ENDED; NO_FEASIBLE_PLAN; GROUP_CHANGED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -5507,7 +5604,7 @@ const docTemplate = `{
                 "tags": [
                     "plans"
                 ],
-                "summary": "Read one itinerary option",
+                "summary": "Read one itinerary option, with its cost per person and how far it meets each member's declaration",
                 "parameters": [
                     {
                         "type": "string",
@@ -7134,7 +7231,8 @@ const docTemplate = `{
                     "enum": [
                         "later",
                         "drop",
-                        "replace"
+                        "replace",
+                        "refit"
                     ]
                 },
                 "place_id": {
@@ -7166,6 +7264,9 @@ const docTemplate = `{
                 "plan_id": {
                     "type": "string"
                 },
+                "refit": {
+                    "type": "boolean"
+                },
                 "seq": {
                     "type": "integer"
                 }
@@ -7192,6 +7293,13 @@ const docTemplate = `{
                 },
                 "question": {
                     "description": "Question and Stops answer a member who named no stop.",
+                    "type": "string"
+                },
+                "send_link": {
+                    "description": "SendLink is the screen where the member sends a proposal.",
+                    "type": "string"
+                },
+                "server_time": {
                     "type": "string"
                 },
                 "stops": {
@@ -7788,6 +7896,10 @@ const docTemplate = `{
         "controller.listTripsRequest": {
             "type": "object",
             "properties": {
+                "include_left": {
+                    "description": "IncludeLeft adds the trips the caller left, each with only its id, name and left, to invite from.",
+                    "type": "boolean"
+                },
                 "q": {
                     "type": "string"
                 },
@@ -7950,6 +8062,32 @@ const docTemplate = `{
                 "status": {
                     "description": "Status is none, draft or confirmed.",
                     "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.memberFitResponse": {
+            "type": "object",
+            "properties": {
+                "avatar_url": {
+                    "type": "string"
+                },
+                "display_name": {
+                    "type": "string"
+                },
+                "met": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                },
+                "unmet": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.unmetWishResponse"
+                    }
                 },
                 "user_id": {
                     "type": "string"
@@ -8363,6 +8501,10 @@ const docTemplate = `{
         "controller.planResponse": {
             "type": "object",
             "properties": {
+                "cost_per_person_vnd": {
+                    "description": "CostPerPersonVND and Fits are worked out for the group as it is now; only the plan detail has them.",
+                    "type": "integer"
+                },
                 "days": {
                     "type": "array",
                     "items": {
@@ -8375,6 +8517,12 @@ const docTemplate = `{
                 },
                 "end_date": {
                     "type": "string"
+                },
+                "fits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.memberFitResponse"
+                    }
                 },
                 "found": {
                     "type": "integer"
@@ -8586,7 +8734,8 @@ const docTemplate = `{
                     "enum": [
                         "later",
                         "drop",
-                        "replace"
+                        "replace",
+                        "refit"
                     ]
                 },
                 "note": {
@@ -9090,6 +9239,9 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "left": {
+                    "type": "boolean"
+                },
                 "member_count": {
                     "type": "integer"
                 },
@@ -9111,6 +9263,23 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.unmetWishResponse": {
+            "type": "object",
+            "properties": {
+                "field": {
+                    "type": "string",
+                    "enum": [
+                        "dates",
+                        "budget_max",
+                        "required_place_ids",
+                        "preferred_place_ids"
+                    ]
+                },
+                "place_id": {
                     "type": "string"
                 }
             }
@@ -9153,12 +9322,14 @@ const docTemplate = `{
             "enum": [
                 "later",
                 "drop",
-                "replace"
+                "replace",
+                "refit"
             ],
             "x-enum-varnames": [
                 "AdjustLater",
                 "AdjustDrop",
-                "AdjustReplace"
+                "AdjustReplace",
+                "AdjustRefit"
             ]
         },
         "model.AskUserCall": {

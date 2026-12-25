@@ -27,6 +27,9 @@ type AdjustmentService interface {
 	Alternatives(plan model.Plan, places []Place, day, seq int, now time.Time) (found []model.Alternative, conflicts []string, err error)
 	// Alternative builds and checks one choice; model.ErrAdjustmentInvalid names what conflicts.
 	Alternative(plan model.Plan, places []Place, choice model.AdjustmentChoice, now time.Time) (model.Alternative, error)
+	// Refit drops the closed places, then the fewest stops that bring the cost per person under the budget;
+	// conflicts say why there is nothing to drop or not enough.
+	Refit(plan model.Plan, places []Place, needs RefitNeeds, now time.Time) (chosen model.Alternative, conflicts []string, err error)
 	// Check judges changed against the lịch trình in force.
 	Check(current, changed model.Plan, places []Place, now time.Time) error
 	// Create stores an alternative as pending while plan is still the lịch trình in force.
@@ -38,6 +41,17 @@ type AdjustmentService interface {
 	Replaced(ctx context.Context, tripID string) ([]model.Plan, error)
 	MarkPosted(ctx context.Context, id string) error
 	Apply(ctx context.Context, id, tripID, userID string) (model.Adjustment, error)
+}
+
+// RefitNeeds is what the members there are now need of the lịch trình.
+type RefitNeeds struct {
+	// Budget is the lowest one declared, nil when nobody did. Required places are never dropped, Preferred ones only
+	// when no other stop is enough.
+	Budget    *int64
+	Required  []string
+	Preferred []string
+	// Cost is what a lịch trình costs each of them.
+	Cost func(plan model.Plan) int64
 }
 
 type AdjustmentConfig struct {
@@ -132,6 +146,83 @@ func (s *adjustmentService) Check(current, changed model.Plan, places []Place, n
 	return nil
 }
 
+func (s *adjustmentService) Refit(plan model.Plan, places []Place, needs RefitNeeds, now time.Time) (model.Alternative, []string, error) {
+	changed := plan
+	var dropped []model.ItineraryItem
+	drop := func(stop model.ItineraryItem) {
+		changed = without(changed, stop)
+		dropped = append(dropped, stop)
+	}
+	// ahead are the stops that have not begun; the others have been paid for.
+	ahead := func() []model.ItineraryItem {
+		return slices.DeleteFunc(allStops(changed), func(stop model.ItineraryItem) bool { return !stop.ArriveAt.After(now) })
+	}
+	for _, stop := range ahead() {
+		if !slices.ContainsFunc(places, func(place Place) bool { return place.PlaceID == stop.PlaceID }) {
+			drop(stop)
+		}
+	}
+	costWithout := func(stop model.ItineraryItem) int64 { return needs.Cost(without(changed, stop)) }
+	// Dropping the stop that saves the most each time needs the fewest of them. The last one saves only what is still
+	// needed, and is one nobody prefers if there is such a stop.
+	for needs.Budget != nil && needs.Cost(changed) > *needs.Budget {
+		current := needs.Cost(changed)
+		candidates := slices.DeleteFunc(ahead(), func(stop model.ItineraryItem) bool {
+			return slices.Contains(needs.Required, stop.PlaceID) || costWithout(stop) >= current
+		})
+		slices.SortStableFunc(candidates, func(a, b model.ItineraryItem) int { return cmp.Compare(costWithout(a), costWithout(b)) })
+		if len(candidates) == 0 {
+			return model.Alternative{}, []string{"Chi phí mỗi người vẫn cao hơn ngân sách đã khai, dù đã bỏ mọi điểm có thể bỏ"}, nil
+		}
+		best := candidates[0]
+		for _, stop := range candidates {
+			if costWithout(stop) <= *needs.Budget && (!slices.Contains(needs.Preferred, stop.PlaceID) || slices.Contains(needs.Preferred, best.PlaceID)) {
+				best = stop
+			}
+		}
+		drop(best)
+	}
+	if len(dropped) == 0 {
+		return model.Alternative{}, []string{"Không có điểm nào cần bỏ: chi phí mỗi người nằm trong ngân sách đã khai và các địa điểm vẫn hoạt động"}, nil
+	}
+	slices.SortFunc(dropped, func(a, b model.ItineraryItem) int { return a.ArriveAt.Compare(b.ArriveAt) })
+	chosen := model.Alternative{AdjustmentChoice: model.AdjustmentChoice{Kind: model.AdjustRefit, Day: dropped[0].DayNo, Seq: dropped[0].SeqNo}, Plan: changed}
+	labels := make([]string, 0, len(dropped))
+	for _, stop := range dropped {
+		labels = append(labels, stopLabel(stop))
+		chosen.Changes = append(chosen.Changes, model.AdjustmentChange{Kind: model.AdjustDrop, Text: "Bỏ " + stopLabel(stop)})
+	}
+	chosen.Summary = "Bỏ " + strings.Join(labels, ", ")
+	s.finish(&chosen)
+	if conflict := s.conflict(plan, chosen.Plan, places, now); conflict != "" {
+		return model.Alternative{}, []string{conflict}, nil
+	}
+	return chosen, nil, nil
+}
+
+// without is a copy of the lịch trình that skips one stop; the others keep their numbers until finish.
+func without(plan model.Plan, dropped model.ItineraryItem) model.Plan {
+	plan.Days = slices.Clone(plan.Days)
+	for i, day := range plan.Days {
+		plan.Days[i].Items = slices.DeleteFunc(slices.Clone(day.Items), func(stop model.ItineraryItem) bool {
+			return stop.DayNo == dropped.DayNo && stop.SeqNo == dropped.SeqNo
+		})
+	}
+	return plan
+}
+
+// finish numbers the stops of a changed lịch trình again and adds up its cost. Its days must be its own.
+func (s *adjustmentService) finish(chosen *model.Alternative) {
+	chosen.Plan.TotalCostVND = 0
+	for _, day := range chosen.Plan.Days {
+		for i := range day.Items {
+			day.Items[i].SeqNo = i + 1
+			chosen.Plan.TotalCostVND += day.Items[i].EstCostVND
+		}
+	}
+	chosen.Revision = revision(*chosen)
+}
+
 // mayReplace tells whether a place is near enough to a stop and not yet in the lịch trình.
 func (s *adjustmentService) mayReplace(stop model.ItineraryItem, plan model.Plan, place Place) bool {
 	return place.Kind != "base" && distanceKM(stop.Lat, stop.Lon, place.Lat, place.Lon)*1000 <= float64(s.config.ReplaceRadiusM) &&
@@ -206,15 +297,8 @@ func (s *adjustmentService) build(plan model.Plan, places []Place, choice model.
 	default:
 		return chosen, "", model.InvalidFields{"kind": model.RuleNotAllowed}
 	}
-	for i := range stops {
-		stops[i].SeqNo = i + 1
-	}
 	chosen.Plan.Days[position.day].Items = stops
-	chosen.Plan.TotalCostVND = 0
-	for _, stop := range allStops(chosen.Plan) {
-		chosen.Plan.TotalCostVND += stop.EstCostVND
-	}
-	chosen.Revision = revision(chosen)
+	s.finish(&chosen)
 	return chosen, s.conflict(plan, chosen.Plan, places, now), nil
 }
 
