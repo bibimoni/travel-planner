@@ -33,8 +33,17 @@ import {
 
 export const MAX_LENGTH = 2000;
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
-const ALLOWED =
-  /^(image\/|video\/|text\/plain|application\/(pdf|msword|vnd\.openxmlformats-officedocument|vnd\.ms-excel))/;
+// png, jpeg, webp, pdf, docx, xlsx, mp4 and mov (UC-05-0017).
+const ALLOWED = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'video/mp4',
+  'video/quicktime',
+];
 
 type Suggestion = { key: string; label: string; hint?: string; markup: string };
 
@@ -193,8 +202,10 @@ export function Composer({
     const ok: File[] = [];
     for (const f of Array.from(picked)) {
       if (f.size > MAX_FILE_BYTES) rejected.push(`${f.name}: quá 25 MB`);
-      else if (!ALLOWED.test(f.type))
-        rejected.push(`${f.name}: chỉ nhận ảnh, video, PDF, Word, Excel`);
+      else if (!ALLOWED.includes(f.type))
+        rejected.push(
+          `${f.name}: chỉ nhận png, jpeg, webp, pdf, docx, xlsx, mp4, mov`
+        );
       else ok.push(f);
     }
     setFiles(prev => [...prev, ...ok]);
@@ -452,6 +463,7 @@ export function Composer({
               multiple
               type='file'
               ref={picker}
+              accept={ALLOWED.join()}
               onChange={e => addFiles(e.target.files)}
             />
             <Button

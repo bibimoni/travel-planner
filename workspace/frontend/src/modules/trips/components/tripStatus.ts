@@ -4,6 +4,17 @@ import { daysFromToday } from '@/shared/lib/format';
 
 export type StatusTone = 'tint' | 'warning' | 'success' | 'secondary';
 
+/** The list filters by the four states of a chuyến đi (UC-05-0003 2.1). */
+export const STATE_FILTERS = [
+  { value: 'all', label: 'Tất cả' },
+  { value: 'planning', label: 'Đang lên kế hoạch' },
+  { value: 'not_started', label: 'Chưa bắt đầu' },
+  { value: 'ongoing', label: 'Đang diễn ra' },
+  { value: 'ended', label: 'Đã kết thúc' },
+] as const;
+
+export type StateFilter = (typeof STATE_FILTERS)[number]['value'];
+
 /** Label + tone for a trip's state (CONTEXT.md: Chuyến đi states). */
 export const tripStatus = (
   trip: Pick<

@@ -23,6 +23,7 @@ import {
 
 import { cn } from '@/shared/lib/utils';
 import { ROUTES } from '@/shared/constants/routes';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { Button } from '@/shared/components/ui/button';
 import { RichText } from '@/shared/components/RichText';
 import { downloadMatrixAttachment } from '@/shared/lib/matrix';
@@ -33,6 +34,7 @@ import { formatVnd, formatTime, formatBytes } from '@/shared/lib/format';
 import { DeclarationReview } from '@/modules/declarations/components/DeclarationReview';
 import { AssistantMarkdown } from '@/modules/assistant-mock/components/AssistantMarkdown';
 import { useConfirmDeclaration } from '@/modules/declarations/services/declarations.query';
+import { useAssistantKeptPlans } from '@/modules/assistant-mock/components/AssistantPlanResults';
 
 import { PollCard } from './PollCard';
 import { KeptPlanCard } from './KeptPlanCard';
@@ -51,11 +53,21 @@ type MessageItemProps = {
 /** Set by Gin on the assistant's public answers; only the server can post notices. */
 const AI_PREFIX = 'HarmoTrek AI: ';
 
+/** A kept-plan notice of the server: who kept it, its name and its id (UC-07-0002). */
+export const keptOf = (text: string) =>
+  /^([\s\S]+?) đã lưu phương án “([\s\S]+)”\. Xem phương án tại \S*\/plans\/([\w-]+)$/.exec(
+    text
+  );
+
 /** The server ends a proposal's notice with where to read and apply it. */
 export const proposalOf = (text: string) =>
   /^([\s\S]+) Trưởng nhóm xem và áp dụng tại \S*\/live\?adjustment=([\w-]+)$/.exec(
     text
   );
+
+/** The server says it suggested again after the nhóm changed (UC-07-0001 1.2). */
+export const resuggestedOf = (text: string) =>
+  /^([\s\S]+) Xem ở tab Lịch trình: \S*\/trips\/[\w-]+\/itinerary$/.exec(text);
 
 /** Icon for a system update, from what it is about. */
 function EventIcon({ text }: { text: string }) {
@@ -93,6 +105,8 @@ export function MessageItem(props: MessageItemProps) {
         );
       {
         const proposal = proposalOf(m.text);
+        const kept = keptOf(m.text);
+        const resuggested = resuggestedOf(m.text);
         const line = (
           <div className='group/msg flex items-center justify-center gap-1.5'>
             <p className='inline-flex max-w-[92%] items-start gap-2 rounded-2xl border border-border/70 bg-card/80 px-3 py-1.5 text-left text-xs text-muted-foreground'>
@@ -108,6 +122,18 @@ export function MessageItem(props: MessageItemProps) {
                       Mở đề xuất
                     </Link>
                   </>
+                ) : resuggested ? (
+                  <>
+                    {resuggested[1]}{' '}
+                    <Link
+                      className='font-bold text-primary hover:underline'
+                      href={ROUTES.TRIPS.TAB(props.tripId, 'itinerary')}
+                    >
+                      Mở lịch trình
+                    </Link>
+                  </>
+                ) : kept ? (
+                  `${kept[1]} đã lưu phương án “${kept[2]}”.`
                 ) : (
                   m.text
                 )}
@@ -124,12 +150,10 @@ export function MessageItem(props: MessageItemProps) {
             )}
           </div>
         );
-        // The sentence the server posts when a plan is kept.
-        const kept = /^Một phương án đã được giữ: (.+)\.$/.exec(m.text);
         return kept ? (
           <KeptPlanCard
             fallback={line}
-            title={kept[1]!}
+            planId={kept[3]!}
             tripId={props.tripId}
           />
         ) : (
@@ -259,6 +283,8 @@ function TextBubble({
   const own = m.author.id === me.id;
   const del = useDeleteMessage(tripId);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const kept = useAssistantKeptPlans(tripId, isGinTripId(tripId)).data;
+  const gonePlan = kept && ((id: string) => !kept.some(p => p.id === id));
 
   return (
     <div className={cn('group/msg flex gap-2.5', own && 'flex-row-reverse')}>
@@ -311,13 +337,18 @@ function TextBubble({
                   )}
                 >
                   <strong>{m.replyTo.authorName}</strong>:{' '}
-                  <RichText onDark={own} text={m.replyTo.text} />
+                  <RichText
+                    onDark={own}
+                    gonePlan={gonePlan}
+                    text={m.replyTo.text}
+                  />
                 </p>
               )}
               {m.text && (
                 <RichText
                   onDark={own}
                   text={m.text}
+                  gonePlan={gonePlan}
                   className='break-words whitespace-pre-wrap'
                 />
               )}

@@ -32,6 +32,8 @@ export type TripSummary = {
 
 export type Trip = TripSummary & {
   location: string;
+  /** Sent back with an edit, so a newer change is not overwritten. */
+  revision?: string;
   description: string;
   /** The phương án in force, null until one is chốt; demo trips mark the plan instead. */
   scheduleId?: null | string;

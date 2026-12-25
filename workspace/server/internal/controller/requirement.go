@@ -160,7 +160,7 @@ func (rc *RequirementController) GetDeclaration() gin.HandlerFunc {
 	return Invoke(toGetTripInput, rc.uc.GetDeclaration, writeDeclaration)
 }
 
-// DeclarationStatuses lists who has declared, for UC-05-0008.
+// DeclarationStatuses implements UC-05-0010.
 //
 //	@Summary	List the members' declaration statuses
 //	@Tags		requirements
@@ -168,7 +168,10 @@ func (rc *RequirementController) GetDeclaration() gin.HandlerFunc {
 //	@Param		trip_id	path		string	true	"Trip id (UUID)"
 //	@Success	200		{object}	response.OKBody{data=declarationStatusesResponse}
 //	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security	BearerAuth
 //	@Router		/api/v1/trips/{trip_id}/requirements [get]
 func (rc *RequirementController) DeclarationStatuses() gin.HandlerFunc {

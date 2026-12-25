@@ -66,6 +66,7 @@ export const REAL_API_PATHS: RealRoute[] = [
   { method: 'POST', url: api('/trips/quick') },
   { when: ginTrip, method: 'POST', url: api('/trips/:tripId/leave') },
   { when: ginTrip, method: 'POST', url: api('/trips/:tripId/leader') },
+  { when: ginTrip, method: 'POST', url: api('/trips/:tripId/deputy') },
   { when: ginTrip, method: 'POST', url: api('/trips/:tripId/end') },
   { when: ginTrip, method: 'POST', url: api('/trips/:tripId/archive') },
   {
@@ -86,6 +87,7 @@ export const REAL_API_PATHS: RealRoute[] = [
   },
   { when: ginTrip, url: api('/trips/:tripId/invitations') },
   { when: ginTrip, method: 'POST', url: api('/trips/:tripId/invite-link') },
+  { when: ginTrip, method: 'PATCH', url: api('/trips/:tripId/invite-link') },
   { url: api('/invitations/*') },
   { when: ginTrip, method: 'DELETE', url: api('/trips/:tripId/plans/:planId') },
   // Chốt and the chuyến đi under way.

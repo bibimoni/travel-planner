@@ -40,8 +40,10 @@ import { countdown, STATE_STYLE } from '@/modules/trips/components/TripCard';
 import { useTrip, useTripMembers } from '@/modules/trips/services/trips.query';
 import { PlaceSuggestions } from '@/modules/places/components/PlaceSuggestions';
 import { SuggestDialog } from '@/modules/assistant-mock/components/SuggestDialog';
+import { ResuggestionWatcher } from '@/modules/chat/components/ResuggestionWatcher';
 import { DeclarationPanel } from '@/modules/declarations/components/DeclarationPanel';
 import { AssistantChatPanel } from '@/modules/assistant-mock/components/AssistantChatPanel';
+import { useRefreshSuggestions } from '@/modules/assistant-mock/services/suggestions.refresh';
 import {
   useKeptPlans,
   useSuggestFromSolver,
@@ -143,6 +145,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
   const [suggested, setSuggested] = useState<null | PlanSuggestion[]>(null);
   // Cached across pages; after a reload it is rebuilt from the request history.
   const client = useQueryClient();
+  const refreshSuggestions = useRefreshSuggestions(tripId);
   // Not under ['trips', tripId]: refreshing the trip would replace these with the last AI ones.
   const resultKey = ['assistant-result', tripId, me.id];
   const assistantResult =
@@ -679,7 +682,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                 <section className={cn(card, 'p-4')}>
                   <div className='mb-3 flex items-center justify-between'>
                     <h2 className='font-bold'>Thông tin chuyến đi</h2>
-                    {canManage && (
+                    {t.myRole !== 'member' && !t.archived && (
                       <button
                         onClick={() => setDetails('info')}
                         className='text-sm font-bold text-primary hover:underline'
@@ -726,6 +729,13 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
           )}
         </div>
       </main>
+
+      {ginTrip && (
+        <ResuggestionWatcher
+          tripId={tripId}
+          onResuggested={refreshSuggestions}
+        />
+      )}
 
       {/* Conversation: sidebar on wide screens, a sheet below lg. */}
       {wide ? (
@@ -793,7 +803,6 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
         open={invite !== false}
         onTabChange={setInvite}
         tab={invite || 'people'}
-        isLeader={t.myRole === 'leader'}
         onOpenChange={o => !o && setInvite(false)}
       />
     </>

@@ -47,8 +47,9 @@ export const useMyDeclaration = (tripId: string) =>
     queryFn: () => declarationsApi.mine(tripId),
   });
 
-export const useDeclarationOverview = (tripId: string) =>
+export const useDeclarationOverview = (tripId: string, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: declarationKeys.overview(tripId),
     queryFn: () => declarationsApi.overview(tripId),
   });

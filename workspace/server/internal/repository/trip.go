@@ -38,8 +38,7 @@ type TripRepository interface {
 	IDs(ctx context.Context) ([]string, error)
 	// List returns the chuyến đi the person is an active member of, newest first.
 	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
-	// Update saves the draft in one write, only if the old text is still stored, else model.ErrTripEditConflict.
-	// New dates are refused with model.ErrTripDatesLocked once a phương án is chốt; the same dates are no change.
+	// Update writes the draft only if old is still stored and the trip is not archived, else model.ErrTripEditConflict.
 	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
 	// SetSchedule makes a kept plan the lịch trình of a trip still being planned, for the person who is Trưởng
 	// nhóm at that moment; today is YYYY-MM-DD.
@@ -48,7 +47,7 @@ type TripRepository interface {
 	StartDue(ctx context.Context, today string) (int64, error)
 	// End moves a non-ended trip to ended and expires its pending đề xuất điều chỉnh.
 	End(ctx context.Context, tripID string) error
-	// Archive freezes an ended trip whose sổ chi tiêu, if any, is settled.
+	// Archive freezes an ended trip.
 	Archive(ctx context.Context, tripID string) error
 }
 
@@ -219,16 +218,19 @@ func (r *tripRepository) List(ctx context.Context, userID string, state model.Tr
 }
 
 func (r *tripRepository) Update(ctx context.Context, old model.Trip, draft model.TripDraft) error {
-	changes := map[string]any{"name": draft.Name, "description": nullable(draft.Description), "cover_url": nullable(draft.CoverURL)}
-	query := r.db.WithContext(ctx).Table("trips").
-		Where("trip_id = ? AND name = ? AND coalesce(description, '') = ? AND coalesce(cover_url, '') = ? AND status <> 'ended'",
-			old.ID, old.Name, old.Description, old.CoverURL)
-	newDates := !draft.StartDate.IsZero() && (!draft.StartDate.Equal(old.StartDate) || !draft.EndDate.Equal(old.EndDate))
+	query := r.db.WithContext(ctx).Table("trips")
+	// A chốt can land after the trip was read without changing its days, so new days check again.
+	newDates := !draft.StartDate.Equal(old.StartDate) || !draft.EndDate.Equal(old.EndDate)
 	if newDates {
-		changes["start_date"], changes["end_date"] = draft.StartDate, draft.EndDate
 		query = query.Where("schedule_id IS NULL")
 	}
-	result := query.Updates(changes)
+	result := query.Where("trip_id = ? AND archived_at IS NULL", old.ID).
+		Where("name = ? AND coalesce(description, '') = ? AND coalesce(cover_url, '') = ?", old.Name, old.Description, old.CoverURL).
+		Where("start_date IS NOT DISTINCT FROM ? AND end_date IS NOT DISTINCT FROM ?", nullableDay(old.StartDate), nullableDay(old.EndDate)).
+		Updates(map[string]any{
+			"name": draft.Name, "description": nullable(draft.Description), "cover_url": nullable(draft.CoverURL),
+			"start_date": nullableDay(draft.StartDate), "end_date": nullableDay(draft.EndDate),
+		})
 	if result.Error != nil {
 		return fmt.Errorf("update trip: %w", result.Error)
 	}
@@ -245,6 +247,13 @@ func (r *tripRepository) Update(ctx context.Context, old model.Trip, draft model
 		return model.ErrTripEditConflict
 	}
 	return nil
+}
+
+func nullableDay(day time.Time) *time.Time {
+	if day.IsZero() {
+		return nil
+	}
+	return &day
 }
 
 func (r *tripRepository) End(ctx context.Context, tripID string) error {
@@ -279,14 +288,6 @@ func (r *tripRepository) Archive(ctx context.Context, tripID string) error {
 		}
 		if trip.Status != model.TripEnded {
 			return model.ErrTripNotEnded
-		}
-		var open int64
-		err = tx.Table("ledgers").Where("trip_id = ? AND status <> 'settled'", tripID).Count(&open).Error
-		if err != nil {
-			return fmt.Errorf("read ledger: %w", err)
-		}
-		if open > 0 {
-			return model.ErrLedgerNotSettled
 		}
 		if err := tx.Table("trips").Where("trip_id = ?", tripID).Update("archived_at", time.Now()).Error; err != nil {
 			return fmt.Errorf("archive trip: %w", err)

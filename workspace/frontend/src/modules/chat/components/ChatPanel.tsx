@@ -19,7 +19,7 @@ import { useMessages } from '@/modules/chat/services/chat.query';
 
 import { Composer } from './Composer';
 import { CreatePollDialog } from './CreatePollDialog';
-import { proposalOf, MessageItem } from './MessageItem';
+import { keptOf, proposalOf, MessageItem, resuggestedOf } from './MessageItem';
 
 type ChatPanelProps = {
   me: UserBrief;
@@ -50,7 +50,11 @@ const groupMessages = (list: ChatMessage[]) => {
   list.forEach((m, i) => {
     const newDay = i === 0 || dayKey(list[i - 1]!) !== dayKey(m);
     const last = out.at(-1);
-    const folds = m.kind === 'event' && !proposalOf(m.text);
+    const folds =
+      m.kind === 'event' &&
+      !proposalOf(m.text) &&
+      !keptOf(m.text) &&
+      !resuggestedOf(m.text);
     if (folds && !newDay && last?.events) {
       last.events.push(m);
       return;

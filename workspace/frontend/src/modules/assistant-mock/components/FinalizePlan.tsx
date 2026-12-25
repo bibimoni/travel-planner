@@ -39,7 +39,10 @@ export function FinalizePlan({
   // The list does not say which places closed; the plan itself does.
   const detail = usePlan(trip.id, plan.id, open);
   const allowed =
-    trip.myRole === 'leader' && trip.status === 'planning' && !trip.archived;
+    trip.myRole === 'leader' &&
+    trip.status === 'planning' &&
+    !trip.archived &&
+    !plan.invalidated;
   // An open dialog stays to show why it was refused, even once chốt is over.
   if (!allowed && !open) return null;
 

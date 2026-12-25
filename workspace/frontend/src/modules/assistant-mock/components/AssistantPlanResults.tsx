@@ -25,7 +25,10 @@ import {
   DialogContent,
 } from '@/shared/components/ui/dialog';
 
+import { RemovePlanButton } from './RemovePlanButton';
+import { SuggestionHistory } from './SuggestionHistory';
 import { assistantApi } from '../services/assistant.api';
+import { useRefreshSuggestions } from '../services/suggestions.refresh';
 import { usePlan, FinalizePlan, type TripInForce } from './FinalizePlan';
 
 const keptKey = (tripId: string) => ['trips', tripId, 'kept-plans'] as const;
@@ -39,6 +42,7 @@ export const useAssistantKeptPlans = (tripId: string, enabled: boolean) =>
 
 export const useKeepAssistantPlan = (tripId: string) => {
   const client = useQueryClient();
+  const refresh = useRefreshSuggestions(tripId);
   return async (id: string, name: string) => {
     try {
       const plan = await assistantApi.keep(tripId, id, name);
@@ -51,7 +55,10 @@ export const useKeepAssistantPlan = (tripId: string) => {
       toast.success('Đã giữ phương án cho chuyến đi.');
       return plan;
     } catch (reason) {
-      toast.error(ApiError.from(reason).message);
+      const error = ApiError.from(reason);
+      toast.error(error.message);
+      // Refused as mất hiệu lực: what is on screen is older than the change.
+      if (error.code === 'PLAN_INVALID') void refresh();
     }
   };
 };
@@ -73,7 +80,8 @@ function PlanSummary({
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const stops = plan.days.reduce((sum, day) => sum + day.items.length, 0);
-  const canKeep = Boolean(onKeep) && plan.status === 'suggested';
+  const canKeep =
+    Boolean(onKeep) && plan.status === 'suggested' && !plan.invalidated;
 
   const keep = async (value: string) => {
     setBusy(true);
@@ -102,6 +110,11 @@ function PlanSummary({
           </span>
         )}
       </div>
+      {plan.invalidated && (
+        <p className='text-xs font-semibold text-destructive-text'>
+          Mất hiệu lực vì nhóm đã thay đổi
+        </p>
+      )}
       <p className='tnum text-xs text-muted-foreground'>
         {plan.days.length} ngày · {stops} điểm · khoảng{' '}
         {formatVnd(plan.totalCostVnd)}
@@ -120,6 +133,7 @@ function PlanSummary({
           </Button>
         )}
         {plan.status === 'kept' && <FinalizePlan plan={plan} trip={trip} />}
+        {plan.status === 'kept' && <RemovePlanButton plan={plan} trip={trip} />}
       </div>
 
       <Dialog open={open} onOpenChange={o => !o && setOpen(false)}>
@@ -300,6 +314,10 @@ export function AssistantPlanResults({
       ) : (
         <EmptyState title='Chưa có phương án nào được giữ' />
       )}
+      <SuggestionHistory
+        tripId={tripId}
+        shown={result?.plans.map(plan => plan.id) ?? []}
+      />
     </div>
   );
 }

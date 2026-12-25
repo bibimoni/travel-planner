@@ -3,7 +3,7 @@
 import type { UserBrief } from '@/shared/types/domain';
 import type { InviteResult } from '@/modules/trips/types';
 
-import { useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 
 import { toast } from 'sonner';
 import {
@@ -16,17 +16,16 @@ import {
   DownloadIcon,
 } from 'lucide-react';
 
-import { cn } from '@/shared/lib/utils';
 import { ApiError } from '@/shared/lib/api';
+import { cn, foldText } from '@/shared/lib/utils';
 import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { UserAvatar } from '@/shared/components/UserAvatar';
-import { tripsApi } from '@/modules/trips/services/trips.api';
 import { QrCode, qrPngFile } from '@/shared/components/QrCode';
-import { formatExpiry, daysFromToday } from '@/shared/lib/format';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
+import { expiryAt, dateAfter, formatExpiry } from '@/shared/lib/format';
 import { useUserSearch } from '@/modules/friends/services/friends.query';
 import {
   Tabs,
@@ -54,16 +53,17 @@ import {
   useContacts,
   useInviteLink,
   useTripMembers,
+  useMoveInviteLink,
   useTripInvitations,
   useRevokeInvitation,
   useCreateInviteLink,
+  usePreviousTripPeople,
 } from '@/modules/trips/services/trips.query';
 
 type Props = {
   open: boolean;
   tripId: string;
   tripName: string;
-  isLeader: boolean;
   tab: 'link' | 'people';
   onOpenChange: (o: boolean) => void;
   onTabChange: (t: 'link' | 'people') => void;
@@ -71,14 +71,13 @@ type Props = {
 
 /**
  * Invite people (UC-04-0001), share the link and QR (UC-04-0002), and revoke
- * pending account invitations (UC-04-0004); the link cannot be revoked. Invited people still have to accept.
+ * pending account invitations (UC-04-0004); a new link replaces the old one. Invited people still have to accept.
  */
 export function InviteDialog({
   tab,
   open,
   tripId,
   tripName,
-  isLeader,
   onTabChange,
   onOpenChange,
 }: Props) {
@@ -103,9 +102,7 @@ export function InviteDialog({
             )}
           </TabsContent>
           <TabsContent value='link'>
-            {open && tab === 'link' && (
-              <LinkTab tripId={tripId} isLeader={isLeader} />
-            )}
+            {open && tab === 'link' && <LinkTab tripId={tripId} />}
           </TabsContent>
         </Tabs>
         {open && <PendingList tripId={tripId} />}
@@ -132,6 +129,8 @@ function PeopleTab({
   const [result, setResult] = useState<null | InviteResult>(null);
   const [error, setError] = useState<null | string>(null);
   const [from, setFrom] = useState('');
+  const fromTrip = usePreviousTripPeople(tripId, from);
+  const [expiry, setExpiry] = useState(() => dateAfter(7));
 
   const memberIds = new Set(members.data?.map(m => m.user.id));
   const pendingIds = new Set(
@@ -148,32 +147,34 @@ function PeopleTab({
       return next;
     });
 
-  // 2.1: pre-select who was in an earlier trip; roles there are not copied.
-  const fromTrip = async (id: string) => {
-    setFrom(id);
-    const list = await tripsApi.members(id);
-    const next: Record<string, UserBrief> = {};
-    list.forEach(m => {
-      if (!stateOf(m.user.id)) next[m.user.id] = m.user;
-    });
-    setPicked(next);
-  };
-
   const ids = Object.keys(picked);
-  const searching = q.trim().length >= 2;
+  // An email looks accounts up; anything else filters the friends by name.
+  const searching = /^\S+@\S+$/.test(q.trim());
+  const term = foldText(q.trim());
+  const shownFriends = friends.data?.filter(f =>
+    foldText(f.fullName).includes(term)
+  );
+  const otherTrips = previous.data?.items.filter(t => t.id !== tripId) ?? [];
 
   const send = () =>
-    invite.mutate(ids, {
-      onError: e => setError(ApiError.from(e).message),
-      onSuccess: r => {
-        setResult({
-          ...r,
-          invited: r.invited.map(id => picked[id]?.fullName ?? id),
-        });
-        setPicked({});
-        setError(null);
+    invite.mutate(
+      {
+        userIds: ids,
+        // Untouched, the server's default of 7 days applies.
+        expiresAt: expiry === dateAfter(7) ? undefined : expiryAt(expiry),
       },
-    });
+      {
+        onError: e => setError(ApiError.from(e).message),
+        onSuccess: r => {
+          setResult({
+            ...r,
+            invited: r.invited.map(id => picked[id]?.fullName ?? id),
+          });
+          setPicked({});
+          setError(null);
+        },
+      }
+    );
 
   const renderPerson = (u: UserBrief & { email?: string }, sub?: string) => {
     const state = stateOf(u.id);
@@ -231,7 +232,7 @@ function PeopleTab({
           value={q}
           onChange={e => setQ(e.target.value)}
           aria-label='Tìm theo email hoặc tên'
-          placeholder='Tìm theo email hoặc tên tài khoản'
+          placeholder='Nhập email, hoặc tên để lọc bạn bè'
           className='h-10 w-full rounded-md border border-input bg-card pr-3 pl-9 text-sm outline-none focus-visible:border-brand focus-visible:ring-1 focus-visible:ring-brand'
         />
       </div>
@@ -260,21 +261,33 @@ function PeopleTab({
         )
       ) : (
         <>
-          {(previous.data?.items.length ?? 0) > 1 && (
-            <Select value={from} onValueChange={fromTrip}>
+          {otherTrips.length > 0 && (
+            <Select value={from} onValueChange={setFrom}>
               <SelectTrigger className='w-full'>
                 <SelectValue placeholder='Mời lại người từ một chuyến đi trước' />
               </SelectTrigger>
               <SelectContent>
-                {previous
-                  .data!.items.filter(t => t.id !== tripId)
-                  .map(t => (
-                    <SelectItem key={t.id} value={t.id}>
-                      {t.name}
-                    </SelectItem>
-                  ))}
+                {otherTrips.map(t => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
+          )}
+          {from && (
+            <div>
+              <p className='mb-1 text-xs font-bold tracking-[0.05em] text-subtle-foreground uppercase'>
+                Từng đi cùng chuyến này
+              </p>
+              {fromTrip.isPending ? (
+                <Skeleton className='h-12' />
+              ) : fromTrip.isError ? (
+                <FormAlert>{ApiError.from(fromTrip.error).message}</FormAlert>
+              ) : (
+                <ul>{fromTrip.data.map(u => renderPerson(u))}</ul>
+              )}
+            </div>
           )}
           <div>
             <p className='mb-1 text-xs font-bold tracking-[0.05em] text-subtle-foreground uppercase'>
@@ -282,12 +295,13 @@ function PeopleTab({
             </p>
             {friends.isPending ? (
               <Skeleton className='h-12' />
-            ) : friends.data?.length ? (
-              <ul>{friends.data.map(f => renderPerson(f))}</ul>
+            ) : shownFriends?.length ? (
+              <ul>{shownFriends.map(f => renderPerson(f))}</ul>
             ) : (
               <p className='text-sm text-muted-foreground'>
-                Bạn chưa có bạn bè nào. Tìm theo email hoặc chia sẻ liên kết
-                mời.
+                {friends.data?.length
+                  ? 'Không có bạn bè nào khớp. Nhập đủ email để tìm tài khoản khác.'
+                  : 'Bạn chưa có bạn bè nào. Tìm theo email hoặc chia sẻ liên kết mời.'}
               </p>
             )}
           </div>
@@ -318,6 +332,17 @@ function PeopleTab({
       {error && <FormAlert>{error}</FormAlert>}
 
       <div className='space-y-2 border-t pt-4'>
+        <label className='flex items-center justify-between gap-3 text-sm font-semibold'>
+          Lời mời hết hạn vào ngày
+          <Input
+            type='date'
+            value={expiry}
+            min={dateAfter(1)}
+            className='w-auto'
+            max={dateAfter(30)}
+            onChange={e => setExpiry(e.target.value || dateAfter(7))}
+          />
+        </label>
         <Button
           onClick={send}
           className='w-full'
@@ -373,25 +398,23 @@ const shareInvite = async (url: string) => {
   }
 };
 
-/** `yyyy-mm-dd` for a date input, in the user's own time zone. */
-const dateAfter = (days: number) => {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return date.toLocaleDateString('sv-SE');
-};
-
-function LinkTab({ tripId, isLeader }: { tripId: string; isLeader: boolean }) {
+function LinkTab({ tripId }: { tripId: string }) {
   const link = useInviteLink(tripId);
+  const move = useMoveInviteLink(tripId);
   const create = useCreateInviteLink(tripId);
   const [showQr, setShowQr] = useState(false);
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState<null | 'new' | 'move'>(null);
   const [expiry, setExpiry] = useState(() => dateAfter(7));
 
-  // 2.1: no working link yet: open one with the default expiry.
-  const missing = link.isSuccess && !link.data;
+  // 1.1: no working link yet: open one with the default expiry, once.
+  const missing =
+    link.isFetchedAfterMount && !link.isFetching && link.data === null;
+  const opened = useRef(false);
   useEffect(() => {
-    if (missing && !create.isPending && !create.isError)
-      create.mutate(undefined);
+    if (missing && !opened.current) {
+      opened.current = true;
+      create.mutate();
+    }
   }, [missing, create]);
 
   const data = link.data ?? create.data;
@@ -434,18 +457,16 @@ function LinkTab({ tripId, isLeader }: { tripId: string; isLeader: boolean }) {
           {new Date(data.expiresAt).toLocaleDateString('vi-VN')}). Ai có liên
           kết đều có thể đăng nhập và tham gia chuyến đi.
         </p>
-        {isLeader && (
-          <Button
-            size='xs'
-            variant='outline'
-            onClick={() => {
-              setExpiry(new Date(data.expiresAt).toLocaleDateString('sv-SE'));
-              setConfirm(true);
-            }}
-          >
-            Đổi thời hạn
-          </Button>
-        )}
+        <Button
+          size='xs'
+          variant='outline'
+          onClick={() => {
+            setExpiry(new Date(data.expiresAt).toLocaleDateString('sv-SE'));
+            setConfirm('move');
+          }}
+        >
+          Đổi thời hạn
+        </Button>
       </div>
 
       {showQr ? (
@@ -476,15 +497,23 @@ function LinkTab({ tripId, isLeader }: { tripId: string; isLeader: boolean }) {
         </Button>
       )}
 
+      <Button
+        variant='ghost'
+        className='w-full'
+        onClick={() => setConfirm('new')}
+      >
+        Tạo liên kết mới
+      </Button>
+
       <ConfirmDialog
-        open={confirm}
-        onOpenChange={setConfirm}
-        pending={create.isPending}
+        pending={move.isPending}
+        open={confirm === 'move'}
         confirmLabel='Lưu thời hạn'
         title='Đổi thời hạn liên kết'
+        onOpenChange={o => !o && setConfirm(null)}
         onConfirm={() =>
-          create.mutate(daysFromToday(expiry), {
-            onSuccess: () => setConfirm(false),
+          move.mutate(expiryAt(expiry), {
+            onSuccess: () => setConfirm(null),
             onError: e => toast.error(ApiError.from(e).message),
           })
         }
@@ -495,12 +524,27 @@ function LinkTab({ tripId, isLeader }: { tripId: string; isLeader: boolean }) {
             type='date'
             value={expiry}
             className='mt-1'
-            min={dateAfter(1)}
+            min={dateAfter(0)}
             max={dateAfter(30)}
-            onChange={e => setExpiry(e.target.value)}
+            onChange={e => setExpiry(e.target.value || dateAfter(7))}
           />
         </label>
         <p>Liên kết và mã QR giữ nguyên, cả hai cùng theo ngày hết hạn mới.</p>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={confirm === 'new'}
+        pending={create.isPending}
+        title='Tạo liên kết mời mới?'
+        confirmLabel='Tạo liên kết mới'
+        onOpenChange={o => !o && setConfirm(null)}
+        onConfirm={() =>
+          create.mutate(undefined, {
+            onSettled: () => setConfirm(null),
+            onError: e => toast.error(ApiError.from(e).message),
+          })
+        }
+      >
+        <p>Liên kết và mã QR đang dùng sẽ không còn hiệu lực.</p>
       </ConfirmDialog>
     </div>
   );
@@ -515,7 +559,7 @@ export function PendingList({
   className?: string;
 }) {
   const invitations = useTripInvitations(tripId);
-  // The link has an expiry instead of a revoke, so only account invitations show.
+  // The link is replaced rather than revoked, so only account invitations show.
   const data = invitations.data?.filter(i => i.kind !== 'link');
   const revoke = useRevokeInvitation(tripId);
   const [target, setTarget] = useState<null | { id: string; label: string }>(

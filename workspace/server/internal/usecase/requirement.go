@@ -131,9 +131,10 @@ func (u *requirementUsecase) SaveDeclaration(ctx context.Context, in *SaveDeclar
 	if err != nil {
 		return nil, err
 	}
-	if saved.Status == model.RequirementConfirmed && (!found || current.Status != model.RequirementConfirmed) {
+	if saved.Status == model.RequirementConfirmed {
 		// The write is committed, so a chat failure is only logged.
-		logSideEffect(ctx, u.announce(ctx, trip, saved), "announce declaration")
+		updated := found && current.Status == model.RequirementConfirmed
+		logSideEffect(ctx, u.announce(ctx, trip, saved, updated), "announce declaration")
 	}
 	return &DeclarationOutput{Requirement: saved}, nil
 }
@@ -163,7 +164,7 @@ func (u *requirementUsecase) GetDeclaration(ctx context.Context, in *GetTripInpu
 	return &DeclarationOutput{Requirement: requirement}, nil
 }
 
-// DeclarationStatuses tells who has declared, never what they wrote.
+// DeclarationStatuses is UC-05-0010, the extension of UC-03-0002 2.1.
 func (u *requirementUsecase) DeclarationStatuses(ctx context.Context, in *GetTripInput) (*DeclarationStatusOutput, error) {
 	trip, err := u.trips.Get(ctx, in.TripID)
 	if err != nil {
@@ -193,7 +194,8 @@ func (u *requirementUsecase) DeclarationStatuses(ctx context.Context, in *GetTri
 	return out, nil
 }
 
-func (u *requirementUsecase) announce(ctx context.Context, trip model.Trip, saved model.PersonalRequirement) error {
+// announce tells the nhóm who declared or updated (UC-05-0009 step 6), never what they wrote.
+func (u *requirementUsecase) announce(ctx context.Context, trip model.Trip, saved model.PersonalRequirement, updated bool) error {
 	statuses, err := u.DeclarationStatuses(ctx, &GetTripInput{UserID: saved.UserID, TripID: trip.ID})
 	if err != nil {
 		return err
@@ -209,8 +211,37 @@ func (u *requirementUsecase) announce(ctx context.Context, trip model.Trip, save
 	}
 	room := service.MatrixRoom{ConversationID: trip.ConversationID, Name: trip.Name}
 	eventID := fmt.Sprintf("%s:%s:declared:%d", trip.ID, saved.UserID, time.Now().UnixNano())
-	return u.matrix.SendNotice(ctx, room, eventID,
-		fmt.Sprintf("%s đã xác nhận khai báo (%d/%d).", name, confirmed, len(statuses.Members)))
+	body := fmt.Sprintf("%s đã xác nhận khai báo (%d/%d).", name, confirmed, len(statuses.Members))
+	if updated {
+		body = name + " đã cập nhật khai báo."
+	}
+	return u.matrix.SendNotice(ctx, room, eventID, body)
+}
+
+// sharedOnly keeps the fields their owner chose to show the group.
+func sharedOnly(r model.PersonalRequirement) model.PersonalRequirement {
+	out := model.PersonalRequirement{
+		UserID: r.UserID, TripID: r.TripID, Status: r.Status, ConfirmedAt: r.ConfirmedAt,
+		SharedFields: r.SharedFields, Dates: []model.DateRange{},
+		RequiredPlaceIDs: []string{}, PreferredPlaceIDs: []string{},
+	}
+	for _, field := range r.SharedFields {
+		switch field {
+		case "dates":
+			out.Dates = r.Dates
+		case "budget_max":
+			out.BudgetMax = r.BudgetMax
+		case "constraints":
+			out.Constraints = r.Constraints
+		case "condition":
+			out.Condition = r.Condition
+		case "required_place_ids":
+			out.RequiredPlaceIDs = r.RequiredPlaceIDs
+		case "preferred_place_ids":
+			out.PreferredPlaceIDs = r.PreferredPlaceIDs
+		}
+	}
+	return out
 }
 
 func declarationDates(input []DeclarationDateInput) ([]model.DateRange, error) {
@@ -280,30 +311,4 @@ func (u *requirementUsecase) validatePlaces(ctx context.Context, requirement *mo
 		return fields
 	}
 	return nil
-}
-
-// sharedOnly keeps the fields a member chose to share; everything else is private.
-func sharedOnly(r model.PersonalRequirement) model.PersonalRequirement {
-	out := model.PersonalRequirement{
-		UserID: r.UserID, TripID: r.TripID, Status: r.Status, ConfirmedAt: r.ConfirmedAt,
-		SharedFields: r.SharedFields, Dates: []model.DateRange{},
-		RequiredPlaceIDs: []string{}, PreferredPlaceIDs: []string{},
-	}
-	for _, field := range r.SharedFields {
-		switch field {
-		case "dates":
-			out.Dates = r.Dates
-		case "budget_max":
-			out.BudgetMax = r.BudgetMax
-		case "constraints":
-			out.Constraints = r.Constraints
-		case "condition":
-			out.Condition = r.Condition
-		case "required_place_ids":
-			out.RequiredPlaceIDs = r.RequiredPlaceIDs
-		case "preferred_place_ids":
-			out.PreferredPlaceIDs = r.PreferredPlaceIDs
-		}
-	}
-	return out
 }

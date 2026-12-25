@@ -9,22 +9,31 @@ import { distanceMetres } from '@/modules/assistant-mock/planView';
 import { useAssistantKeptPlans } from '@/modules/assistant-mock/components/AssistantPlanResults';
 
 /**
- * The server announces a kept plan as plain text; this shows the plan it names,
- * and the text itself while the plan is loading or once it is gone.
+ * The server announces a kept plan as plain text; this shows the plan it refers
+ * to, or says it is gone once deleted (UC-07-0003).
  */
 export function KeptPlanCard({
-  title,
+  planId,
   tripId,
   fallback,
 }: {
-  title: string;
+  planId: string;
   tripId: string;
   fallback: React.ReactNode;
 }) {
-  const plan = useAssistantKeptPlans(tripId, true).data?.find(
-    p => p.title === title
-  );
-  if (!plan) return fallback;
+  const plans = useAssistantKeptPlans(tripId, true).data;
+  const plan = plans?.find(p => p.id === planId);
+  if (!plan)
+    return (
+      <>
+        {fallback}
+        {plans && (
+          <p className='text-center text-xs text-muted-foreground'>
+            Phương án này không còn.
+          </p>
+        )}
+      </>
+    );
 
   const metres = plan.days.reduce(
     (total, day) =>

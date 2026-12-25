@@ -294,17 +294,19 @@ func TestUC_07_0002_Extra_TheConversationIsToldAboutAKeptPlan(t *testing.T) {
 	leader := seedRequestUser(t, app, "keep-notice", "Hà")
 	worker.answerFeasible()
 	conversation := conversationOf(t, app, leader.tripID)
-	keep := func(name string) (groupReply, string) {
+	keep := func(planID, name string) (groupReply, string) {
 		return callLogged(t, app, friendTestUser{token: leader.token}, http.MethodPost,
-			"/trips/"+leader.tripID+"/plans/"+planToKeep(t, app, leader).Data.ID+"/keep", map[string]any{"name": name})
+			"/trips/"+leader.tripID+"/plans/"+planID+"/keep", map[string]any{"name": name})
 	}
 
-	reply, _ := keep("Lịch tiết kiệm")
+	planID := planToKeep(t, app, leader).Data.ID
+	reply, _ := keep(planID, "Lịch tiết kiệm")
 	expect(t, reply, http.StatusOK, "")
-	assert.Equal(t, []string{"Một phương án đã được giữ: Lịch tiết kiệm."}, app.Matrix.Notices(conversation))
+	assert.Equal(t, []string{"Hà đã lưu phương án “Lịch tiết kiệm”. Xem phương án tại /trips/" + leader.tripID + "/plans/" + planID},
+		app.Matrix.Notices(conversation))
 
 	matrixDown(app)
-	reply, logs := keep("Lịch thong thả")
+	reply, logs := keep(planToKeep(t, app, leader).Data.ID, "Lịch thong thả")
 	expect(t, reply, http.StatusOK, "")
 	assertMatrixFailureLogged(t, logs)
 	assert.Len(t, app.Matrix.Notices(conversation), 1)
