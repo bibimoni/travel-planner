@@ -583,6 +583,68 @@ func TestUC_07_0001_Alternative_SenderLooksBackAtEarlierSuggestions(t *testing.T
 	assert.Equal(t, int64(1), chat, "the button's yêu cầu is in no hội thoại")
 }
 
+// TestUC_07_0001_Alternative_LosingADeclaredMemberSuggestsAgain is flow 1.2 with UC-03-0004 3.1: the earlier
+// phương án turn mất hiệu lực, those who remain all see the new one, and the old one cannot be chốt.
+func TestUC_07_0001_Alternative_LosingADeclaredMemberSuggestsAgain(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "plan-again", "Lan")
+	declared := addTripMember(t, app, leader, "plan-again-declared", "Vũ")
+	silent := addTripMember(t, app, leader, "plan-again-silent", "Minh")
+	staying := addTripMember(t, app, leader, "plan-again-staying", "Hà")
+	room := conversationOf(t, app, leader.tripID)
+	worker.answerFeasible()
+	putDeclaration(t, app, declared, map[string]any{"budget_max": 2000000, "status": "confirmed"})
+	first := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"})
+	require.Equal(t, http.StatusOK, first.code(), first.body())
+	plans := "/api/v1/trips/" + leader.tripID + "/plans"
+	old := first.plan(t).Data.ID
+	kept := authorizedJSON(t, app, leader.token, http.MethodPost, plans+"/"+old+"/keep", map[string]any{})
+	require.Equal(t, http.StatusOK, kept.Code, kept.Body.String())
+
+	type run struct {
+		ForGroup bool `json:"for_group"`
+		Plans    []struct {
+			ID          string `json:"id"`
+			Invalidated bool   `json:"invalidated"`
+		} `json:"plans"`
+	}
+	history := func(user planUser) []run {
+		recorder := authorizedJSON(t, app, user.token, http.MethodGet, plans+"/history", nil)
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		var answer struct {
+			Data struct {
+				Runs []run `json:"runs"`
+			} `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &answer))
+		return answer.Data.Runs
+	}
+	removed := authorizedJSON(t, app, leader.token, http.MethodDelete,
+		"/api/v1/trips/"+leader.tripID+"/members/"+silent.id, nil)
+	require.Equal(t, http.StatusOK, removed.Code, removed.Body.String())
+	assert.False(t, history(leader)[0].Plans[0].Invalidated, "they had declared nothing")
+
+	told := len(app.Matrix.Notices(room))
+	left := authorizedJSON(t, app, declared.token, http.MethodPost, "/api/v1/trips/"+leader.tripID+"/leave", nil)
+	require.Equal(t, http.StatusOK, left.Code, left.Body.String())
+	require.Eventually(t, func() bool { return len(app.Matrix.Notices(room)) > told }, 30*time.Second, 200*time.Millisecond)
+
+	assert.Contains(t, app.Matrix.Notices(room)[told], "mất hiệu lực")
+	seen := history(staying)
+	require.Len(t, seen, 1, "the new gợi ý is for everyone, the earlier one only for who asked")
+	assert.True(t, seen[0].ForGroup)
+
+	runs := history(leader)
+	assert.True(t, runs[0].ForGroup)
+	assert.False(t, runs[0].Plans[0].Invalidated)
+	assert.Equal(t, old, runs[1].Plans[0].ID)
+	assert.True(t, runs[1].Plans[0].Invalidated)
+
+	chosen := authorizedJSON(t, app, leader.token, http.MethodPost, plans+"/"+old+"/finalize", nil)
+	assert.Equal(t, http.StatusConflict, chosen.Code, chosen.Body.String())
+	assert.Contains(t, chosen.Body.String(), "PLAN_INVALID")
+}
+
 // TestUC_07_0001_Exception_SolverKeepsSilent hits the deadline: a suggestion that never
 // gets an answer ends lỗi instead of hanging.
 func TestUC_07_0001_Exception_SolverKeepsSilent(t *testing.T) {

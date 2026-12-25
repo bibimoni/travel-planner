@@ -106,6 +106,16 @@ type Plan struct {
 	TotalCostVND int64
 	Days         []PlanDay
 	CreatedAt    time.Time
+	// Invalidated is a phương án made before the nhóm lost a member who had declared: mất hiệu lực.
+	Invalidated bool
+	// ForGroup is one the system suggested again for the whole nhóm, not for one member.
+	ForGroup bool
+}
+
+// Resuggestion is what the latest gợi ý asked for, so it can be asked again for the people who remain.
+type Resuggestion struct {
+	Request   PlanRequest
+	StartDate time.Time
 }
 
 // SuggestionHistoryRuns is how many of their latest gợi ý a member can look back at.
@@ -115,6 +125,7 @@ const SuggestionHistoryRuns = 20
 type SuggestionRun struct {
 	RequestID string
 	CreatedAt time.Time
+	ForGroup  bool
 	Plans     []Plan
 }
 
@@ -127,7 +138,7 @@ func SuggestionRuns(plans []Plan) []SuggestionRun {
 		if !seen {
 			at = len(runs)
 			byRequest[plan.RequestID] = at
-			runs = append(runs, SuggestionRun{RequestID: plan.RequestID, CreatedAt: plan.CreatedAt})
+			runs = append(runs, SuggestionRun{RequestID: plan.RequestID, CreatedAt: plan.CreatedAt, ForGroup: plan.ForGroup})
 		}
 		runs[at].Plans = append(runs[at].Plans, plan)
 		if plan.CreatedAt.Before(runs[at].CreatedAt) {

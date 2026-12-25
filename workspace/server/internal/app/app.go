@@ -228,7 +228,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	})
 
 	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, chatSvc, inviteSvc, notificationSvc, coverSvc, cfg.Matrix.RequestTimeout)
-	groupUC := usecase.NewGroupUsecase(tripSvc, memberSvc, chatSvc, notificationSvc, coverSvc)
+	groupUC := usecase.NewGroupUsecase(tripSvc, memberSvc, chatSvc, notificationSvc, coverSvc, planUC)
 	inviteUC := usecase.NewInviteUsecase(tripSvc, inviteSvc, memberSvc, friendSvc, userSvc, chatSvc, notificationSvc,
 		usecase.InviteUsecaseConfig{SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength, SettleTimeout: cfg.Matrix.RequestTimeout})
 

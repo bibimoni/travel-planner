@@ -31,7 +31,10 @@ type PlanService interface {
 	// History is UC-07-0001 10.2: the member's earlier gợi ý of this trip, newest first.
 	History(ctx context.Context, tripID, userID string) ([]model.SuggestionRun, error)
 	// RecordSuggestion keeps a gợi ý asked from the button findable by its sender.
-	RecordSuggestion(ctx context.Context, userID string, plans []model.Plan) error
+	RecordSuggestion(ctx context.Context, senderID string, plans []model.Plan, forGroup bool) error
+	// Invalidate is UC-07-0001 1.2: the nhóm lost a member, so phương án built on their declaration are
+	// marked mất hiệu lực. It returns what to suggest again, or nil.
+	Invalidate(ctx context.Context, tripID, userID string) (*model.Resuggestion, error)
 	// Keep is UC-07-0002: the plan joins the trip's kept list, owned by this member.
 	Keep(ctx context.Context, in KeepParams) (model.Plan, error)
 	Delete(ctx context.Context, in DeletePlanParams) (DeletePlanResult, error)
@@ -135,12 +138,43 @@ func (s *planService) History(ctx context.Context, tripID, userID string) ([]mod
 	return model.SuggestionRuns(plans), nil
 }
 
-func (s *planService) RecordSuggestion(ctx context.Context, userID string, plans []model.Plan) error {
+func (s *planService) RecordSuggestion(ctx context.Context, senderID string, plans []model.Plan, forGroup bool) error {
 	ids := make([]string, 0, len(plans))
 	for _, plan := range plans {
 		ids = append(ids, plan.ID)
 	}
-	return s.plans.RecordSuggestion(ctx, userID, ids)
+	return s.plans.RecordSuggestion(ctx, senderID, ids, forGroup)
+}
+
+func (s *planService) Invalidate(ctx context.Context, tripID, userID string) (*model.Resuggestion, error) {
+	instance, err := s.plans.Invalidate(ctx, tripID, userID)
+	if err != nil || instance == nil {
+		return nil, err
+	}
+	return resuggestionOf(instance)
+}
+
+// resuggestionOf reads what a gợi ý asked for back from its instance. The places it required or avoided are
+// left out: they are mixed with the choices of the members of that time.
+func resuggestionOf(instance json.RawMessage) (*model.Resuggestion, error) {
+	var stored struct {
+		Config     solverConfig `json:"config"`
+		Provenance struct {
+			StartDate    string  `json:"start_date"`
+			MoneyUnitVND float64 `json:"money_unit_vnd"`
+		} `json:"provenance"`
+	}
+	if err := json.Unmarshal(instance, &stored); err != nil {
+		return nil, fmt.Errorf("read plan instance: %w", err)
+	}
+	startDate, err := time.Parse(time.DateOnly, stored.Provenance.StartDate)
+	if err != nil {
+		return nil, fmt.Errorf("read plan start date: %w", err)
+	}
+	return &model.Resuggestion{StartDate: startDate, Request: model.PlanRequest{
+		Days: stored.Config.Days, PlanCount: stored.Config.KAlternatives,
+		BudgetVND: int64(math.Round(stored.Config.MoneyBudget * stored.Provenance.MoneyUnitVND)),
+	}}, nil
 }
 
 func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Plan, error) {

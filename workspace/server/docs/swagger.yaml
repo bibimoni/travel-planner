@@ -1116,6 +1116,10 @@ definitions:
         items:
           $ref: '#/definitions/controller.planPlaceResponse'
         type: array
+      invalidated:
+        description: 'Invalidated is mất hiệu lực: the nhóm lost a member who had
+          declared after this was made.'
+        type: boolean
       kept_at:
         type: string
       kept_by:
@@ -1391,6 +1395,10 @@ definitions:
     properties:
       created_at:
         type: string
+      for_group:
+        description: ForGroup is a gợi ý the system made again for everyone, not one
+          the reader asked for.
+        type: boolean
       plans:
         items:
           $ref: '#/definitions/controller.planResponse'
