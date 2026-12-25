@@ -65,6 +65,10 @@ export const proposalOf = (text: string) =>
     text
   );
 
+/** The server says it suggested again after the nhóm changed (UC-07-0001 1.2). */
+export const resuggestedOf = (text: string) =>
+  /^([\s\S]+) Xem ở tab Lịch trình: \S*\/trips\/[\w-]+\/itinerary$/.exec(text);
+
 /** Icon for a system update, from what it is about. */
 function EventIcon({ text }: { text: string }) {
   const className = 'mt-px size-3.5 shrink-0 text-primary';
@@ -102,6 +106,7 @@ export function MessageItem(props: MessageItemProps) {
       {
         const proposal = proposalOf(m.text);
         const kept = keptOf(m.text);
+        const resuggested = resuggestedOf(m.text);
         const line = (
           <div className='group/msg flex items-center justify-center gap-1.5'>
             <p className='inline-flex max-w-[92%] items-start gap-2 rounded-2xl border border-border/70 bg-card/80 px-3 py-1.5 text-left text-xs text-muted-foreground'>
@@ -115,6 +120,16 @@ export function MessageItem(props: MessageItemProps) {
                       href={ROUTES.TRIPS.LIVE(props.tripId, proposal[2])}
                     >
                       Mở đề xuất
+                    </Link>
+                  </>
+                ) : resuggested ? (
+                  <>
+                    {resuggested[1]}{' '}
+                    <Link
+                      className='font-bold text-primary hover:underline'
+                      href={ROUTES.TRIPS.TAB(props.tripId, 'itinerary')}
+                    >
+                      Mở lịch trình
                     </Link>
                   </>
                 ) : kept ? (

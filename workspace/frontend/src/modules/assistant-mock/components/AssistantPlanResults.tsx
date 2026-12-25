@@ -28,6 +28,7 @@ import {
 import { RemovePlanButton } from './RemovePlanButton';
 import { SuggestionHistory } from './SuggestionHistory';
 import { assistantApi } from '../services/assistant.api';
+import { useRefreshSuggestions } from '../services/suggestions.refresh';
 import { usePlan, FinalizePlan, type TripInForce } from './FinalizePlan';
 
 const keptKey = (tripId: string) => ['trips', tripId, 'kept-plans'] as const;
@@ -41,6 +42,7 @@ export const useAssistantKeptPlans = (tripId: string, enabled: boolean) =>
 
 export const useKeepAssistantPlan = (tripId: string) => {
   const client = useQueryClient();
+  const refresh = useRefreshSuggestions(tripId);
   return async (id: string, name: string) => {
     try {
       const plan = await assistantApi.keep(tripId, id, name);
@@ -53,7 +55,10 @@ export const useKeepAssistantPlan = (tripId: string) => {
       toast.success('Đã giữ phương án cho chuyến đi.');
       return plan;
     } catch (reason) {
-      toast.error(ApiError.from(reason).message);
+      const error = ApiError.from(reason);
+      toast.error(error.message);
+      // Refused as mất hiệu lực: what is on screen is older than the change.
+      if (error.code === 'PLAN_INVALID') void refresh();
     }
   };
 };
