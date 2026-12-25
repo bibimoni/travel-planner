@@ -424,8 +424,10 @@ type planResponse struct {
 	EndDate      string            `json:"end_date"`
 	TotalCostVND int64             `json:"total_cost_vnd"`
 	Days         []planDayResponse `json:"days"`
-	Requested    int               `json:"requested,omitempty"`
-	Found        int               `json:"found,omitempty"`
+	// Invalidated is mất hiệu lực: the nhóm lost a member who had declared after this was made.
+	Invalidated bool `json:"invalidated,omitempty"`
+	Requested   int  `json:"requested,omitempty"`
+	Found       int  `json:"found,omitempty"`
 	// A pointer keeps the shortfall's false visible while non-suggest responses omit it.
 	DiversitySatisfied *bool          `json:"diversity_satisfied,omitempty"`
 	Plans              []planResponse `json:"plans,omitempty"`
@@ -447,6 +449,8 @@ type suggestionRunResponse struct {
 	RequestID string         `json:"request_id"`
 	CreatedAt time.Time      `json:"created_at"`
 	Plans     []planResponse `json:"plans"`
+	// ForGroup is a gợi ý the system made again for everyone, not one the reader asked for.
+	ForGroup bool `json:"for_group,omitempty"`
 }
 
 type planHistoryResponse struct {
@@ -467,7 +471,7 @@ func presentPlan(plan model.Plan) planResponse {
 	presented := planResponse{
 		ID: plan.ID, TripID: plan.TripID, RequestID: plan.RequestID, Title: plan.Title,
 		Status: string(plan.Status), KeptBy: plan.KeptBy, KeptByName: plan.KeptByName, KeptAt: plan.KeptAt,
-		TotalCostVND: plan.TotalCostVND, Days: make([]planDayResponse, 0, len(plan.Days)),
+		TotalCostVND: plan.TotalCostVND, Days: make([]planDayResponse, 0, len(plan.Days)), Invalidated: plan.Invalidated,
 	}
 	if !plan.StartDate.IsZero() {
 		presented.StartDate = plan.StartDate.Format(time.DateOnly)
@@ -522,7 +526,8 @@ func writePlanHistory(c *gin.Context, out *usecase.PlanHistoryOutput) {
 	runs := make([]suggestionRunResponse, 0, len(out.Runs))
 	for _, run := range out.Runs {
 		presented := suggestionRunResponse{RequestID: run.RequestID, CreatedAt: run.CreatedAt.In(tripClock),
-			Plans: make([]planResponse, 0, len(run.Plans))}
+			ForGroup: run.ForGroup,
+			Plans:    make([]planResponse, 0, len(run.Plans))}
 		for _, plan := range run.Plans {
 			presented.Plans = append(presented.Plans, presentPlan(plan))
 		}

@@ -16,6 +16,8 @@ import (
 // (UC-07-0002), Xem chi tiết phương án (UC-07-0004, the view part) and Chốt phương án (UC-07-0006).
 type PlanUsecase interface {
 	Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanOutput, error)
+	// MemberDeparted reacts to someone who has left or been removed; trip is as it was before.
+	MemberDeparted(ctx context.Context, trip model.Trip, userID string)
 	Parameters(ctx context.Context, in *PlanParametersInput) (*PlanParametersOutput, error)
 	Keep(ctx context.Context, in *KeepPlanInput) (*PlanOutput, error)
 	ListKept(ctx context.Context, in *ListPlansInput) (*ListPlansOutput, error)
@@ -161,11 +163,61 @@ func (u *planUsecase) Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanO
 	}
 	// A gợi ý from the trợ lý already has its yêu cầu; one from the button gets one here (UC-07-0001 10.2).
 	if in.RequestID == "" {
-		logSideEffect(ctx, u.plans.RecordSuggestion(ctx, in.UserID, plans), "record the suggestion history of trip "+trip.ID)
+		logSideEffect(ctx, u.plans.RecordSuggestion(ctx, in.UserID, plans, false), "record the suggestion history of trip "+trip.ID)
 	}
 	found := len(plans)
 	return &PlanOutput{Plan: plans[0], Plans: plans, Requested: request.PlanCount, Found: found,
 		DiversitySatisfied: found == request.PlanCount}, nil
+}
+
+// resuggestLimit bounds a gợi ý made again after the request that caused it has been answered.
+const resuggestLimit = 5 * time.Minute
+
+// MemberDeparted is UC-07-0001 1.2: while the trip is đang lên kế hoạch, losing a member who had declared
+// makes the earlier phương án mất hiệu lực, and new ones are suggested for those who remain.
+// shortcut: the new gợi ý runs in this process and is not retried if the API stops before it ends.
+func (u *planUsecase) MemberDeparted(ctx context.Context, trip model.Trip, userID string) {
+	if trip.Status != model.TripPlanning {
+		return
+	}
+	again, err := u.plans.Invalidate(ctx, trip.ID, userID)
+	if err != nil || again == nil {
+		logSideEffect(ctx, err, "invalidate the plans of trip "+trip.ID)
+		return
+	}
+	run, cancel := settling(ctx, resuggestLimit)
+	go func() {
+		defer cancel()
+		u.suggestAgain(run, trip, *again)
+	}()
+}
+
+func (u *planUsecase) suggestAgain(ctx context.Context, trip model.Trip, again model.Resuggestion) {
+	plans, err := u.plans.Suggest(ctx, service.SuggestParams{TripID: trip.ID, Request: again.Request, StartDate: again.StartDate})
+	if err != nil || len(plans) == 0 {
+		logSideEffect(ctx, err, "suggest again for trip "+trip.ID)
+		u.tellRoom(ctx, trip, uuid.NewString(), "Nhóm vừa thay đổi nên các phương án cũ đã mất hiệu lực, "+
+			"nhưng hệ thống chưa lập được phương án mới. Bạn có thể gợi ý lại tại "+tripLink(trip.ID))
+		return
+	}
+	// The yêu cầu needs a sender, and every nhóm has a Trưởng nhóm.
+	members, err := u.members.List(ctx, trip.GroupID)
+	if err != nil {
+		logSideEffect(ctx, err, "list members of trip "+trip.ID)
+		return
+	}
+	for _, member := range members {
+		if member.Role == model.MemberLeader {
+			logSideEffect(ctx, u.plans.RecordSuggestion(ctx, member.UserID, plans, true),
+				"record the new suggestion of trip "+trip.ID)
+		}
+	}
+	u.tellRoom(ctx, trip, plans[0].ID+":resuggested", "Nhóm vừa thay đổi nên các phương án cũ đã mất hiệu lực. "+
+		"Hệ thống đã gợi ý lại phương án cho những người còn lại, xem tại "+tripLink(trip.ID))
+}
+
+func (u *planUsecase) tellRoom(ctx context.Context, trip model.Trip, eventID, text string) {
+	logSideEffect(ctx, u.matrix.SendNotice(ctx, chatRoom(trip), eventID, text), "tell chat room about trip "+trip.ID)
 }
 
 // History is UC-07-0001 10.2: a member looks back at their own earlier gợi ý of this chuyến đi.
@@ -265,6 +317,9 @@ func (u *planUsecase) Finalize(ctx context.Context, in *GetPlanInput) (*TripOutp
 	closed, err := u.places.ClosedIn(ctx, plan)
 	if err != nil {
 		return nil, err
+	}
+	if plan.Invalidated {
+		return nil, model.ErrPlanInvalid
 	}
 	if len(closed) > 0 {
 		names := make([]string, 0, len(closed))

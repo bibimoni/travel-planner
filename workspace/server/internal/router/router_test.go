@@ -131,6 +131,8 @@ func (stubAgent) SuggestItinerary(context.Context, *usecase.AgentSuggestInput) (
 
 type stubPlans struct{}
 
+func (stubPlans) MemberDeparted(context.Context, model.Trip, string) {}
+
 func (stubPlans) Finalize(context.Context, *usecase.GetPlanInput) (*usecase.TripOutput, error) {
 	return nil, nil
 }

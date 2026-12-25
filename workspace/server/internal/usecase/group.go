@@ -50,17 +50,24 @@ type (
 	ListMembersOutput struct{ Members []model.Member }
 )
 
+// departureHandler is what else must happen once someone is out of the nhóm.
+type departureHandler interface {
+	MemberDeparted(ctx context.Context, trip model.Trip, userID string)
+}
+
 type groupUsecase struct {
 	trips         service.TripService
 	members       service.MemberService
 	chat          service.ChatService
 	notifications service.NotificationService
 	covers        service.CoverService
+	departures    departureHandler
 }
 
 func NewGroupUsecase(trips service.TripService, members service.MemberService, chat service.ChatService,
-	notifications service.NotificationService, covers service.CoverService) GroupUsecase {
-	return &groupUsecase{trips: trips, members: members, chat: chat, notifications: notifications, covers: covers}
+	notifications service.NotificationService, covers service.CoverService, departures departureHandler) GroupUsecase {
+	return &groupUsecase{trips: trips, members: members, chat: chat, notifications: notifications, covers: covers,
+		departures: departures}
 }
 
 // EditTrip is UC-03-0001.
@@ -160,6 +167,7 @@ func (u *groupUsecase) LeaveTrip(ctx context.Context, in *TripActionInput) error
 		return err
 	}
 	logSideEffect(ctx, u.chat.MemberRemoved(ctx, trip.ConversationID, in.UserID), "leave chat room")
+	u.departures.MemberDeparted(ctx, trip, in.UserID)
 	return nil
 }
 
@@ -189,6 +197,7 @@ func (u *groupUsecase) RemoveMember(ctx context.Context, in *MemberActionInput) 
 	logSideEffect(ctx, u.chat.MemberRemoved(ctx, trip.ConversationID, in.TargetID), "remove from chat room")
 	notify(ctx, u.notifications, []string{in.TargetID}, model.NotificationEventMemberRemoved,
 		"Bạn đã bị loại khỏi chuyến đi", "Bạn không còn là thành viên của chuyến đi “"+trip.Name+"”.", "/trips")
+	u.departures.MemberDeparted(ctx, trip, in.TargetID)
 	return nil
 }
 

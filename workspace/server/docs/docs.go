@@ -8389,6 +8389,10 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.planPlaceResponse"
                     }
                 },
+                "invalidated": {
+                    "description": "Invalidated is mất hiệu lực: the nhóm lost a member who had declared after this was made.",
+                    "type": "boolean"
+                },
                 "kept_at": {
                     "type": "string"
                 },
@@ -8797,6 +8801,10 @@ const docTemplate = `{
             "properties": {
                 "created_at": {
                     "type": "string"
+                },
+                "for_group": {
+                    "description": "ForGroup is a gợi ý the system made again for everyone, not one the reader asked for.",
+                    "type": "boolean"
                 },
                 "plans": {
                     "type": "array",
