@@ -96,7 +96,7 @@ func TestSkipLeavesOutBothHalvesOfALongStay(t *testing.T) {
 	plan := model.Plan{Outline: &model.Outline{StartDate: time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC),
 		Stays:     []model.Stay{hanoi, danang, danang, saigon, saigon},
 		Transfers: []model.Transfer{way(hanoi, danang), inside(danang), way(danang, saigon), inside(saigon)}}}
-	part, options, err := s.Skip(plan, "dn", FreeDaysGoHome, onDay(20, 9, 0))
+	part, options, err := s.Skip(plan, nil, "dn", FreeDaysGoHome, onDay(20, 9, 0))
 	require.NoError(t, err)
 	assert.Len(t, options, 3)
 	outline := part.Plan.Outline
@@ -106,6 +106,6 @@ func TestSkipLeavesOutBothHalvesOfALongStay(t *testing.T) {
 	assert.Equal(t, []any{"Hà Nội", "TP. Hồ Chí Minh", 130}, []any{outline.Transfers[0].From, outline.Transfers[0].To, outline.Transfers[0].TypicalMinutes})
 	assert.True(t, outline.Transfers[1].None())
 	assert.Equal(t, [2]int{2, 3}, [2]int{part.From, part.To})
-	_, _, err = s.Skip(plan, "dn", FreeDaysGoHome, onDay(22, 9, 0))
+	_, _, err = s.Skip(plan, nil, "dn", FreeDaysGoHome, onDay(22, 9, 0))
 	assert.ErrorIs(t, err, model.ErrStayNotAhead, "the nhóm is in the first half")
 }

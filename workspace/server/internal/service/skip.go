@@ -25,6 +25,8 @@ type SkippedStay struct {
 	Destination string `json:"destination"`
 	// Text says what happens with the free days.
 	Text string `json:"text"`
+	// MaxStops is the most stops of a day when places are scarce; 0 leaves it to the nhóm.
+	MaxStops int `json:"max_stops,omitempty"`
 }
 
 // SkipOption is one answer that is possible for this khung, in words.
@@ -32,7 +34,7 @@ type SkipOption struct{ Value, Text string }
 
 // Skip cuts a điểm đến out of a running lịch trình: the part it returns has the changed khung and the days to plan again,
 // none when From is after To. Without freeDays the part covers every day an answer could touch.
-func (s *adjustmentService) Skip(plan model.Plan, destinationID, freeDays string, now time.Time) (PlanPart, []SkipOption, error) {
+func (s *adjustmentService) Skip(plan model.Plan, places []Place, destinationID, freeDays string, now time.Time) (PlanPart, []SkipOption, error) {
 	stay := -1
 	for index := 0; plan.Outline != nil && stay < 0 && index < len(plan.Outline.Stays); index++ {
 		// The second half of a long stay is no arrival of its own.
@@ -61,7 +63,38 @@ func (s *adjustmentService) Skip(plan model.Plan, destinationID, freeDays string
 	if len(options) == 0 || !found {
 		return PlanPart{}, options, model.AdjustmentInvalid(strings.Join(slices.Compact(reasons), "; "))
 	}
+	if freeDays == FreeDaysStay || freeDays == FreeDaysGoOn {
+		chosen = s.config.Travel.withEnoughPlaces(chosen, places, now)
+	}
 	return chosen, options, nil
+}
+
+// withEnoughPlaces plans the whole longer stay again, from tomorrow on, when the days that would keep their stops leave
+// too few places for the free days. A limit of stops then spreads the places, so that no day ends up empty.
+func (d InstanceDefaults) withEnoughPlaces(part PlanPart, places []Place, now time.Time) PlanPart {
+	outline := part.Plan.Outline
+	stay := outline.StayOn(part.From)
+	left := func() (count int) {
+		for _, place := range places {
+			if place.Kind != "base" && place.VisitMinutes > 0 && place.DestinationID == outline.Stays[stay].DestinationID &&
+				!slices.ContainsFunc(allStops(part.Plan), func(stop model.ItineraryItem) bool {
+					return stop.PlaceID == place.PlaceID && (stop.DayNo < part.From || stop.DayNo > part.To)
+				}) {
+				count++
+			}
+		}
+		return count
+	}
+	least := max(d.MinPlacesPerDay, 1)
+	if left() >= least*(part.To-part.From+1) {
+		return part
+	}
+	first, last := outline.Range(stay)
+	part.From = min(part.From, max(first, outline.DayOn(now.In(tripLocation))+1))
+	part.To = max(part.To, last)
+	days := part.To - part.From + 1
+	part.Rest.Skip.MaxStops = max((left()+days-1)/days, 1)
+	return part
 }
 
 // stayAhead tells whether the nhóm has not left for a stay yet and there is still time to plan and to apply.

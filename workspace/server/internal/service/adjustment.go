@@ -37,7 +37,7 @@ type AdjustmentService interface {
 	// Rest is what is still ahead of a running lịch trình at this moment; from and to narrow it, 0 leaves an end open.
 	Rest(plan model.Plan, from, to int, now time.Time) (PlanPart, error)
 	// Skip takes a điểm đến that is still ahead out of the lịch trình; options are the possible answers about its days.
-	Skip(plan model.Plan, destinationID, freeDays string, now time.Time) (part PlanPart, options []SkipOption, err error)
+	Skip(plan model.Plan, places []Place, destinationID, freeDays string, now time.Time) (part PlanPart, options []SkipOption, err error)
 	// Replan builds and checks the đề xuất for a rest that was solved again.
 	Replan(ctx context.Context, current, solved model.Plan, part PlanPart, limits model.PlanLimits, places []Place, now time.Time) (model.Alternative, error)
 	// Check judges changed against the lịch trình in force.

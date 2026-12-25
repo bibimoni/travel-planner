@@ -259,3 +259,39 @@ func TestUC_08_0003_Alternative_SkippingAProvinceWithoutTheAssistant(t *testing.
 	expect(t, apply(t, app, trip.leader, proposal.ID), http.StatusOK, "")
 	assert.Equal(t, []any{"Hà Nội", 4, "TP. Hồ Chí Minh", 2}, stayDays(planByID(t, app, trip.leader, openLive(t, app, trip.leader).PlanID).Stays))
 }
+
+func TestUC_08_0003_Alternative_SkippingWhenTheCityHasNoOtherPlaces(t *testing.T) {
+	for answer, tc := range map[string]struct {
+		city string
+		kept []int
+		// bare is the day left when there are fewer places than days.
+		bare int
+	}{
+		"go_on_early": {"TP. Hồ Chí Minh", []int{1, 2}, 0},
+		"stay_longer": {"Hà Nội", []int{1, 6}, 4},
+	} {
+		t.Run(answer, func(t *testing.T) {
+			app, trip := runLongTrip(t, threeCities(t))
+			before := planByID(t, app, trip.leader, trip.planID)
+			require.NoError(t, app.DB.Exec(`UPDATE places SET held_back = true WHERE destination_id = ? AND NOT is_base
+				AND place_id NOT IN (SELECT place_id FROM itinerary_items WHERE itinerary_id = ?)`, destinationID(t, app, tc.city), trip.planID).Error)
+			reply := trip.skip(t, app, answer, func(restOutcome) {})
+			outcome := restReply(t, reply)
+			require.Equal(t, "proposed", outcome.Status, reply.toolReply)
+			expect(t, apply(t, app, trip.leader, outcome.Adjustment.ID), http.StatusOK, "")
+			after := planByID(t, app, trip.leader, openLive(t, app, trip.member).PlanID)
+			require.Len(t, after.Days, 6)
+			for _, day := range tc.kept {
+				assert.Equal(t, before.Days[day-1].Items, after.Days[day-1].Items, "day %d is not planned again", day)
+			}
+			seen := map[string]bool{}
+			for index, day := range after.Days {
+				assert.Equal(t, index+1 == tc.bare, len(day.Items) == 0, "day %d", index+1)
+				for _, stop := range day.Items {
+					assert.False(t, seen[stop.PlaceID], "no place twice")
+					seen[stop.PlaceID] = true
+				}
+			}
+		})
+	}
+}

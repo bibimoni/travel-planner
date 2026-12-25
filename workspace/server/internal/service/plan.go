@@ -186,6 +186,9 @@ func (s *planService) solve(ctx context.Context, in SuggestParams) ([]model.Plan
 		rows, members = kept.withoutVisited(in.Part.withoutElsewhere(rows, members, &in.Request), members, &in.Request)
 		if in.Part.Rest != nil {
 			kept.followPlan(*in.Part, members, in.Request)
+			if skip := in.Part.Rest.Skip; skip != nil && in.Request.Limits.MaxStopsPerDay == 0 {
+				in.Request.Limits.MaxStopsPerDay = skip.MaxStops
+			}
 		}
 	}
 	activeByID := make(map[string]repository.PlaceRow, len(rows))
@@ -847,6 +850,9 @@ const noRoadReason = "không có đường đi từ khách sạn bằng cách di
 
 // reachablePlaces leaves out every place without a road from the hotel and back; a required one ends the suggestion.
 func reachablePlaces(places []repository.PlaceRow, roads RoadTable, baseID string, modes []string, required []string) ([]repository.PlaceRow, map[string]bool, error) {
+	if !slices.ContainsFunc(places, func(place repository.PlaceRow) bool { return !place.IsBase }) {
+		return nil, nil, noFeasible("không còn địa điểm nào để xếp vào những ngày này")
+	}
 	noRoad := map[string]bool{}
 	reachable := make([]repository.PlaceRow, 0, len(places))
 	for _, place := range places {

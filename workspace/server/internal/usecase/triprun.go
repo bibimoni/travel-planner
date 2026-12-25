@@ -285,14 +285,14 @@ func (u *tripRunUsecase) send(ctx context.Context, trip model.Trip, plan model.P
 }
 
 func (u *tripRunUsecase) Rest(ctx context.Context, in *RestInput) (*RestOutput, error) {
-	_, plan, _, err := u.running(ctx, in.UserID, in.TripID, in.PlanID)
+	_, plan, places, err := u.running(ctx, in.UserID, in.TripID, in.PlanID)
 	if err != nil {
 		return nil, err
 	}
 	var part service.PlanPart
 	var options []service.SkipOption
 	if in.SkipDestinationID != "" {
-		part, options, err = u.changes.Skip(plan, in.SkipDestinationID, in.FreeDays, u.now())
+		part, options, err = u.changes.Skip(plan, places, in.SkipDestinationID, in.FreeDays, u.now())
 	} else {
 		part, err = u.changes.Rest(plan, in.FromDay, in.ToDay, u.now())
 	}
