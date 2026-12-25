@@ -74,7 +74,7 @@ func forecast(t *testing.T, codes map[int]int) (*fakeSource, func(*config.Config
 	return source, func(cfg *config.Config) { cfg.Live.Weather.BaseURL = source.URL }
 }
 
-// startWatched is the running trip of startRunning by car from a hotel 334 m before Hồ, with Chùa and nothing else outdoors.
+// startWatched is the running trip of startRunning by car from a hotel 334 m before Hồ, with Chùa in a park and museums elsewhere.
 func startWatched(t *testing.T, adjust ...func(*config.Config)) (*testApp, running) {
 	t.Helper()
 	app, trip := startRunning(t, adjust...)
@@ -83,8 +83,8 @@ func startWatched(t *testing.T, adjust ...func(*config.Config)) (*testApp, runni
 	straightRoads(t, app)
 	require.NoError(t, app.DB.Exec(`INSERT INTO itinerary_returns (itinerary_id, day_no, base_place_id, travel_mode, travel_minutes, travel_km, fare_low, fare_high)
 		VALUES (?, 1, ?, 'car', 4, 1, 0, 0)`, trip.planID, hotelOf(t, app, "Hà Nội")).Error)
-	require.NoError(t, app.DB.Exec("UPDATE places SET category = 'indoor', osm_tags = '{}'").Error)
-	require.NoError(t, app.DB.Exec("UPDATE places SET category = 'leisure' WHERE place_id = ?", trip.place["Chùa"]).Error)
+	require.NoError(t, app.DB.Exec("UPDATE places SET category = 'history', osm_tags = '{\"tourism\": \"museum\"}'").Error)
+	require.NoError(t, app.DB.Exec("UPDATE places SET category = 'leisure', osm_tags = '{\"leisure\": \"park\"}' WHERE place_id = ?", trip.place["Chùa"]).Error)
 	return app, trip
 }
 

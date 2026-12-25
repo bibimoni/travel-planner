@@ -279,8 +279,9 @@ plans:
     # mappings are heuristics operators can tune here without a code change.
     place_tags:
       - tag: outdoor
-        categories: [leisure, history]
+        # Not by category: history holds the museums, leisure the restaurants and bars.
         osm_tags:
+          leisure: [park, garden]
           tourism: [attraction, artwork]
           historic: [monument, memorial]
       - tag: steep
@@ -381,7 +382,7 @@ live:
     max_response_bytes: 1048576
     max_calls: 600            # of all replicas in call_window; 20,000 a month are free: https://docs.tomtom.com/pricing
     call_window: 24h
-    modes:                    # way of travelling → TomTom's travelMode; motorcycle is a beta of theirs
+    modes:                    # way of travelling → TomTom's travelMode; motorcycle is a beta of theirs and took as long as a car in Vietnam on 2026-12-25
       motorbike: motorcycle
       car: car
     credit: "© TomTom"

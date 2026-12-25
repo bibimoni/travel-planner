@@ -191,7 +191,7 @@ func TestEmbeddingJobWritesEveryApplicableSourceAfterCommit(t *testing.T) {
 	revised.Places = append([]seeddata.Place(nil), one.Places...)
 	revised.Places[0].Name += " — bản sửa"
 	revised.Places[0].Category = "leisure"
-	revised.Places[0].OSMTags = map[string]string{"wheelchair": "no"}
+	revised.Places[0].OSMTags = map[string]string{"wheelchair": "no", "leisure": "park"}
 	report = importSeed(t, app, revised, true, afterCommit)
 	require.Len(t, report.Changed, 1)
 	drainEmbeddings(t, app)
