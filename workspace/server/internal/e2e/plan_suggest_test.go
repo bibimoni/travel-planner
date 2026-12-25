@@ -643,6 +643,66 @@ func TestUC_07_0001_Alternative_LosingADeclaredMemberSuggestsAgain(t *testing.T)
 	assert.Contains(t, chosen.Body.String(), "PLAN_INVALID")
 }
 
+// TestUC_07_0001_Alternative_SuggestingAgainKeepsPlaceChoices is the input of flow 1.2: the places of those who
+// remain, plus those asked for in the latest gợi ý unless the one who asked is who left.
+func TestUC_07_0001_Alternative_SuggestingAgainKeepsPlaceChoices(t *testing.T) {
+	for name, leaverAsked := range map[string]bool{"asked by one who stays": false, "asked by the one who leaves": true} {
+		t.Run(name, func(t *testing.T) {
+			app, _, worker := newPlanApp(t)
+			leader := seedRequestUser(t, app, "plan-places", "Lan")
+			leaver := addTripMember(t, app, leader, "plan-places-leaver", "Vũ")
+			worker.answerFeasible()
+			var places []string
+			require.NoError(t, app.DB.Raw(`SELECT place_id FROM places
+				WHERE osm_tags->>'is_base' IS DISTINCT FROM 'true' ORDER BY name LIMIT 4`).Scan(&places).Error)
+			stayerMust, leaverMust, askedMust, askedAvoid := places[0], places[1], places[2], places[3]
+			for member, place := range map[requestUser]string{leader: stayerMust, leaver: leaverMust} {
+				putDeclaration(t, app, member, map[string]any{
+					"budget_max": 2000000, "required_place_ids": []string{place}, "status": "confirmed",
+				})
+			}
+			asker := leader
+			if leaverAsked {
+				asker = leaver
+			}
+			first := suggestByButton(t, app, asker, map[string]any{"days": 2, "budget_vnd": 900000,
+				"start_date": "2026-12-20", "must_visit": []string{askedMust}, "avoid": []string{askedAvoid}})
+			require.Equal(t, http.StatusOK, first.code(), first.body())
+
+			left := authorizedJSON(t, app, leaver.token, http.MethodPost, "/api/v1/trips/"+leader.tripID+"/leave", nil)
+			require.Equal(t, http.StatusOK, left.Code, left.Body.String())
+			var instance string
+			require.Eventually(t, func() bool {
+				var found []string
+				require.NoError(t, app.DB.Raw(`SELECT p.input_snapshot::text FROM itinerary_plans p
+					JOIN system_requests r ON r.request_id = p.request_id
+					WHERE p.trip_id = ? AND r.kind = 'plan_resuggestion'`, leader.tripID).Scan(&found).Error)
+				if len(found) > 0 {
+					instance = found[0]
+				}
+				return instance != ""
+			}, 30*time.Second, 200*time.Millisecond)
+
+			var again struct {
+				Places []struct {
+					ID        string `json:"id"`
+					Mandatory bool   `json:"mandatory"`
+				} `json:"places"`
+			}
+			require.NoError(t, json.Unmarshal([]byte(instance), &again))
+			required := map[string]bool{}
+			for _, place := range again.Places {
+				required[place.ID] = place.Mandatory
+			}
+			assert.True(t, required[stayerMust], "a remaining member's required place")
+			assert.False(t, required[leaverMust], "the departed member's declaration is not used")
+			assert.Equal(t, !leaverAsked, required[askedMust])
+			_, offered := required[askedAvoid]
+			assert.Equal(t, leaverAsked, offered, "an avoided place is left out")
+		})
+	}
+}
+
 // TestUC_07_0001_Exception_SolverKeepsSilent hits the deadline: a suggestion that never
 // gets an answer ends lỗi instead of hanging.
 func TestUC_07_0001_Exception_SolverKeepsSilent(t *testing.T) {
