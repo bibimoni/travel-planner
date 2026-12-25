@@ -147,7 +147,7 @@ func (u *planUsecase) Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanO
 	}
 	request, err := model.NewPlanRequest(model.PlanRequest{
 		Days: days, PlanCount: planCount, BudgetVND: in.BudgetVND, MaxLegMinutes: in.MaxLegMinutes,
-		MustVisit: in.MustVisit, Avoid: in.Avoid,
+		MustVisit: in.MustVisit, Avoid: in.Avoid, AskedBy: in.UserID,
 	}, u.maxDays, u.maxPlanCount)
 	if err != nil {
 		return nil, err

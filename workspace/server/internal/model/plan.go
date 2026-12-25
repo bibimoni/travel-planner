@@ -36,6 +36,8 @@ type PlanRequest struct {
 	// the instance. Personal avoid keyword lists never remove a place from the nhóm.
 	MustVisit []string
 	Avoid     []string
+	// AskedBy is whose choice MustVisit and Avoid were.
+	AskedBy string
 }
 
 // PlanPreference is one member's YÊU CẦU CÁ NHÂN for the trip, flattened from the
@@ -187,6 +189,6 @@ func NewPlanRequest(raw PlanRequest, maxDays, maxPlanCount int) (PlanRequest, er
 	}
 	return PlanRequest{
 		Days: raw.Days, PlanCount: raw.PlanCount, BudgetVND: raw.BudgetVND, MaxLegMinutes: raw.MaxLegMinutes,
-		MustVisit: raw.MustVisit, Avoid: raw.Avoid,
+		MustVisit: raw.MustVisit, Avoid: raw.Avoid, AskedBy: raw.AskedBy,
 	}, nil
 }

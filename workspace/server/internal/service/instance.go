@@ -312,6 +312,12 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		LodgingCost:  map[string]float64{},
 		EndBaseFixed: in.EndBaseFixed,
 	}
+	// Kept apart from the members' own choices, so that a gợi ý made again can ask for the same.
+	if len(in.Request.MustVisit)+len(in.Request.Avoid) > 0 {
+		instance.Provenance["asked_by"] = in.Request.AskedBy
+		instance.Provenance["asked_must_visit"] = in.Request.MustVisit
+		instance.Provenance["asked_avoid"] = in.Request.Avoid
+	}
 	// Day d's absolute start is (d-1)·1440 + the trip's own day start, so the solver's
 	// minutes are a whole-trip epoch and every window below is shifted onto it.
 	open, length := in.Defaults.DayStartMinute, in.Defaults.DayEndMinute-in.Defaults.DayStartMinute

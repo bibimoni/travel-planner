@@ -151,17 +151,20 @@ func (s *planService) Invalidate(ctx context.Context, tripID, userID string) (*m
 	if err != nil || instance == nil {
 		return nil, err
 	}
-	return resuggestionOf(instance)
+	return resuggestionOf(instance, userID)
 }
 
-// resuggestionOf reads what a gợi ý asked for back from its instance. The places it required or avoided are
-// left out: they are mixed with the choices of the members of that time.
-func resuggestionOf(instance json.RawMessage) (*model.Resuggestion, error) {
+// resuggestionOf reads what a gợi ý asked for back from its instance. The places asked for in it go along,
+// unless the one who asked is who departed; each member's own are read again from their declaration.
+func resuggestionOf(instance json.RawMessage, departed string) (*model.Resuggestion, error) {
 	var stored struct {
 		Config     solverConfig `json:"config"`
 		Provenance struct {
-			StartDate    string  `json:"start_date"`
-			MoneyUnitVND float64 `json:"money_unit_vnd"`
+			StartDate    string   `json:"start_date"`
+			MoneyUnitVND float64  `json:"money_unit_vnd"`
+			AskedBy      string   `json:"asked_by"`
+			MustVisit    []string `json:"asked_must_visit"`
+			Avoid        []string `json:"asked_avoid"`
 		} `json:"provenance"`
 	}
 	if err := json.Unmarshal(instance, &stored); err != nil {
@@ -171,10 +174,14 @@ func resuggestionOf(instance json.RawMessage) (*model.Resuggestion, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read plan start date: %w", err)
 	}
-	return &model.Resuggestion{StartDate: startDate, Request: model.PlanRequest{
+	request := model.PlanRequest{
 		Days: stored.Config.Days, PlanCount: stored.Config.KAlternatives,
 		BudgetVND: int64(math.Round(stored.Config.MoneyBudget * stored.Provenance.MoneyUnitVND)),
-	}}, nil
+	}
+	if asked := stored.Provenance; asked.AskedBy != departed {
+		request.AskedBy, request.MustVisit, request.Avoid = asked.AskedBy, asked.MustVisit, asked.Avoid
+	}
+	return &model.Resuggestion{StartDate: startDate, Request: request}, nil
 }
 
 func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Plan, error) {
