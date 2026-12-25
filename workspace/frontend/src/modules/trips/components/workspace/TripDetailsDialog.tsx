@@ -32,6 +32,7 @@ import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { useCurrentUser } from '@/modules/auth/services/auth.query';
 import { CoverPicker } from '@/modules/trips/components/CoverPicker';
 import { EndTripDialog } from '@/modules/tracking/components/TrackingDialogs';
+import { useDeclarationOverview } from '@/modules/declarations/services/declarations.query';
 import {
   Tabs,
   TabsList,
@@ -125,6 +126,19 @@ export function TripDetailsDialog({
   const [ending, setEnding] = useState(false);
   const [roleFor, setRoleFor] = useState<null | TripMember>(null);
   const [error, setError] = useState<null | string>(null);
+  // Losing someone who has declared, before chốt, means suggesting again (UC-03-0003 4.1, UC-03-0004 3.1).
+  const leaving =
+    action?.type === 'remove'
+      ? action.member.user.id
+      : action?.type === 'leave'
+        ? me.id
+        : null;
+  const declarations = useDeclarationOverview(trip.id, leaving !== null);
+  const suggestsAgain =
+    trip.status === 'planning' &&
+    !!declarations.data?.members.some(
+      m => m.user.id === leaving && m.status === 'confirmed'
+    );
 
   const myRole = trip.myRole;
   const canManage = myRole !== 'member' && !readOnly;
@@ -209,11 +223,19 @@ export function TripDetailsDialog({
       label: 'Rời chuyến đi',
       title: `Rời “${trip.name}”?`,
       body: (
-        <p>
-          Bạn không còn xem được hội thoại và lịch trình của chuyến đi này, và
-          vẫn ở các chuyến đi khác. Khoản chi của bạn vẫn được tính khi quyết
-          toán.
-        </p>
+        <>
+          <p>
+            Bạn không còn xem được hội thoại và lịch trình của chuyến đi này, và
+            vẫn ở các chuyến đi khác. Khoản chi của bạn vẫn được tính khi quyết
+            toán.
+          </p>
+          {suggestsAgain && (
+            <p>
+              Hệ thống sẽ báo cho nhóm và gợi ý lại phương án không có khai báo
+              của bạn.
+            </p>
+          )}
+        </>
       ),
     },
     remove: {
@@ -221,10 +243,18 @@ export function TripDetailsDialog({
       label: 'Loại khỏi chuyến đi',
       title: `Loại ${action?.type === 'remove' ? action.member.user.fullName : ''} khỏi chuyến đi?`,
       body: (
-        <p>
-          Người này không còn xem được hội thoại và lịch trình ngay lập tức, và
-          được thông báo. Khoản chi đã ghi vẫn được tính khi quyết toán.
-        </p>
+        <>
+          <p>
+            Người này không còn xem được hội thoại và lịch trình ngay lập tức,
+            và được thông báo. Khoản chi đã ghi vẫn được tính khi quyết toán.
+          </p>
+          {suggestsAgain && (
+            <p>
+              Nếu loại thành viên này, hệ thống sẽ gợi ý lại phương án không có
+              khai báo của họ. Bạn có muốn tiếp tục?
+            </p>
+          )}
+        </>
       ),
     },
   };

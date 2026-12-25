@@ -75,7 +75,8 @@ function PlanSummary({
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const stops = plan.days.reduce((sum, day) => sum + day.items.length, 0);
-  const canKeep = Boolean(onKeep) && plan.status === 'suggested';
+  const canKeep =
+    Boolean(onKeep) && plan.status === 'suggested' && !plan.invalidated;
 
   const keep = async (value: string) => {
     setBusy(true);
@@ -104,6 +105,11 @@ function PlanSummary({
           </span>
         )}
       </div>
+      {plan.invalidated && (
+        <p className='text-xs font-semibold text-destructive-text'>
+          Mất hiệu lực vì nhóm đã thay đổi
+        </p>
+      )}
       <p className='tnum text-xs text-muted-foreground'>
         {plan.days.length} ngày · {stops} điểm · khoảng{' '}
         {formatVnd(plan.totalCostVnd)}

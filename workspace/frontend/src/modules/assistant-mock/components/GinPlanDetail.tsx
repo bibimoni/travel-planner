@@ -103,7 +103,8 @@ export function GinPlanDetail({
     );
 
   const p = plan.data;
-  const open = !!trip && !trip.archived && trip.status !== 'ended';
+  const open =
+    !!trip && !trip.archived && trip.status !== 'ended' && !p.invalidated;
   const inForce = p.id === trip?.scheduleId;
   const current = p.days[Math.min(day, p.days.length - 1)];
   const items = current?.items ?? [];
@@ -187,6 +188,12 @@ export function GinPlanDetail({
           >
             Xem lịch trình
           </Link>
+        </FormAlert>
+      )}
+      {p.invalidated && (
+        <FormAlert>
+          Phương án đã mất hiệu lực vì nhóm đã thay đổi. Phương án này không
+          chốt được nữa.
         </FormAlert>
       )}
       {!!p.invalidPlaces?.length && (

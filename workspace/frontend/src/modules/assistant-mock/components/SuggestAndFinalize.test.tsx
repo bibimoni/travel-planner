@@ -240,6 +240,49 @@ describe('gợi ý phương án', () => {
     ).toHaveAttribute('href', `${base}/plans/plan-9`);
   });
 
+  it('opens what was suggested again for the group and marks the old plans', async () => {
+    const stale = (plan: object) => ({ ...plan, invalidated: true });
+    serveGin({
+      ...declared,
+      [`GET ${base}/plans`]: () => ({
+        data: { plans: [stale(wirePlan('plan-9', 'Đã giữ cũ', 'kept'))] },
+      }),
+      [`GET ${base}/plans/history`]: () => ({
+        data: {
+          runs: [
+            {
+              for_group: true,
+              request_id: 'run-2',
+              created_at: '2030-05-02T10:00:00+07:00',
+              plans: [wirePlan('plan-10', 'Gợi ý lại')],
+            },
+            {
+              request_id: 'run-1',
+              created_at: '2030-05-01T10:00:00+07:00',
+              plans: [stale(wirePlan('plan-9', 'Đã giữ cũ', 'kept'))],
+            },
+          ],
+        },
+      }),
+    });
+    show();
+
+    const history = await screen.findByRole('region', {
+      name: 'Lịch sử phương án đã gợi ý',
+    });
+    expect(within(history).getByText(/Gợi ý lại cho cả nhóm/)).toBeVisible();
+    expect(within(history).getByText('Gợi ý lại')).toBeVisible();
+    expect(
+      within(history).getByText(/1 phương án · Mất hiệu lực/)
+    ).toBeVisible();
+    expect(
+      await screen.findByText('Mất hiệu lực vì nhóm đã thay đổi')
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Chốt phương án' })
+    ).not.toBeInTheDocument();
+  });
+
   it('keeps the form open with the reason when the solver finds nothing', async () => {
     serveGin({
       ...declared,

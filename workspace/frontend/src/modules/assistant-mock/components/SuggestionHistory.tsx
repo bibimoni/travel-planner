@@ -23,6 +23,8 @@ export function SuggestionHistory({
   shown: string[];
 }) {
   const history = useQuery({
+    // The system can suggest again for the nhóm while this is closed.
+    staleTime: 0,
     placeholderData: keepPreviousData,
     // A new result moves the one before it into history.
     queryKey: ['trips', tripId, 'suggestion-history', ...shown],
@@ -50,12 +52,14 @@ export function SuggestionHistory({
     <section className='space-y-2' aria-label='Lịch sử phương án đã gợi ý'>
       <h3 className='font-bold'>Lịch sử phương án đã gợi ý</h3>
       <p className='text-xs text-muted-foreground'>
-        Chỉ bạn thấy các lần gợi ý của mình.
+        Chỉ bạn thấy các lần gợi ý của mình. Cả nhóm thấy các lần hệ thống gợi ý
+        lại.
       </p>
       {earlier.map(run => (
         <details
           key={run.requestId}
           className='group rounded-md border bg-card'
+          open={run.forGroup && !run.plans.every(plan => plan.invalidated)}
         >
           <summary className='flex cursor-pointer items-center gap-2 p-3 text-sm font-semibold'>
             <ChevronRightIcon
@@ -64,6 +68,8 @@ export function SuggestionHistory({
             />
             Lúc {formatTime(run.createdAt)} ngày{' '}
             {formatDm(new Date(run.createdAt))} · {run.plans.length} phương án
+            {run.forGroup && ' · Gợi ý lại cho cả nhóm'}
+            {run.plans.every(plan => plan.invalidated) && ' · Mất hiệu lực'}
           </summary>
           <ul className='space-y-2 border-t p-3'>
             {run.plans.map((plan, i) => (

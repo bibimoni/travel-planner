@@ -146,6 +146,8 @@ export type Plan = {
   requestId?: string;
   keptByName?: string;
   totalCostVnd: number;
+  /** Mất hiệu lực: the nhóm lost a member who had declared after this was made. */
+  invalidated?: boolean;
   keptAt?: null | string;
   status: 'kept' | 'suggested';
   /** Places that stopped operating; only the plan detail lists them. */
@@ -176,6 +178,8 @@ export type SuggestionRun = {
   plans: Plan[];
   requestId: string;
   createdAt: string;
+  /** Suggested again by the system for the whole nhóm, not asked by me. */
+  forGroup?: boolean;
 };
 
 export type MapPlace = {
