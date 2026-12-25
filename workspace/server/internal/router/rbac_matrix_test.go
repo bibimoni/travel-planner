@@ -51,6 +51,7 @@ func TestTripRoleMatrix(t *testing.T) {
 		{http.MethodGet, "/members", 1},
 		{http.MethodPost, "/leave", 1},
 		{http.MethodGet, "/live", 1},
+		{http.MethodGet, "/plans/history", 1},
 		{http.MethodGet, "/itinerary.ics", 1},
 		{http.MethodPost, "/adjustments/a/post", 1},
 		{http.MethodPatch, "", 2},
@@ -59,12 +60,14 @@ func TestTripRoleMatrix(t *testing.T) {
 		{http.MethodPost, "/invitations", 2},
 		{http.MethodGet, "/invitations", 2},
 		{http.MethodPost, "/invite-link", 2},
+		{http.MethodPatch, "/invite-link", 2},
 		{http.MethodPost, "/end", 3},
 		{http.MethodPost, "/plans/p/finalize", 3},
 		{http.MethodPost, "/adjustments/a/apply", 3},
 		{http.MethodPost, "/archive", 3},
 		{http.MethodPost, "/members/u/role", 3},
 		{http.MethodPost, "/leader", 3},
+		{http.MethodPost, "/deputy", 2},
 	}
 	for _, route := range routes {
 		for user, have := range rank {
@@ -92,7 +95,7 @@ func matrixControllers() router.Controllers {
 		Friends: controller.NewFriendController(stubFriends{}), Trip: controller.NewTripController(stubTrips{}),
 		Uploads: controller.NewUploadController(usecase.NewUploadUsecase(nil), 0, 0),
 		// Never called: the request stops at the guard under test.
-		Group:    controller.NewGroupController(usecase.NewGroupUsecase(nil, nil, nil, nil, nil)),
+		Group:    controller.NewGroupController(usecase.NewGroupUsecase(nil, nil, nil, nil, nil, nil)),
 		Invites:  controller.NewInviteController(usecase.NewInviteUsecase(nil, nil, nil, nil, nil, nil, nil, usecase.InviteUsecaseConfig{})),
 		Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{Usecase: stubRequests{}}),
 		Plans:    controller.NewPlanController(stubPlans{}), Agent: controller.NewAgentController(stubAgent{}),

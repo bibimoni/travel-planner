@@ -136,7 +136,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	memberSvc := service.NewMemberService(memberRepo, tripRepo)
 	matrixUC := usecase.NewMatrixUsecase(chatSvc, tripSvc, userSvc, memberSvc, cfg.Matrix.RequestTimeout)
 	inviteSvc := service.NewInviteService(repository.NewInviteRepository(db), service.InviteConfig{
-		DirectTTL: cfg.Invites.DirectTTL, LinkTTL: cfg.Invites.LinkTTL, MaxMembers: cfg.Groups.MaxMembers,
+		DirectTTL: cfg.Invites.DirectTTL, LinkTTL: cfg.Invites.LinkTTL, MaxTTL: cfg.Invites.MaxTTL,
+		MaxMembers: cfg.Groups.MaxMembers,
 	})
 
 	requestRepo := repository.NewSystemRequestRepository(db)
@@ -191,7 +192,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		})
 	placeSvc := service.NewPlaceService(placeRepo)
 	requirementUC := usecase.NewRequirementUsecase(tripSvc,
-		service.NewRequirementService(requirementRepo, embeddingQueue), preferenceSvc, placeSvc)
+		service.NewRequirementService(requirementRepo, embeddingQueue), preferenceSvc, placeSvc, memberSvc)
 
 	notificationRepo := repository.NewNotificationRepository(db)
 	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts, cfg.Notifications.Email.VisibilityTimeout)
@@ -202,6 +203,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			EmailBatchSize:    cfg.Notifications.Email.BatchSize,
 			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
+			SendAttempts:      cfg.Notifications.SendAttempts, RetryWait: cfg.Notifications.ResendWait,
 		})
 	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
 	clock := options.Clock
@@ -226,7 +228,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	})
 
 	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, chatSvc, inviteSvc, notificationSvc, coverSvc, cfg.Matrix.RequestTimeout)
-	groupUC := usecase.NewGroupUsecase(tripSvc, memberSvc, chatSvc, notificationSvc, coverSvc)
+	groupUC := usecase.NewGroupUsecase(tripSvc, memberSvc, chatSvc, notificationSvc, coverSvc, planUC)
 	inviteUC := usecase.NewInviteUsecase(tripSvc, inviteSvc, memberSvc, friendSvc, userSvc, chatSvc, notificationSvc,
 		usecase.InviteUsecaseConfig{SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength, SettleTimeout: cfg.Matrix.RequestTimeout})
 

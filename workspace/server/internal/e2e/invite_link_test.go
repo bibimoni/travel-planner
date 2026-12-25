@@ -3,6 +3,7 @@ package e2e
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -33,6 +34,42 @@ func TestUC_04_0002_Basic_ShareTheLink(t *testing.T) {
 	open := openInvitations(t, app, leader, trip.ID)
 	require.Len(t, open, 1)
 	assert.Equal(t, link.Token, open[0].Token)
+}
+
+func changeExpiry(t *testing.T, app *testApp, who friendTestUser, tripID string, expiresAt time.Time) groupReply {
+	t.Helper()
+	return call(t, app, who, http.MethodPatch, "/trips/"+tripID+"/invite-link", map[string]any{"expires_at": expiresAt})
+}
+
+// 1.2: the same link, and so the same QR code, gets the new deadline.
+func TestUC_04_0002_Alternative_ChangeTheExpiry(t *testing.T) {
+	app := newGroupApp(t)
+	leader, deputy, member, trip := trio(t, app)
+	chosen := time.Now().Add(48 * time.Hour).Truncate(time.Second)
+	expect(t, changeExpiry(t, app, deputy, trip.ID, chosen), http.StatusNotFound, "INVITE_NOT_FOUND")
+	link := createLink(t, app, leader, trip.ID)
+	expect(t, changeExpiry(t, app, member, trip.ID, chosen), http.StatusForbidden, "FORBIDDEN")
+
+	moved := read[groupInvite](t, expect(t, changeExpiry(t, app, deputy, trip.ID, chosen), http.StatusOK, ""))
+
+	assert.Equal(t, link.Token, moved.Token)
+	assert.WithinDuration(t, chosen, moved.ExpiresAt, time.Second)
+	open := openInvitations(t, app, leader, trip.ID)
+	require.Len(t, open, 1)
+	assert.WithinDuration(t, chosen, open[0].ExpiresAt, time.Second)
+}
+
+func TestUC_04_0002_Exception_PassedExpiryKeepsTheOldOne(t *testing.T) {
+	app := newGroupApp(t)
+	leader, trip := ownTrip(t, app)
+	link := createLink(t, app, leader, trip.ID)
+
+	reply := expect(t, changeExpiry(t, app, leader, trip.ID, time.Now().Add(-time.Hour)), http.StatusUnprocessableEntity, "INVALID_INPUT")
+
+	assert.Equal(t, "INVALID", reply.Errors["expires_at"])
+	open := openInvitations(t, app, leader, trip.ID)
+	require.Len(t, open, 1)
+	assert.WithinDuration(t, link.ExpiresAt, open[0].ExpiresAt, time.Second)
 }
 
 func TestUC_04_0002_Alternative_ExpiredOrRevokedLinkIsReplaced(t *testing.T) {

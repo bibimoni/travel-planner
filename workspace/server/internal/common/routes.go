@@ -57,6 +57,7 @@ const (
 	PathLeave   = "/leave"
 	PathRole    = "/role"
 	PathLeader  = "/leader"
+	PathDeputy  = "/deputy"
 
 	PathInviteCandidates = "/invite-candidates"
 	PathInviteLink       = "/invite-link"
@@ -93,6 +94,7 @@ const (
 
 	PathPlans          = "/plans"
 	PathPlanParameters = "/plan-parameters"
+	PathHistory        = "/history"
 	PathSuggest        = "/suggest"
 	PathKeep           = "/keep"
 	PathFinalize       = "/finalize"

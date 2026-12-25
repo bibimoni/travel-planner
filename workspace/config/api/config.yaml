@@ -41,6 +41,7 @@ groups:
 invites:
   direct_ttl: 168h
   link_ttl: 168h
+  max_ttl: 720h
 
 users:
   search_result_limit: 50
@@ -98,6 +99,8 @@ notifications:
   default_page_size: 20
   max_page_size: 50
   heartbeat_interval: 25s
+  send_attempts: 3 # a thông báo that could not be saved is sent again
+  resend_wait: 500ms
   email:
     batch_size: 50
     rate_per_sec: 10

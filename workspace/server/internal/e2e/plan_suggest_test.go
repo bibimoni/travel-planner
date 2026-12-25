@@ -534,6 +534,184 @@ func TestUC_07_0001_Exception_RemovedMemberOrEndedTrip(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, outsider.Code)
 }
 
+// TestUC_07_0001_Alternative_SenderLooksBackAtEarlierSuggestions is flow 10.2: each member reads their own gợi ý,
+// newest first, whether it came from the button or the hội thoại.
+func TestUC_07_0001_Alternative_SenderLooksBackAtEarlierSuggestions(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "plan-history", "Lan")
+	member := addTripMember(t, app, leader, "plan-history-other", "Vũ")
+	worker.answerFeasible()
+	body := map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"}
+
+	first := suggestByButton(t, app, leader, body)
+	require.Equal(t, http.StatusOK, first.code(), first.body())
+	asked := callConfirmedSuggestDuringRun(t, app, poller, leader, `{"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	require.Equal(t, http.StatusOK, asked.status, asked.toolReply)
+
+	history := func(user planUser) []struct {
+		CreatedAt string `json:"created_at"`
+		Plans     []struct {
+			ID string `json:"id"`
+		} `json:"plans"`
+	} {
+		recorder := authorizedJSON(t, app, user.token, http.MethodGet, "/api/v1/trips/"+leader.tripID+"/plans/history", nil)
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		var answer struct {
+			Data struct {
+				Runs []struct {
+					CreatedAt string `json:"created_at"`
+					Plans     []struct {
+						ID string `json:"id"`
+					} `json:"plans"`
+				} `json:"runs"`
+			} `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &answer))
+		return answer.Data.Runs
+	}
+
+	runs := history(leader)
+	require.Len(t, runs, 2, "one gợi ý from the hội thoại, one from the button")
+	assert.Equal(t, first.plan(t).Data.ID, runs[1].Plans[0].ID, "the earlier one comes last")
+	assert.Empty(t, history(member), "another member's gợi ý stay private")
+
+	var chat int64
+	require.NoError(t, app.DB.Raw("SELECT count(*) FROM system_requests WHERE sender_id = ? AND conversation_id IS NULL",
+		leader.id).Scan(&chat).Error)
+	assert.Equal(t, int64(1), chat, "the button's yêu cầu is in no hội thoại")
+}
+
+// TestUC_07_0001_Alternative_LosingADeclaredMemberSuggestsAgain is flow 1.2 with UC-03-0004 3.1: the earlier
+// phương án turn mất hiệu lực, those who remain all see the new one, and the old one cannot be chốt.
+func TestUC_07_0001_Alternative_LosingADeclaredMemberSuggestsAgain(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "plan-again", "Lan")
+	declared := addTripMember(t, app, leader, "plan-again-declared", "Vũ")
+	silent := addTripMember(t, app, leader, "plan-again-silent", "Minh")
+	staying := addTripMember(t, app, leader, "plan-again-staying", "Hà")
+	room := conversationOf(t, app, leader.tripID)
+	worker.answerFeasible()
+	putDeclaration(t, app, declared, map[string]any{"budget_max": 2000000, "status": "confirmed"})
+	first := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"})
+	require.Equal(t, http.StatusOK, first.code(), first.body())
+	plans := "/api/v1/trips/" + leader.tripID + "/plans"
+	old := first.plan(t).Data.ID
+	kept := authorizedJSON(t, app, leader.token, http.MethodPost, plans+"/"+old+"/keep", map[string]any{})
+	require.Equal(t, http.StatusOK, kept.Code, kept.Body.String())
+	second := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"})
+	require.Equal(t, http.StatusOK, second.code(), second.body())
+	spare := second.plan(t).Data.ID
+
+	type run struct {
+		ForGroup bool `json:"for_group"`
+		Plans    []struct {
+			ID          string `json:"id"`
+			Invalidated bool   `json:"invalidated"`
+		} `json:"plans"`
+	}
+	history := func(user planUser) []run {
+		recorder := authorizedJSON(t, app, user.token, http.MethodGet, plans+"/history", nil)
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		var answer struct {
+			Data struct {
+				Runs []run `json:"runs"`
+			} `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &answer))
+		return answer.Data.Runs
+	}
+	removed := authorizedJSON(t, app, leader.token, http.MethodDelete,
+		"/api/v1/trips/"+leader.tripID+"/members/"+silent.id, nil)
+	require.Equal(t, http.StatusOK, removed.Code, removed.Body.String())
+	assert.False(t, history(leader)[0].Plans[0].Invalidated, "they had declared nothing")
+
+	told := len(app.Matrix.Notices(room))
+	left := authorizedJSON(t, app, declared.token, http.MethodPost, "/api/v1/trips/"+leader.tripID+"/leave", nil)
+	require.Equal(t, http.StatusOK, left.Code, left.Body.String())
+	require.Eventually(t, func() bool { return len(app.Matrix.Notices(room)) > told }, 30*time.Second, 200*time.Millisecond)
+
+	assert.Contains(t, app.Matrix.Notices(room)[told], "mất hiệu lực")
+	assert.Contains(t, app.Matrix.Notices(room)[told], "/trips/"+leader.tripID+"/itinerary")
+	seen := history(staying)
+	require.Len(t, seen, 1, "the new gợi ý is for everyone, the earlier one only for who asked")
+	assert.True(t, seen[0].ForGroup)
+
+	runs := history(leader)
+	require.Len(t, runs, 3)
+	assert.True(t, runs[0].ForGroup)
+	assert.False(t, runs[0].Plans[0].Invalidated)
+	assert.Equal(t, old, runs[2].Plans[0].ID)
+	assert.True(t, runs[2].Plans[0].Invalidated)
+
+	late := authorizedJSON(t, app, leader.token, http.MethodPost, plans+"/"+spare+"/keep", map[string]any{})
+	assert.Equal(t, http.StatusConflict, late.Code, late.Body.String())
+	assert.Contains(t, late.Body.String(), "PLAN_INVALID")
+
+	chosen := authorizedJSON(t, app, leader.token, http.MethodPost, plans+"/"+old+"/finalize", nil)
+	assert.Equal(t, http.StatusConflict, chosen.Code, chosen.Body.String())
+	assert.Contains(t, chosen.Body.String(), "PLAN_INVALID")
+}
+
+// TestUC_07_0001_Alternative_SuggestingAgainKeepsPlaceChoices is the input of flow 1.2: the places of those who
+// remain, plus those asked for in the latest gợi ý unless the one who asked is who left.
+func TestUC_07_0001_Alternative_SuggestingAgainKeepsPlaceChoices(t *testing.T) {
+	for name, leaverAsked := range map[string]bool{"asked by one who stays": false, "asked by the one who leaves": true} {
+		t.Run(name, func(t *testing.T) {
+			app, _, worker := newPlanApp(t)
+			leader := seedRequestUser(t, app, "plan-places", "Lan")
+			leaver := addTripMember(t, app, leader, "plan-places-leaver", "Vũ")
+			worker.answerFeasible()
+			var places []string
+			require.NoError(t, app.DB.Raw(`SELECT place_id FROM places
+				WHERE osm_tags->>'is_base' IS DISTINCT FROM 'true' ORDER BY name LIMIT 4`).Scan(&places).Error)
+			stayerMust, leaverMust, askedMust, askedAvoid := places[0], places[1], places[2], places[3]
+			for member, place := range map[requestUser]string{leader: stayerMust, leaver: leaverMust} {
+				putDeclaration(t, app, member, map[string]any{
+					"budget_max": 2000000, "required_place_ids": []string{place}, "status": "confirmed",
+				})
+			}
+			asker := leader
+			if leaverAsked {
+				asker = leaver
+			}
+			first := suggestByButton(t, app, asker, map[string]any{"days": 2, "budget_vnd": 900000,
+				"start_date": "2026-12-20", "must_visit": []string{askedMust}, "avoid": []string{askedAvoid}})
+			require.Equal(t, http.StatusOK, first.code(), first.body())
+
+			left := authorizedJSON(t, app, leaver.token, http.MethodPost, "/api/v1/trips/"+leader.tripID+"/leave", nil)
+			require.Equal(t, http.StatusOK, left.Code, left.Body.String())
+			var instance string
+			require.Eventually(t, func() bool {
+				var found []string
+				require.NoError(t, app.DB.Raw(`SELECT p.input_snapshot::text FROM itinerary_plans p
+					JOIN system_requests r ON r.request_id = p.request_id
+					WHERE p.trip_id = ? AND r.kind = 'plan_resuggestion'`, leader.tripID).Scan(&found).Error)
+				if len(found) > 0 {
+					instance = found[0]
+				}
+				return instance != ""
+			}, 30*time.Second, 200*time.Millisecond)
+
+			var again struct {
+				Places []struct {
+					ID        string `json:"id"`
+					Mandatory bool   `json:"mandatory"`
+				} `json:"places"`
+			}
+			require.NoError(t, json.Unmarshal([]byte(instance), &again))
+			required := map[string]bool{}
+			for _, place := range again.Places {
+				required[place.ID] = place.Mandatory
+			}
+			assert.True(t, required[stayerMust], "a remaining member's required place")
+			assert.False(t, required[leaverMust], "the departed member's declaration is not used")
+			assert.Equal(t, !leaverAsked, required[askedMust])
+			_, offered := required[askedAvoid]
+			assert.Equal(t, leaverAsked, offered, "an avoided place is left out")
+		})
+	}
+}
+
 // TestUC_07_0001_Exception_SolverKeepsSilent hits the deadline: a suggestion that never
 // gets an answer ends lỗi instead of hanging.
 func TestUC_07_0001_Exception_SolverKeepsSilent(t *testing.T) {

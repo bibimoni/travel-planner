@@ -64,6 +64,21 @@ func TestUC_08_0006_Alternative_TellingPeopleFails(t *testing.T) {
 	assert.Equal(t, map[string]string{pending.ID: "expired"}, statuses(t, app, trip.member))
 }
 
+func TestUC_08_0006_Alternative_AFailedNoticeIsSentAgain(t *testing.T) {
+	app, trip := startRunning(t)
+	require.NoError(t, app.DB.Exec(`CREATE SEQUENCE notice_tries`).Error)
+	require.NoError(t, app.DB.Exec(`CREATE FUNCTION fail_first_notice() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN IF nextval('notice_tries') = 1 THEN RAISE EXCEPTION 'forced write failure'; END IF; RETURN NEW; END $$`).Error)
+	require.NoError(t, app.DB.Exec(`CREATE TRIGGER fail_first_notice BEFORE INSERT ON notifications
+		FOR EACH ROW EXECUTE FUNCTION fail_first_notice()`).Error)
+
+	endTrip(t, app, trip.leader.asFriend(), trip.leader.tripID)
+
+	for _, who := range []planUser{trip.leader, trip.member} {
+		assert.Equal(t, int64(1), notificationCountOfType(t, app, who.id, "trip.ended"))
+	}
+}
+
 func TestUC_08_0006_Exception_EndedInAnotherSession(t *testing.T) {
 	app, trip := startRunning(t)
 	endTrip(t, app, trip.leader.asFriend(), trip.leader.tripID)

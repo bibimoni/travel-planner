@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -28,7 +29,6 @@ type groupTrip struct {
 	StartDate   string `json:"start_date"`
 	EndDate     string `json:"end_date"`
 	Archived    bool   `json:"archived"`
-	Existing    bool   `json:"existing"`
 	Revision    string `json:"revision"`
 	ScheduleID  string `json:"schedule_id"`
 	MemberCount int    `json:"member_count"`
@@ -39,16 +39,20 @@ type groupTrip struct {
 }
 
 type groupInvite struct {
-	ID            string `json:"id"`
-	InviteID      string `json:"invite_id"`
-	Token         string `json:"token"`
-	TripID        string `json:"trip_id"`
-	TripName      string `json:"trip_name"`
-	AlreadyMember bool   `json:"already_member"`
+	ID            string    `json:"id"`
+	InviteIDs     []string  `json:"invite_ids"`
+	Token         string    `json:"token"`
+	TripID        string    `json:"trip_id"`
+	TripName      string    `json:"trip_name"`
+	ExpiresAt     time.Time `json:"expires_at"`
+	AlreadyMember bool      `json:"already_member"`
 	Inviter       struct {
 		UserID string `json:"user_id"`
 	} `json:"inviter"`
-	Invited []string `json:"invited"`
+	Invited    []string `json:"invited"`
+	Recipients []struct {
+		UserID string `json:"user_id"`
+	} `json:"recipients"`
 	Skipped []struct {
 		UserID string `json:"user_id"`
 		Reason string `json:"reason"`
@@ -125,7 +129,7 @@ func answer(t *testing.T, app *testApp, who friendTestUser, inviteID, verb strin
 func joinTrip(t *testing.T, app *testApp, leader friendTestUser, tripID string, who friendTestUser) {
 	t.Helper()
 	sent := read[groupInvite](t, expect(t, inviteTo(t, app, leader, tripID, who), http.StatusCreated, ""))
-	expect(t, answer(t, app, who, sent.InviteID, "accept"), http.StatusOK, "")
+	expect(t, answer(t, app, who, sent.InviteIDs[0], "accept"), http.StatusOK, "")
 }
 
 func setRole(t *testing.T, app *testApp, actor friendTestUser, tripID string, who friendTestUser, role string) groupReply {
