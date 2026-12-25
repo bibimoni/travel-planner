@@ -598,6 +598,9 @@ func TestUC_07_0001_Alternative_LosingADeclaredMemberSuggestsAgain(t *testing.T)
 	old := first.plan(t).Data.ID
 	kept := authorizedJSON(t, app, leader.token, http.MethodPost, plans+"/"+old+"/keep", map[string]any{})
 	require.Equal(t, http.StatusOK, kept.Code, kept.Body.String())
+	second := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"})
+	require.Equal(t, http.StatusOK, second.code(), second.body())
+	spare := second.plan(t).Data.ID
 
 	type run struct {
 		ForGroup bool `json:"for_group"`
@@ -628,15 +631,21 @@ func TestUC_07_0001_Alternative_LosingADeclaredMemberSuggestsAgain(t *testing.T)
 	require.Eventually(t, func() bool { return len(app.Matrix.Notices(room)) > told }, 30*time.Second, 200*time.Millisecond)
 
 	assert.Contains(t, app.Matrix.Notices(room)[told], "mất hiệu lực")
+	assert.Contains(t, app.Matrix.Notices(room)[told], "/trips/"+leader.tripID+"/itinerary")
 	seen := history(staying)
 	require.Len(t, seen, 1, "the new gợi ý is for everyone, the earlier one only for who asked")
 	assert.True(t, seen[0].ForGroup)
 
 	runs := history(leader)
+	require.Len(t, runs, 3)
 	assert.True(t, runs[0].ForGroup)
 	assert.False(t, runs[0].Plans[0].Invalidated)
-	assert.Equal(t, old, runs[1].Plans[0].ID)
-	assert.True(t, runs[1].Plans[0].Invalidated)
+	assert.Equal(t, old, runs[2].Plans[0].ID)
+	assert.True(t, runs[2].Plans[0].Invalidated)
+
+	late := authorizedJSON(t, app, leader.token, http.MethodPost, plans+"/"+spare+"/keep", map[string]any{})
+	assert.Equal(t, http.StatusConflict, late.Code, late.Body.String())
+	assert.Contains(t, late.Body.String(), "PLAN_INVALID")
 
 	chosen := authorizedJSON(t, app, leader.token, http.MethodPost, plans+"/"+old+"/finalize", nil)
 	assert.Equal(t, http.StatusConflict, chosen.Code, chosen.Body.String())

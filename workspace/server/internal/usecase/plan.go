@@ -193,11 +193,13 @@ func (u *planUsecase) MemberDeparted(ctx context.Context, trip model.Trip, userI
 }
 
 func (u *planUsecase) suggestAgain(ctx context.Context, trip model.Trip, again model.Resuggestion) {
+	// The web app turns this ending into a button to the tab.
+	where := " Xem ở tab Lịch trình: " + tripLink(trip.ID) + "/itinerary"
 	plans, err := u.plans.Suggest(ctx, service.SuggestParams{TripID: trip.ID, Request: again.Request, StartDate: again.StartDate})
 	if err != nil || len(plans) == 0 {
 		logSideEffect(ctx, err, "suggest again for trip "+trip.ID)
 		u.tellRoom(ctx, trip, uuid.NewString(), "Nhóm vừa thay đổi nên các phương án cũ đã mất hiệu lực, "+
-			"nhưng hệ thống chưa lập được phương án mới. Bạn có thể gợi ý lại tại "+tripLink(trip.ID))
+			"nhưng hệ thống chưa lập được phương án mới. Bạn có thể gợi ý lại."+where)
 		return
 	}
 	// The yêu cầu needs a sender, and every nhóm has a Trưởng nhóm.
@@ -213,7 +215,7 @@ func (u *planUsecase) suggestAgain(ctx context.Context, trip model.Trip, again m
 		}
 	}
 	u.tellRoom(ctx, trip, plans[0].ID+":resuggested", "Nhóm vừa thay đổi nên các phương án cũ đã mất hiệu lực. "+
-		"Hệ thống đã gợi ý lại phương án cho những người còn lại, xem tại "+tripLink(trip.ID))
+		"Hệ thống đã gợi ý lại phương án cho những người còn lại."+where)
 }
 
 func (u *planUsecase) tellRoom(ctx context.Context, trip model.Trip, eventID, text string) {

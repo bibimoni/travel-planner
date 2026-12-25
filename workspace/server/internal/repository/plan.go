@@ -649,7 +649,7 @@ func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) (string, er
 			title = model.DefaultPlanName(number)
 		}
 		result := tx.Table("itinerary_plans").
-			Where("itinerary_id = ? AND trip_id = ? AND kept_by IS NULL AND solve_status = ? AND deleted_at IS NULL AND "+notFromProposal,
+			Where("itinerary_id = ? AND trip_id = ? AND kept_by IS NULL AND solve_status = ? AND deleted_at IS NULL AND feasibility = 'feasible' AND "+notFromProposal,
 				p.PlanID, p.TripID, SolveSolved).
 			Updates(map[string]any{
 				"kept_by": p.KeptBy, "kept_at": time.Now(), "status": model.PlanKept,
@@ -661,12 +661,13 @@ func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) (string, er
 		if result.RowsAffected == 1 {
 			return nil
 		}
-		// Nothing moved: either the plan is not this trip's, or it is already kept.
+		// Nothing moved: the plan is not this trip's, is already kept, or is mất hiệu lực.
 		var existing struct {
-			TripID string  `gorm:"column:trip_id"`
-			KeptBy *string `gorm:"column:kept_by"`
+			TripID      string  `gorm:"column:trip_id"`
+			KeptBy      *string `gorm:"column:kept_by"`
+			Feasibility string  `gorm:"column:feasibility"`
 		}
-		if err := tx.Table("itinerary_plans").Select("trip_id, kept_by").
+		if err := tx.Table("itinerary_plans").Select("trip_id, kept_by, feasibility::text AS feasibility").
 			Where("itinerary_id = ? AND deleted_at IS NULL AND "+notFromProposal, p.PlanID).Take(&existing).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return model.ErrPlanNotFound
@@ -675,6 +676,9 @@ func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) (string, er
 		}
 		if existing.TripID != p.TripID {
 			return model.ErrPlanNotFound
+		}
+		if existing.KeptBy == nil && existing.Feasibility == "invalidated" {
+			return model.ErrPlanInvalid
 		}
 		return model.ErrPlanAlreadyKept
 	})
