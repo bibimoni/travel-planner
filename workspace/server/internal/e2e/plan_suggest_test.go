@@ -61,18 +61,20 @@ type planEnvelope struct {
 }
 
 type planItemBody struct {
-	Day          int    `json:"day"`
-	Seq          int    `json:"seq"`
-	PlaceID      string `json:"place_id"`
-	PlaceName    string `json:"place_name"`
-	Category     string `json:"category"`
-	ArriveAt     string `json:"arrive_at"`
-	DepartAt     string `json:"depart_at"`
-	EstCostVND   int64  `json:"est_cost_vnd"`
-	HoursUnknown bool   `json:"hours_unknown"`
-	HoursNote    string `json:"hours_note"`
-	FeeUnknown   bool   `json:"fee_unknown"`
-	FeeNote      string `json:"fee_note"`
+	Day          int     `json:"day"`
+	Seq          int     `json:"seq"`
+	PlaceID      string  `json:"place_id"`
+	PlaceName    string  `json:"place_name"`
+	Category     string  `json:"category"`
+	Lat          float64 `json:"lat"`
+	Lon          float64 `json:"lon"`
+	ArriveAt     string  `json:"arrive_at"`
+	DepartAt     string  `json:"depart_at"`
+	EstCostVND   int64   `json:"est_cost_vnd"`
+	HoursUnknown bool    `json:"hours_unknown"`
+	HoursNote    string  `json:"hours_note"`
+	FeeUnknown   bool    `json:"fee_unknown"`
+	FeeNote      string  `json:"fee_note"`
 }
 
 // newPlanApp starts the app against a fake Harness poller and a fake worker that consumes the

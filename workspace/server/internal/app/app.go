@@ -199,7 +199,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Batch: cfg.Plans.Queue.CollectBatch, PollInterval: cfg.Plans.Queue.PollInterval,
 		})
 	requirementUC := usecase.NewRequirementUsecase(tripSvc,
-		service.NewRequirementService(requirementRepo, embeddingQueue), preferenceSvc, placeSvc, memberSvc)
+		service.NewRequirementService(requirementRepo, embeddingQueue), preferenceSvc, placeSvc, memberSvc, chatSvc)
 
 	notificationRepo := repository.NewNotificationRepository(db)
 	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts, cfg.Notifications.Email.VisibilityTimeout)
@@ -281,9 +281,9 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 				cfg.Storage.AvatarMaxBytes, cfg.Storage.AvatarMultipartOverheadBytes),
 			Friends:      controller.NewFriendController(friendUC),
 			Trip:         controller.NewTripController(tripUC),
+			Matrix:       controller.NewMatrixController(matrixUC),
 			Group:        controller.NewGroupController(groupUC),
 			Invites:      controller.NewInviteController(inviteUC),
-			Matrix:       controller.NewMatrixController(matrixUC),
 			Requirements: controller.NewRequirementController(requirementUC),
 			Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{
 				Usecase: requestUC, HeartbeatInterval: cfg.Requests.HeartbeatInterval,
@@ -296,6 +296,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 				controller.LiveCredit{Source: string(model.FromTraffic), Text: cfg.Live.Traffic.Credit, URL: cfg.Live.Traffic.CreditURL},
 				controller.LiveCredit{Source: string(model.FromWeather), Text: cfg.Live.Weather.Credit, URL: cfg.Live.Weather.CreditURL}),
 			Outlines: controller.NewOutlineController(outlineUC),
+			Places:   controller.NewPlaceController(usecase.NewPlaceUsecase(placeSvc)),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: notificationUC, HeartbeatInterval: cfg.Notifications.HeartbeatInterval,
 				StillAuthorized: middleware.StillAuthorized(sessionSvc, userSvc),

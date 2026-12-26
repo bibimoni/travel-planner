@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -139,11 +140,11 @@ func (d declaredLimits) with(requirement model.PersonalRequirement) declaredLimi
 		d.budget = requirement.BudgetMax
 	}
 	if len(requirement.Dates) > 0 {
+		dates := mergeAdjacentDates(requirement.Dates)
 		if d.hasDates {
-			d.dates = intersectDates(d.dates, requirement.Dates)
-		} else {
-			d.dates = requirement.Dates
+			dates = intersectDates(d.dates, dates)
 		}
+		d.dates = dates
 		d.hasDates = true
 	}
 	d.required = append(d.required, requirement.RequiredPlaceIDs...)
@@ -271,11 +272,7 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 			view.Fields = preferenceFields(profile, view.Source)
 		}
 		view.Notes = slices.DeleteFunc(memberNotes(requirement, profile), func(note PlanParameterNote) bool { return !visible(note.Field) })
-		for field, empty := range preferenceFields(model.PreferenceProfile{}, view.Source) {
-			if !visible(field) {
-				view.Fields[field] = empty
-			}
-		}
+		maps.DeleteFunc(view.Fields, func(field string, _ PlanParameterValue) bool { return !visible(field) })
 		// Only saved preferences or a declaration (even a draft) can be pending; a member
 		// with neither has nothing to process and plans on neutral defaults.
 		hasPreferences := requirementErr == nil ||
@@ -747,6 +744,23 @@ func requirementNotes(requirement model.PersonalRequirement) []PlanParameterNote
 		}
 	}
 	return notes
+}
+
+// mergeAdjacentDates joins sorted ranges that touch: days picked one by one are one stay.
+func mergeAdjacentDates(ranges []model.DateRange) []model.DateRange {
+	sorted := append([]model.DateRange(nil), ranges...)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].StartDate.Before(sorted[j].StartDate) })
+	merged := sorted[:0]
+	for _, span := range sorted {
+		if n := len(merged); n > 0 && !span.StartDate.After(merged[n-1].EndDate.AddDate(0, 0, 1)) {
+			if span.EndDate.After(merged[n-1].EndDate) {
+				merged[n-1].EndDate = span.EndDate
+			}
+			continue
+		}
+		merged = append(merged, span)
+	}
+	return merged
 }
 
 func intersectDates(left, right []model.DateRange) []model.DateRange {

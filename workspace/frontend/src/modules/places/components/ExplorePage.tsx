@@ -16,6 +16,7 @@ import {
 import { cn } from '@/shared/lib/utils';
 import { formatVnd } from '@/shared/lib/format';
 import { ROUTES } from '@/shared/constants/routes';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { RouteMap } from '@/shared/components/RouteMap';
@@ -36,6 +37,7 @@ import {
 } from '@/shared/components/ui/toggle-group';
 
 import { PlaceDetail } from './PlaceDetail';
+import { GinExplorePage } from './GinExplorePage';
 
 const CATEGORIES = Object.keys(CATEGORY_LABEL) as PlaceCategory[];
 const DISTANCES = [
@@ -49,6 +51,16 @@ const DISTANCES = [
  * (`?trip=`), members also see fit and can choose a place (UC-06-0003).
  */
 export function ExplorePage() {
+  const tripId = useSearchParams().get('trip') ?? undefined;
+  // Demo trips keep the illustrated catalogue; everything else is real data.
+  return tripId && !isGinTripId(tripId) ? (
+    <DemoExplorePage />
+  ) : (
+    <GinExplorePage tripId={tripId} />
+  );
+}
+
+function DemoExplorePage() {
   const sp = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();

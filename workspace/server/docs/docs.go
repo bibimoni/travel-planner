@@ -2020,7 +2020,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "NO_PENDING_RECIPIENT",
+                        "description": "NO_PENDING_RECIPIENT; LINK_NOT_REVOCABLE",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -2033,6 +2033,63 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/map/places": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "places"
+                ],
+                "summary": "List places with their coordinates",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/controller.placeResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -6855,6 +6912,61 @@ const docTemplate = `{
             }
         },
         "/api/v1/trips/{trip_id}/requirements/me": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "requirements"
+                ],
+                "summary": "Get the caller's declaration for a trip",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.declarationResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            },
             "put": {
                 "security": [
                     {
@@ -9986,6 +10098,40 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.placeResponse": {
+            "type": "object",
+            "properties": {
+                "base": {
+                    "description": "Base marks the lodging every plan day starts from and returns to.",
+                    "type": "boolean"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lat": {
+                    "type": "number"
+                },
+                "lon": {
+                    "type": "number"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "visit_minutes": {
+                    "type": "integer"
+                },
+                "windows": {
+                    "description": "Windows are today's opening hours; empty when they are unknown.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.placeWindow"
+                    }
+                }
+            }
+        },
         "controller.placeSearchResponse": {
             "type": "object",
             "properties": {
@@ -10012,6 +10158,17 @@ const docTemplate = `{
                         "meaning",
                         "name"
                     ]
+                }
+            }
+        },
+        "controller.placeWindow": {
+            "type": "object",
+            "properties": {
+                "close_minute": {
+                    "type": "integer"
+                },
+                "open_minute": {
+                    "type": "integer"
                 }
             }
         },
@@ -10134,6 +10291,12 @@ const docTemplate = `{
                 },
                 "hours_unknown": {
                     "type": "boolean"
+                },
+                "lat": {
+                    "type": "number"
+                },
+                "lon": {
+                    "type": "number"
                 },
                 "place_id": {
                     "type": "string"
@@ -12089,7 +12252,7 @@ const docTemplate = `{
                 },
                 "message": {
                     "type": "string",
-                    "example": "Some fields are not valid."
+                    "example": "Một số thông tin chưa hợp lệ."
                 },
                 "success": {
                     "type": "boolean",

@@ -71,6 +71,25 @@ func TestUC_05_0010_Basic_EveryFieldThatCanBeSharedIsShown(t *testing.T) {
 	}
 }
 
+// UC-05-0009 step 6: the nhóm hears that a declaration changed, not what changed.
+func TestUC_05_0009_Extra_TheNhomIsToldAboutAnUpdate(t *testing.T) {
+	app := newGroupApp(t)
+	leader, trip := ownTrip(t, app)
+	declare := func(budget int) {
+		expect(t, call(t, app, leader, http.MethodPut, "/trips/"+trip.ID+"/requirements/me",
+			map[string]any{"budget_max": budget, "status": "confirmed"}), http.StatusOK, "")
+	}
+
+	declare(2000000)
+	declare(3000000)
+
+	notices := app.Matrix.Notices(conversationOf(t, app, trip.ID))
+	require.Len(t, notices, 2)
+	assert.Contains(t, notices[0], "đã xác nhận khai báo (1/1).")
+	assert.Contains(t, notices[1], "đã cập nhật khai báo.")
+	assert.NotContains(t, notices[1], "3000000")
+}
+
 func TestUC_05_0010_Exception_JustRemoved(t *testing.T) {
 	app := newGroupApp(t)
 	leader, _, member, trip := trio(t, app)

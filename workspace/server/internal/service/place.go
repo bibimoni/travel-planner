@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"time"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
@@ -32,12 +33,26 @@ type PlaceService interface {
 	Destination(ctx context.Context, id string) (model.Destination, error)
 	// Destinations lists every điểm đến with its hotels.
 	Destinations(ctx context.Context) ([]DestinationChoice, error)
+	// Markers lists the places a map can pin, marking the lodging base plans start from.
+	Markers(ctx context.Context) ([]PlaceMarker, error)
 }
 
 // DestinationChoice is one điểm đến a member can pick, with its hotel choices.
 type DestinationChoice struct {
 	Destination model.Destination
 	Hotels      []PlaceChoice
+}
+
+type PlaceMarker struct {
+	ID           string
+	Name         string
+	Category     string
+	Lat          float64
+	Lon          float64
+	Base         bool
+	VisitMinutes int
+	// Windows are today's opening hours; empty when they are unknown.
+	Windows []repository.PlaceWindow
 }
 
 type placeService struct {
@@ -142,4 +157,22 @@ func (s *placeService) ClosedIn(ctx context.Context, plan model.Plan) ([]PlaceCh
 		closed = append(closed, PlaceChoice{ID: row.PlaceID, Name: row.Name})
 	}
 	return closed, nil
+}
+
+func (s *placeService) Markers(ctx context.Context) ([]PlaceMarker, error) {
+	rows, err := s.places.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	markers := make([]PlaceMarker, 0, len(rows))
+	today := tripWeekday(time.Now().In(tripLocation), 1)
+	for _, row := range rows {
+		var windows []repository.PlaceWindow
+		if row.HoursState != model.PlaceFactUnknown {
+			windows = row.WeekdayWindows[today]
+		}
+		markers = append(markers, PlaceMarker{ID: row.PlaceID, Name: row.Name, Category: row.Category, Lat: row.Lat, Lon: row.Lon, Base: row.IsBase,
+			VisitMinutes: row.VisitMinutes, Windows: windows})
+	}
+	return markers, nil
 }

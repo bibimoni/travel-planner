@@ -659,6 +659,8 @@ type planItemResponse struct {
 	PlaceID   string    `json:"place_id"`
 	PlaceName string    `json:"place_name"`
 	Category  string    `json:"category,omitempty"`
+	Lat       float64   `json:"lat"`
+	Lon       float64   `json:"lon"`
 	ArriveAt  time.Time `json:"arrive_at"`
 	DepartAt  time.Time `json:"depart_at"`
 	// EstCostVND is the fee for one person.
@@ -831,7 +833,7 @@ func presentStops(stops []model.ItineraryItem) []planItemResponse {
 	for _, item := range stops {
 		presented = append(presented, planItemResponse{
 			Day: item.DayNo, Seq: item.SeqNo, PlaceID: item.PlaceID, PlaceName: item.PlaceName,
-			Category: item.Category, ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock),
+			Category: item.Category, Lat: item.Lat, Lon: item.Lon, ArriveAt: item.ArriveAt.In(tripClock), DepartAt: item.DepartAt.In(tripClock),
 			EstCostVND: item.EstCostVND, placeFactsResponse: presentFacts(item), Travel: presentLeg(item.Travel),
 		})
 	}

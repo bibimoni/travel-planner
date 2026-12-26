@@ -4,6 +4,8 @@ import { asksForm } from "./gin-tools.js";
 
 type AssistantUpdate = Extract<JsonAgentSessionEvent, { type: "message_update" }>["assistantMessageEvent"];
 
+export const RUN_FAILED_MESSAGE = "Đã có lỗi xảy ra, vui lòng thử lại.";
+
 export class ToolCallLimitError extends Error {
   constructor(readonly limit: number) {
     super(`The assistant exceeded the limit of ${limit} tool calls.`);
@@ -112,7 +114,7 @@ export class EventTranslator {
       case "error": {
         const message: string = typeof event.error === "string" ? event.error : "The model stream failed.";
         if (this.waitingForAnswer) return [];
-        return this.error(message);
+        return this.providerError(message);
       }
       default:
         return [];
@@ -132,9 +134,15 @@ export class EventTranslator {
     }
     // After a form is asked the run is being stopped by us, whatever Pi calls the abort.
     if (message.role === "assistant" && (message.stopReason === "error" || message.errorMessage) && !this.waitingForAnswer) {
-      output.push(...this.error(message.errorMessage || "The model failed."));
+      output.push(...this.providerError(message.errorMessage || "The model failed."));
     }
     return output;
+  }
+
+  /** Provider errors carry account and request details: they go to the log, never to the member. */
+  private providerError(message: string): AGUIEvent[] {
+    if (!this.failed) console.error(`harness: run ${this.ids.runId} failed: ${message}`);
+    return this.error(RUN_FAILED_MESSAGE);
   }
 
   private error(message: string, code = "RUN_ERROR", force = false): AGUIEvent[] {

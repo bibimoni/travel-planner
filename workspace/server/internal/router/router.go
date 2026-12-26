@@ -43,6 +43,7 @@ type Controllers struct {
 	Matrix        *controller.MatrixController
 	Requirements  *controller.RequirementController
 	Requests      *controller.SystemRequestController
+	Places        *controller.PlaceController
 	Plans         *controller.PlanController
 	Outlines      *controller.OutlineController
 	TripRun       *controller.TripRunController
@@ -149,6 +150,9 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 		}
 		protected.POST(common.PathUploadImages, c.Uploads.UploadImage())
 		protected.GET(common.PathDestinations, c.Trip.ListDestinations())
+		if c.Places != nil {
+			protected.GET(common.PathMapPlaces, c.Places.ListPlaces())
+		}
 		trips := protected.Group(common.PathTrips)
 		{
 			trips.POST("", c.Trip.CreateTrip())
@@ -203,6 +207,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			if c.Requirements != nil {
 				memberTrips.GET(common.PathRequirements, c.Requirements.DeclarationStatuses())
 				memberTrips.PUT(common.PathRequirements+common.PathMe, c.Requirements.SaveDeclaration())
+				memberTrips.GET(common.PathRequirements+common.PathMe, c.Requirements.GetDeclaration())
 			}
 			memberTrips.GET(common.PathSystemRequests, c.Requests.ListRequests())
 			memberTrips.POST(common.PathSystemRequests, c.Requests.SendRequest())

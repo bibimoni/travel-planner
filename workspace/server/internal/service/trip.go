@@ -23,8 +23,6 @@ type TripService interface {
 	HasConversation(ctx context.Context, conversationID string) (bool, error)
 	// Get returns model.ErrInvalidInput for a malformed id and model.ErrNotFound for an unknown one.
 	Get(ctx context.Context, id string) (model.Trip, error)
-	// SetDates stores the days the trip was planned for, until a phương án is chốt.
-	SetDates(ctx context.Context, tripID string, start, end time.Time) error
 	// IDs lists every chuyến đi, ended and archived included.
 	IDs(ctx context.Context) ([]string, error)
 	// Running lists every chuyến đi that is đang diễn ra and follows a lịch trình.
@@ -71,13 +69,6 @@ func (s *tripService) Create(ctx context.Context, draft model.TripDraft, creator
 
 func (s *tripService) HasConversation(ctx context.Context, conversationID string) (bool, error) {
 	return s.trips.HasConversation(ctx, conversationID)
-}
-
-func (s *tripService) SetDates(ctx context.Context, tripID string, start, end time.Time) error {
-	if _, err := uuid.Parse(tripID); err != nil {
-		return model.InvalidFields{"trip_id": model.RuleFormat}
-	}
-	return s.trips.SetDates(ctx, tripID, start, end)
 }
 
 func (s *tripService) Get(ctx context.Context, id string) (model.Trip, error) {

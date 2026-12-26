@@ -29,9 +29,6 @@ type CreateTripParams struct {
 
 // TripRepository reads and writes the chuyến đi and its planned dates.
 type TripRepository interface {
-	// SetDates records the days a trip was planned for; a suggestion needs them to give
-	// the solver's absolute minutes a real date. model.ErrTripDatesLocked once a phương án is chốt.
-	SetDates(ctx context.Context, tripID string, start, end time.Time) error
 	// Create stores the group, its conversation, the trip and the creator's leader stint in one transaction.
 	Create(ctx context.Context, p CreateTripParams) (model.Trip, error)
 	// HasConversation tells whether a stored nhóm owns this Matrix room.
@@ -105,21 +102,6 @@ func (r *tripRepository) HasConversation(ctx context.Context, conversationID str
 		return false, fmt.Errorf("look up conversation: %w", err)
 	}
 	return count > 0, nil
-}
-
-func (r *tripRepository) SetDates(ctx context.Context, tripID string, start, end time.Time) error {
-	result := r.db.WithContext(ctx).Table("trips").Where("trip_id = ? AND schedule_id IS NULL", tripID).
-		Updates(map[string]any{"start_date": start, "end_date": end})
-	if result.Error != nil {
-		return fmt.Errorf("set trip dates: %w", result.Error)
-	}
-	if result.RowsAffected == 0 {
-		if _, err := r.GetByID(ctx, tripID); err != nil {
-			return err
-		}
-		return model.ErrTripDatesLocked
-	}
-	return nil
 }
 
 // setSchedule runs under the nhóm's lock, as deleting a plan does, so a plan is never both chốt and deleted.

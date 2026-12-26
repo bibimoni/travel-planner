@@ -26,6 +26,19 @@ func TestUC_03_0001_Basic_DeputyEdits(t *testing.T) {
 	assert.Len(t, seen.Members, 3)
 }
 
+func TestUC_03_0001_Alternative_NameAndDatesTogether(t *testing.T) {
+	app := newGroupApp(t)
+	leader, _, _, trip := trio(t, app)
+
+	saved := read[groupTrip](t, expect(t, edit(t, app, leader, trip.ID,
+		map[string]any{"name": "Huế", "start_date": "2030-05-10", "end_date": "2030-05-11"}), http.StatusOK, ""))
+
+	for _, seen := range []groupTrip{saved, openTrip(t, app, leader, trip.ID)} {
+		assert.Equal(t, []string{"Huế", "2030-05-10", "2030-05-11"}, []string{seen.Name, seen.StartDate, seen.EndDate})
+	}
+	assert.Equal(t, "Huế", chatRoom(t, app, trip.ID).Name)
+}
+
 // Closing the editor sends nothing, so a refused write is the only server side of it.
 func TestUC_03_0001_Exception_NothingSentOrNotAllowed(t *testing.T) {
 	app := newGroupApp(t)

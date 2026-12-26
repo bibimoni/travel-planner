@@ -51,7 +51,15 @@ export const useNotificationStream = () => {
     const controller = new AbortController();
     void streamSse(
       ENDPOINTS.NOTIFICATIONS.STREAM,
-      () => qc.invalidateQueries({ queryKey: key }),
+      () => {
+        for (const queryKey of [
+          key,
+          ['friends'],
+          ['invitations'],
+          ['contacts'],
+        ])
+          void qc.invalidateQueries({ queryKey });
+      },
       controller.signal
     );
     return () => controller.abort();

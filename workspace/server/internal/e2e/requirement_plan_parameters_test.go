@@ -136,8 +136,7 @@ func TestUC_05_0010_Basic_ViewMergedPlanParameters(t *testing.T) {
 	leaderDeclaration := fullDeclaration(requiredLeader, preferredLeader)
 	leaderDeclaration["budget_max"] = int64(2_000_000)
 	leaderDeclaration["dates"] = []map[string]any{{"start_date": "2027-01-10", "end_date": "2027-01-15"}}
-	leaderDeclaration["shared_fields"] = []string{"condition", "constraints", "required_place_ids", "preferred_place_ids",
-		"place_types", "activities", "avoid", "travel_pace"}
+	leaderDeclaration["shared_fields"] = []string{"required_place_ids", "preferred_place_ids"}
 	putDeclaration(t, app, leader, leaderDeclaration)
 	// UC-05-0008 copies these profile fields but does not expose them in its PUT body.
 	require.NoError(t, app.DB.Exec("UPDATE personal_requirements SET travel_pace = 'relaxed' WHERE user_id = ? AND trip_id = ?", leader.id, leader.tripID).Error)
@@ -190,7 +189,19 @@ func TestUC_05_0010_Basic_ViewMergedPlanParameters(t *testing.T) {
 	require.Len(t, body.PreferredPlaces, 1, "duplicate preferred choices combine into one place")
 	assert.Equal(t, preferredLeader, body.PreferredPlaces[0].PlaceID)
 
-	leaderView := memberParameters(t, body, leader.id)
+	// Each member reads their own private values; the others see only what was shared.
+	own := func(user requestUser) planParameterMemberBody {
+		return memberParameters(t, getPlanParameters(t, app, user).Data, user.id)
+	}
+	for _, other := range []requestUser{leader, profileOnly} {
+		hidden := memberParameters(t, body, other.id)
+		assert.Empty(t, hidden.Fields)
+		for _, private := range []string{"condition", "constraints", "preference"} {
+			assert.NotContains(t, noteFields(hidden), private)
+		}
+	}
+
+	leaderView := own(leader)
 	assert.Equal(t, "confirmed", leaderView.DeclarationStatus)
 	assert.Equal(t, "member_requirement", leaderView.Source)
 	assertParameter(t, leaderView.Fields, "place_types", "member_requirement", []any{"history"})
@@ -202,11 +213,11 @@ func TestUC_05_0010_Basic_ViewMergedPlanParameters(t *testing.T) {
 	assert.Equal(t, "Ít đi cầu thang", noteFields(leaderView)["constraints"].Value)
 	assert.NotContains(t, noteFields(leaderView), "preference", "a trip declaration does not leak the old profile note")
 
-	memberView := memberParameters(t, body, member.id)
+	memberView := own(member)
 	assert.Equal(t, "Chịu nóng kém", noteFields(memberView)["condition"].Value)
 	assert.Equal(t, "Nghỉ giữa buổi", noteFields(memberView)["constraints"].Value)
 
-	draftView := memberParameters(t, getPlanParameters(t, app, draft).Data, draft.id)
+	draftView := own(draft)
 	assert.Equal(t, "draft", draftView.DeclarationStatus)
 	assert.Equal(t, "preference", draftView.Source)
 	assertParameter(t, draftView.Fields, "travel_pace", "preference", "normal")
@@ -214,7 +225,7 @@ func TestUC_05_0010_Basic_ViewMergedPlanParameters(t *testing.T) {
 	assert.Equal(t, "preference_processing", draftView.Notes[0].Field)
 	assert.Equal(t, "sở thích của @Chi đang được xử lý", draftView.Notes[0].Value)
 
-	profileView := memberParameters(t, getPlanParameters(t, app, profileOnly).Data, profileOnly.id)
+	profileView := own(profileOnly)
 	assert.Equal(t, "none", profileView.DeclarationStatus)
 	assert.Equal(t, "preference", profileView.Source)
 	assertParameter(t, profileView.Fields, "place_types", "preference", []any{"cafe"})
@@ -242,14 +253,13 @@ func TestUC_07_0001_Extra_ParametersShowOnlyWhatOthersShared(t *testing.T) {
 	view := memberParameters(t, body, declared.id)
 	assert.Equal(t, "Ít đi cầu thang", noteFields(view)["constraints"].Value)
 	assert.NotContains(t, noteFields(view), "condition")
-	assertParameter(t, view.Fields, "place_types", "member_requirement", []any{})
-	assertParameter(t, view.Fields, "travel_pace", "member_requirement", "")
+	assert.Empty(t, view.Fields)
 	assert.Empty(t, body.RequiredPlaces)
 	assert.Empty(t, body.PreferredPlaces)
 	assertParameter(t, body.Fields, "budget_vnd", "member_requirement", float64(2_000_000))
 	other := memberParameters(t, body, profileOnly.id)
 	assert.NotContains(t, noteFields(other), "preference")
-	assertParameter(t, other.Fields, "place_types", "preference", []any{})
+	assert.Empty(t, other.Fields)
 }
 
 // TestUC_05_0010_Alternative_MissingAndFallbackDates covers unavailable scalar defaults,

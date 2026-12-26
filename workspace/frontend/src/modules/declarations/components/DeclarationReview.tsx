@@ -5,6 +5,7 @@ import type { Declaration, ShareableField } from '@/modules/declarations/types';
 import { cn } from '@/shared/lib/utils';
 import { fieldValue } from '@/modules/declarations/format';
 import { SHARE_FIELDS } from '@/modules/declarations/constants';
+import { useMapPlaces } from '@/modules/assistant-mock/useMapPlaces';
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -14,6 +15,8 @@ type DeclarationReviewProps = {
   /** Show the choices as plain text (already confirmed). */
   readOnly?: boolean;
   intro?: React.ReactNode;
+  /** The server keeps walking inside the limits, so it is shared along with them. */
+  walkingFollows?: boolean;
   declaration: Declaration;
   /** Buttons under the list (Xác nhận / Sửa / Lưu nháp). */
   actions?: React.ReactNode;
@@ -33,10 +36,20 @@ export function DeclarationReview({
   readOnly,
   declaration,
   onSharedChange,
+  walkingFollows,
 }: DeclarationReviewProps) {
+  // Gin stores only place ids; their names come from the map's list.
+  const places = useMapPlaces();
+  const named = {
+    ...declaration,
+    places: declaration.places.map(p => ({
+      ...p,
+      name: places.data?.find(x => x.id === p.placeId)?.name ?? p.name,
+    })),
+  };
   const rows = SHARE_FIELDS.map(f => ({
     ...f,
-    value: fieldValue(declaration, f.key),
+    value: fieldValue(named, f.key),
   }));
 
   const set = (key: ShareableField, on: boolean) =>
@@ -60,7 +73,11 @@ export function DeclarationReview({
               </dd>
             </div>
             {r.value &&
-              (readOnly ? (
+              (walkingFollows && r.key === 'walking' ? (
+                <span className='text-xs text-muted-foreground'>
+                  Chia sẻ cùng mục giới hạn
+                </span>
+              ) : readOnly ? (
                 <span
                   className={cn(
                     'rounded-full px-2.5 py-0.5 text-xs font-semibold',

@@ -22,4 +22,5 @@ export type Invitation = {
 export type InviteLinkPreview = Omit<Invitation, 'id' | 'createdAt'> & {
   code: string;
   expired: boolean;
+  alreadyMember?: boolean;
 };
