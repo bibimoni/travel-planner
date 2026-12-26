@@ -50,7 +50,7 @@ var rules = map[string]rule{
 	"database":        {allow: []string{"logger"}, forbid: []string{gin}},
 	"app":             {allow: []string{"model", "config", "controller", "database", "middleware", "platform", "repository", "router", "service", "usecase"}},
 	"archtest":        {allow: nil},
-	"seed":            {allow: []string{"config"}, forbid: []string{gin}},
+	"seed":            {allow: []string{"config", "model"}, forbid: []string{gin}},
 	"e2e":             {allow: nil},
 }
 

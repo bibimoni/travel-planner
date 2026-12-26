@@ -22,8 +22,8 @@ test-integration:
 backfill-embeddings:
 	HARMOTREK_PLANS__WORKER_CONFIG_PATH=../config/worker/config.yaml \
 		go run ./cmd/backfill-embeddings -config ../config/api/config.yaml \
-		-worker-config ../config/worker/config.yaml \
-		-file ../seed/hoankiem/pilot_hoankiem_n60_d2_p4.json
+		-data ../seed/places \
+		-activities ../seed/compendium/activities.csv
 
 SWAG_INIT = go tool swag init -g cmd/api/main.go -o docs --parseInternal --outputTypes go,yaml --quiet
 

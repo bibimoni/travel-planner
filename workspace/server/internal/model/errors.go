@@ -36,20 +36,29 @@ func (e *Error) Error() string { return e.Message }
 // Is lets errors.Is(err, ErrNotFound) also match specific errors of that kind, like ErrTripNotFound.
 func (e *Error) Is(target error) bool { return target == general[e.Kind] }
 
+// NotFoundInTimePrefix is the shared member-facing prefix for not-found answers.
+const NotFoundInTimePrefix = "Chưa tìm được phương án trong thời gian cho phép"
+
+// Failure reasons stored in a system request's result and shown to its sender.
+const (
+	AssistantTimeoutReason     = "Trợ lý đã hết thời gian chờ."
+	AssistantStoreFailedReason = "Không lưu được câu trả lời của trợ lý."
+)
+
 // Every error the client can see. Add one line per new error.
 var (
-	ErrMalformed       = &Error{KindMalformed, "MALFORMED_REQUEST", "The request body could not be read."}
-	ErrInvalidInput    = &Error{KindInvalid, "INVALID_INPUT", "Some fields are not valid."}
-	ErrUnauthenticated = &Error{KindUnauthenticated, "UNAUTHENTICATED", "Please log in."}
-	ErrForbidden       = &Error{KindForbidden, "FORBIDDEN", "You do not have permission for this action."}
-	ErrNotFound        = &Error{KindNotFound, "NOT_FOUND", "Not found."}
-	ErrConflict        = &Error{KindConflict, "CONFLICT", "This conflicts with the current state."}
-	ErrUnavailable     = &Error{KindUnavailable, "UNAVAILABLE", "The service is temporarily unavailable."}
+	ErrMalformed       = &Error{KindMalformed, "MALFORMED_REQUEST", "Yêu cầu gửi đi chưa hợp lệ."}
+	ErrInvalidInput    = &Error{KindInvalid, "INVALID_INPUT", "Một số thông tin chưa hợp lệ."}
+	ErrUnauthenticated = &Error{KindUnauthenticated, "UNAUTHENTICATED", "Bạn cần đăng nhập để tiếp tục."}
+	ErrForbidden       = &Error{KindForbidden, "FORBIDDEN", "Bạn không có quyền làm việc này."}
+	ErrNotFound        = &Error{KindNotFound, "NOT_FOUND", "Không tìm thấy nội dung này."}
+	ErrConflict        = &Error{KindConflict, "CONFLICT", "Dữ liệu vừa thay đổi. Hãy tải lại rồi thử tiếp."}
+	ErrUnavailable     = &Error{KindUnavailable, "UNAVAILABLE", "Dịch vụ tạm thời gián đoạn. Bạn thử lại sau nhé."}
 	ErrRateLimited     = &Error{KindRateLimited, "RATE_LIMITED", "Bạn thử lại sau vài phút"}
-	ErrInternal        = &Error{KindInternal, "INTERNAL_ERROR", "Something went wrong."}
+	ErrInternal        = &Error{KindInternal, "INTERNAL_ERROR", "Đã có lỗi xảy ra. Bạn thử lại sau nhé."}
 
-	ErrTripNotFound = &Error{KindNotFound, "TRIP_NOT_FOUND", "Trip not found."}
-	ErrTripEnded    = &Error{KindConflict, "TRIP_ENDED", "This trip has already ended."}
+	ErrTripNotFound = &Error{KindNotFound, "TRIP_NOT_FOUND", "Không tìm thấy chuyến đi này."}
+	ErrTripEnded    = &Error{KindConflict, "TRIP_ENDED", "Chuyến đi đã kết thúc."}
 
 	ErrTripFinalized      = &Error{KindConflict, "TRIP_ALREADY_FINALIZED", "Chuyến đi đã chốt phương án. Hãy xem lịch trình đang có hiệu lực."}
 	ErrNoItinerary        = &Error{KindConflict, "NO_ITINERARY", "Chuyến đi chưa có lịch trình đang có hiệu lực."}
@@ -58,9 +67,8 @@ var (
 	ErrTripNotEnded       = &Error{KindConflict, "TRIP_NOT_ENDED", "Chuyến đi chưa kết thúc."}
 	ErrTripArchived       = &Error{KindConflict, "TRIP_ARCHIVED", "Chuyến đi đã được lưu trữ, chỉ có thể xem."}
 	ErrTripEditConflict   = &Error{KindConflict, "TRIP_EDIT_CONFLICT", "Thông tin vừa được người khác sửa. Hãy xem bản mới nhất."}
-	ErrLedgerNotSettled   = &Error{KindConflict, "LEDGER_NOT_SETTLED", "Sổ chi tiêu chưa thanh toán xong."}
 	ErrLeaderMustHandOver = &Error{KindConflict, "LEADER_MUST_HAND_OVER", "Hãy chuyển vai trò Trưởng nhóm trước khi rời."}
-	ErrLastMember         = &Error{KindConflict, "LAST_MEMBER_MUST_ARCHIVE", "Bạn là thành viên duy nhất. Hãy lưu trữ chuyến đi thay vì rời."}
+	ErrLastMember         = &Error{KindConflict, "LAST_MEMBER_MUST_ARCHIVE", "Bạn là thành viên duy nhất. Hãy kết thúc chuyến đi rồi lưu trữ thay vì rời."}
 	ErrCannotRemovePeer   = &Error{KindForbidden, "CANNOT_REMOVE_PEER", "Phó nhóm không loại được Trưởng nhóm hoặc Phó nhóm khác."}
 	ErrMemberNotFound     = &Error{KindNotFound, "MEMBER_NOT_FOUND", "Người này không còn trong nhóm."}
 	ErrAlreadyMember      = &Error{KindConflict, "ALREADY_MEMBER", "Người này đã là thành viên của chuyến đi."}
@@ -68,10 +76,12 @@ var (
 	ErrInviteNotFound     = &Error{KindNotFound, "INVITE_NOT_FOUND", "Không tìm thấy lời mời."}
 	ErrInviteExpired      = &Error{KindGone, "INVITE_EXPIRED", "Lời mời đã hết hạn."}
 	ErrInviteRevoked      = &Error{KindGone, "INVITE_REVOKED", "Lời mời đã bị thu hồi."}
+	ErrLinkNotRevocable   = &Error{KindConflict, "LINK_NOT_REVOCABLE", "Liên kết mời không thu hồi được, chỉ đổi được thời hạn."}
 	ErrInviteAnswered     = &Error{KindConflict, "INVITE_ANSWERED", "Bạn đã trả lời lời mời này."}
 	ErrNoPendingRecipient = &Error{KindConflict, "NO_PENDING_RECIPIENT", "Không còn ai đang chờ trả lời lời mời này."}
 	ErrGroupFull          = &Error{KindConflict, "GROUP_FULL", "Nhóm đã đủ số thành viên tối đa."}
 
+	ErrNothingAhead       = &Error{KindConflict, "NOTHING_AHEAD", "Lịch trình không còn gì phía trước để lập lại."}
 	ErrAdjustmentNotFound = &Error{KindNotFound, "ADJUSTMENT_NOT_FOUND", "Không tìm thấy đề xuất điều chỉnh."}
 	ErrAdjustmentExpired  = &Error{KindConflict, "ADJUSTMENT_EXPIRED", "Đề xuất đã hết hiệu lực."}
 	ErrAdjustmentApplied  = &Error{KindConflict, "ADJUSTMENT_APPLIED", "Đề xuất này đã được áp dụng."}
@@ -79,7 +89,7 @@ var (
 	ErrTooManyAdjustments = &Error{KindConflict, "TOO_MANY_PENDING_ADJUSTMENTS", "Bạn có quá nhiều đề xuất đang chờ. Hãy đợi Trưởng nhóm áp dụng một đề xuất."}
 	ErrItineraryChanged   = &Error{KindConflict, "ITINERARY_CHANGED", "Lịch trình vừa thay đổi. Hãy xem lại các phương án điều chỉnh."}
 
-	ErrNotificationNotFound = &Error{KindNotFound, "NOTIFICATION_NOT_FOUND", "Notification not found."}
+	ErrNotificationNotFound = &Error{KindNotFound, "NOTIFICATION_NOT_FOUND", "Không tìm thấy thông báo."}
 
 	ErrAlreadyFriends        = &Error{KindConflict, "ALREADY_FRIENDS", "Hai bạn đã là bạn bè."}
 	ErrFriendRequestPending  = &Error{KindConflict, "FRIEND_REQUEST_PENDING", "Đã có lời mời kết bạn đang chờ giữa hai tài khoản."}
@@ -93,25 +103,38 @@ var (
 	ErrCodeExpired        = &Error{KindInvalid, "CODE_EXPIRED", "Mã xác minh đã hết hạn hoặc không còn hiệu lực"}
 	ErrSessionRevoked     = &Error{KindUnauthenticated, "SESSION_REVOKED", "Phiên đăng nhập đã kết thúc"}
 
-	ErrRequestNotFound       = &Error{KindNotFound, "REQUEST_NOT_FOUND", "System request not found."}
-	ErrRequestNotCancellable = &Error{KindConflict, "REQUEST_NOT_CANCELLABLE", "This request has already finished."}
-	ErrRequestNotRetryable   = &Error{KindConflict, "REQUEST_NOT_RETRYABLE", "Only a failed or cancelled request can be retried."}
-	ErrQuestionClosed        = &Error{KindConflict, "QUESTION_CLOSED", "This question has already been answered or skipped."}
-	ErrAssistantBusy         = &Error{KindUnavailable, "ASSISTANT_BUSY", "The assistant is busy, please try again."}
-	ErrAssistantUnavailable  = &Error{KindUnavailable, "ASSISTANT_UNAVAILABLE", "The assistant is not available right now."}
-	ErrAgentRunTokenInvalid  = &Error{KindUnauthenticated, "RUN_TOKEN_INVALID", "This run token is not valid."}
-	ErrHarnessTokenInvalid   = &Error{KindUnauthenticated, "HARNESS_SERVICE_TOKEN_INVALID", "This Harness service token is not valid."}
+	ErrRequestNotFound       = &Error{KindNotFound, "REQUEST_NOT_FOUND", "Không tìm thấy yêu cầu hệ thống."}
+	ErrRequestNotCancellable = &Error{KindConflict, "REQUEST_NOT_CANCELLABLE", "Yêu cầu này đã kết thúc."}
+	ErrRequestNotRetryable   = &Error{KindConflict, "REQUEST_NOT_RETRYABLE", "Chỉ thử lại được yêu cầu đã lỗi hoặc đã hủy."}
+	ErrQuestionClosed        = &Error{KindConflict, "QUESTION_CLOSED", "Câu hỏi này đã được trả lời hoặc bỏ qua."}
+	ErrAssistantBusy         = &Error{KindUnavailable, "ASSISTANT_BUSY", "Trợ lý đang bận. Bạn thử lại sau nhé."}
+	ErrAssistantUnavailable  = &Error{KindUnavailable, "ASSISTANT_UNAVAILABLE", "Chức năng gợi ý tạm thời gián đoạn. Bạn thử lại sau nhé."}
+	ErrAgentRunTokenInvalid  = &Error{KindUnauthenticated, "RUN_TOKEN_INVALID", "Mã chạy này không hợp lệ."}
+	ErrHarnessTokenInvalid   = &Error{KindUnauthenticated, "HARNESS_SERVICE_TOKEN_INVALID", "Mã dịch vụ Harness này không hợp lệ."}
 	// ErrRunGone is what a running Harness gets once its run stopped processing: the child
 	// that run belongs to has to be killed, so the answer is Gone rather than Unauthorized.
-	ErrRunGone = &Error{KindGone, "RUN_GONE", "This run is no longer processing."}
+	ErrRunGone = &Error{KindGone, "RUN_GONE", "Lượt chạy này không còn xử lý nữa."}
 
 	ErrPlanNotFound    = &Error{KindNotFound, "PLAN_NOT_FOUND", "Phương án không còn."}
 	ErrPlanAlreadyKept = &Error{KindConflict, "PLAN_ALREADY_KEPT", "Phương án này đã có trong danh sách đã giữ."}
 	ErrPlanScheduled   = &Error{KindConflict, "PLAN_SCHEDULED", "Không thể xóa phương án đã chốt làm lịch trình."}
-	ErrPlanInvalid     = &Error{KindConflict, "PLAN_INVALID", "Phương án không còn hợp lệ. Hãy yêu cầu phương án mới."}
-	ErrPlanPast        = &Error{KindConflict, "PLAN_PAST", "Ngày cuối của phương án đã qua. Hãy yêu cầu phương án mới."}
+	// ErrGroupChanged refuses a gợi ý built for somebody who left meanwhile.
+	ErrGroupChanged = &Error{KindConflict, "GROUP_CHANGED", "Nhóm vừa thay đổi. Hãy xem lại tham số rồi gợi ý lại."}
+	ErrPlanInvalid  = &Error{KindConflict, "PLAN_INVALID", "Phương án không còn hợp lệ. Hãy yêu cầu phương án mới."}
+	ErrPlanPast     = &Error{KindConflict, "PLAN_PAST", "Ngày cuối của phương án đã qua. Hãy yêu cầu phương án mới."}
 	// ErrNoFeasiblePlan is the solver's verdict that no plan fits; the reason is per case.
 	ErrNoFeasiblePlan = &Error{KindConflict, "NO_FEASIBLE_PLAN", "Không lập được phương án khả thi."}
+	// NotFoundInTimeFallback is the member-facing sentence when the solver gave no localized detail.
+	NotFoundInTimeFallback = NotFoundInTimePrefix + ". Hãy thử lại hoặc nới lỏng điều kiện."
+	// ErrNotFoundInTime means the solver did not find a plan in its budget; it does not prove none exists.
+	ErrNotFoundInTime = &Error{KindConflict, "NOT_FOUND_IN_TIME", NotFoundInTimeFallback}
+
+	ErrOutlineNotFound     = &Error{KindNotFound, "OUTLINE_NOT_FOUND", "Chuyến đi chưa có khung."}
+	ErrOutlineChanged      = &Error{KindConflict, "OUTLINE_CHANGED", "Khung chuyến đi vừa được người khác sửa. Hãy xem bản mới nhất."}
+	ErrOutlineNotConfirmed = &Error{KindConflict, "OUTLINE_NOT_CONFIRMED", "Hãy xác nhận khung chuyến đi trước khi lập lịch trình."}
+	ErrOutlineInvalid      = &Error{KindConflict, "OUTLINE_INVALID", "Khung chuyến đi chưa hợp lệ."}
+	ErrPlanIncomplete      = &Error{KindConflict, "PLAN_INCOMPLETE", "Phương án còn điểm đến chưa lập được. Hãy lập lại phần đó trước khi chốt."}
+	ErrStayNotAhead        = &Error{KindConflict, "STAY_NOT_AHEAD", "Chỉ bỏ được điểm đến mà nhóm chưa lên đường tới."}
 
 	ErrEmailNotRegistered = &Error{KindNotFound, "EMAIL_NOT_REGISTERED", "Email chưa được đăng ký."}
 	ErrPasswordNotSet     = &Error{KindConflict, "PASSWORD_NOT_SET", "Tài khoản này đăng nhập bằng Google."}
@@ -186,6 +209,15 @@ func AdjustmentInvalid(conflict string) *Error {
 	return &Error{KindConflict, ErrAdjustmentInvalid.Code, "Phương án điều chỉnh không còn hợp lệ: " + conflict + "."}
 }
 
+// OutlineInvalid is OUTLINE_INVALID naming everything that does not fit.
+func OutlineInvalid(problems []OutlineProblem) *Error {
+	texts := make([]string, 0, len(problems))
+	for _, problem := range problems {
+		texts = append(texts, problem.Text)
+	}
+	return &Error{KindConflict, ErrOutlineInvalid.Code, "Khung chuyến đi chưa hợp lệ: " + strings.Join(texts, "; ") + "."}
+}
+
 // PlanRelaxation is one solver-computed change that may make a plan feasible.
 type PlanRelaxation struct {
 	Field string `json:"field"`
@@ -205,6 +237,26 @@ func (e *InfeasiblePlan) Is(target error) bool {
 	return target == ErrNoFeasiblePlan
 }
 
+// SolverNotFoundInTime is the solver saying it ran out of search before finding a plan;
+// it is deliberately distinct from InfeasiblePlan (no plan may exist).
+type SolverNotFoundInTime struct {
+	Detail string
+	Relax  []PlanRelaxation
+}
+
+func (e *SolverNotFoundInTime) Error() string { return NotFoundInTime(e.Detail).Message }
+func (e *SolverNotFoundInTime) Is(target error) bool {
+	return target == ErrNotFoundInTime
+}
+
+// NotFoundInTime is NOT_FOUND_IN_TIME with the solver's explanation in the message.
+func NotFoundInTime(detail string) *Error {
+	if detail == "" || detail == NotFoundInTimeFallback {
+		return ErrNotFoundInTime
+	}
+	return &Error{KindConflict, ErrNotFoundInTime.Code, detail}
+}
+
 // Errors lists every client error a cause may be looked up in, for wrapping errors that
 // carry a domain code without being one.
 func Errors() []*Error {
@@ -216,11 +268,12 @@ func Errors() []*Error {
 		ErrAccountLocked, ErrTermsOutdated, ErrCodeInvalid, ErrCodeExpired, ErrSessionRevoked,
 		ErrRequestNotFound, ErrRequestNotCancellable, ErrRequestNotRetryable,
 		ErrQuestionClosed, ErrAssistantBusy, ErrAssistantUnavailable, ErrAgentRunTokenInvalid, ErrPlanNotFound,
-		ErrPlanAlreadyKept, ErrNoFeasiblePlan, ErrEmailNotRegistered, ErrPasswordNotSet,
-		ErrPlanInvalid, ErrPlanPast, ErrNoItinerary, ErrTripFinalized, ErrTripDatesLocked,
-		ErrTripNotRunning, ErrAdjustmentNotFound, ErrAdjustmentExpired, ErrAdjustmentApplied, ErrAdjustmentInvalid, ErrItineraryChanged,
-		ErrTripNotEnded, ErrTripArchived, ErrTripEditConflict, ErrLedgerNotSettled, ErrLeaderMustHandOver,
+		ErrPlanAlreadyKept, ErrNoFeasiblePlan, ErrNotFoundInTime, ErrEmailNotRegistered, ErrPasswordNotSet,
+		ErrPlanInvalid, ErrGroupChanged, ErrPlanPast, ErrNoItinerary, ErrTripFinalized, ErrTripDatesLocked,
+		ErrTripNotRunning, ErrNothingAhead, ErrAdjustmentNotFound, ErrAdjustmentExpired, ErrAdjustmentApplied, ErrAdjustmentInvalid, ErrItineraryChanged,
+		ErrTripNotEnded, ErrTripArchived, ErrTripEditConflict, ErrLeaderMustHandOver,
 		ErrLastMember, ErrCannotRemovePeer, ErrMemberNotFound, ErrAlreadyMember, ErrInvitePending,
-		ErrInviteNotFound, ErrInviteExpired, ErrInviteRevoked, ErrInviteAnswered, ErrNoPendingRecipient, ErrGroupFull,
+		ErrInviteNotFound, ErrInviteExpired, ErrInviteRevoked, ErrLinkNotRevocable, ErrInviteAnswered, ErrNoPendingRecipient, ErrGroupFull,
+		ErrOutlineNotFound, ErrOutlineChanged, ErrOutlineNotConfirmed, ErrOutlineInvalid, ErrPlanIncomplete, ErrStayNotAhead,
 	}
 }

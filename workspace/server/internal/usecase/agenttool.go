@@ -5,13 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
-
-	"golang.org/x/text/unicode/norm"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
@@ -24,6 +22,10 @@ type AgentToolUsecase interface {
 	// SuggestItinerary is UC-07-0001 alternative 1.1: the tool asks for the same
 	// suggestion the Gợi ý phương án button asks for, for the run's own sender.
 	SuggestItinerary(ctx context.Context, in *AgentSuggestInput) (*AgentSuggestOutput, error)
+	// SearchPlaces supports UC-07-0001 alternative 1.1: the assistant looks up places before it names any.
+	SearchPlaces(ctx context.Context, in *AgentPlacesInput) (*AgentPlacesOutput, error)
+	// DraftTrip supports UC-07-0001 alternative 1.1 for a chuyến đi over several điểm đến: the khung comes first.
+	DraftTrip(ctx context.Context, in *AgentDraftInput) (*AgentDraftOutput, error)
 }
 
 type AgentInferred = service.ConditionSet
@@ -41,14 +43,32 @@ type (
 	}
 
 	AgentSuggestInput struct {
-		Run             model.RunPrincipal
-		Days            *int
-		PlanCount       *int
-		BudgetVND       *int64
-		MaxLegMinutes   *float64
-		StartDate       string
-		MustVisit       []string
-		Avoid           []string
+		Run            model.RunPrincipal
+		Days           *int
+		PlanCount      *int
+		BudgetVND      *int64
+		MaxLegMinutes  *float64
+		StartDate      string
+		MustVisit      []string
+		Avoid          []string
+		TravelModes    []string
+		OwnVehicle     string
+		OwnVehicleDays []int
+		Destination    string
+		PlaceIDs       []string
+		PlanID         string
+		FromDay        *int
+		ToDay          *int
+		// Rest plans what is still ahead of a running chuyến đi again and sends it as a đề xuất điều chỉnh. Lighter
+		// fills the limits the sender gave no number for.
+		Rest    bool
+		Lighter bool
+		// Outline plans every điểm đến of the confirmed khung.
+		Outline bool
+		// SkipDestination names a điểm đến a running chuyến đi leaves out; FreeDays is what the sender wants with its days.
+		SkipDestination string
+		FreeDays        string
+		Limits          model.PlanLimits
 		Inferred        *service.ConditionSet
 		ExternalFactors map[string]any
 		Check           bool
@@ -57,13 +77,26 @@ type (
 	}
 
 	AgentReadyInput struct {
-		Days            int                   `json:"days"`
-		PlanCount       int                   `json:"plan_count"`
-		BudgetVND       int64                 `json:"budget_vnd"`
-		MaxLegMinutes   *float64              `json:"max_leg_minutes,omitempty"`
-		StartDate       string                `json:"start_date"`
-		MustVisit       []string              `json:"must_visit"`
-		Avoid           []string              `json:"avoid"`
+		Days            int      `json:"days"`
+		PlanCount       int      `json:"plan_count"`
+		BudgetVND       int64    `json:"budget_vnd"`
+		MaxLegMinutes   *float64 `json:"max_leg_minutes,omitempty"`
+		StartDate       string   `json:"start_date"`
+		MustVisit       []string `json:"must_visit"`
+		Avoid           []string `json:"avoid"`
+		TravelModes     []string `json:"travel_modes,omitempty"`
+		OwnVehicle      string   `json:"own_vehicle,omitempty"`
+		OwnVehicleDays  []int    `json:"own_vehicle_days,omitempty"`
+		Destination     string   `json:"destination,omitempty"`
+		PlaceIDs        []string `json:"place_ids,omitempty"`
+		PlanID          string   `json:"plan_id,omitempty"`
+		FromDay         int      `json:"from_day,omitempty"`
+		ToDay           int      `json:"to_day,omitempty"`
+		Rest            bool     `json:"rest,omitempty"`
+		Outline         bool     `json:"outline,omitempty"`
+		SkipDestination string   `json:"skip_destination,omitempty"`
+		FreeDays        string   `json:"free_days,omitempty"`
+		model.PlanLimits
 		Inferred        *service.ConditionSet `json:"inferred,omitempty"`
 		ExternalFactors map[string]any        `json:"external_factors,omitempty"`
 	}
@@ -84,6 +117,8 @@ type (
 		Requested          int
 		Found              int
 		DiversitySatisfied bool
+		// Adjustment is the đề xuất điều chỉnh a new rest of the trip became, with status proposed.
+		Adjustment *model.Adjustment
 	}
 
 	AgentMissingField struct {
@@ -134,13 +169,57 @@ func suggestFieldTable(maxDays, maxPlanCount int) []agentFieldDefinition {
 				"AFTER_TRIP":     "Chuyến đi phải kết thúc chậm nhất vào %s.",
 			}},
 		{field: "must_visit", valueType: "place",
-			messages: map[string]string{"UNKNOWN_PLACE": "Không tìm thấy '%s'."}},
+			messages: map[string]string{"UNKNOWN_PLACE": "Không tìm thấy '%s'.",
+				"AMBIGUOUS_PLACE":     "Có nhiều địa điểm cùng tên '%s': %s. Hãy nói rõ địa điểm bạn muốn hoặc chọn một địa điểm khác.",
+				"OUTSIDE_DESTINATION": "Địa điểm bắt buộc '%s' không thuộc điểm đến '%s' của chuyến đi. Hãy bỏ chọn hoặc chọn địa điểm khác."}},
 		{field: "avoid", valueType: "place",
-			messages: map[string]string{"UNKNOWN_PLACE": "Không tìm thấy '%s'."}},
+			messages: map[string]string{"UNKNOWN_PLACE": "Không tìm thấy '%s'.",
+				"AMBIGUOUS_PLACE": "Có nhiều địa điểm cùng tên '%s': %s. Hãy nói rõ địa điểm bạn muốn hoặc chọn một địa điểm khác."}},
 		{field: "plan_count", question: "Bạn muốn mấy phương án?", valueType: "integer", min: 1, max: maxPlanCount,
 			messages: map[string]string{"OUT_OF_RANGE": fmt.Sprintf("Số phương án phải từ 1 đến %d.", maxPlanCount)}},
+		{field: "travel_modes", valueType: "multi_choice", options: []string{model.TravelWalk, model.TravelMotorbike, model.TravelCar},
+			messages: map[string]string{"NOT_ALLOWED": "Không có cách đi '%s'. Hãy chọn trong: walk (đi bộ), motorbike (xe máy công nghệ), car (ô tô công nghệ)."}},
+		{field: "own_vehicle", valueType: "choice", options: []string{model.TravelOwnMotorbike, model.TravelOwnCar},
+			messages: map[string]string{"NOT_ALLOWED": "Không có xe riêng '%s'. Hãy chọn own_motorbike (xe máy của nhóm) hoặc own_car (ô tô của nhóm)."}},
+		{field: "own_vehicle_days", valueType: "integer",
+			messages: map[string]string{"OUT_OF_RANGE": "Ngày đi xe riêng phải nằm trong chuyến đi (từ 1), và cần có own_vehicle."}},
+		{field: "destination", valueType: "text",
+			messages: map[string]string{"UNKNOWN_DESTINATION": "Hệ thống chưa có điểm đến '%s'.",
+				"OTHER_DESTINATION": "Chuyến đi ở '%s', nên không thể lập phương án ở '%s'."}},
+		{field: "plan_id", valueType: "text",
+			messages: map[string]string{"REQUIRED": "Cần plan_id của phương án có các ngày khác được giữ nguyên.",
+				"UNKNOWN_PLAN": "Không tìm thấy phương án '%s' trong chuyến đi.",
+				"NOT_SHOWN":    "Người gửi đã xác nhận lập cả chuyến đi, không phải một phần; hãy kiểm tra lại với check: true trong một yêu cầu mới."}},
+		{field: "from_day", valueType: "integer",
+			messages: map[string]string{"REQUIRED": "Cần cho biết lập lại từ ngày nào.",
+				"OUT_OF_RANGE": "Các ngày lập lại phải nằm trong %d ngày của phương án, và from_day không sau to_day."}},
+		{field: "place_ids", valueType: "place",
+			messages: map[string]string{
+				"UNKNOWN_PLACE":       "Không có địa điểm nào mang id '%s'. Chỉ dùng id mà search_places trả về.",
+				"UNUSABLE_PLACE":      "Địa điểm '%s' đã ngừng hoạt động hoặc đang chờ xác minh nên không dùng được.",
+				"OUTSIDE_DESTINATION": "Địa điểm '%s' không thuộc điểm đến của chuyến đi.",
+				"ALREADY_PLANNED":     "Địa điểm '%s' đã có trong một ngày được giữ nguyên của phương án.",
+				"NOT_WITH_SKIP":       "Khi bỏ một điểm đến thì không chọn trước địa điểm.",
+				"NOT_SHOWN":           "Người gửi chưa xem danh sách này; hãy kiểm tra lại với check: true trong một yêu cầu mới."}},
+		{field: "rest", valueType: "confirm",
+			messages: map[string]string{"NOT_SHOWN": "Người gửi chưa xác nhận lập lại phần còn lại của chuyến; hãy kiểm tra lại với check: true trong một yêu cầu mới."}},
+		{field: "skip_destination", valueType: "text",
+			messages: map[string]string{"NOT_SHOWN": "Người gửi chưa xác nhận bỏ điểm đến này; hãy kiểm tra lại với check: true trong một yêu cầu mới."}},
+		{field: freeDaysField, valueType: "choice", options: service.FreeDayChoices(),
+			messages: map[string]string{"REQUIRED": "Người gửi chưa chọn làm gì với những ngày trống.", "NOT_ALLOWED": "Không có lựa chọn '%s' cho những ngày trống."}},
+		{field: "outline", valueType: "confirm",
+			messages: map[string]string{"NOT_CONFIRMED": "Chuyến đi chưa có khung đã xác nhận; hãy gọi draft_trip trước.",
+				"NOT_SHOWN": "Người gửi chưa xem phương án theo khung này; hãy kiểm tra lại với check: true trong một yêu cầu mới."}},
+		{field: maxStopsField, valueType: "integer", min: 1,
+			messages: map[string]string{"OUT_OF_RANGE": "Số điểm mỗi ngày phải từ 1.", "ONLY_WITH_REST": onlyWithRest}},
+		{field: dayStartField, valueType: "time",
+			messages: map[string]string{"OUT_OF_RANGE": "Giờ bắt đầu mỗi ngày phải có dạng HH:MM và nằm từ %s đến trước %s.", "ONLY_WITH_REST": onlyWithRest}},
+		{field: paceField, valueType: "choice", options: paces,
+			messages: map[string]string{"NOT_ALLOWED": "Không có nhịp đi '%s'. Hãy chọn relaxed (nhẹ nhàng), normal (vừa phải) hoặc fast (nhanh).", "ONLY_WITH_REST": onlyWithRest}},
 	}
 }
+
+const onlyWithRest = "Giới hạn này chỉ dùng khi lập lại phần còn lại của chuyến đang đi (rest: true)."
 
 func missingField(def agentFieldDefinition) AgentMissingField {
 	return AgentMissingField{
@@ -158,15 +237,20 @@ func fieldError(def agentFieldDefinition, rule string, got any, args ...any) Age
 }
 
 type agentToolUsecase struct {
-	faq        service.FAQService
-	plans      PlanUsecase
-	parameters service.PlanParameterService
-	trips      service.TripService
-	members    service.MemberService
-	places     service.PlaceService
-	requests   service.SystemRequestService
-	users      service.UserService
-	fields     []agentFieldDefinition
+	faq                service.FAQService
+	plans              PlanUsecase
+	parameters         service.PlanParameterService
+	trips              service.TripService
+	members            service.MemberService
+	places             service.PlaceService
+	requests           service.SystemRequestService
+	users              service.UserService
+	fields             []agentFieldDefinition
+	defaultDestination string
+	runs               TripRunUsecase
+	replan             ReplanConfig
+	outlines           OutlineUsecase
+	maxDays            int
 }
 
 func NewAgentToolUsecase(
@@ -179,9 +263,14 @@ func NewAgentToolUsecase(
 	requests service.SystemRequestService,
 	users service.UserService,
 	maxDays, maxPlanCount int,
+	defaultDestination string,
+	runs TripRunUsecase,
+	replan ReplanConfig,
+	outlines OutlineUsecase,
 ) AgentToolUsecase {
 	return &agentToolUsecase{faq: faq, plans: plans, parameters: parameters, trips: trips, members: members, places: places,
-		requests: requests, users: users, fields: suggestFieldTable(maxDays, maxPlanCount)}
+		requests: requests, users: users, fields: suggestFieldTable(maxDays, maxPlanCount), defaultDestination: defaultDestination,
+		runs: runs, replan: replan, outlines: outlines, maxDays: maxDays}
 }
 
 // FAQ answers UC-05-0007 alternative 3.3 from the help and policy pages.
@@ -217,10 +306,28 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	if err != nil {
 		return nil, err
 	}
+	runRequest, err := u.requests.GetRun(ctx, in.Run.RequestID)
+	if err != nil {
+		return nil, err
+	}
+	answered := runRequest.RunContext.PlanParametersAnswered
+	scope, invalid, err := u.suggestScope(ctx, &trip, in, runRequest.RunContext)
+	if err != nil {
+		return nil, err
+	}
+	if len(invalid) > 0 {
+		return &AgentSuggestOutput{Status: "invalid", Errors: invalid, Known: map[string]any{}}, nil
+	}
 	sender := service.PlanParameterInput{
 		Days: in.Days, PlanCount: in.PlanCount, BudgetVND: in.BudgetVND,
 		MaxLegMinutes: in.MaxLegMinutes, StartDate: strings.TrimSpace(in.StartDate),
+		TravelModes: in.TravelModes, OwnVehicle: in.OwnVehicle, OwnVehicleDays: in.OwnVehicleDays,
 		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
+	}
+	if scope.base != nil {
+		// A part keeps the days and dates of its phương án, whatever the model or the declarations say.
+		days := scope.base.DayCount()
+		sender.Days, sender.StartDate = &days, scope.base.StartDate.Format(time.DateOnly)
 	}
 	parameters, err := u.parameters.Build(ctx, trip, sender)
 	if err != nil {
@@ -229,13 +336,17 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		}
 		return nil, err
 	}
-	stored, err := u.requests.LatestConfirmedPlan(ctx, trip.ConversationID, in.Run.UserID, parameters.NotesFingerprint)
+	stored, err := u.requests.LatestConfirmedPlan(ctx, trip.ConversationID, in.Run.UserID, confirmedFingerprint(trip, scope, parameters.NotesFingerprint))
 	if err != nil {
 		return nil, err
 	}
 	if len(stored) > 0 {
 		var confirmed AgentReadyInput
 		if json.Unmarshal(stored, &confirmed) == nil {
+			if scope.rest != nil {
+				// The lịch trình in force says how the nhóm travels and what it must see, whoever asked for another plan since.
+				confirmed = AgentReadyInput{PlanCount: *in.PlanCount, BudgetVND: confirmed.BudgetVND, Inferred: confirmed.Inferred, ExternalFactors: confirmed.ExternalFactors}
+			}
 			sender = reuseConfirmedInput(sender, confirmed)
 			parameters, err = u.parameters.Build(ctx, trip, sender)
 			if err != nil {
@@ -247,7 +358,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		}
 	}
 	known := knownParameters(parameters)
-	invalid := []AgentFieldError{}
+	invalid = []AgentFieldError{}
 	if in.PlanCount != nil && (*in.PlanCount < 1 || *in.PlanCount > u.fields[5].max.(int)) {
 		issue := fieldError(u.fields[5], "OUT_OF_RANGE", *in.PlanCount)
 		if *in.PlanCount > u.fields[5].max.(int) {
@@ -259,7 +370,8 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	days := 0
 	if value, ok := parameters.Fields["days"].Value.(int); ok {
 		days = value
-		if value < 1 || value > u.fields[0].max.(int) {
+		// The khung has its own limits, checked before it was confirmed.
+		if value < 1 || (value > u.fields[0].max.(int) && !scope.framed()) {
 			invalid = append(invalid, fieldError(u.fields[0], "OUT_OF_RANGE", value))
 			delete(known, "days")
 		}
@@ -282,21 +394,22 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 				calendarDate(trip.EndDate).Format(time.DateOnly)))
 		}
 	}
+	invalid = append(invalid, u.travelErrors(sender, days)...)
 	if len(invalid) > 0 {
 		return &AgentSuggestOutput{Status: "invalid", Errors: invalid, Known: known}, nil
 	}
 	if len(parameters.MissingFields) > 0 {
-		sender.MustVisit = in.MustVisit
-		sender.Avoid = in.Avoid
-		form, formErr := u.planReviewForm(ctx, parameters)
+		form, formErr := u.planReviewForm(ctx, trip, in.Run.UserID, sender, parameters, scope)
 		if formErr != nil {
 			return nil, formErr
 		}
+		sender.MustVisit = in.MustVisit
+		sender.Avoid = in.Avoid
 		missing := make([]AgentMissingField, 0, len(parameters.MissingFields))
 		for _, field := range parameters.MissingFields {
 			missing = append(missing, missingField(u.field(field)))
 		}
-		prepared := readyParameters(parameters)
+		prepared := scope.fill(readyParameters(parameters))
 		if sender.MustVisit != nil {
 			prepared.MustVisit = append([]string{}, sender.MustVisit...)
 		}
@@ -315,18 +428,31 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	}
 	mustVisitSet := sender.MustVisit != nil
 	avoidSet := sender.Avoid != nil
-	sender.MustVisit, invalid, err = u.resolvePlaces(ctx, "must_visit", sender.MustVisit)
+	sender.MustVisit, invalid, err = u.resolvePlaces(ctx, trip, "must_visit", sender.MustVisit)
 	if err != nil {
 		return nil, err
 	}
 	var avoidErrors []AgentFieldError
-	sender.Avoid, avoidErrors, err = u.resolvePlaces(ctx, "avoid", sender.Avoid)
+	sender.Avoid, avoidErrors, err = u.resolvePlaces(ctx, trip, "avoid", sender.Avoid)
 	if err != nil {
 		return nil, err
 	}
 	invalid = append(invalid, avoidErrors...)
 	if len(invalid) > 0 {
 		return &AgentSuggestOutput{Status: "invalid", Errors: invalid, Known: known}, nil
+	}
+	if scope.rest != nil {
+		// Who asks to leave a place out means it, also when the lịch trình was planned around it.
+		sender.MustVisit = slices.DeleteFunc(sender.MustVisit, func(id string) bool { return slices.Contains(sender.Avoid, id) })
+	}
+	if answered && len(sender.MustVisit) > 0 && !scope.framed() {
+		destinationIssues, err := u.requiredPlacesInDestination(ctx, trip, sender.MustVisit)
+		if err != nil {
+			return nil, err
+		}
+		if len(destinationIssues) > 0 {
+			return &AgentSuggestOutput{Status: "invalid", Errors: destinationIssues, Known: known}, nil
+		}
 	}
 	if !mustVisitSet {
 		sender.MustVisit = nil
@@ -341,10 +467,10 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		}
 		return nil, err
 	}
-	prepared := readyParameters(parameters)
+	prepared := scope.fill(readyParameters(parameters))
 	known = knownParameters(parameters)
 	if parameters.Status == service.PlanParameterStatusConflict {
-		form, formErr := u.planReviewForm(ctx, parameters)
+		form, formErr := u.planReviewForm(ctx, trip, in.Run.UserID, sender, parameters, scope)
 		if formErr != nil {
 			return nil, formErr
 		}
@@ -355,21 +481,16 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		return &AgentSuggestOutput{Status: service.PlanParameterStatusNeedsReview,
 			Parameters: &parameters, Input: prepared, Known: known}, nil
 	}
-	runRequest, err := u.requests.GetRun(ctx, in.Run.RequestID)
-	if err != nil {
-		return nil, err
-	}
 	// Only a run answering Gin's plan_parameters form is confirmed; that run never gets the
 	// form again, or the Harness would pause it on the same form forever.
-	answered := runRequest.RunContext.PlanParametersAnswered
 	confirmed := answered && !in.Check
-	reviewRequired := !answered && (user.ConfirmPlanParameters || in.Inferred != nil)
+	reviewRequired := !answered && (user.ConfirmPlanParameters || in.Inferred != nil || len(scope.placeIDs) > 0 || scope.rest != nil)
 	if in.Check || reviewRequired {
 		status := service.PlanParameterStatusReady
 		var form *model.AskUserCall
 		if reviewRequired {
 			status = service.PlanParameterStatusNeedsReview
-			form, err = u.planReviewForm(ctx, parameters)
+			form, err = u.planReviewForm(ctx, trip, in.Run.UserID, sender, parameters, scope)
 			if err != nil {
 				return nil, err
 			}
@@ -381,16 +502,21 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		return out, nil
 	}
 	if confirmed {
-		if err := u.requests.SaveConfirmedPlan(ctx, in.Run.RequestID, prepared, parameters.NotesFingerprint); err != nil {
+		if err := u.requests.SaveConfirmedPlan(ctx, in.Run.RequestID, prepared, confirmedFingerprint(trip, scope, parameters.NotesFingerprint)); err != nil {
 			return nil, err
 		}
 	}
 
+	if scope.rest != nil && scope.rest.SkipNeedsNoPlanning() {
+		return u.proposeRest(ctx, in.Run, scope, scope.rest.Plan)
+	}
 	out, err := u.plans.Suggest(ctx, &SuggestPlanInput{
 		UserID: in.Run.UserID, TripID: in.Run.TripID, RequestID: in.Run.RequestID,
 		Days: prepared.Days, PlanCount: &prepared.PlanCount, BudgetVND: prepared.BudgetVND, MaxLegMinutes: prepared.MaxLegMinutes,
 		StartDate: prepared.StartDate, MustVisit: prepared.MustVisit, Avoid: prepared.Avoid,
+		TravelModes: prepared.TravelModes, OwnVehicle: prepared.OwnVehicle, OwnVehicleDays: prepared.OwnVehicleDays,
 		Inferred: prepared.Inferred, ExternalFactors: prepared.ExternalFactors,
+		DestinationID: trip.DestinationID, PlaceIDs: scope.placeIDs, Part: scope.part(), Limits: scope.limits, OutlineVersion: scope.outline,
 	})
 	if err != nil {
 		if outcome, ok := agentPlanOutcome(err); ok {
@@ -398,8 +524,46 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		}
 		return nil, err
 	}
+	if scope.rest != nil {
+		return u.proposeRest(ctx, in.Run, scope, out.Plan)
+	}
 	return &AgentSuggestOutput{Status: "ok", Plan: out.Plan, Plans: out.Plans,
 		Requested: out.Requested, Found: out.Found, DiversitySatisfied: out.DiversitySatisfied}, nil
+}
+
+func (u *agentToolUsecase) proposeRest(ctx context.Context, run model.RunPrincipal, scope suggestScope, solved model.Plan) (*AgentSuggestOutput, error) {
+	sent, err := u.runs.ProposeRest(ctx, &ProposeRestInput{UserID: run.UserID, TripID: run.TripID, Part: *scope.rest, Limits: scope.limits, Solved: solved})
+	if err != nil {
+		return nil, err
+	}
+	return &AgentSuggestOutput{Status: "proposed", Adjustment: &sent.Adjustment}, nil
+}
+
+// travelErrors checks the ways of travelling a request names; days is 0 while the length of the trip is unknown.
+func (u *agentToolUsecase) travelErrors(sender service.PlanParameterInput, days int) []AgentFieldError {
+	invalid := []AgentFieldError{}
+	refuse := func(name, rule string, got any) {
+		definition := u.field(name)
+		issue := AgentFieldError{Field: name, Rule: rule, Message: definition.messages[rule], Got: got, Suggestions: definition.options}
+		if text, ok := got.(string); ok {
+			issue.Message = fmt.Sprintf(issue.Message, text)
+		}
+		invalid = append(invalid, issue)
+	}
+	for _, mode := range sender.TravelModes {
+		if !slices.Contains(u.field("travel_modes").options, mode) {
+			refuse("travel_modes", "NOT_ALLOWED", mode)
+		}
+	}
+	if sender.OwnVehicle != "" && !slices.Contains(u.field("own_vehicle").options, sender.OwnVehicle) {
+		refuse("own_vehicle", "NOT_ALLOWED", sender.OwnVehicle)
+	}
+	for _, day := range sender.OwnVehicleDays {
+		if day < 1 || (days > 0 && day > days) || sender.OwnVehicle == "" {
+			refuse("own_vehicle_days", "OUT_OF_RANGE", day)
+		}
+	}
+	return invalid
 }
 
 // unconfirmedSolveDetail tells the model the sender has the form, so it waits instead of retrying.
@@ -429,6 +593,12 @@ func reuseConfirmedInput(sender service.PlanParameterInput, confirmed AgentReady
 	if sender.Avoid == nil && confirmed.Avoid != nil {
 		sender.Avoid = append([]string{}, confirmed.Avoid...)
 	}
+	if sender.TravelModes == nil {
+		sender.TravelModes = confirmed.TravelModes
+	}
+	if sender.OwnVehicle == "" {
+		sender.OwnVehicle, sender.OwnVehicleDays = confirmed.OwnVehicle, confirmed.OwnVehicleDays
+	}
 	if sender.Inferred == nil && confirmed.Inferred != nil {
 		sender.ConfirmedInferred = confirmed.Inferred
 	}
@@ -447,7 +617,23 @@ func hasParameterNotes(members []service.PlanParameterMember) bool {
 	return false
 }
 
-func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters service.PlanParameters) (*model.AskUserCall, error) {
+// planReviewForm shows the sender the parameters, and of the other members only what those shared.
+func (u *agentToolUsecase) planReviewForm(ctx context.Context, trip model.Trip, viewerID string, sender service.PlanParameterInput,
+	parameters service.PlanParameters, scope suggestScope) (*model.AskUserCall, error) {
+	sender.ViewerID = viewerID
+	visible, err := u.parameters.Build(ctx, trip, sender)
+	if err != nil {
+		return nil, err
+	}
+	// The trợ lý may shorten a quote, so while some note is unshared only words found in a visible one are shown.
+	unshared := noteCount(visible.Members) < noteCount(parameters.Members)
+	hidden := func(quote string) bool { return unshared && !quotes(visible.Members, "", quote) }
+	conflicts := slices.Clone(parameters.Conflicts)
+	for i, conflict := range conflicts {
+		if conflict.PlaceID != "" && !containsPlace(visible.RequiredPlaces, conflict.PlaceID) {
+			conflicts[i].Text = "Một địa điểm bắt buộc chưa được chia sẻ bị loại do tình trạng của thành viên."
+		}
+	}
 	choices, err := u.places.Choices(ctx)
 	if err != nil {
 		return nil, err
@@ -458,8 +644,8 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 	}
 	form := &model.AskUserCall{Kind: "plan_parameters", Reason: "Kiểm tra và chỉnh sửa tham số trước khi hệ thống lập phương án.",
 		Questions: []model.AskUserQuestion{}, Places: []model.AskUserPlace{},
-		Warnings: reviewNotices(parameters.Warnings), Unapplied: reviewNotices(parameters.Unapplied),
-		Conflicts: reviewNotices(parameters.Conflicts)}
+		Warnings: reviewNotices(parameters.Warnings, hidden), Unapplied: reviewNotices(parameters.Unapplied, hidden),
+		Conflicts: reviewNotices(conflicts, hidden)}
 	for _, definition := range []struct {
 		id, prompt, valueType string
 		required, readOnly    bool
@@ -472,13 +658,22 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 		{id: "max_leg_minutes", prompt: "Thời gian di chuyển dài nhất mỗi chặng (phút)", valueType: "number"},
 		{id: "must_visit", prompt: "Địa điểm bắt buộc", valueType: "multi_choice"},
 		{id: "avoid", prompt: "Địa điểm cần tránh", valueType: "multi_choice"},
+		{id: "travel_modes", prompt: "Cách di chuyển được dùng", valueType: "multi_choice"},
+		{id: "own_vehicle", prompt: "Xe riêng của nhóm (đi cả ngày)", valueType: "choice"},
 	} {
 		field := parameters.Fields[definition.id]
 		question := model.AskUserQuestion{ID: definition.id, Prompt: definition.prompt, Type: definition.valueType,
 			Required: definition.required, ReadOnly: definition.readOnly, Value: field.Value,
-			Source: field.Source, SourceLabel: planParameterSourceLabel(field.Source)}
+			Source: scope.source(definition.id, field.Source)}
+		question.SourceLabel = planParameterSourceLabel(question.Source)
 		if definition.valueType == "multi_choice" {
 			question.Options = placeOptions
+		}
+		if modes := u.field(definition.id).options; len(modes) > 0 {
+			question.Options = make([]model.AskUserOption, 0, len(modes))
+			for _, mode := range modes {
+				question.Options = append(question.Options, model.AskUserOption{Value: mode, Label: model.TravelName(mode)})
+			}
 		}
 		if definition.id == "days" || definition.id == "plan_count" || definition.id == "budget_vnd" {
 			fieldDefinition := u.field(definition.id)
@@ -486,7 +681,8 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 		}
 		form.Questions = append(form.Questions, question)
 	}
-	for memberIndex, member := range parameters.Members {
+	scope.ask(form, choices)
+	for memberIndex, member := range visible.Members {
 		for _, definition := range []struct{ id, label string }{
 			{id: "place_types", label: "Loại địa điểm"}, {id: "activities", label: "Hoạt động"},
 			{id: "avoid", label: "Điều cần tránh"}, {id: "travel_pace", label: "Nhịp di chuyển"},
@@ -511,16 +707,16 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 		}
 	}
 	places := map[string]int{}
-	for _, place := range append(append([]service.PlanParameterPlace{}, parameters.RequiredPlaces...), parameters.PreferredPlaces...) {
-		view := model.AskUserPlace{PlaceID: place.PlaceID, Name: place.Name, Source: place.Source,
-			SourceLabel: planParameterSourceLabel(place.Source)}
+	for _, place := range append(append([]service.PlanParameterPlace{}, visible.RequiredPlaces...), visible.PreferredPlaces...) {
+		view := model.AskUserPlace{PlaceID: place.PlaceID, Name: place.Name, Source: scope.source(place.PlaceID, place.Source)}
+		view.SourceLabel = planParameterSourceLabel(view.Source)
 		if index, ok := places[place.PlaceID]; ok {
-			form.Places[index].Required = form.Places[index].Required || containsPlace(parameters.RequiredPlaces, place.PlaceID)
-			form.Places[index].Preferred = form.Places[index].Preferred || containsPlace(parameters.PreferredPlaces, place.PlaceID)
+			form.Places[index].Required = form.Places[index].Required || containsPlace(visible.RequiredPlaces, place.PlaceID)
+			form.Places[index].Preferred = form.Places[index].Preferred || containsPlace(visible.PreferredPlaces, place.PlaceID)
 			continue
 		}
-		view.Required = containsPlace(parameters.RequiredPlaces, place.PlaceID)
-		view.Preferred = containsPlace(parameters.PreferredPlaces, place.PlaceID)
+		view.Required = containsPlace(visible.RequiredPlaces, place.PlaceID)
+		view.Preferred = containsPlace(visible.PreferredPlaces, place.PlaceID)
 		places[place.PlaceID] = len(form.Places)
 		form.Places = append(form.Places, view)
 	}
@@ -529,7 +725,10 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 			for conditionIndex, condition := range member.Conditions {
 				for effectIndex, effect := range condition.Effects {
 					text, memberName := conditionEffectText(parameters.Conditions, member.Member, condition.Quote, effect.Kind)
-					prompt := fmt.Sprintf("%s — %s Tình trạng: “%s”.", memberName, text, condition.Quote)
+					prompt := fmt.Sprintf("%s — %s", memberName, text)
+					if member.Member == viewerID || quotes(visible.Members, member.Member, condition.Quote) {
+						prompt += fmt.Sprintf(" Tình trạng: “%s”.", condition.Quote)
+					}
 					question := model.AskUserQuestion{ID: fmt.Sprintf("inferred.members.%d.conditions.%d.effects.%d.level", memberIndex, conditionIndex, effectIndex),
 						Prompt: prompt, Type: "text", ReadOnly: true, Value: text,
 						Source: service.PlanParameterSourceInferred, SourceLabel: planParameterSourceLabel(service.PlanParameterSourceInferred)}
@@ -546,15 +745,8 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, parameters servic
 }
 
 func memberParameterValue(field string, value any) any {
-	if field == "travel_pace" {
-		switch value {
-		case "relaxed":
-			return "Nhẹ nhàng"
-		case "normal":
-			return "Vừa phải"
-		case "fast":
-			return "Nhanh"
-		}
+	if pace, ok := value.(string); ok && field == "travel_pace" && model.PaceName(pace) != "" {
+		return model.PaceName(pace)
 	}
 	return value
 }
@@ -610,14 +802,43 @@ func planParameterSourceLabel(source string) string {
 		return "Sở thích"
 	case service.PlanParameterSourceInferred:
 		return "Suy ra từ ghi chú"
+	case service.PlanParameterSourceAssistant:
+		return "Trợ lý gợi ý"
+	case service.PlanParameterSourceSchedule:
+		return "Lịch trình đang dùng"
 	default:
 		return "Mặc định"
 	}
 }
 
-func reviewNotices(messages []service.PlanParameterMessage) []model.AskUserNotice {
+// quotes tells whether the words come from a note of this member, or of anybody when memberID is empty.
+func quotes(members []service.PlanParameterMember, memberID, words string) bool {
+	for _, member := range members {
+		for _, note := range member.Notes {
+			if (memberID == "" || member.UserID == memberID) && strings.Contains(strings.ToLower(note.Value), strings.ToLower(words)) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func noteCount(members []service.PlanParameterMember) (count int) {
+	for _, member := range members {
+		count += len(member.Notes)
+	}
+	return count
+}
+
+func reviewNotices(messages []service.PlanParameterMessage, hidden func(quote string) bool) []model.AskUserNotice {
 	notices := make([]model.AskUserNotice, 0, len(messages))
 	for _, message := range messages {
+		if message.Quote != "" && hidden(message.Quote) && strings.Contains(message.Text, message.Quote) {
+			message.Text = "Có ghi chú chưa được chia sẻ mà hệ thống chưa áp dụng được."
+		}
+		if message.Quote != "" && hidden(message.Quote) {
+			message.Quote = ""
+		}
 		notices = append(notices, model.AskUserNotice{Text: message.Text, Quote: message.Quote})
 	}
 	return notices
@@ -646,7 +867,7 @@ func (u *agentToolUsecase) field(name string) agentFieldDefinition {
 
 func knownParameters(parameters service.PlanParameters) map[string]any {
 	known := map[string]any{"plan_count": parameters.Fields["plan_count"].Value}
-	for _, field := range []string{"days", "budget_vnd", "start_date", "max_leg_minutes"} {
+	for _, field := range []string{"days", "budget_vnd", "start_date", "max_leg_minutes", "own_vehicle", "own_vehicle_days"} {
 		if value := parameters.Fields[field].Value; value != nil {
 			known[field] = value
 		}
@@ -674,6 +895,16 @@ func readyParameters(parameters service.PlanParameters) *AgentReadyInput {
 		minutes := value.(float64)
 		prepared.MaxLegMinutes = &minutes
 	}
+	// The configured ways are not repeated: a later request without any gets those of its own time.
+	if field := parameters.Fields["travel_modes"]; field.Source == service.PlanParameterSourceUser {
+		prepared.TravelModes = field.Value.([]string)
+	}
+	if value, ok := parameters.Fields["own_vehicle"].Value.(string); ok {
+		prepared.OwnVehicle = value
+	}
+	if value, ok := parameters.Fields["own_vehicle_days"].Value.([]int); ok {
+		prepared.OwnVehicleDays = value
+	}
 	return prepared
 }
 
@@ -693,41 +924,193 @@ func (u *agentToolUsecase) agentTrip(ctx context.Context, run model.RunPrincipal
 	return trip, nil
 }
 
-func (u *agentToolUsecase) resolvePlaces(ctx context.Context, field string, names []string) ([]string, []AgentFieldError, error) {
+func (u *agentToolUsecase) resolvePlaces(ctx context.Context, trip model.Trip, field string, names []string) ([]string, []AgentFieldError, error) {
 	if len(names) == 0 {
 		return []string{}, nil, nil
 	}
-	choices, err := u.places.Choices(ctx)
+	choices, err := u.places.AllChoices(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
+	usable := make([]service.PlaceChoice, 0, len(choices))
+	for _, choice := range choices {
+		if placeUsable(choice) {
+			usable = append(usable, choice)
+		}
+	}
+	effectiveDestination := u.effectiveDestinationID(trip, choices)
 	def := u.fields[3]
 	if field == "avoid" {
 		def = u.fields[4]
 	}
 	ids := make([]string, 0, len(names))
 	issues := []AgentFieldError{}
-	for _, name := range names {
-		match, ok := exactPlace(name, choices)
-		if !ok {
-			issue := fieldError(def, "UNKNOWN_PLACE", name, name)
-			issue.Suggestions = placeSuggestions(name, choices)
+	for _, rawName := range names {
+		matches := matchingPlaces(rawName, choices)
+		if len(matches) == 0 {
+			if name, hint := splitPlaceHint(rawName); hint != "" {
+				for _, choice := range matchingPlaces(name, choices) {
+					if destinationMatchesHint(choice.DestinationName, hint) {
+						matches = append(matches, choice)
+					}
+				}
+			}
+		}
+		if len(matches) == 0 {
+			issue := fieldError(def, "UNKNOWN_PLACE", rawName, rawName)
+			issue.Suggestions = placeSuggestions(rawName, usable)
 			issues = append(issues, issue)
 			continue
 		}
-		ids = append(ids, match.ID)
+		_, hint := splitPlaceHint(rawName)
+		if hint == "" && len(matches) > 1 && effectiveDestination != "" {
+			inside := make([]service.PlaceChoice, 0, len(matches))
+			for _, match := range matches {
+				if match.DestinationID == effectiveDestination {
+					inside = append(inside, match)
+				}
+			}
+			if len(inside) > 0 {
+				matches = inside
+			}
+		}
+		usableMatches := make([]service.PlaceChoice, 0, len(matches))
+		for _, match := range matches {
+			if placeUsable(match) {
+				usableMatches = append(usableMatches, match)
+			}
+		}
+		if len(usableMatches) > 0 {
+			matches = usableMatches
+		}
+		if len(matches) > 1 {
+			sortPlaceChoices(matches)
+			sameDestination := true
+			for _, match := range matches[1:] {
+				if match.DestinationID != matches[0].DestinationID {
+					sameDestination = false
+					break
+				}
+			}
+			if sameDestination {
+				matches = matches[:1]
+			} else {
+				labels := make([]string, 0, len(matches))
+				for _, match := range matches {
+					label := match.Name
+					if match.DestinationName != "" {
+						label += " (" + match.DestinationName + ")"
+					}
+					labels = append(labels, label)
+				}
+				issues = append(issues, fieldError(def, "AMBIGUOUS_PLACE", rawName, strings.Join(labels, ", ")))
+				continue
+			}
+		}
+		ids = append(ids, matches[0].ID)
 	}
 	return ids, issues, nil
 }
 
-func exactPlace(raw string, choices []service.PlaceChoice) (service.PlaceChoice, bool) {
-	normalized := normalizePlace(raw)
+func placeUsable(choice service.PlaceChoice) bool {
+	return choice.OperatingStatus == model.PlaceOperatingActive && !choice.HeldBack
+}
+
+func splitPlaceHint(raw string) (string, string) {
+	trimmed := strings.TrimSpace(raw)
+	if !strings.HasSuffix(trimmed, ")") {
+		return raw, ""
+	}
+	open := strings.LastIndex(trimmed, " (")
+	if open <= 0 {
+		return raw, ""
+	}
+	name := strings.TrimSpace(trimmed[:open])
+	hint := strings.TrimSpace(trimmed[open+2 : len(trimmed)-1])
+	if name == "" || hint == "" {
+		return raw, ""
+	}
+	return name, hint
+}
+
+func destinationMatchesHint(destinationName, hint string) bool {
+	destination := service.FoldName(destinationName)
+	want := service.FoldName(hint)
+	return destination != "" && want != "" && strings.Contains(destination, want)
+}
+
+func sortPlaceChoices(choices []service.PlaceChoice) {
+	sort.SliceStable(choices, func(i, j int) bool {
+		if choices[i].DestinationName != choices[j].DestinationName {
+			return choices[i].DestinationName < choices[j].DestinationName
+		}
+		if choices[i].Name != choices[j].Name {
+			return choices[i].Name < choices[j].Name
+		}
+		return choices[i].ID < choices[j].ID
+	})
+}
+
+func confirmedFingerprint(trip model.Trip, scope suggestScope, notesFingerprint string) string {
+	if scope.outline > 0 {
+		// The days and money of a khung are no answer for another suggestion.
+		return "outline:" + notesFingerprint
+	}
+	return trip.DestinationID + ":" + notesFingerprint
+}
+
+func (u *agentToolUsecase) requiredPlacesInDestination(ctx context.Context, trip model.Trip, ids []string) ([]AgentFieldError, error) {
+	choices, err := u.places.AllChoices(ctx)
+	if err != nil {
+		return nil, err
+	}
+	destinationID := u.effectiveDestinationID(trip, choices)
+	if destinationID == "" {
+		return nil, nil
+	}
+	destinationName := ""
+	byID := make(map[string]service.PlaceChoice, len(choices))
 	for _, choice := range choices {
-		if raw == choice.ID || (normalized != "" && normalized == normalizePlace(choice.Name)) {
-			return choice, true
+		byID[choice.ID] = choice
+		if choice.DestinationID == destinationID && destinationName == "" {
+			destinationName = choice.DestinationName
 		}
 	}
-	return service.PlaceChoice{}, false
+	issues := []AgentFieldError{}
+	for _, id := range ids {
+		choice, ok := byID[id]
+		if !ok || choice.DestinationID == "" || choice.DestinationID == destinationID {
+			continue
+		}
+		issues = append(issues, fieldError(u.fields[3], "OUTSIDE_DESTINATION", choice.Name, choice.Name, destinationName))
+	}
+	return issues, nil
+}
+
+func (u *agentToolUsecase) effectiveDestinationID(trip model.Trip, choices []service.PlaceChoice) string {
+	if trip.DestinationID != "" {
+		return trip.DestinationID
+	}
+	if u.defaultDestination == "" {
+		return ""
+	}
+	for _, choice := range choices {
+		if choice.DestinationName == u.defaultDestination {
+			return choice.DestinationID
+		}
+	}
+	return ""
+}
+
+func matchingPlaces(raw string, choices []service.PlaceChoice) []service.PlaceChoice {
+	normalized := service.FoldName(raw)
+	matches := []service.PlaceChoice{}
+	for _, choice := range choices {
+		if raw == choice.ID || (normalized != "" && normalized == service.FoldName(choice.Name)) {
+			matches = append(matches, choice)
+		}
+	}
+	return matches
 }
 
 const maxPlaceSuggestions = 3
@@ -739,7 +1122,7 @@ func placeSuggestions(raw string, choices []service.PlaceChoice) []string {
 	}
 	candidates := make([]candidate, 0, len(choices))
 	for _, choice := range choices {
-		candidates = append(candidates, candidate{name: choice.Name, distance: editDistance(normalizePlace(raw), normalizePlace(choice.Name))})
+		candidates = append(candidates, candidate{name: choice.Name, distance: editDistance(service.FoldName(raw), service.FoldName(choice.Name))})
 	}
 	sort.SliceStable(candidates, func(i, j int) bool { return candidates[i].distance < candidates[j].distance })
 	limit := min(maxPlaceSuggestions, len(candidates))
@@ -748,23 +1131,6 @@ func placeSuggestions(raw string, choices []service.PlaceChoice) []string {
 		suggestions = append(suggestions, choice.name)
 	}
 	return suggestions
-}
-
-func normalizePlace(raw string) string {
-	decomposed := norm.NFD.String(strings.ToLower(strings.TrimSpace(raw)))
-	var normalized strings.Builder
-	for _, r := range decomposed {
-		if unicode.Is(unicode.Mn, r) {
-			continue
-		}
-		switch r {
-		case 'đ':
-			normalized.WriteRune('d')
-		default:
-			normalized.WriteRune(r)
-		}
-	}
-	return strings.Join(strings.Fields(normalized.String()), " ")
 }
 
 func editDistance(a, b string) int {
@@ -792,6 +1158,11 @@ func agentPlanOutcome(err error) (*AgentSuggestOutput, bool) {
 	if errors.As(err, &infeasible) {
 		return &AgentSuggestOutput{Status: "infeasible", Reason: infeasible.Reason,
 			Detail: infeasible.Detail, Relax: infeasible.Relax}, true
+	}
+	var notFound *model.SolverNotFoundInTime
+	if errors.As(err, &notFound) {
+		return &AgentSuggestOutput{Status: "not_found", Reason: model.ErrNotFoundInTime.Code,
+			Detail: notFound.Detail, Relax: notFound.Relax}, true
 	}
 	var domain *model.Error
 	if errors.As(err, &domain) && domain.Code == model.ErrNoFeasiblePlan.Code {

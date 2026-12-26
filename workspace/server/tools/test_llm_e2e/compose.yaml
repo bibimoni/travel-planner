@@ -1,0 +1,12 @@
+# The real AI for the test copy of the stack. Use it through stack.sh, which sets the variables.
+services:
+  harness:
+    image: ${E2E_PROJECT:?}/harness:local
+    volumes:
+      - ./.e2e/harness-config.yaml:/config/harness-test.yaml:ro
+    environment:
+      HARNESS_CONFIG: /config/harness-test.yaml
+      LLM_BASE_URL: ${TEST_LLM_BASE_URL:?}
+      LLM_API_KEY: ${TEST_LLM_API_KEY:?}
+      LLM_MODEL: ${TEST_LLM_MODEL:-}
+      HARNESS_DEBUG: "true"

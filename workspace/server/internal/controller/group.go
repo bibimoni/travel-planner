@@ -14,7 +14,7 @@ func NewGroupController(uc usecase.GroupUsecase) *GroupController { return &Grou
 
 // EditTrip implements UC-03-0001.
 //
-//	@Summary	Edit name and description (Phó nhóm and up)
+//	@Summary	Edit name, description, cover and days (Phó nhóm and up)
 //	@Tags		trips
 //	@Accept		json
 //	@Produce	json
@@ -25,8 +25,8 @@ func NewGroupController(uc usecase.GroupUsecase) *GroupController { return &Grou
 //	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403		{object}	response.ErrorBody	"FORBIDDEN; ACCOUNT_LOCKED"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
-//	@Failure	409		{object}	response.ErrorBody	"TRIP_EDIT_CONFLICT; TRIP_ENDED; TRIP_ARCHIVED"
-//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.name: REQUIRED, TOO_LONG"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_EDIT_CONFLICT; TRIP_ARCHIVED; TRIP_DATES_LOCKED"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.name: REQUIRED, TOO_LONG; errors.start_date, errors.end_date: REQUIRED, INVALID_FORMAT; errors.end_date, errors.destination_id: INVALID"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security	BearerAuth
 //	@Router		/api/v1/trips/{trip_id} [patch]
@@ -114,9 +114,9 @@ func (gc *GroupController) ChangeRole() gin.HandlerFunc {
 	return Invoke(toChangeRoleInput, gc.uc.ChangeRole, writeMembers)
 }
 
-// HandOverLeader implements UC-03-0005 2.1.
+// HandOverLeader implements UC-03-0005 1.1.
 //
-//	@Summary	Hand the Trưởng nhóm role to another member
+//	@Summary	Swap roles with another member, making them Trưởng nhóm
 //	@Tags		trips
 //	@Accept		json
 //	@Produce	json
@@ -136,6 +136,28 @@ func (gc *GroupController) HandOverLeader() gin.HandlerFunc {
 	return Invoke(toHandOverInput, gc.uc.HandOverLeader, writeMembers)
 }
 
+// HandOverDeputy implements UC-03-0005 1.2.
+//
+//	@Summary	Pass the caller's Phó nhóm role to an ordinary member
+//	@Tags		trips
+//	@Accept		json
+//	@Produce	json
+//	@Param		trip_id	path		string			true	"trip_id"
+//	@Param		body	body		handOverRequest	true	"Request"
+//	@Success	200		{object}	response.OKBody{data=[]memberResponse}
+//	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403		{object}	response.ErrorBody	"FORBIDDEN; ACCOUNT_LOCKED"
+//	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND; MEMBER_NOT_FOUND"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; TRIP_ARCHIVED"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.user_id: REQUIRED, INVALID_FORMAT, NOT_ALLOWED"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
+//	@Router		/api/v1/trips/{trip_id}/deputy [post]
+func (gc *GroupController) HandOverDeputy() gin.HandlerFunc {
+	return Invoke(toHandOverInput, gc.uc.HandOverDeputy, writeMembers)
+}
+
 // ArchiveTrip implements UC-03-0006.
 //
 //	@Summary	Archive an ended trip
@@ -146,7 +168,7 @@ func (gc *GroupController) HandOverLeader() gin.HandlerFunc {
 //	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403		{object}	response.ErrorBody	"FORBIDDEN; ACCOUNT_LOCKED"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
-//	@Failure	409		{object}	response.ErrorBody	"TRIP_NOT_ENDED; LEDGER_NOT_SETTLED; TRIP_ARCHIVED"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_NOT_ENDED; TRIP_ARCHIVED"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security	BearerAuth
@@ -159,8 +181,12 @@ type editTripRequest struct {
 	Name        *string `json:"name"`
 	Description *string `json:"description"`
 	// CoverURL removes the cover when sent empty.
-	CoverURL *string `json:"cover_url"`
-	Revision string  `json:"revision"`
+	CoverURL      *string `json:"cover_url"`
+	DestinationID *string `json:"destination_id"`
+	// StartDate and EndDate are YYYY-MM-DD; send both empty to remove the days.
+	StartDate *string `json:"start_date"`
+	EndDate   *string `json:"end_date"`
+	Revision  string  `json:"revision"`
 }
 
 type changeRoleRequest struct {
@@ -182,7 +208,7 @@ func toEditTripInput(c *gin.Context) (*usecase.EditTripInput, error) {
 	}
 	return &usecase.EditTripInput{UserID: principal.UserID, TripID: c.Param(common.ParamTripID),
 		Name: req.Name, Description: req.Description,
-		CoverURL: req.CoverURL, Revision: req.Revision}, nil
+		CoverURL: req.CoverURL, DestinationID: req.DestinationID, Revision: req.Revision, StartDate: req.StartDate, EndDate: req.EndDate}, nil
 }
 
 func toMemberActionInput(c *gin.Context) (*usecase.MemberActionInput, error) {

@@ -19,13 +19,13 @@ database: {slow_query_threshold: 200ms, max_open_conns: 25, max_idle_conns: 10, 
 users: {search_result_limit: 50, search_query_max_length: 200}
 matrix: {login_token_ttl: 55s, request_timeout: 11s, max_attempts: 4, retry_wait: 500ms}
 groups: {max_members: 20}
-invites: {direct_ttl: 168h, link_ttl: 168h}
-trips: {start_interval: 1m, adjustments: {later_by: 30m, replace_radius_m: 1000, max_alternatives: 5, max_pending: 5, recent: 10}}
+invites: {direct_ttl: 168h, link_ttl: 168h, max_ttl: 720h}
+trips: {start_interval: 1m, adjustments: {later_by: 30m, replace_radius_m: 1000, max_alternatives: 5, max_pending: 5, recent: 10, replan_lead: 30m, lighter: {max_stops_per_day: 3, day_start: "09:30", pace: relaxed}}, outline: {max_days: 21, transfers: {flight: {ride_minutes: 45, early_minutes: 90, leave_minutes: 30}, train: {}, coach: {}}, typical: [{between: [A, B], mode: flight, minutes: 90, source: x}], rest_day: {day_start: "10:00", max_stops: 2, radius_m: 2000, max_visit_kcal: 150}}, warnings: {check_interval: 30m, traffic_interval: 5m, traffic_lead: 20m, evening_before: "18:00", late_after: 30m, ignore_delay: 10m, max_minor_per_day: 2, delivery_lease: 1m, retell_after: 30m, outdoor_tag: outdoor, rain: {probability: 60, mm_per_hour: 2.5}, storm: {codes: [95], gust_kmh: 62}, holidays: [{name: "Tết", from: "2027-02-04", to: "2027-02-10", source: x}]}}
 auth:
   session_cleanup_interval: 1h
   session_history_retention: 24h
   password_reset_queue: {capacity: 1000, poll_interval: 100ms, max_attempts: 3, visibility_timeout: 30s}
-rate_limit: {login: {email_count: 50}}
+rate_limit: {login: {email_count: 50}, ride_price: {count: 5, window: 25h}}
 smtp: {dial_timeout: 10s, io_timeout: 10s}
 storage: {avatar_max_bytes: 5242880, avatar_multipart_overhead_bytes: 65536, avatar_output_side: 512, cover_output_side: 1600, avatar_max_axis: 10000, avatar_max_pixels: 25000000, avatar_max_concurrent_decodes: 2, startup_timeout: 15s, retry_interval: 100ms}
 requests:
@@ -37,13 +37,28 @@ plans:
   max_days: 7
   max_plan_count: 3
   suggest_timeout: 60s
+  resuggest_timeout: 5m
+  history_runs: 20
   queue: {name: plan:solve:queue, results_name: plan:solve:results, processing_name: plan:solve:processing, dead_name: plan:solve:dead, visibility_timeout: 30s, max_attempts: 3, collect_batch: 20, poll_interval: 200ms, block_wait: 1s}
   defaults:
     candidate_size: 60
+    day_start_minute: 480
+    day_end_minute: 1200
+    pace_fatigue_limit: {relaxed: 700}
     travel_mode: walk
-    start_base_ref_id: 498fba0c-dcb8-5bdd-baf2-b2c767b70820
+    default_destination: Hà Nội
     lodging_vnd: 300000
+    meal_credit_kcal: 550
+    unknown_hours_open_minute: 480
+    unknown_hours_close_minute: 1080
+    category_variety_share: 0.25
+    place_tags: [{tag: outdoor, categories: [leisure]}]
   worker_config_path: ../../../config/worker/config.yaml
+roads: {router_url: http://router:8002, request_timeout: 2m, max_response_bytes: 4194304, block_pairs: 2500, radius_m: 100, minimum_reachability: 100}
+live:
+  traffic: {base_url: http://traffic, timeout: 3s, max_response_bytes: 1048576, max_calls: 600, call_window: 24h, modes: {car: car}, credit: T, credit_url: http://t}
+  weather: {base_url: http://weather, timeout: 3s, max_response_bytes: 1048576, max_calls: 4000, call_window: 24h, cell_degrees: 0.1, cache_ttl: 1h, retry_after: 5m, credit: W, credit_url: http://w}
+places: {search: {result_limit: 10, query_max_length: 200, embedding_timeout: 5s}}
 embedding:
   base_url: http://embedding/v1
   model: BAAI/bge-m3
@@ -64,8 +79,9 @@ agent:
     raw_tool_results: 2
     system_prompt_path: ../../../config/harness/SYSTEM.md
     models_path: ../../../config/harness/models.json
-    service_area: khu vực thử
 notifications:
+  send_attempts: 3
+  resend_wait: 500ms
   stream_buffer_size: 64
   default_page_size: 20
   max_page_size: 50
@@ -174,6 +190,8 @@ func TestTunableValidation(t *testing.T) {
 		{name: "users.search_result_limit", setting: "search_result_limit: 50"},
 		{name: "users.search_query_max_length", setting: "search_query_max_length: 200"},
 		{name: "rate_limit.login.email_count", setting: "email_count: 50"},
+		{name: "rate_limit.ride_price.count", setting: "count: 5"},
+		{name: "rate_limit.ride_price.window", setting: "window: 25h"},
 		{name: "auth.session_cleanup_interval", setting: "session_cleanup_interval: 1h"},
 		{name: "auth.session_history_retention", setting: "session_history_retention: 24h"},
 		{name: "auth.password_reset_queue.capacity", setting: "capacity: 1000"},
@@ -188,6 +206,8 @@ func TestTunableValidation(t *testing.T) {
 		{name: "storage.avatar_max_concurrent_decodes", setting: "avatar_max_concurrent_decodes: 2"},
 		{name: "storage.startup_timeout", setting: "startup_timeout: 15s"},
 		{name: "storage.retry_interval", setting: "retry_interval: 100ms"},
+		{name: "notifications.send_attempts", setting: "send_attempts: 3"},
+		{name: "notifications.resend_wait", setting: "resend_wait: 500ms"},
 		{name: "notifications.stream_buffer_size", setting: "stream_buffer_size: 64"},
 		{name: "notifications.default_page_size", setting: "default_page_size: 20"},
 		{name: "notifications.max_page_size", setting: "max_page_size: 50"},
@@ -276,6 +296,41 @@ func TestTunableValidation(t *testing.T) {
 	})
 }
 
+func TestSparsePoolAndLegacyRadiusTunablesAcceptZeroAndRejectNegative(t *testing.T) {
+	t.Setenv("HARMOTREK_DATABASE__URL", "postgres://x")
+	withMin := func(value string) string {
+		return strings.Replace(validTestConfig, "    category_variety_share: 0.25\n",
+			"    category_variety_share: 0.25\n    min_places_per_day: "+value+"\n", 1)
+	}
+	_, err := config.Load(writeYAML(t, withMin("-1")), "missing.env")
+	assert.ErrorContains(t, err, "plans.defaults.min_places_per_day must not be negative")
+	cfg, err := config.Load(writeYAML(t, withMin("0")), "missing.env")
+	require.NoError(t, err)
+	assert.Zero(t, cfg.Plans.Defaults.MinPlacesPerDay, "0 disables the sparse pool note")
+
+	withRadius := func(value string) string {
+		return strings.Replace(validTestConfig, "places: {", "places: {legacy_destination_radius_km: "+value+", ", 1)
+	}
+	_, err = config.Load(writeYAML(t, withRadius("-1")), "missing.env")
+	assert.ErrorContains(t, err, "places.legacy_destination_radius_km must not be negative")
+	cfg, err = config.Load(writeYAML(t, withRadius("0")), "missing.env")
+	require.NoError(t, err)
+	assert.Zero(t, cfg.Places.LegacyDestinationRadiusKM, "0 disables the legacy destination assignment")
+}
+
+func TestSystemPromptDoesNotHardcodeAServiceArea(t *testing.T) {
+	for _, path := range []string{
+		"../../../config/harness/SYSTEM.md",
+		"../../../config/harness/skills/suggest-itinerary/SKILL.md",
+	} {
+		body, err := os.ReadFile(path)
+		require.NoError(t, err)
+		text := string(body)
+		assert.NotContains(t, text, "quận Hoàn Kiếm", path)
+		assert.NotContains(t, text, "am hiểu Hà Nội", path)
+	}
+}
+
 func TestShippedAgentContextSizingFitsHarnessRunBudget(t *testing.T) {
 	setProductionSecrets(t)
 	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", "../../../config/worker/config.yaml")
@@ -295,7 +350,7 @@ func TestShippedAgentContextSizingFitsHarnessRunBudget(t *testing.T) {
 // The instance builder must convert đồng with the worker's own money unit, so the operator
 // changes one key. A separate plans.defaults value would drift the first time somebody edits
 // only one of them, so the shipped API config carries no unit of its own and the API reads
-// the worker's file — the same one the seed and the worker convert with.
+// the worker's file — the same one the worker converts with and the instance builder uses.
 func TestMoneyUnitComesFromTheWorkersOwnConfig(t *testing.T) {
 	setProductionSecrets(t)
 	t.Setenv("HARMOTREK_PLANS__WORKER_CONFIG_PATH", "../../../config/worker/config.yaml")
@@ -323,4 +378,77 @@ func TestMoneyUnitRefusesAnUnusableWorkerConfig(t *testing.T) {
 	_, err := config.Load("../../../config/api/config.yaml", "missing.env")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "money_unit_vnd")
+}
+
+func TestHourlyFactorsCoverTheDayForEveryTravelMode(t *testing.T) {
+	withModes := func(factors string) string {
+		return strings.Replace(strings.Replace(validTestConfig, "    travel_mode: walk\n", `    travel_mode: walk
+    travel_modes: {walk: {speed_kmh: 4.5}}
+    travel_activity_codes: {walk: "17190"}
+    hourly_factors: `+factors+"\n", 1), "block_pairs: 2500", "block_pairs: 2500, modes: {walk: pedestrian}", 1)
+	}
+	t.Setenv("HARMOTREK_DATABASE__URL", "postgres://x")
+	_, err := config.Load(writeYAML(t, withModes("{walk: [[0, 540, 1.3], [540, 1440, 1]]}")), "missing.env")
+	require.NoError(t, err)
+	for name, factors := range map[string]string{
+		"no entry": "{car: [[0, 1440, 1]]}", "a gap": "{walk: [[0, 540, 1], [600, 1440, 1]]}",
+		"too short": "{walk: [[0, 1200, 1]]}", "zero factor": "{walk: [[0, 1440, 0]]}",
+	} {
+		_, err := config.Load(writeYAML(t, withModes(factors)), "missing.env")
+		assert.ErrorContains(t, err, "hourly_factors", name)
+	}
+}
+
+func TestFaresNeedASourceADateAndSaneNumbers(t *testing.T) {
+	t.Setenv("HARMOTREK_DATABASE__URL", "postgres://x")
+	fares := `plans:
+  fares:
+    source: https://example.com/prices
+    published_on: "2026-07-08"
+    destinations: [{name: X, rides: {car: {base_vnd: 28000, per_km_vnd: 9000}}}]
+    platform_fee_vnd: {car: [3000, 9000]}
+    hourly_factors: {car: [[0, 1440, 1, 1.5]]}
+    fuel: {source: https://example.com/fuel, published_on: "2026-12-17", vnd_per_litre: 18044}
+    reports: {min_prices: 20, min_factor: 0.5, max_factor: 3}
+`
+	load := func(fares string) error {
+		_, err := config.Load(writeYAML(t, strings.Replace(validTestConfig, "plans:\n", fares, 1)), "missing.env")
+		return err
+	}
+	require.NoError(t, load(fares))
+	for name, change := range map[string][2]string{
+		"published_on":       {`"2026-07-08"`, `"last year"`},
+		"positive prices":    {"28000", "0"},
+		"hourly_factors":     {"1, 1.5]", "2, 1.5]"},
+		"platform_fee_vnd":   {"[3000, 9000]", "[9000, 3000]"},
+		"platform_fee_share": {"    hourly_factors:", "    platform_fee_share: {from: \"2027-02-26\", share: 7}\n    hourly_factors:"},
+		"reports":            {"max_factor: 3", "max_factor: 0.4"},
+	} {
+		assert.ErrorContains(t, load(strings.Replace(fares, change[0], change[1], 1)), name)
+	}
+}
+
+func TestWarningAndLiveSourceSettings(t *testing.T) {
+	t.Setenv("HARMOTREK_DATABASE__URL", "postgres://x")
+	for expected, change := range map[string][2]string{
+		"traffic_lead must exceed":      {"traffic_lead: 20m", "traffic_lead: 5m"},
+		"trips.warnings.check_interval": {"check_interval: 30m", "check_interval: 0s"},
+		"ignore_delay":                  {"ignore_delay: 10m", "ignore_delay: 30m"},
+		"evening_before":                {`"18:00"`, `"evening"`},
+		"outdoor_tag":                   {"outdoor_tag: outdoor", "outdoor_tag: outside"},
+		"trips.warnings.rain":           {"probability: 60", "probability: 160"},
+		"trips.warnings.storm":          {"codes: [95]", "codes: []"},
+		"holidays[0]":                   {`to: "2027-02-10"`, `to: "2027-02-01"`},
+		"live.traffic needs base_url":   {"max_calls: 600", "max_calls: 0"},
+		"live.weather needs a positive": {"cache_ttl: 1h", "cache_ttl: 0s"},
+		"live.weather needs credit":     {"credit: W,", ""},
+	} {
+		require.Contains(t, validTestConfig, change[0], "the test must change something")
+		_, err := config.Load(writeYAML(t, strings.Replace(validTestConfig, change[0], change[1], 1)), "missing.env")
+		assert.ErrorContains(t, err, expected)
+	}
+	t.Setenv("HARMOTREK_LIVE__TRAFFIC__API_KEY", "from-the-environment")
+	cfg, err := config.Load(writeYAML(t, validTestConfig), "missing.env")
+	require.NoError(t, err)
+	assert.Equal(t, "from-the-environment", cfg.Live.Traffic.APIKey)
 }

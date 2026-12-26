@@ -3,9 +3,11 @@ package e2e
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -13,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/config"
-	"github.com/bibimoni/travel-planner/workspace/server/internal/seed"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
@@ -22,47 +24,57 @@ type planUser = requestUser
 
 // planEnvelope is the wrapper of every plan route, with the fields these tests read.
 type planEnvelope struct {
-	Success bool   `json:"success"`
-	Code    string `json:"code"`
-	Message string `json:"message"`
+	Success bool              `json:"success"`
+	Code    string            `json:"code"`
+	Message string            `json:"message"`
+	Errors  map[string]string `json:"errors"`
 	Data    struct {
-		ID         string `json:"id"`
-		TripID     string `json:"trip_id"`
-		RequestID  string `json:"request_id"`
-		Title      string `json:"title"`
-		Status     string `json:"status"`
-		KeptBy     string `json:"kept_by"`
-		KeptByName string `json:"kept_by_name"`
-		KeptAt     string `json:"kept_at"`
-		TotalCost  int64  `json:"total_cost_vnd"`
-		StartDate  string `json:"start_date"`
-		EndDate    string `json:"end_date"`
-		Days       []struct {
+		ID            string   `json:"id"`
+		TripID        string   `json:"trip_id"`
+		RequestID     string   `json:"request_id"`
+		Title         string   `json:"title"`
+		Status        string   `json:"status"`
+		KeptBy        string   `json:"kept_by"`
+		KeptByName    string   `json:"kept_by_name"`
+		KeptAt        string   `json:"kept_at"`
+		TotalCost     int64    `json:"total_cost_vnd"`
+		TotalCostNote string   `json:"total_cost_note"`
+		Notes         []string `json:"notes"`
+		StartDate     string   `json:"start_date"`
+		EndDate       string   `json:"end_date"`
+		Days          []struct {
 			Day       int            `json:"day"`
 			StartBase string         `json:"start_base"`
 			EndBase   string         `json:"end_base"`
 			Items     []planItemBody `json:"items"`
 		} `json:"days"`
 		Plans []struct {
-			ID         string `json:"id"`
-			Title      string `json:"title"`
-			Status     string `json:"status"`
-			KeptBy     string `json:"kept_by"`
-			KeptByName string `json:"kept_by_name"`
-			TotalCost  int64  `json:"total_cost_vnd"`
+			ID         string   `json:"id"`
+			Title      string   `json:"title"`
+			Status     string   `json:"status"`
+			KeptBy     string   `json:"kept_by"`
+			KeptByName string   `json:"kept_by_name"`
+			TotalCost  int64    `json:"total_cost_vnd"`
+			Notes      []string `json:"notes"`
 		} `json:"plans"`
 	} `json:"data"`
 }
 
 type planItemBody struct {
-	Day        int    `json:"day"`
-	Seq        int    `json:"seq"`
-	PlaceID    string `json:"place_id"`
-	PlaceName  string `json:"place_name"`
-	Category   string `json:"category"`
-	ArriveAt   string `json:"arrive_at"`
-	DepartAt   string `json:"depart_at"`
-	EstCostVND int64  `json:"est_cost_vnd"`
+	Day          int     `json:"day"`
+	Seq          int     `json:"seq"`
+	PlaceID      string  `json:"place_id"`
+	PlaceName    string  `json:"place_name"`
+	Category     string  `json:"category"`
+	Lat          float64 `json:"lat"`
+	Lon          float64 `json:"lon"`
+	ArriveAt     string  `json:"arrive_at"`
+	DepartAt     string  `json:"depart_at"`
+	EstCostVND   int64   `json:"est_cost_vnd"`
+	HoursUnknown bool    `json:"hours_unknown"`
+	HoursNote    string  `json:"hours_note"`
+	FeeUnknown   bool    `json:"fee_unknown"`
+	FeeNote      string  `json:"fee_note"`
 }
 
 // newPlanApp starts the app against a fake Harness poller and a fake worker that consumes the
@@ -72,16 +84,16 @@ func newPlanApp(t *testing.T, adjust ...func(*config.Config)) (*testApp, *fakePo
 	app, harness := newRequestApp(t, adjust...)
 	worker := newFakeWorker(t, app)
 	seedPlanPlaces(t, app)
+	straightRoads(t, app)
 	return app, harness, worker
 }
 
-// seedPlanPlaces loads the Hoàn Kiếm seed into `places`, the same importer the stack runs.
+// seedPlanPlaces loads the three-city catalog into `places`, the same importer the stack runs.
 func seedPlanPlaces(t *testing.T, app *testApp) {
 	t.Helper()
-	state, err := seed.Read("../../../seed/hoankiem/pilot_hoankiem_n60_d2_p4.json", 1000)
-	require.NoError(t, err)
-	_, err = seed.NewImporter(app.DB).Import(context.Background(), state)
-	require.NoError(t, err)
+	state, _ := readSeed(t)
+	report := importSeed(t, app, state, true)
+	require.Empty(t, report.MissingActivities, "every seed place needs a Compendium activity")
 }
 
 // suggestedPlan is one plan the fake worker invented, shaped like the real one.
@@ -340,6 +352,7 @@ func TestUC_07_0001_Alternative_ThreePlansUseOneSolveJob(t *testing.T) {
 	assert.Equal(t, 3, outcome.Requested)
 	assert.Equal(t, 3, outcome.Found)
 	assert.True(t, outcome.DiversitySatisfied)
+	assert.Empty(t, outcome.FoundNote, "nothing to explain when every asked plan is there")
 	require.Len(t, outcome.Plans, 3)
 	assert.NotEqual(t, outcome.Plans[0].PlanID, outcome.Plans[1].PlanID)
 	assert.NotEqual(t, outcome.Plans[1].PlanID, outcome.Plans[2].PlanID)
@@ -447,6 +460,13 @@ func TestUC_07_0001_Alternative_DiversityShortfallIsReported(t *testing.T) {
 	var stored int64
 	require.NoError(t, app.DB.Raw("SELECT count(*) FROM itinerary_plans WHERE trip_id = ?", member.tripID).Scan(&stored).Error)
 	assert.Equal(t, int64(2), stored)
+	assert.Contains(t, outcome.FoundNote, "Tìm được 2/3 phương án")
+
+	direct := suggestByButton(t, app, member, map[string]any{
+		"days": 2, "plan_count": 3, "budget_vnd": 900000, "start_date": "2026-12-20",
+	})
+	require.Equal(t, http.StatusOK, direct.code())
+	assert.Contains(t, direct.recorder.Body.String(), "Tìm được 2/3 phương án", "the button gets the same sentence")
 }
 
 // TestUC_07_0001_Extra_BaseIsNotMandatory reproduces the real solver blocker: the hotel is
@@ -458,7 +478,7 @@ func TestUC_07_0001_Extra_BaseIsNotMandatory(t *testing.T) {
 
 	suggested := suggestByButton(t, app, member, map[string]any{
 		"days": 2, "budget_vnd": 1500000, "start_date": "2026-12-20",
-		"must_visit": []string{placeIDNamed(t, app, "0 km")},
+		"must_visit": []string{placeIDNamed(t, app, "Đoan Môn")},
 	})
 	require.Equal(t, http.StatusOK, suggested.code(), suggested.body())
 
@@ -470,7 +490,7 @@ func TestUC_07_0001_Extra_BaseIsNotMandatory(t *testing.T) {
 			baseCount++
 			assert.Equal(t, false, place["mandatory"], "the start/end hotel is not a mandatory POI visit")
 		}
-		if place["name"] == "0 km" {
+		if place["name"] == "Đoan Môn" {
 			requestedCount++
 			assert.Equal(t, true, place["mandatory"], "the request's must_visit place remains mandatory")
 		}
@@ -504,6 +524,80 @@ func TestUC_07_0001_Exception_NoFeasiblePlan(t *testing.T) {
 	assert.Zero(t, items, "and stores no half-made plan")
 }
 
+// TestUC_07_0001_Exception_NotFoundInTimeIsNotImpossible keeps the two failure answers
+// apart: a solver that ran out of time did not prove that no plan can exist.
+func TestUC_07_0001_Exception_NotFoundInTimeIsNotImpossible(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-not-found", "Yến")
+	worker.respond(func(job service.SolverJob) any {
+		reason := "the solver did not find a feasible plan within its time budget"
+		to := int64(620000)
+		return service.SolveOutput{
+			Schema: "harmotrek-solve-output/1", PlanID: job.PlanID, Status: service.SolverNotFoundInTime,
+			Reason:   &reason,
+			Relax:    []model.PlanRelaxation{{Field: "budget_vnd", To: &to}},
+			Plans:    []service.SolvedPlan{},
+			Metadata: service.SolverRunMetadata{Method: "fake", Seed: 1, WallTimeS: 10},
+		}
+	})
+
+	suggested := suggestByButton(t, app, member, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"})
+	assert.Equal(t, http.StatusConflict, suggested.code())
+	assert.Equal(t, "NOT_FOUND_IN_TIME", suggested.envelope(t).Code)
+	assert.NotEqual(t, "NO_FEASIBLE_PLAN", suggested.envelope(t).Code)
+	assert.Contains(t, suggested.envelope(t).Message, "Có thể thử với ngân sách 620.000 VND")
+}
+
+// TestUC_07_0001_Extra_AgentNotFoundInTimeIsNotInfeasible keeps the tool's typed outcome
+// distinct from infeasible as well, so the model can suggest retrying or relaxing.
+func TestUC_07_0001_Extra_AgentNotFoundInTimeIsNotInfeasible(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-not-found", "Bình")
+	worker.respond(func(job service.SolverJob) any {
+		reason := "the solver did not find a feasible plan within its time budget"
+		to := int64(620000)
+		return service.SolveOutput{
+			Schema: "harmotrek-solve-output/1", PlanID: job.PlanID, Status: service.SolverNotFoundInTime,
+			Reason:   &reason,
+			Relax:    []model.PlanRelaxation{{Field: "budget_vnd", To: &to}},
+			Plans:    []service.SolvedPlan{},
+			Metadata: service.SolverRunMetadata{Method: "fake", Seed: 1, WallTimeS: 10},
+		}
+	})
+
+	answer := callConfirmedSuggestDuringRun(t, app, poller, member,
+		`{"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	assert.Equal(t, "not_found", outcome.Status)
+	assert.Equal(t, "NOT_FOUND_IN_TIME", outcome.Reason)
+	assert.Contains(t, outcome.Detail, "Có thể thử với ngân sách 620.000 VND")
+	require.Len(t, outcome.Relax, 1)
+	assert.Equal(t, "budget_vnd", outcome.Relax[0].Field)
+	assert.NotEqual(t, "infeasible", outcome.Status)
+}
+
+// TestUC_07_0001_Exception_CheckerRejectedOutputIsAnErrorAtOnce answers an error
+// immediately instead of waiting out the solver deadline.
+func TestUC_07_0001_Exception_CheckerRejectedOutputIsAnErrorAtOnce(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-checker-error", "Tâm")
+	worker.respond(func(job service.SolverJob) any {
+		reason := "independent checker rejected all 1 plan(s)"
+		return service.SolveOutput{
+			Schema: "harmotrek-solve-output/1", PlanID: job.PlanID, Status: service.SolverError,
+			Reason: &reason, Plans: []service.SolvedPlan{},
+			Metadata: service.SolverRunMetadata{Method: "fake", Seed: 1},
+		}
+	})
+	started := time.Now()
+	suggested := suggestByButton(t, app, member, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"})
+	assert.Equal(t, http.StatusServiceUnavailable, suggested.code())
+	assert.Equal(t, "ASSISTANT_UNAVAILABLE", suggested.envelope(t).Code)
+	assert.NotEqual(t, "NO_FEASIBLE_PLAN", suggested.envelope(t).Code)
+	assert.Less(t, time.Since(started), 5*time.Second)
+}
+
 // TestUC_07_0001_Exception_RemovedMemberOrEndedTrip refuses the suggestion at step 1.
 func TestUC_07_0001_Exception_RemovedMemberOrEndedTrip(t *testing.T) {
 	app, _, worker := newPlanApp(t)
@@ -532,6 +626,513 @@ func TestUC_07_0001_Exception_RemovedMemberOrEndedTrip(t *testing.T) {
 	outsider := authorizedJSON(t, app, stranger.token, http.MethodPost,
 		"/api/v1/trips/"+leader.tripID+"/plans/suggest", map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"})
 	assert.Equal(t, http.StatusNotFound, outsider.Code)
+}
+
+// TestUC_07_0001_Alternative_SenderLooksBackAtEarlierSuggestions is flow 10.2: each member reads their own gợi ý,
+// newest first, whether it came from the button or the hội thoại.
+func TestUC_07_0001_Alternative_SenderLooksBackAtEarlierSuggestions(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "plan-history", "Lan")
+	member := addTripMember(t, app, leader, "plan-history-other", "Vũ")
+	worker.answerFeasible()
+	body := map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"}
+
+	first := suggestByButton(t, app, leader, body)
+	require.Equal(t, http.StatusOK, first.code(), first.body())
+	asked := callConfirmedSuggestDuringRun(t, app, poller, leader, `{"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+	require.Equal(t, http.StatusOK, asked.status, asked.toolReply)
+
+	history := func(user planUser) []struct {
+		CreatedAt string `json:"created_at"`
+		Plans     []struct {
+			ID string `json:"id"`
+		} `json:"plans"`
+	} {
+		recorder := authorizedJSON(t, app, user.token, http.MethodGet, "/api/v1/trips/"+leader.tripID+"/plans/history", nil)
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		var answer struct {
+			Data struct {
+				Runs []struct {
+					CreatedAt string `json:"created_at"`
+					Plans     []struct {
+						ID string `json:"id"`
+					} `json:"plans"`
+				} `json:"runs"`
+			} `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &answer))
+		return answer.Data.Runs
+	}
+
+	runs := history(leader)
+	require.Len(t, runs, 2, "one gợi ý from the hội thoại, one from the button")
+	assert.Equal(t, first.plan(t).Data.ID, runs[1].Plans[0].ID, "the earlier one comes last")
+	assert.Empty(t, history(member), "another member's gợi ý stay private")
+
+	var chat int64
+	require.NoError(t, app.DB.Raw("SELECT count(*) FROM system_requests WHERE sender_id = ? AND conversation_id IS NULL",
+		leader.id).Scan(&chat).Error)
+	assert.Equal(t, int64(1), chat, "the button's yêu cầu is in no hội thoại")
+}
+
+// TestUC_07_0001_Alternative_LosingADeclaredMemberSuggestsAgain is flow 1.2 with UC-03-0004 3.1: the earlier
+// phương án turn mất hiệu lực, those who remain all see the new one, and the old one cannot be chốt.
+func TestUC_07_0001_Alternative_LosingADeclaredMemberSuggestsAgain(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "plan-again", "Lan")
+	declared := addTripMember(t, app, leader, "plan-again-declared", "Vũ")
+	silent := addTripMember(t, app, leader, "plan-again-silent", "Minh")
+	staying := addTripMember(t, app, leader, "plan-again-staying", "Hà")
+	room := conversationOf(t, app, leader.tripID)
+	worker.answerFeasible()
+	putDeclaration(t, app, declared, map[string]any{"budget_max": 2000000, "status": "confirmed"})
+	first := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(20)})
+	require.Equal(t, http.StatusOK, first.code(), first.body())
+	plans := "/api/v1/trips/" + leader.tripID + "/plans"
+	old := first.plan(t).Data.ID
+	kept := authorizedJSON(t, app, leader.token, http.MethodPost, plans+"/"+old+"/keep", map[string]any{})
+	require.Equal(t, http.StatusOK, kept.Code, kept.Body.String())
+	second := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(20)})
+	require.Equal(t, http.StatusOK, second.code(), second.body())
+	spare := second.plan(t).Data.ID
+
+	type run struct {
+		ForGroup bool `json:"for_group"`
+		Plans    []struct {
+			ID          string `json:"id"`
+			Invalidated bool   `json:"invalidated"`
+		} `json:"plans"`
+	}
+	history := func(user planUser) []run {
+		recorder := authorizedJSON(t, app, user.token, http.MethodGet, plans+"/history", nil)
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		var answer struct {
+			Data struct {
+				Runs []run `json:"runs"`
+			} `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &answer))
+		return answer.Data.Runs
+	}
+	removed := authorizedJSON(t, app, leader.token, http.MethodDelete,
+		"/api/v1/trips/"+leader.tripID+"/members/"+silent.id, nil)
+	require.Equal(t, http.StatusOK, removed.Code, removed.Body.String())
+	assert.False(t, history(leader)[0].Plans[0].Invalidated, "they had declared nothing")
+
+	told := len(app.Matrix.Notices(room))
+	left := authorizedJSON(t, app, declared.token, http.MethodPost, "/api/v1/trips/"+leader.tripID+"/leave", nil)
+	require.Equal(t, http.StatusOK, left.Code, left.Body.String())
+	require.Eventually(t, func() bool { return len(app.Matrix.Notices(room)) > told }, 30*time.Second, 200*time.Millisecond)
+
+	assert.Contains(t, app.Matrix.Notices(room)[told], "mất hiệu lực")
+	assert.Contains(t, app.Matrix.Notices(room)[told], "/trips/"+leader.tripID+"/itinerary")
+	seen := history(staying)
+	require.Len(t, seen, 1, "the new gợi ý is for everyone, the earlier one only for who asked")
+	assert.True(t, seen[0].ForGroup)
+
+	runs := history(leader)
+	require.Len(t, runs, 3)
+	assert.True(t, runs[0].ForGroup)
+	assert.False(t, runs[0].Plans[0].Invalidated)
+	assert.Equal(t, old, runs[2].Plans[0].ID)
+	assert.True(t, runs[2].Plans[0].Invalidated)
+
+	late := authorizedJSON(t, app, leader.token, http.MethodPost, plans+"/"+spare+"/keep", map[string]any{})
+	assert.Equal(t, http.StatusConflict, late.Code, late.Body.String())
+	assert.Contains(t, late.Body.String(), "PLAN_INVALID")
+
+	chosen := authorizedJSON(t, app, leader.token, http.MethodPost, plans+"/"+old+"/finalize", nil)
+	assert.Equal(t, http.StatusConflict, chosen.Code, chosen.Body.String())
+	assert.Contains(t, chosen.Body.String(), "PLAN_INVALID")
+}
+
+// TestUC_07_0001_Alternative_SuggestingAgainKeepsPlaceChoices is the input of flow 1.2: the places of those who
+// remain, plus those asked for in the latest gợi ý unless the one who asked is who left.
+func TestUC_07_0001_Alternative_SuggestingAgainKeepsPlaceChoices(t *testing.T) {
+	for name, leaverAsked := range map[string]bool{"asked by one who stays": false, "asked by the one who leaves": true} {
+		t.Run(name, func(t *testing.T) {
+			app, _, worker := newPlanApp(t)
+			leader := seedRequestUser(t, app, "plan-places", "Lan")
+			leaver := addTripMember(t, app, leader, "plan-places-leaver", "Vũ")
+			worker.answerFeasible()
+			var places []string
+			require.NoError(t, app.DB.Raw(`SELECT place_id FROM places
+				WHERE NOT is_base AND NOT held_back AND operating_status = 'active' AND destination_id = ? ORDER BY name LIMIT 4`,
+				destinationID(t, app, app.config.Plans.Defaults.DefaultDestination)).Scan(&places).Error)
+			stayerMust, leaverMust, askedMust, askedAvoid := places[0], places[1], places[2], places[3]
+			for member, place := range map[requestUser]string{leader: stayerMust, leaver: leaverMust} {
+				putDeclaration(t, app, member, map[string]any{
+					"budget_max": 2000000, "required_place_ids": []string{place}, "status": "confirmed",
+				})
+			}
+			asker := leader
+			if leaverAsked {
+				asker = leaver
+			}
+			first := suggestByButton(t, app, asker, map[string]any{"days": 2, "budget_vnd": 900000,
+				"start_date": tripDate(20), "must_visit": []string{askedMust}, "avoid": []string{askedAvoid}})
+			require.Equal(t, http.StatusOK, first.code(), first.body())
+
+			left := authorizedJSON(t, app, leaver.token, http.MethodPost, "/api/v1/trips/"+leader.tripID+"/leave", nil)
+			require.Equal(t, http.StatusOK, left.Code, left.Body.String())
+			var instance string
+			require.Eventually(t, func() bool {
+				var found []string
+				require.NoError(t, app.DB.Raw(`SELECT p.input_snapshot::text FROM itinerary_plans p
+					JOIN system_requests r ON r.request_id = p.request_id
+					WHERE p.trip_id = ? AND r.kind = 'plan_resuggestion'`, leader.tripID).Scan(&found).Error)
+				if len(found) > 0 {
+					instance = found[0]
+				}
+				return instance != ""
+			}, 30*time.Second, 200*time.Millisecond)
+
+			var again struct {
+				Places []struct {
+					ID        string `json:"id"`
+					Mandatory bool   `json:"mandatory"`
+				} `json:"places"`
+			}
+			require.NoError(t, json.Unmarshal([]byte(instance), &again))
+			required := map[string]bool{}
+			for _, place := range again.Places {
+				required[place.ID] = place.Mandatory
+			}
+			assert.True(t, required[stayerMust], "a remaining member's required place")
+			assert.False(t, required[leaverMust], "the departed member's declaration is not used")
+			assert.Equal(t, !leaverAsked, required[askedMust])
+			_, offered := required[askedAvoid]
+			assert.Equal(t, leaverAsked, offered, "an avoided place is left out")
+		})
+	}
+}
+
+// suggestedAgain is the instance of the gợi ý the system made after a member left.
+func suggestedAgain(t *testing.T, app *testApp, tripID string) map[string]any {
+	t.Helper()
+	var found []string
+	require.Eventually(t, func() bool {
+		require.NoError(t, app.DB.Raw(`SELECT p.input_snapshot::text FROM itinerary_plans p
+			JOIN system_requests r ON r.request_id = p.request_id
+			WHERE p.trip_id = ? AND r.kind = 'plan_resuggestion'`, tripID).Scan(&found).Error)
+		return len(found) > 0
+	}, 30*time.Second, 200*time.Millisecond)
+	var instance map[string]any
+	require.NoError(t, json.Unmarshal([]byte(found[0]), &instance))
+	return instance
+}
+
+func leaveTrip(t *testing.T, app *testApp, member requestUser, tripID string) {
+	t.Helper()
+	left := authorizedJSON(t, app, member.token, http.MethodPost, "/api/v1/trips/"+tripID+"/leave", nil)
+	require.Equal(t, http.StatusOK, left.Code, left.Body.String())
+}
+
+// TestUC_07_0001_Alternative_SuggestingAgainForgetsTheDepartedDeclaration is the post-condition of UC-03-0003 and
+// UC-03-0004: the budget and days the form took from the departed member are taken from those who remain.
+func TestUC_07_0001_Alternative_SuggestingAgainForgetsTheDepartedDeclaration(t *testing.T) {
+	days := func(span ...string) (spans []map[string]any) {
+		for i := 0; i < len(span); i += 2 {
+			spans = append(spans, map[string]any{"start_date": span[i], "end_date": span[i+1]})
+		}
+		return spans
+	}
+	for name, tc := range map[string]struct {
+		asked     map[string]any
+		changed   int
+		budgetVND float64
+		start     string
+		days      int
+	}{
+		"values from the declarations": {
+			asked:     map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(20)},
+			budgetVND: 3000000, start: tripDate(19), days: 2,
+		},
+		"values somebody typed": {
+			asked:     map[string]any{"days": 1, "budget_vnd": 800000, "start_date": tripDate(21)},
+			budgetVND: 800000, start: tripDate(21), days: 1,
+		},
+		"a typed start with the declared number of days": {
+			asked:     map[string]any{"days": 2, "budget_vnd": 800000, "start_date": tripDate(21)},
+			budgetVND: 800000, start: tripDate(21), days: 2,
+		},
+		"typed days in another open range": {
+			asked:     map[string]any{"days": 3, "budget_vnd": 800000, "start_date": tripDate(36)},
+			budgetVND: 800000, start: tripDate(36), days: 3,
+		},
+		"a declaration changed since": {
+			asked:     map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(20)},
+			changed:   700000,
+			budgetVND: 700000, start: tripDate(19), days: 2,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			app, _, worker := newPlanApp(t)
+			leader := seedRequestUser(t, app, "plan-forget", "Lan")
+			leaver := addTripMember(t, app, leader, "plan-forget-leaver", "Vũ")
+			worker.answerFeasible()
+			putDeclaration(t, app, leader, map[string]any{"budget_max": 3000000, "dates": days(tripDate(-9), tripDate(-7), tripDate(19), tripDate(22), tripDate(35), tripDate(38)), "status": "confirmed"})
+			putDeclaration(t, app, leaver, map[string]any{"budget_max": 900000, "dates": days(tripDate(20), tripDate(21)), "status": "confirmed"})
+			first := suggestByButton(t, app, leader, tc.asked)
+			require.Equal(t, http.StatusOK, first.code(), first.body())
+			if tc.changed > 0 {
+				putDeclaration(t, app, leader, map[string]any{"budget_max": tc.changed, "status": "confirmed"})
+			}
+
+			leaveTrip(t, app, leaver, leader.tripID)
+
+			again := suggestedAgain(t, app, leader.tripID)
+			config, provenance := again["config"].(map[string]any), again["provenance"].(map[string]any)
+			assert.InDelta(t, tc.budgetVND, config["money_budget"].(float64)*provenance["money_unit_vnd"].(float64), 1)
+			assert.EqualValues(t, tc.days, config["days"])
+			assert.Equal(t, tc.start, provenance["start_date"])
+		})
+	}
+}
+
+// TestUC_07_0001_Alternative_SuggestingAgainKeepsConfirmedLimits: the ràng buộc of 4.2 hold for the new gợi ý too,
+// except the ones that belong to somebody who is gone.
+func TestUC_07_0001_Alternative_SuggestingAgainKeepsConfirmedLimits(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "plan-limits", "Lan")
+	silent := addTripMember(t, app, leader, "plan-limits-silent", "Minh")
+	recovered := addTripMember(t, app, leader, "plan-limits-recovered", "Hà")
+	putDeclaration(t, app, recovered, map[string]any{"condition": "đau gối", "status": "confirmed"})
+	leaver := addTripMember(t, app, leader, "plan-limits-leaver", "Vũ")
+	worker.answerFeasible()
+	putDeclaration(t, app, leaver, map[string]any{"budget_max": 2000000, "status": "confirmed"})
+	tired := func(member requestUser, scale float64) map[string]any {
+		return map[string]any{"member": member.id, "conditions": []map[string]any{{"quote": "đau gối", "label": "Đau gối",
+			"effects": []map[string]any{{"kind": "fatigue_scale", "level": "vừa", "value": scale, "why": "Đi nhẹ."}}}}}
+	}
+	body, err := json.Marshal(map[string]any{
+		"check": true, "days": 2, "budget_vnd": 900000, "start_date": tripDate(20), "max_leg_minutes": 25,
+		"inferred": map[string]any{"members": []any{tired(leader, 0.7), tired(silent, 0.6), tired(leaver, 0.6), tired(recovered, 0.6)}, "unapplied": []any{}},
+	})
+	require.NoError(t, err)
+	checked := callSuggestDuringRun(t, app, poller, leader, string(body))
+	require.Equal(t, http.StatusOK, checked.status, checked.toolReply)
+	solved := replayConditionInput(t, app, poller, leader, checked)
+	require.Equal(t, http.StatusOK, solved.status, solved.toolReply)
+
+	// Somebody who had declared nothing leaves without a new gợi ý; their condition must not break the next one.
+	leaveTrip(t, app, silent, leader.tripID)
+	putDeclaration(t, app, recovered, map[string]any{"condition": "", "status": "confirmed"})
+	leaveTrip(t, app, leaver, leader.tripID)
+
+	again := suggestedAgain(t, app, leader.tripID)
+	party := again["party"].(map[string]any)
+	assert.EqualValues(t, 25, party["max_leg_minutes"])
+	limits := party["fatigue_limit"].(map[string]any)
+	assert.Len(t, limits, 2)
+	assert.InDelta(t, 1031.8*0.7, limits[leader.id], 1e-9)
+	assert.InDelta(t, 1031.8, limits[recovered.id], 1e-9, "the note behind the condition is gone")
+	assert.NotContains(t, fmt.Sprint(again), "đau gối", "the words of a note are not stored with the phương án")
+}
+
+// TestUC_07_0001_Exception_TheLeaderLearnsWhyNothingWasSuggestedAgain is the exception of flow 1.2.
+func TestUC_07_0001_Exception_TheLeaderLearnsWhyNothingWasSuggestedAgain(t *testing.T) {
+	for name, tc := range map[string]struct {
+		leaverBudget int
+		reason       string
+	}{
+		"the solver finds nothing":             {leaverBudget: 2000000, reason: "ngân sách quá thấp"},
+		"the budget was the departed member's": {leaverBudget: 900000, reason: "cần chọn lại ngân sách"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			app, _, worker := newPlanApp(t)
+			leader := seedRequestUser(t, app, "plan-why", "Lan")
+			leaver := addTripMember(t, app, leader, "plan-why-leaver", "Vũ")
+			staying := addTripMember(t, app, leader, "plan-why-staying", "Hà")
+			room := conversationOf(t, app, leader.tripID)
+			worker.answerFeasible()
+			putDeclaration(t, app, leaver, map[string]any{"budget_max": tc.leaverBudget, "status": "confirmed"})
+			first := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(20)})
+			require.Equal(t, http.StatusOK, first.code(), first.body())
+			worker.answerNoPlan("ngân sách quá thấp")
+			told := len(app.Matrix.Notices(room))
+
+			leaveTrip(t, app, leaver, leader.tripID)
+
+			require.Eventually(t, func() bool { return len(app.Matrix.Notices(room)) > told }, 30*time.Second, 200*time.Millisecond)
+			assert.NotContains(t, app.Matrix.Notices(room)[told], tc.reason, "the reason is for the Trưởng nhóm only")
+			var bodies []string
+			require.NoError(t, app.DB.Raw(`SELECT body FROM notifications WHERE user_id = ? AND type = 'plan.resuggest_failed'`,
+				leader.id).Scan(&bodies).Error)
+			require.Len(t, bodies, 1)
+			assert.Contains(t, bodies[0], tc.reason)
+			assert.Zero(t, notificationCountOfType(t, app, staying.id, "plan.resuggest_failed"))
+		})
+	}
+}
+
+// departureCase is a chuyến đi with one gợi ý, a member who stays and one who has declared and can leave.
+type departureCase struct {
+	app            *testApp
+	worker         *fakeWorker
+	leader, leaver requestUser
+	room           string
+}
+
+func newDepartureCase(t *testing.T, name string) departureCase {
+	t.Helper()
+	app, _, worker := newPlanApp(t)
+	c := departureCase{app: app, worker: worker, leader: seedRequestUser(t, app, name, "Lan")}
+	c.leaver = addTripMember(t, app, c.leader, name+"-leaver", "Vũ")
+	c.room = conversationOf(t, app, c.leader.tripID)
+	worker.answerFeasible()
+	putDeclaration(t, app, c.leader, map[string]any{"budget_max": 3000000, "status": "confirmed"})
+	putDeclaration(t, app, c.leaver, map[string]any{"budget_max": 900000, "status": "confirmed"})
+	first := suggestByButton(t, app, c.leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(20)})
+	require.Equal(t, http.StatusOK, first.code(), first.body())
+	return c
+}
+
+// notices waits for the message about the new gợi ý and returns every such message.
+func (c departureCase) notices(t *testing.T) []string {
+	t.Helper()
+	var found []string
+	require.Eventually(t, func() bool {
+		found = nil
+		for _, notice := range c.app.Matrix.Notices(c.room) {
+			if strings.Contains(notice, "mất hiệu lực") {
+				found = append(found, notice)
+			}
+		}
+		return len(found) > 0
+	}, 30*time.Second, 200*time.Millisecond)
+	return found
+}
+
+func TestUC_07_0001_Extra_SuggestingAgainGoesOnWhenTheLeaverHasGone(t *testing.T) {
+	c := newDepartureCase(t, "plan-gone")
+	ctx, disconnect := context.WithCancel(t.Context())
+	duringMatrixCall(c.app, "MemberRemoved", func() error { disconnect(); return nil })
+
+	callLoggedWith(ctx, t, c.app, c.leaver.asFriend(), http.MethodPost, "/trips/"+c.leader.tripID+"/leave", nil)
+
+	assert.Contains(t, c.notices(t)[0], "đã gợi ý lại")
+}
+
+func TestUC_07_0001_Extra_SuggestingAgainFollowsTheTripsNewDays(t *testing.T) {
+	c := newDepartureCase(t, "plan-moved")
+	expect(t, call(t, c.app, c.leader.asFriend(), http.MethodPatch, "/trips/"+c.leader.tripID,
+		map[string]any{"start_date": tripDate(30), "end_date": tripDate(32)}), http.StatusOK, "")
+
+	leaveTrip(t, c.app, c.leaver, c.leader.tripID)
+
+	again := suggestedAgain(t, c.app, c.leader.tripID)
+	assert.Equal(t, tripDate(30), again["provenance"].(map[string]any)["start_date"])
+	assert.EqualValues(t, 3, again["config"].(map[string]any)["days"])
+}
+
+func TestUC_07_0001_Exception_TheEarlierDaysHavePassed(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "plan-passed", "Lan")
+	leaver := addTripMember(t, app, leader, "plan-passed-leaver", "Vũ")
+	worker.answerFeasible()
+	putDeclaration(t, app, leaver, map[string]any{"budget_max": 2000000, "status": "confirmed"})
+	first := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(-3)})
+	require.Equal(t, http.StatusOK, first.code(), first.body())
+
+	leaveTrip(t, app, leaver, leader.tripID)
+
+	require.Eventually(t, func() bool {
+		return notificationCountOfType(t, app, leader.id, "plan.resuggest_failed") == 1
+	}, 30*time.Second, 200*time.Millisecond)
+	assert.Equal(t, 1, worker.tookJobs(), "nothing is solved for days nobody can take")
+}
+
+func TestUC_07_0001_Extra_TwoDeparturesAnnounceOneNewSuggestion(t *testing.T) {
+	c := newDepartureCase(t, "plan-two")
+	second := addTripMember(t, c.app, c.leader, "plan-two-second", "Minh")
+	putDeclaration(t, c.app, second, map[string]any{"budget_max": 1000000, "status": "confirmed"})
+	solve := c.worker.augment
+	var once sync.Once
+	c.worker.respond(func(job service.SolverJob) any {
+		// The second member leaves while the gợi ý caused by the first is being solved.
+		once.Do(func() { leaveTrip(t, c.app, second, c.leader.tripID) })
+		return solve(job)
+	})
+
+	leaveTrip(t, c.app, c.leaver, c.leader.tripID)
+
+	again := suggestedAgain(t, c.app, c.leader.tripID)
+	budget := again["config"].(map[string]any)["money_budget"].(float64) * again["provenance"].(map[string]any)["money_unit_vnd"].(float64)
+	assert.InDelta(t, 3000000, budget, 1, "neither departed member's budget is used")
+	assert.Len(t, c.notices(t), 1)
+	assert.Equal(t, int64(1), countRows(t, c.app, `SELECT count(DISTINCT request_id) FROM itinerary_plans
+		JOIN system_requests USING (request_id) WHERE trip_id = ? AND kind = 'plan_resuggestion'`, c.leader.tripID))
+}
+
+func TestUC_07_0001_Extra_AFailedSuggestionReplacedByALaterOneStaysSilent(t *testing.T) {
+	c := newDepartureCase(t, "plan-late")
+	second := addTripMember(t, c.app, c.leader, "plan-late-second", "Minh")
+	putDeclaration(t, c.app, second, map[string]any{"budget_max": 1000000, "status": "confirmed"})
+	feasible := c.worker.augment
+	c.worker.answerNoPlan("ngân sách quá thấp")
+	refuse := c.worker.augment
+	var solves int
+	c.worker.respond(func(job service.SolverJob) any {
+		solves++
+		if solves > 1 {
+			return feasible(job)
+		}
+		leaveTrip(t, c.app, second, c.leader.tripID)
+		return refuse(job)
+	})
+
+	leaveTrip(t, c.app, c.leaver, c.leader.tripID)
+
+	suggestedAgain(t, c.app, c.leader.tripID)
+	notices := c.notices(t)
+	require.Len(t, notices, 1)
+	assert.Contains(t, notices[0], "đã gợi ý lại")
+	assert.Zero(t, notificationCountOfType(t, c.app, c.leader.id, "plan.resuggest_failed"))
+}
+
+func TestUC_07_0001_Exception_ASuggestionThatCannotBeFiledIsNotAnnounced(t *testing.T) {
+	c := newDepartureCase(t, "plan-unfiled")
+	failWrites(t, c.app, "system_requests", "INSERT")
+
+	leaveTrip(t, c.app, c.leaver, c.leader.tripID)
+
+	assert.Contains(t, c.notices(t)[0], "chưa lập được phương án mới")
+	assert.Equal(t, int64(1), notificationCountOfType(t, c.app, c.leader.id, "plan.resuggest_failed"))
+}
+
+func TestUC_07_0001_Exception_SomebodyLeavesWhileASuggestionIsBuilt(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "plan-build", "Lan")
+	leaver := addTripMember(t, app, leader, "plan-build-leaver", "Vũ")
+	worker.answerFeasible()
+	slowUpdates(t, app, "group_members")
+
+	left, suggested := overlap(
+		func() groupReply { return leave(t, app, leaver.asFriend(), leader.tripID) },
+		func() groupReply {
+			return call(t, app, leader.asFriend(), http.MethodPost, "/trips/"+leader.tripID+"/plans/suggest",
+				map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(20)})
+		})
+
+	require.Equal(t, http.StatusOK, left.Status, left.Code)
+	assert.Equal(t, "GROUP_CHANGED", suggested.Code, "the accepted parameters counted the one who left")
+	assert.Zero(t, worker.tookJobs())
+}
+
+func TestUC_07_0001_Extra_FailedSuggestionsDoNotPushOutTheHistory(t *testing.T) {
+	app, poller, worker := newPlanApp(t, func(c *config.Config) { c.Plans.HistoryRuns = 1 })
+	leader := seedRequestUser(t, app, "plan-crowded", "Lan")
+	worker.answerFeasible()
+	first := suggestByButton(t, app, leader, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": "2026-12-20"})
+	require.Equal(t, http.StatusOK, first.code(), first.body())
+	worker.answerNoPlan("ngân sách quá thấp")
+	callConfirmedSuggestDuringRun(t, app, poller, leader, `{"days":2,"budget_vnd":900000,"start_date":"2026-12-20"}`)
+
+	seen := authorizedJSON(t, app, leader.token, http.MethodGet, "/api/v1/trips/"+leader.tripID+"/plans/history", nil)
+
+	require.Equal(t, http.StatusOK, seen.Code, seen.Body.String())
+	assert.Contains(t, seen.Body.String(), first.plan(t).Data.ID)
 }
 
 // TestUC_07_0001_Exception_SolverKeepsSilent hits the deadline: a suggestion that never
@@ -592,8 +1193,8 @@ func TestUC_07_0001_Extra_InstanceUsesNeutralValuesAndPlaceChoices(t *testing.T)
 		VALUES (?, ?, 'history')`, member.id, leader.tripID).Error)
 	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_avoid_items (user_id, trip_id, avoid_item)
 		VALUES (?, ?, 'leisure')`, member.id, leader.tripID).Error)
-	preferredID := placeIDNamed(t, app, "Mural")
-	requiredID := placeIDNamed(t, app, "0 km")
+	preferredID := placeIDNamed(t, app, "Tháp Bút")
+	requiredID := placeIDNamed(t, app, "Đoan Môn")
 	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_places (user_id, trip_id, place_id, level)
 		VALUES (?, ?, ?, 'preferred'), (?, ?, ?, 'required')`,
 		member.id, leader.tripID, preferredID, member.id, leader.tripID, requiredID).Error)
@@ -642,6 +1243,8 @@ func TestUC_07_0001_Extra_MoneyUnitIsTheWorkersOwn(t *testing.T) {
 		c.Plans.WorkerMoneyUnitVND = 2000
 	})
 	member := seedRequestUser(t, app, "money-unit", "Anh")
+	require.NoError(t, app.DB.Exec(`UPDATE places SET cost = 40740, fee_state = 'prepared',
+		fee_source = 'test', fee_checked_on = '2026-12-23' WHERE place_id = ?`, placeIDNamed(t, app, "Tháp Bút")).Error)
 	worker.answerFeasible()
 
 	suggested := suggestByButton(t, app, member, map[string]any{
@@ -656,7 +1259,7 @@ func TestUC_07_0001_Extra_MoneyUnitIsTheWorkersOwn(t *testing.T) {
 	// The seeded places store đồng; the instance goes back to money units with the same unit.
 	for _, raw := range instance["places"].([]any) {
 		place := raw.(map[string]any)
-		if place["id"] == placeIDNamed(t, app, "Mural") {
+		if place["id"] == placeIDNamed(t, app, "Tháp Bút") {
 			fee, ok := place["fee"].(float64)
 			require.True(t, ok, "the fee is a number in money units")
 			assert.InDelta(t, 40740.0/2000, fee, 1e-9, "40.740 đồng / 2000")
@@ -741,7 +1344,7 @@ func TestUC_07_0001_Extra_AgentCheckRejectsDatesAndUnknownPlaces(t *testing.T) {
 			assert.NotEmpty(t, outcome.Errors[0].Message)
 			if tc.rule == "UNKNOWN_PLACE" {
 				require.NotEmpty(t, outcome.Errors[0].Suggestions)
-				assert.Equal(t, "Nhà hát Hồ Gươm", outcome.Errors[0].Suggestions[0])
+				assert.Equal(t, "Nhà hát Hồng Hà", outcome.Errors[0].Suggestions[0])
 				assert.LessOrEqual(t, len(outcome.Errors[0].Suggestions), 3)
 			}
 			assert.Zero(t, worker.tookJobs())
@@ -756,7 +1359,7 @@ func TestUC_07_0001_Extra_AgentCheckReadyResolvesPlaceNamesWithoutQueueing(t *te
 	worker.answerFeasible()
 
 	answer := callSuggestDuringRun(t, app, poller, member,
-		`{"check":true,"days":2,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["nHa hAt hO gUoM"]}`)
+		`{"check":true,"days":2,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["nHa hAt lỚn"]}`)
 	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
 	outcome := answer.outcome(t)
 	assert.Equal(t, "ready", outcome.Status)
@@ -764,7 +1367,7 @@ func TestUC_07_0001_Extra_AgentCheckReadyResolvesPlaceNamesWithoutQueueing(t *te
 	assert.Equal(t, 1, outcome.Input.PlanCount)
 	assert.Equal(t, int64(900000), outcome.Input.BudgetVND)
 	assert.Equal(t, "2026-12-20", outcome.Input.StartDate)
-	require.Equal(t, []string{placeIDNamed(t, app, "Nhà hát Hồ Gươm")}, outcome.Input.MustVisit)
+	require.Equal(t, []string{placeIDNamed(t, app, "Nhà hát Lớn")}, outcome.Input.MustVisit)
 	assert.Zero(t, worker.tookJobs(), "ready is validation only")
 }
 
@@ -815,7 +1418,7 @@ func TestUC_07_0001_Extra_AgentOKHasTypedOutcome(t *testing.T) {
 func TestUC_07_0001_Extra_AgentCheckExposesMergedParameters(t *testing.T) {
 	app, poller, worker := newPlanApp(t)
 	member := seedRequestUser(t, app, "agent-parameters", "Tham số")
-	required := placeIDNamed(t, app, "0 km")
+	required := placeIDNamed(t, app, "Đoan Môn")
 	declaration := fullDeclaration(required)
 	declaration["dates"] = []map[string]any{{"start_date": "2027-01-10", "end_date": "2027-01-12"}}
 	declaration["budget_max"] = int64(1_100_000)
@@ -833,7 +1436,7 @@ func TestUC_07_0001_Extra_AgentCheckExposesMergedParameters(t *testing.T) {
 	assert.Zero(t, worker.tookJobs())
 
 	answer = callSuggestDuringRun(t, app, poller, member,
-		`{"check":true,"days":2,"plan_count":2,"budget_vnd":900000,"start_date":"2027-01-11","max_leg_minutes":12.5,"must_visit":["0 km"]}`)
+		`{"check":true,"days":2,"plan_count":2,"budget_vnd":900000,"start_date":"2027-01-11","max_leg_minutes":12.5,"must_visit":["Đoan Môn"]}`)
 	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
 	ready := toolPlanParameters(t, answer)
 	assert.Equal(t, "needs_review", ready.Status)
@@ -943,8 +1546,8 @@ func assertPlainConditionText(t *testing.T, review planParametersBody) {
 func TestUC_07_0001_Alternative_ConditionEffectsReachTheEnqueuedInstance(t *testing.T) {
 	app, poller, worker := newPlanApp(t)
 	member := seedRequestUser(t, app, "conditions-all", "Khánh")
-	valued := placeIDNamed(t, app, "Mural")
-	excluded := placeIDNamed(t, app, "Rose")
+	valued := placeIDNamed(t, app, "Tháp Bút")
+	excluded := placeIDNamed(t, app, "Đền Ngọc Sơn")
 	require.NoError(t, app.DB.Exec(`UPDATE places SET osm_tags = osm_tags || '{"highway":"steps"}'::jsonb WHERE place_id = ?`, valued).Error)
 	require.NoError(t, app.DB.Exec(`UPDATE places SET osm_tags = osm_tags || '{"wheelchair":"no"}'::jsonb WHERE place_id = ?`, excluded).Error)
 	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirements (user_id, trip_id, budget_max, travel_pace, status)
@@ -952,11 +1555,12 @@ func TestUC_07_0001_Alternative_ConditionEffectsReachTheEnqueuedInstance(t *test
 	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_places (user_id, trip_id, place_id, level) VALUES (?, ?, ?, 'preferred')`, member.id, member.tripID, valued).Error)
 	worker.answerFeasible()
 
+	avoidHours := []int{11, 16}
 	body := conditionToolBody(t, member.id, true, []map[string]any{
 		{"kind": "fatigue_scale", "level": "vừa", "value": 0.7, "why": "Đi lại nhẹ nhàng hơn."},
 		{"kind": "value_factor", "match": map[string]any{"tags_any": []string{"steep"}}, "level": "nhẹ", "value": 0.75, "why": "Hạn chế nơi nhiều bậc."},
 		{"kind": "exclude", "match": map[string]any{"tags_any": []string{"no_wheelchair"}}, "why": "Không đi nơi không thể tiếp cận."},
-		{"kind": "avoid_hours", "match": map[string]any{"tags_any": []string{"outdoor"}}, "hours": []int{11, 16}, "when": map[string]any{"factor": "heat"}, "why": "Tránh nắng giữa trưa."},
+		{"kind": "avoid_hours", "match": map[string]any{"tags_any": []string{"outdoor"}}, "hours": avoidHours, "when": map[string]any{"factor": "heat"}, "why": "Tránh nắng giữa trưa."},
 		{"kind": "max_leg_minutes", "level": "nặng", "value": 15, "why": "Mỗi chặng cần ngắn."},
 	}, nil)
 	var raw map[string]any
@@ -986,8 +1590,11 @@ func TestUC_07_0001_Alternative_ConditionEffectsReachTheEnqueuedInstance(t *test
 	place := conditionInstancePlace(t, instance, valued)
 	assert.InDelta(t, 1.5, place["values"].(map[string]any)[member.id], 1e-9, "the preferred factor survives the condition product clamp")
 	windows := place["windows"].(map[string]any)
-	assert.Equal(t, []any{[]any{611.0, 660.0}, []any{960.0, 1244.0}}, windows["1"], "the hot hours split day one's window")
-	assert.Equal(t, []any{[]any{2051.0, 2100.0}, []any{2400.0, 2684.0}}, windows["2"], "the same cut is shifted onto day two")
+	openDay := float64(app.config.Plans.Defaults.UnknownHoursOpenMinute)
+	closeDay := float64(app.config.Plans.Defaults.UnknownHoursClose)
+	avoidStart, avoidEnd := float64(avoidHours[0]*60), float64(avoidHours[1]*60)
+	assert.Equal(t, []any{[]any{openDay, avoidStart}, []any{avoidEnd, closeDay}}, windows["1"], "unknown hours stay in daytime; the hot hours split that window")
+	assert.Equal(t, []any{[]any{openDay + 1440, avoidStart + 1440}, []any{avoidEnd + 1440, closeDay + 1440}}, windows["2"], "the same cut is shifted onto day two")
 	for _, raw := range instance["places"].([]any) {
 		assert.NotEqual(t, excluded, raw.(map[string]any)["id"], "an inaccessible place is absent for the whole group")
 	}
@@ -1098,14 +1705,14 @@ func TestUC_07_0001_Alternative_UnknownConditionTagBecomesUnapplied(t *testing.T
 func TestUC_07_0001_Exception_ExcludedRequiredPlaceIsAVisibleConflict(t *testing.T) {
 	app, poller, worker := newPlanApp(t)
 	member := seedRequestUser(t, app, "condition-conflict", "Xung đột")
-	required := placeIDNamed(t, app, "Rose")
+	required := placeIDNamed(t, app, "Đền Ngọc Sơn")
 	require.NoError(t, app.DB.Exec(`UPDATE places SET osm_tags = osm_tags || '{"wheelchair":"no"}'::jsonb WHERE place_id = ?`, required).Error)
 	body := conditionToolBody(t, member.id, true, []map[string]any{{
 		"kind": "exclude", "match": map[string]any{"tags_any": []string{"no_wheelchair"}},
 	}}, nil)
 	var raw map[string]any
 	require.NoError(t, json.Unmarshal([]byte(body), &raw))
-	raw["must_visit"] = []string{"Rose"}
+	raw["must_visit"] = []string{"Đền Ngọc Sơn"}
 	encoded, err := json.Marshal(raw)
 	require.NoError(t, err)
 	checked := callSuggestDuringRun(t, app, poller, member, string(encoded))
@@ -1114,7 +1721,7 @@ func TestUC_07_0001_Exception_ExcludedRequiredPlaceIsAVisibleConflict(t *testing
 	assert.Equal(t, "conflict", review.Status)
 	require.Len(t, review.Conflicts, 1)
 	assert.Equal(t, required, review.Conflicts[0].PlaceID)
-	assert.Contains(t, review.Conflicts[0].Text, "Rose")
+	assert.Contains(t, review.Conflicts[0].Text, "Đền Ngọc Sơn")
 	assertPlainConditionText(t, review)
 
 	blocked := callSuggestDuringRun(t, app, poller, member, strings.Replace(string(encoded), `"check":true`, `"check":false`, 1))
@@ -1128,7 +1735,7 @@ func TestUC_07_0001_Alternative_ConditionCapsWarnAndStillSolve(t *testing.T) {
 	app, poller, worker := newPlanApp(t)
 	member := seedRequestUser(t, app, "condition-caps", "An toàn")
 	require.NoError(t, app.DB.Exec(`UPDATE places SET osm_tags = osm_tags || '{"wheelchair":"no"}'::jsonb
-		WHERE osm_tags->>'is_base' IS DISTINCT FROM 'true'`).Error)
+		WHERE is_base = false`).Error)
 	worker.answerFeasible()
 	checked := callSuggestDuringRun(t, app, poller, member, conditionToolBody(t, member.id, true, []map[string]any{
 		{"kind": "fatigue_scale", "level": "nặng", "value": 0.1},
@@ -1149,13 +1756,48 @@ func TestUC_07_0001_Alternative_ConditionCapsWarnAndStillSolve(t *testing.T) {
 			remaining++
 		}
 	}
-	assert.Equal(t, 45, remaining, "only one quarter of the sixty seeded places may be excluded")
+	var seeded int
+	require.NoError(t, app.DB.Raw(`SELECT count(*) FROM places p JOIN destinations d USING (destination_id)
+		WHERE d.name = ? AND p.is_base = false AND p.held_back = false AND p.operating_status = 'active'`,
+		app.config.Plans.Defaults.DefaultDestination).Scan(&seeded).Error)
+	assert.Equal(t, seeded-seeded/4, remaining, "only one quarter of the seeded places may be excluded")
+}
+
+// TestUC_07_0001_Extra_TheReviewFormHidesWhatOthersDidNotShare is flow 1.1 going through step 3.
+func TestUC_07_0001_Extra_TheReviewFormHidesWhatOthersDidNotShare(t *testing.T) {
+	app, poller, _ := newPlanApp(t)
+	sender := seedRequestUser(t, app, "form-private", "Lan")
+	other := addTripMember(t, app, sender, "form-private-other", "Vũ")
+	putDeclaration(t, app, other, fullDeclaration(placeIDNamed(t, app, "Tháp Bút")))
+
+	checked := callSuggestDuringRun(t, app, poller, sender, conditionToolBody(t, other.id, true, []map[string]any{
+		{"kind": "fatigue_scale", "level": "nhẹ", "value": 0.9},
+	}, []map[string]any{{"quote": "ít cầu thang", "why": "Chưa có cách áp dụng."}}))
+
+	form := checked.outcome(t).Form
+	require.NotNil(t, form, checked.toolReply)
+	shown, err := json.Marshal(form)
+	require.NoError(t, err)
+	assert.NotContains(t, strings.ToLower(string(shown)), "đau gối")
+	assert.NotContains(t, string(shown), "cầu thang")
+	assert.Empty(t, form.Places)
+	assert.Contains(t, string(shown), "cường độ nhẹ nhàng", "the effect to confirm is still shown")
+
+	require.NoError(t, app.DB.Exec(`UPDATE places SET osm_tags = osm_tags || '{"wheelchair":"no"}' WHERE place_id = ?`,
+		placeIDNamed(t, app, "Tháp Bút")).Error)
+	excluding := callSuggestDuringRun(t, app, poller, sender, conditionToolBody(t, other.id, true, []map[string]any{
+		{"kind": "exclude", "match": map[string]any{"tags_any": []string{"no_wheelchair"}}},
+	}, nil))
+	form = excluding.outcome(t).Form
+	require.NotNil(t, form, excluding.toolReply)
+	require.Len(t, form.Conflicts, 1)
+	assert.NotContains(t, form.Conflicts[0].Text, "Tháp Bút", "which place another member requires is theirs to share")
 }
 
 func TestUC_07_0001_Alternative_ConfirmationFormIsCompleteAndSingular(t *testing.T) {
 	app, poller, worker := newPlanApp(t)
 	member := seedRequestUser(t, app, "confirm-form", "Ngọc")
-	preferred := placeIDNamed(t, app, "Mural")
+	preferred := placeIDNamed(t, app, "Tháp Bút")
 	putDeclaration(t, app, member, fullDeclaration())
 	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_places (user_id, trip_id, place_id, level)
 		VALUES (?, ?, ?, 'preferred')`, member.id, member.tripID, preferred).Error)
@@ -1253,8 +1895,8 @@ func TestUC_07_0001_Alternative_MissingParameterFormReplaySolvesOnce(t *testing.
 	}
 	body["plan_count"] = 2
 	body["max_leg_minutes"] = 12.5
-	body["must_visit"] = []string{"Nhà hát Hồ Gươm"}
-	body["avoid"] = []string{"Rose"}
+	body["must_visit"] = []string{"Nhà hát Lớn"}
+	body["avoid"] = []string{"Đền Ngọc Sơn"}
 	body["external_factors"] = map[string]any{"heat": 0.8}
 	encoded, err := json.Marshal(body)
 	require.NoError(t, err)
@@ -1285,8 +1927,8 @@ func TestUC_07_0001_Alternative_MissingParameterFormReplaySolvesOnce(t *testing.
 		assert.Empty(t, replay["start_date"])
 		assert.Equal(t, float64(2), replay["plan_count"])
 		assert.Equal(t, 12.5, replay["max_leg_minutes"])
-		assert.Equal(t, []any{"Nhà hát Hồ Gươm"}, replay["must_visit"])
-		assert.Equal(t, []any{"Rose"}, replay["avoid"])
+		assert.Equal(t, []any{"Nhà hát Lớn"}, replay["must_visit"])
+		assert.Equal(t, []any{"Đền Ngọc Sơn"}, replay["avoid"])
 		assert.Equal(t, map[string]any{"heat": 0.8}, replay["external_factors"])
 		rawInferred, err := json.Marshal(replay["inferred"])
 		require.NoError(t, err)
@@ -1329,8 +1971,8 @@ func TestUC_07_0001_Alternative_MissingParameterFormReplaySolvesOnce(t *testing.
 	party := instance["party"].(map[string]any)
 	assert.InDelta(t, 12.5, party["max_leg_minutes"], 1e-9)
 	assert.InDelta(t, 1031.8*0.7, party["fatigue_limit"].(map[string]any)[member.id], 1e-9)
-	assert.True(t, conditionInstancePlace(t, instance, placeIDNamed(t, app, "Nhà hát Hồ Gươm"))["mandatory"].(bool))
-	avoided := placeIDNamed(t, app, "Rose")
+	assert.True(t, conditionInstancePlace(t, instance, placeIDNamed(t, app, "Nhà hát Lớn"))["mandatory"].(bool))
+	avoided := placeIDNamed(t, app, "Đền Ngọc Sơn")
 	for _, raw := range instance["places"].([]any) {
 		assert.NotEqual(t, avoided, raw.(map[string]any)["id"])
 	}
@@ -1371,14 +2013,14 @@ func TestUC_07_0001_Alternative_ConfirmationDisabledStillGuardsExceptions(t *tes
 		assert.NotNil(t, review.outcome(t).Form)
 		assert.Zero(t, worker.tookJobs())
 
-		required := placeIDNamed(t, app, "Rose")
+		required := placeIDNamed(t, app, "Đền Ngọc Sơn")
 		require.NoError(t, app.DB.Exec(`UPDATE places SET osm_tags = osm_tags || '{"wheelchair":"no"}'::jsonb WHERE place_id = ?`, required).Error)
 		conflictBody := conditionToolBody(t, member.id, false, []map[string]any{{
 			"kind": "exclude", "match": map[string]any{"tags_any": []string{"no_wheelchair"}},
 		}}, nil)
 		var raw map[string]any
 		require.NoError(t, json.Unmarshal([]byte(conflictBody), &raw))
-		raw["must_visit"] = []string{"Rose"}
+		raw["must_visit"] = []string{"Đền Ngọc Sơn"}
 		encoded, err := json.Marshal(raw)
 		require.NoError(t, err)
 		conflict := callSuggestDuringRun(t, app, poller, member, string(encoded))
@@ -1462,4 +2104,464 @@ func TestUC_07_0001_Alternative_ReusesConfirmedConditionsUntilNotesChange(t *tes
 	assert.Nil(t, fresh.outcome(t).Form, "changed tình trạng needs fresh inference before its next review")
 	assert.Empty(t, toolPlanParameters(t, fresh).Conditions)
 	assert.Equal(t, 2, worker.tookJobs(), "stale confirmed conditions never reach the solver")
+}
+
+func TestUC_07_0001_Exception_PendingConfirmationAfterDestinationChange(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-pending-destination", "Minh")
+	hanoi := destinationID(t, app, "Hà Nội")
+	daNang := destinationID(t, app, "Đà Nẵng")
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`, hanoi, member.tripID).Error)
+	oldPlace := placeIDNamed(t, app, "Bảo tàng Hà Nội")
+	worker.answerFeasible()
+	const callID = "review-destination"
+	answers := map[string]any{}
+	var replay map[string]any
+	var requestID string
+	first := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Lên lịch giúp tôi"), func() {
+		call := poller.next(t)
+		body := `{"check":true,"days":2,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Bảo tàng Hà Nội"]}`
+		checked := suggestByTool(t, app, call.Token, body)
+		require.Equal(t, http.StatusOK, checked.status, checked.toolReply)
+		outcome := checked.outcome(t)
+		require.Equal(t, "needs_review", outcome.Status, checked.toolReply)
+		require.NotNil(t, outcome.Form, checked.toolReply)
+		for _, question := range outcome.Form.Questions {
+			if question.Required && !question.ReadOnly {
+				require.NotNil(t, question.Value, "required review question %s has its prefill", question.ID)
+				answers[question.ID] = question.Value
+			}
+		}
+		var envelope struct {
+			Data struct {
+				Input map[string]any `json:"input"`
+			} `json:"data"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(checked.toolReply), &envelope), checked.toolReply)
+		replay = envelope.Data.Input
+		require.Equal(t, []any{oldPlace}, replay["must_visit"], "the pending confirmation keeps the old city id")
+		requestID = call.RunID
+		require.Equal(t, http.StatusOK, suggestPausedWith(t, poller, call, callID, body, checked.toolReply))
+	})
+	require.Equal(t, http.StatusOK, first.Code, first.Body.String())
+	require.Equal(t, "completed", waitForRequest(t, app, member, requestID))
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`, daNang, member.tripID).Error)
+
+	var answer *planResponse
+	second := sendRequest(t, app, member.token, member.tripID, answerInput(callID+"-form", answers), func() {
+		call := poller.next(t)
+		replay["check"] = false
+		payload, err := json.Marshal(replay)
+		require.NoError(t, err)
+		answer = suggestByTool(t, app, call.Token, string(payload))
+		require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+		require.Equal(t, http.StatusOK, answerWith(t, poller, call, answer.toolReply))
+	})
+	require.Equal(t, http.StatusOK, second.Code, second.Body.String())
+	outcome := answer.outcome(t)
+	assert.Equal(t, "invalid", outcome.Status, answer.toolReply)
+	require.NotEmpty(t, outcome.Errors)
+	assert.Equal(t, "must_visit", outcome.Errors[0].Field)
+	assert.Contains(t, outcome.Errors[0].Message, "Bảo tàng Hà Nội")
+	assert.Contains(t, outcome.Errors[0].Message, "Đà Nẵng")
+	assert.Zero(t, worker.tookJobs(), "the old city place never reaches the solver")
+}
+
+func TestUC_07_0001_Exception_RequiredPlaceUnavailable(t *testing.T) {
+	for name, tc := range map[string]struct {
+		place, start string
+		days         int
+		reason       string
+		closePlace   bool
+	}{
+		"closed place":  {"Đoan Môn", "2026-12-20", 1, "đã ngừng hoạt động", true},
+		"held back":     {"fpt", "2026-12-20", 1, "đang được giữ lại để xác minh", false},
+		"closed day":    {"Bảo tàng Hà Nội", "2026-12-21", 1, "đóng cửa vào các ngày của chuyến đi", false},
+		"outside day":   {"Đền Ngọc Sơn", "2026-12-20", 1, "đóng cửa vào các ngày của chuyến đi", false},
+		"zero duration": {"Bảo tàng Phụ nữ Việt Nam", "2026-12-20", 1, "chưa có thời lượng tham quan", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			app, _, worker := newPlanApp(t)
+			member := seedRequestUser(t, app, "plan-required-"+strings.ReplaceAll(name, " ", "-"), "Minh")
+			worker.answerFeasible()
+			id := placeIDNamed(t, app, tc.place)
+			if tc.closePlace {
+				require.NoError(t, app.DB.Exec(`UPDATE places SET operating_status = 'closed' WHERE place_id = ?`, id).Error)
+			}
+			if name == "zero duration" {
+				require.NoError(t, app.DB.Exec(`DELETE FROM place_activities WHERE place_id = ?`, id).Error)
+				require.NoError(t, app.DB.Exec(`UPDATE places SET visit_duration_min = NULL WHERE place_id = ?`, id).Error)
+			}
+			if name == "outside day" {
+				require.NoError(t, app.DB.Exec(`UPDATE place_opening_windows SET open_minute = 300, close_minute = 360 WHERE place_id = ?`, id).Error)
+			}
+			suggested := suggestByButton(t, app, member, map[string]any{
+				"days": tc.days, "budget_vnd": 1500000, "start_date": tc.start,
+				"must_visit": []string{id},
+			})
+			assert.Equal(t, http.StatusConflict, suggested.code())
+			assert.Equal(t, "NO_FEASIBLE_PLAN", suggested.envelope(t).Code)
+			message := suggested.envelope(t).Message
+			assert.Contains(t, message, tc.place)
+			assert.Contains(t, message, tc.reason)
+			assert.Contains(t, message, "có thể bỏ '"+tc.place+"' khỏi các địa điểm bắt buộc")
+			assert.Zero(t, worker.tookJobs(), "a blocked required place stops before the solver")
+		})
+	}
+}
+
+func TestUC_07_0001_Extra_AgentRequiredPlaceUnavailable(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-required-closed-day", "Minh")
+	worker.answerFeasible()
+	answer := callConfirmedSuggestDuringRun(t, app, poller, member,
+		`{"days":1,"budget_vnd":900000,"start_date":"2026-12-21","must_visit":["Bảo tàng Hà Nội"]}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	assert.Equal(t, "infeasible", outcome.Status)
+	assert.Equal(t, "MUST_VISIT_UNSCHEDULABLE", outcome.Reason)
+	assert.Contains(t, outcome.Detail, "Bảo tàng Hà Nội")
+	assert.Contains(t, outcome.Detail, "đóng cửa vào các ngày của chuyến đi")
+	require.NotEmpty(t, outcome.Relax)
+	assert.Equal(t, "must_visit", outcome.Relax[0].Field)
+	assert.Equal(t, "Bảo tàng Hà Nội", outcome.Relax[0].Drop)
+	assert.Zero(t, worker.tookJobs())
+}
+
+func TestUC_07_0001_Extra_ShortlistedPlaceLeftOutIsNoted(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-shortlist-note", "Minh")
+	preferred := placeIDNamed(t, app, "Bảo tàng Hà Nội")
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirements (user_id, trip_id, status)
+		VALUES (?, ?, 'confirmed') ON CONFLICT (user_id, trip_id) DO UPDATE SET status = 'confirmed'`, member.id, member.tripID).Error)
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_places (user_id, trip_id, place_id, level)
+		VALUES (?, ?, ?, 'preferred')`, member.id, member.tripID, preferred).Error)
+	require.NoError(t, app.DB.Exec(`UPDATE places SET operating_status = 'closed' WHERE place_id = ?`, preferred).Error)
+	worker.answerFeasible()
+	suggested := suggestByButton(t, app, member, map[string]any{
+		"days": 2, "budget_vnd": 1200000, "start_date": "2026-12-20",
+	})
+	require.Equal(t, http.StatusOK, suggested.code(), suggested.body())
+	plan := suggested.plan(t)
+	require.NotEmpty(t, plan.Data.Notes)
+	assert.Contains(t, strings.Join(plan.Data.Notes, " "), "Bảo tàng Hà Nội")
+	assert.Contains(t, strings.Join(plan.Data.Notes, " "), "đã ngừng hoạt động")
+}
+
+func TestUC_07_0001_Extra_ShortlistedPlaceLeftOutBySolverIsNoted(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-shortlist-solver", "Minh")
+	preferred := placeIDNamed(t, app, "Bảo tàng Hà Nội")
+	other := placeIDNamed(t, app, "Đền Ngọc Sơn")
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirements (user_id, trip_id, status)
+		VALUES (?, ?, 'confirmed') ON CONFLICT (user_id, trip_id) DO UPDATE SET status = 'confirmed'`, member.id, member.tripID).Error)
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_places (user_id, trip_id, place_id, level)
+		VALUES (?, ?, ?, 'preferred')`, member.id, member.tripID, preferred).Error)
+	worker.answerFeasible(
+		suggestedPlan{placeIDs: []string{other}, visitMin: 60},
+		suggestedPlan{placeIDs: []string{preferred, other}, visitMin: 60},
+	)
+	suggested := suggestByButton(t, app, member, map[string]any{
+		"days": 2, "plan_count": 2, "budget_vnd": 1200000, "start_date": "2026-12-20",
+	})
+	require.Equal(t, http.StatusOK, suggested.code(), suggested.body())
+	assert.Contains(t, placePool(t, worker.lastJob(t)), preferred, "the shortlisted place reaches the solver")
+	plan := suggested.plan(t)
+	notes := strings.Join(plan.Data.Notes, " ")
+	assert.Contains(t, notes, "Bảo tàng Hà Nội")
+	assert.Contains(t, notes, "không được xếp vào lịch trình này")
+	reloaded := reloadPlan(t, app, member, plan.Data.ID)
+	assert.Equal(t, plan.Data.Notes, reloaded.Data.Notes, "the note survives a reload")
+	require.NotEmpty(t, plan.Data.Plans, "alternatives are listed with the primary plan")
+	withPreferred, withoutPreferred := 0, 0
+	for _, alternative := range plan.Data.Plans {
+		reloadedAlternative := reloadPlan(t, app, member, alternative.ID)
+		assert.Equal(t, alternative.Notes, reloadedAlternative.Data.Notes)
+		if strings.Contains(strings.Join(reloadedAlternative.Data.Notes, " "), "không được xếp vào lịch trình này") {
+			withPreferred++
+		} else {
+			withoutPreferred++
+		}
+	}
+	assert.Equal(t, 1, withPreferred, "the plan that leaves the shortlisted place out keeps the note")
+	assert.Equal(t, 1, withoutPreferred, "the plan that includes it has no left-out note")
+}
+
+func TestUC_07_0001_Extra_SparseDestinationGetsANote(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-sparse", "My")
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
+		destinationID(t, app, "Đà Nẵng"), member.tripID).Error)
+	worker.answerFeasible()
+	threshold := app.config.Plans.Defaults.MinPlacesPerDay
+	require.Positive(t, threshold)
+	for _, days := range []int{3, 7} {
+		suggested := suggestByButton(t, app, member, map[string]any{
+			"days": days, "budget_vnd": 5000000, "start_date": "2026-12-20",
+		})
+		require.Equal(t, http.StatusOK, suggested.code(), suggested.body())
+		plan := suggested.plan(t)
+		notes := strings.Join(plan.Data.Notes, " ")
+		assert.Contains(t, notes, "Đà Nẵng", "days=%d", days)
+		assert.Contains(t, notes, fmt.Sprintf("ít hơn %d chỗ cho %d ngày", days*threshold, days), "days=%d", days)
+		assert.Contains(t, notes, "một số ngày có thể trống", "days=%d", days)
+		assert.Equal(t, plan.Data.Notes, reloadPlan(t, app, member, plan.Data.ID).Data.Notes)
+	}
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
+		destinationID(t, app, "Hà Nội"), member.tripID).Error)
+	hanoi := suggestByButton(t, app, member, map[string]any{
+		"days": 1, "budget_vnd": 5000000, "start_date": "2026-12-20",
+	})
+	require.Equal(t, http.StatusOK, hanoi.code(), hanoi.body())
+	assert.NotContains(t, strings.Join(hanoi.plan(t).Data.Notes, " "), "ít hơn", "Hà Nội has enough places for one day")
+
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
+		destinationID(t, app, "Đà Nẵng"), member.tripID).Error)
+	answer := callConfirmedSuggestDuringRun(t, app, poller, member,
+		`{"days":3,"budget_vnd":5000000,"start_date":"2026-12-20"}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	require.Equal(t, "ok", outcome.Status, answer.toolReply)
+	assert.Contains(t, strings.Join(outcome.Notes, " "), "Đà Nẵng")
+	assert.Contains(t, strings.Join(outcome.Notes, " "), "một số ngày có thể trống")
+}
+
+func TestUC_07_0001_Extra_AgentResolvesPlaceInTripDestinationFirst(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-place-destination", "Minh")
+	putSettingsRaw(t, app, member.token, map[string]any{"confirm_plan_parameters": false})
+	worker.answerFeasible()
+	var hanoiMuseum, daNangMuseum string
+	require.NoError(t, app.DB.Raw(`SELECT p.place_id FROM places p JOIN destinations d USING (destination_id)
+		WHERE d.name = 'Hà Nội' AND p.name = 'Bảo tàng Hồ Chí Minh'`).Scan(&hanoiMuseum).Error)
+	require.NoError(t, app.DB.Raw(`SELECT p.place_id FROM places p JOIN destinations d USING (destination_id)
+		WHERE d.name = 'Đà Nẵng' AND p.name = 'Bảo tàng Hồ Chí Minh'`).Scan(&daNangMuseum).Error)
+
+	defaulted := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Bảo tàng Hồ Chí Minh"]}`)
+	require.Equal(t, http.StatusOK, defaulted.status, defaulted.toolReply)
+	defaultedOutcome := defaulted.outcome(t)
+	assert.Equal(t, "ready", defaultedOutcome.Status, "a trip with no destination uses the default one")
+	assert.Equal(t, []string{hanoiMuseum}, defaultedOutcome.Input.MustVisit)
+
+	hinted := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Bảo tàng Hồ Chí Minh (Đà Nẵng)"]}`)
+	require.Equal(t, http.StatusOK, hinted.status, hinted.toolReply)
+	hintedOutcome := hinted.outcome(t)
+	assert.Equal(t, "ready", hintedOutcome.Status, hinted.toolReply)
+	assert.Equal(t, []string{daNangMuseum}, hintedOutcome.Input.MustVisit, "tên (thành phố) chooses that city")
+
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
+		destinationID(t, app, "Hà Nội"), member.tripID).Error)
+	hanoi := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Bảo tàng Hồ Chí Minh"]}`)
+	require.Equal(t, http.StatusOK, hanoi.status, hanoi.toolReply)
+	hanoiOutcome := hanoi.outcome(t)
+	assert.Equal(t, "ready", hanoiOutcome.Status)
+	assert.Equal(t, []string{hanoiMuseum}, hanoiOutcome.Input.MustVisit)
+
+	var historyMuseum, revolutionMuseum string
+	require.NoError(t, app.DB.Raw(`SELECT place_id FROM places WHERE name = 'Bảo tàng Lịch sử Quốc gia Việt Nam'`).Scan(&historyMuseum).Error)
+	require.NoError(t, app.DB.Raw(`SELECT place_id FROM places WHERE name = 'Bảo tàng Cách mạng Việt Nam'`).Scan(&revolutionMuseum).Error)
+	require.NotEmpty(t, historyMuseum)
+	require.NotEmpty(t, revolutionMuseum)
+	for name, want := range map[string]string{
+		"Bảo tàng Lịch sử Quốc gia Việt Nam": historyMuseum,
+		"Bảo tàng Cách mạng Việt Nam":        revolutionMuseum,
+	} {
+		answer := callSuggestDuringRun(t, app, poller, member,
+			`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["`+name+`"]}`)
+		require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+		outcome := answer.outcome(t)
+		require.Equal(t, "ready", outcome.Status, answer.toolReply)
+		assert.Equal(t, []string{want}, outcome.Input.MustVisit, name)
+	}
+
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
+		destinationID(t, app, "TP. Hồ Chí Minh"), member.tripID).Error)
+	var activePark, heldPark string
+	require.NoError(t, app.DB.Raw(`SELECT place_id FROM places WHERE name = 'Công viên Bến Bạch Đằng' AND held_back = false`).Scan(&activePark).Error)
+	require.NoError(t, app.DB.Raw(`SELECT place_id FROM places WHERE name = 'Công viên Bến Bạch Đằng' AND held_back = true`).Scan(&heldPark).Error)
+	require.NotEmpty(t, activePark)
+	require.NotEmpty(t, heldPark)
+	park := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Công viên Bến Bạch Đằng"]}`)
+	require.Equal(t, http.StatusOK, park.status, park.toolReply)
+	parkOutcome := park.outcome(t)
+	require.Equal(t, "ready", parkOutcome.Status, park.toolReply)
+	assert.Equal(t, []string{activePark}, parkOutcome.Input.MustVisit, "usable row wins over the held-back duplicate")
+	assert.NotEqual(t, heldPark, activePark)
+
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
+		destinationID(t, app, "Đà Nẵng"), member.tripID).Error)
+	ambiguous := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Công viên Hòa Bình"]}`)
+	require.Equal(t, http.StatusOK, ambiguous.status, ambiguous.toolReply)
+	outcome := ambiguous.outcome(t)
+	assert.Equal(t, "invalid", outcome.Status)
+	require.Len(t, outcome.Errors, 1)
+	assert.Equal(t, "must_visit", outcome.Errors[0].Field)
+	assert.Equal(t, "AMBIGUOUS_PLACE", outcome.Errors[0].Rule)
+	assert.Contains(t, outcome.Errors[0].Message, "Hà Nội")
+	assert.Contains(t, outcome.Errors[0].Message, "TP. Hồ Chí Minh")
+	assert.NotContains(t, outcome.Errors[0].Message, "trùng tên")
+
+	var hcmPeacePark string
+	require.NoError(t, app.DB.Raw(`SELECT p.place_id FROM places p JOIN destinations d USING (destination_id)
+		WHERE d.name = 'TP. Hồ Chí Minh' AND p.name = 'Công viên Hòa Bình'`).Scan(&hcmPeacePark).Error)
+	hintedPark := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Công viên Hòa Bình (TP. Hồ Chí Minh)"]}`)
+	require.Equal(t, http.StatusOK, hintedPark.status, hintedPark.toolReply)
+	parkHint := hintedPark.outcome(t)
+	require.Equal(t, "ready", parkHint.Status, hintedPark.toolReply)
+	assert.Equal(t, []string{hcmPeacePark}, parkHint.Input.MustVisit)
+
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
+		destinationID(t, app, "Đà Nẵng"), member.tripID).Error)
+	daNang := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Bảo tàng Hồ Chí Minh"]}`)
+	require.Equal(t, http.StatusOK, daNang.status, daNang.toolReply)
+	daNangOutcome := daNang.outcome(t)
+	assert.Equal(t, "ready", daNangOutcome.Status)
+	assert.Equal(t, []string{daNangMuseum}, daNangOutcome.Input.MustVisit)
+	assert.Zero(t, worker.tookJobs(), "check is validation only")
+}
+
+func TestUC_07_0001_Extra_AgentSuggestionsOfferOnlyUsablePlaces(t *testing.T) {
+	app, poller, _ := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-usable-suggestions", "Minh")
+	answer := callSuggestDuringRun(t, app, poller, member,
+		`{"check":true,"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Nha tho Duc Ba Sai Gonn"]}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	assert.Equal(t, "invalid", outcome.Status)
+	require.Len(t, outcome.Errors, 1)
+	assert.Equal(t, "UNKNOWN_PLACE", outcome.Errors[0].Rule)
+	require.NotEmpty(t, outcome.Errors[0].Suggestions)
+	var usableNames []string
+	require.NoError(t, app.DB.Raw(`SELECT name FROM places WHERE operating_status = 'active' AND held_back = false`).Scan(&usableNames).Error)
+	usable := map[string]bool{}
+	for _, name := range usableNames {
+		usable[name] = true
+	}
+	for _, suggestion := range outcome.Errors[0].Suggestions {
+		assert.True(t, usable[suggestion], "suggestion %q must be usable", suggestion)
+	}
+	assert.NotContains(t, outcome.Errors[0].Suggestions, "Nhà thờ Đức Bà Sài Gòn")
+	assert.NotContains(t, outcome.Errors[0].Suggestions, "fpt")
+}
+
+func TestUC_07_0001_Extra_AgentNamesClosedPlaceInTripDestination(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "agent-names-closed-place", "Minh")
+	worker.answerFeasible()
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
+		destinationID(t, app, "TP. Hồ Chí Minh"), member.tripID).Error)
+	answer := callConfirmedSuggestDuringRun(t, app, poller, member,
+		`{"days":1,"budget_vnd":900000,"start_date":"2026-12-20","must_visit":["Bảo tàng Hồ Chí Minh"]}`)
+	require.Equal(t, http.StatusOK, answer.status, answer.toolReply)
+	outcome := answer.outcome(t)
+	assert.Equal(t, "infeasible", outcome.Status)
+	assert.Equal(t, "MUST_VISIT_UNSCHEDULABLE", outcome.Reason)
+	assert.Contains(t, outcome.Detail, "Bảo tàng Hồ Chí Minh")
+	assert.Contains(t, outcome.Detail, "đã ngừng hoạt động")
+	require.NotEmpty(t, outcome.Relax)
+	assert.Equal(t, "Bảo tàng Hồ Chí Minh", outcome.Relax[0].Drop)
+}
+
+func TestUC_07_0001_Exception_MustVisitMustBeUUIDAndUnknownNamesNoID(t *testing.T) {
+	app, _, _ := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-must-visit-ids", "Minh")
+	for _, field := range []string{"must_visit", "avoid"} {
+		t.Run(field+" not uuid", func(t *testing.T) {
+			bad := suggestByButton(t, app, member, map[string]any{
+				"days": 1, "budget_vnd": 900000, "start_date": "2026-12-20",
+				field: []string{"not-a-uuid"},
+			})
+			require.Equal(t, http.StatusUnprocessableEntity, bad.code(), bad.body())
+			envelope := bad.envelope(t)
+			assert.Equal(t, "INVALID_INPUT", envelope.Code)
+			assert.Equal(t, "INVALID_FORMAT", envelope.Errors[field])
+		})
+	}
+
+	unknownID := "11111111-1111-1111-1111-111111111111"
+	unknown := suggestByButton(t, app, member, map[string]any{
+		"days": 1, "budget_vnd": 900000, "start_date": "2026-12-20",
+		"must_visit": []string{unknownID},
+	})
+	require.Equal(t, http.StatusConflict, unknown.code(), unknown.body())
+	message := unknown.envelope(t).Message
+	assert.Contains(t, message, "địa điểm không xác định")
+	assert.NotContains(t, message, unknownID)
+	assert.NotContains(t, message, "0000-0000")
+}
+
+// TestUC_07_0001_Alternative_SuggestingAgainKeepsHotelAndTravel: the hotel and the ways to travel chosen in the
+// latest gợi ý hold for the new one, unless the one who chose them is who left.
+func TestUC_07_0001_Alternative_SuggestingAgainKeepsHotelAndTravel(t *testing.T) {
+	for name, leaverAsked := range map[string]bool{"asked by one who stays": false, "asked by the one who leaves": true} {
+		t.Run(name, func(t *testing.T) {
+			app, _, worker := newPlanApp(t)
+			leader := seedRequestUser(t, app, "plan-hotel", "Lan")
+			leaver := addTripMember(t, app, leader, "plan-hotel-leaver", "Vũ")
+			worker.answerFeasible()
+			putDeclaration(t, app, leaver, map[string]any{"budget_max": 2000000, "status": "confirmed"})
+			city := app.config.Plans.Defaults.DefaultDestination
+			usual := hotelOf(t, app, city)
+			var chosen string
+			require.NoError(t, app.DB.Raw(`SELECT place_id FROM places WHERE is_base AND NOT held_back AND destination_id = ? AND place_id <> ?
+				ORDER BY name LIMIT 1`, destinationID(t, app, city), usual).Scan(&chosen).Error)
+			require.NotEmpty(t, chosen)
+			asker := leader
+			if leaverAsked {
+				asker = leaver
+			}
+			first := suggestByButton(t, app, asker, map[string]any{"days": 2, "budget_vnd": 900000, "start_date": tripDate(20),
+				"hotel_place_id": chosen, "travel_modes": []string{"walk", "motorbike"}})
+			require.Equal(t, http.StatusOK, first.code(), first.body())
+
+			leaveTrip(t, app, leaver, leader.tripID)
+
+			again := suggestedAgain(t, app, leader.tripID)
+			modes := again["config"].(map[string]any)["leg_modes"]
+			if leaverAsked {
+				assert.NotEqual(t, chosen, again["end_base_fixed"])
+				assert.Equal(t, []any{"walk", "car"}, modes)
+				return
+			}
+			assert.Equal(t, chosen, again["end_base_fixed"])
+			assert.Equal(t, []any{"walk", "motorbike"}, modes)
+		})
+	}
+}
+
+// TestUC_07_0001_Alternative_SuggestingAgainKeepsTheOutline: a chuyến đi over several cities is planned again whole,
+// with its days, cities and booked transfers.
+func TestUC_07_0001_Alternative_SuggestingAgainKeepsTheOutline(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "plan-khung", "Lan")
+	leaver := addTripMember(t, app, leader, "plan-khung-leaver", "Vũ")
+	worker.answerStays(nil)
+	putDeclaration(t, app, leaver, map[string]any{"budget_max": 40_000_000, "status": "confirmed"})
+	first := read[suggestedTrip](t, expect(t, planOutline(t, app, leader, threeCities(t)(app), nil), http.StatusOK, ""))
+
+	leaveTrip(t, app, leaver, leader.tripID)
+
+	var id string
+	require.Eventually(t, func() bool {
+		require.NoError(t, app.DB.Raw(`SELECT p.itinerary_id FROM itinerary_plans p JOIN system_requests r USING (request_id)
+			WHERE p.trip_id = ? AND r.kind = 'plan_resuggestion' LIMIT 1`, leader.tripID).Scan(&id).Error)
+		return id != ""
+	}, 30*time.Second, 200*time.Millisecond)
+	before, after := planByID(t, app, leader, first.ID), planByID(t, app, leader, id)
+	assert.NotEqual(t, before.ID, after.ID)
+	assert.Equal(t, stayDays(before.Stays), stayDays(after.Stays))
+	assert.Equal(t, before.Transfers, after.Transfers)
+	require.Len(t, after.Days, 6)
+	assert.True(t, after.Days[5].Rest)
+	for index, day := range after.Days[:5] {
+		assert.NotEmpty(t, day.Items, "day %d", index+1)
+	}
+	assert.EqualValues(t, 1, after.People)
 }

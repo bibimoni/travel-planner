@@ -26,6 +26,7 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { formatVnd, formatWeekdayDate } from '@/shared/lib/format';
 import { PlaceDetailDialog } from '@/modules/places/components/PlaceDetailDialog';
+import { FinalizePlanDialog } from '@/modules/plans/components/FinalizePlanDialog';
 import {
   useItinerary,
   useKeptPlans,
@@ -35,7 +36,6 @@ import {
   KeepPlanDialog,
   DeletePlanDialog,
   SuggestPlansDialog,
-  FinalizePlanDialog,
 } from './PlanDialogs';
 
 type PlanProps = {
@@ -379,9 +379,15 @@ export function ItineraryTab(
         onClose={() => setDeleting(null)}
       />
       <FinalizePlanDialog
-        plan={finalizing}
         tripId={props.tripId}
         onClose={() => setFinalizing(null)}
+        plan={
+          finalizing && {
+            id: finalizing.id,
+            name: `Phương án ${finalizing.label} · ${finalizing.title}`,
+            summary: `${finalizing.dayCount} ngày · ${finalizing.stopCount} điểm · ${finalizing.walkingKm} km đi bộ · ~${formatVnd(finalizing.costPerPerson)}/người · hợp ý ${finalizing.fitScore}%`,
+          }
+        }
       />
     </div>
   );

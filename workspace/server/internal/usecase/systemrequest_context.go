@@ -22,8 +22,6 @@ type ContextConfig struct {
 	KeepRecentTokens int
 	SummaryMaxTokens int
 	RawToolResults   int
-	// ServiceArea names the region every plan is built in (agent.context.service_area).
-	ServiceArea string
 }
 
 type historyTurn struct {
@@ -89,6 +87,13 @@ func buildRequestContext(
 
 	// A length-cut summary falls back to this already-trimmed old-summary context. When
 	// compacting, trimmed turns move into fold instead of disappearing from the checkpoint.
+	var shortlist []string
+	var part *model.PlanPartRef
+	var limits *model.PlanLimits
+	var outline *model.Outline
+	if closed != nil {
+		shortlist, part, limits, outline = closed.shortlist, closed.part, closed.limits, closed.outline
+	}
 	for {
 		blocks := estimateBlocks(systemPrompt, tripBlock, summary.Text, recent, newTurn)
 		tokens := sumTokens(blocks)
@@ -99,6 +104,7 @@ func buildRequestContext(
 					Summary: summary.Text, SummaryRevision: summary.Revision,
 					Recent: recent, NewTurn: cloneMessages(newTurn), Fold: fold,
 					LastFoldedRequestID: lastFolded, PlanParametersAnswered: closed != nil && closed.planParameters,
+					PlanShortlist: shortlist, PlanPart: part, PlanLimits: limits, Outline: outline,
 				},
 				BlockTokens: blocks, EstimatedTokens: tokens, OverLimit: tokens > config.MaxInputTokens,
 			}
@@ -271,10 +277,13 @@ func formatContextVND(value int64) string {
 }
 
 // tripBlockClock carries what the model needs to resolve "ngày mai" or "cuối tuần này" and
-// to tell the planning area apart from must-visit places.
+// to tell the trip's điểm đến and the existing destinations apart from must-visit places.
 type tripBlockClock struct {
-	now  time.Time
-	area string
+	now          time.Time
+	destination  string
+	destinations []string
+	// outline is the khung of a long chuyến đi; nil without one.
+	outline *model.TripOutline
 }
 
 var vietnameseWeekdays = [...]string{"Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"}
@@ -291,12 +300,36 @@ func buildTripBlock(trip model.Trip, memberCount int, kept []model.Plan, previou
 	if location, err := time.LoadLocation(service.TripTimeZone); err == nil {
 		today = today.In(location)
 	}
+	destination := clock.destination
+	if destination == "" {
+		destination = "chưa chọn"
+	}
+	destinations := strings.Join(clock.destinations, ", ")
+	if destinations == "" {
+		destinations = "chưa có"
+	}
 	lines := []string{
 		fmt.Sprintf("Hôm nay: %s, %s (giờ Việt Nam).", vietnameseWeekdays[today.Weekday()], today.Format(time.DateOnly)),
-		fmt.Sprintf("Khu vực HarmoTrek lên lịch: %s.", clock.area),
+		fmt.Sprintf("Điểm đến của chuyến đi: %s.", destination),
+		fmt.Sprintf("Các điểm đến hiện có: %s.", destinations),
 		fmt.Sprintf("Chuyến đi: %s đến %s; trạng thái: %s; thành viên: %d.", start, end, trip.Status, memberCount),
-		"Phương án đã giữ của thành viên:",
 	}
+	if trip.Status == model.TripInProgress && trip.ScheduleID != "" {
+		lines = append(lines, fmt.Sprintf("Lịch trình đang theo: !%s; hôm nay là ngày %d của chuyến đi.", trip.ScheduleID,
+			service.DayOfPlan(model.Plan{StartDate: trip.StartDate, EndDate: trip.EndDate}, clock.now)))
+	}
+	if outline := clock.outline; outline != nil {
+		state := "bản nháp, chưa được xác nhận"
+		if outline.Status == model.OutlineConfirmed {
+			state = "đã xác nhận"
+		}
+		starts := "chưa có ngày bắt đầu"
+		if !outline.StartDate.IsZero() {
+			starts = "từ " + outline.StartDate.Format(time.DateOnly)
+		}
+		lines = append(lines, fmt.Sprintf("Khung chuyến đi (%s): %s, %s, ngân sách %s VND.", state, outline.Text(), starts, formatContextVND(outline.BudgetVND)))
+	}
+	lines = append(lines, "Phương án đã giữ của thành viên:")
 	for _, plan := range kept {
 		if plan.KeptBy != senderID {
 			continue

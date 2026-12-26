@@ -16,7 +16,7 @@ worker does not restate them.
 
 The solver code is the thesis author's own work, copied together with the datasets it
 solves; the data is OpenStreetMap (ODbL 1.0), and the copies of `data/PROVENANCE.md`
-and `data/NOTICE` under `workspace/seed/hoankiem/` carry that attribution.
+and `NOTICE` under `workspace/seed/places/` carry that attribution.
 
 ```text
 This repository contains information from OpenStreetMap, © OpenStreetMap
@@ -33,7 +33,7 @@ Worker integration and ticket-local extensions to the copied core:
 | file | change |
 |---|---|
 | `mod.rs` (new) | declares the three copied modules under `crate::solver` |
-| `model.rs` | module path (`crate::model` → `crate::solver::model`); `Instance::load` delegates to `Instance::load_json`, so the instance can arrive in a Redis job; adds optional `party.max_leg_minutes` for ticket 02 |
-| `eval.rs` | module path (`crate::model` → `crate::solver::model`); also rejects outbound, inter-stop, return-to-base and relocation legs above `max_leg_minutes`; insertion inherits this feasibility rule |
-| `search.rs` | module paths; the `indicatif` progress bar is removed (no terminal under Compose) — `alns_solve` keeps its `progress` flag but no longer draws; and two lint cleanups that remove dead stores of `cur_ev`/`cur_aug` and a `mut` that was never needed, which never fed back into a decision |
+| `model.rs` | module path (`crate::model` → `crate::solver::model`); `Instance::load` delegates to `Instance::load_json`, so the instance can arrive in a Redis job; adds optional `party.max_leg_minutes` for ticket 02; ticket 05 of planner realism adds `leg_modes`, `day_vehicles` and the fares of a mode |
+| `eval.rs` | module path (`crate::model` → `crate::solver::model`); also rejects outbound, inter-stop, return-to-base and relocation legs above `max_leg_minutes`; insertion inherits this feasibility rule; ticket 05 of planner realism chooses the mode of every leg inside `eval_day` |
+| `search.rs` | module paths; the `indicatif` progress bar is removed (no terminal under Compose) — `alns_solve` keeps its `progress` flag but no longer draws; two lint cleanups; and ticket 01 fixes: gated `relocate` destroy op, day-base + return leg in worst removal, best reward not overwritten, and required-place retry |
 | `main.rs` | not copied: the worker owns the entry point (`src/main.rs`) |

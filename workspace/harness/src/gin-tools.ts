@@ -1,5 +1,6 @@
 import { type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
+import { adaptForGemini } from "./gemini.js";
 import { callGinTool } from "./gin.js";
 
 // One variant per kind so the schema itself states each kind's meaning and fields: member-wide
@@ -21,7 +22,7 @@ const conditionEffect = Type.Union([
   Type.Object({ kind: Type.Literal("exclude"), match: placeMatch, ...effectCommon },
     { description: "Loại hẳn các địa điểm có đặc điểm trong match khỏi lịch trình của cả nhóm." }),
   Type.Object({ kind: Type.Literal("avoid_hours"), match: placeMatch,
-    hours: Type.Tuple([Type.Integer(), Type.Integer()], { description: "[giờ bắt đầu, giờ kết thúc] trong cùng một ngày." }), ...effectCommon },
+    hours: Type.Array(Type.Integer(), { minItems: 2, maxItems: 2, description: "[giờ bắt đầu, giờ kết thúc] trong cùng một ngày." }), ...effectCommon },
     { description: "Không ghé các địa điểm có đặc điểm trong match trong khung giờ này." }),
 ]);
 
@@ -49,6 +50,7 @@ function runConfig() {
 }
 
 export default function ginTools(pi: ExtensionAPI) {
+  pi.on("before_provider_request", (event) => adaptForGemini(event.payload));
   let calls = 0;
   const reserveCall = (limit: number) => {
     calls += 1;
@@ -111,6 +113,52 @@ export default function ginTools(pi: ExtensionAPI) {
   });
 
   pi.registerTool({
+    name: "search_places",
+    label: "Search HarmoTrek's own places",
+    description: "Look up real places in HarmoTrek's own catalog, by meaning and by name, whenever a member describes what they want to see, do or eat instead of naming a place. Search one wish per call. It returns ids for suggest_itinerary.place_ids. Results near in meaning may still not fit: check kind, name and kind_counts, and say so when the catalog has nothing suitable.",
+    parameters: Type.Object({
+      q: Type.Optional(Type.String({ description: "One wish in the member's words, e.g. \"biển\" or \"hải sản\"" })),
+      destination: Type.Optional(Type.String({ description: "Destination name; omit for the trip's own" })),
+      category: Type.Optional(Type.String({ description: "Exact category (art, culture, history, leisure) or kind from kind_counts, e.g. museum, park, restaurant" })),
+    }),
+    async execute(_toolCallId, params, signal) {
+      const config = runConfig();
+      reserveCall(config.maxToolCalls);
+      const data = await callGinTool(config.apiUrl, config.token, "search_places", params, config.timeoutMs, signal);
+      return { content: [{ type: "text", text: JSON.stringify(data) }], details: data };
+    },
+  });
+
+  pi.registerTool({
+    name: "draft_trip",
+    label: "Draft the outline of a trip over several cities",
+    description: "For a trip that stays in more than one city, or is longer than suggest_itinerary allows: draft where the group stays, for how many days, how it travels in between and which days are rest days. Gin shows the draft to the sender, who corrects and confirms it, and the run pauses for that. In the run after their answer call it once more to store it, then call suggest_itinerary with outline: true. Never make up a flight number, a time or a price: fill those only with what the sender said.",
+    parameters: Type.Object({
+      start_date: Type.Optional(Type.String({ description: "First trip date, YYYY-MM-DD, when the sender said one" })),
+      budget_vnd: Type.Optional(Type.Integer({ description: "Total budget in VND for everyone, tickets and hotels included, when the sender said one" })),
+      stays: Type.Array(Type.Object({
+        destination: Type.String({ description: "City name, one of the destinations in the trip context" }),
+        days: Type.Integer({ description: "Days there, at most 7; split a longer stay into two stays in a row in the same city" }),
+        rest_days: Type.Optional(Type.Array(Type.Integer(), { description: "Rest days, counted from the first day in this city. Suggest one in a long or tiring trip; the sender decides" })),
+      }), { description: "In travel order" }),
+      transfers: Type.Optional(Type.Array(Type.Object({
+        mode: Type.Optional(Type.Union([Type.Literal("flight"), Type.Literal("train"), Type.Literal("coach")])),
+        code: Type.Optional(Type.String({ description: "Flight number or train name, only when the sender said it" })),
+        depart_at: Type.Optional(Type.String({ description: "YYYY-MM-DDTHH:MM Vietnam time, only when the sender said it" })),
+        arrive_at: Type.Optional(Type.String({ description: "YYYY-MM-DDTHH:MM Vietnam time, only when the sender said it" })),
+        price_vnd: Type.Optional(Type.Integer({ description: "What the whole group pays, only when the sender said it" })),
+      }), { description: "One between each two stays, in order; {} between two stays in the same city" })),
+    }),
+    async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+      const config = runConfig();
+      reserveCall(config.maxToolCalls);
+      const data = await callGinTool(config.apiUrl, config.token, "draft_trip", params, config.timeoutMs, signal);
+      if (asksForm(data)) setImmediate(() => ctx.abort());
+      return { content: [{ type: "text", text: JSON.stringify(data) }], details: data };
+    },
+  });
+
+  pi.registerTool({
     name: "suggest_itinerary",
     label: "Suggest a solver-checked itinerary",
     description: "Plan a trip itinerary whenever a member wants one, however they phrase it (they never name this tool). First call with check: true and everything the member already said. When Gin needs input or a review, it shows its own form to the member and the run pauses for their answer. Never invent feasibility or itinerary details yourself.",
@@ -121,6 +169,22 @@ export default function ginTools(pi: ExtensionAPI) {
       start_date: Type.Optional(Type.String({ description: "First trip date, YYYY-MM-DD; resolve relative dates (ngày mai, cuối tuần này, tuần sau) from today's date in the trip context" })),
       budget_vnd: Type.Optional(Type.Integer({ description: "Total budget in VND: \"1tr5\"/\"1,5 triệu\" → 1500000, \"500k\" → 500000" })),
       max_leg_minutes: Type.Optional(Type.Number({ description: "Longest travel leg in minutes" })),
+      travel_modes: Type.Optional(Type.Array(Type.Union([Type.Literal("walk"), Type.Literal("motorbike"), Type.Literal("car")]), { description: "Ways the group allows on every leg, only when the sender names them: walk = đi bộ, motorbike = xe ôm công nghệ/GrabBike, car = taxi/ô tô công nghệ. Omit for the default" })),
+      own_vehicle: Type.Optional(Type.Union([Type.Literal("own_motorbike"), Type.Literal("own_car")], { description: "The group drives its own or a rented motorbike or car for whole days" })),
+      own_vehicle_days: Type.Optional(Type.Array(Type.Integer(), { description: "Trip day numbers (from 1) with that vehicle; omit for every day" })),
+      destination: Type.Optional(Type.String({ description: "Destination name, only when the trip has none yet" })),
+      skip_destination: Type.Optional(Type.String({ description: "Running trip over several cities: the city the sender no longer wants to go to. Gin's form asks what to do with its days and the answer becomes a proposal" })),
+      free_days: Type.Optional(Type.Union([Type.Literal("stay_longer"), Type.Literal("go_on_early"), Type.Literal("go_home")], { description: "With skip_destination, only when the sender already said it: stay longer before it, go on to the next city early, or go home early" })),
+      outline: Type.Optional(Type.Boolean({ description: "Plan every city of the outline the sender confirmed through draft_trip; days, start_date and budget_vnd then come from it" })),
+      place_ids: Type.Optional(Type.Array(Type.String(), { description: "Shortlist: the only places the solver chooses from, besides required ones. Ids returned by search_places only, never names. The sender reviews the list in Gin's form first" })),
+      plan_id: Type.Optional(Type.String({ description: "The existing itinerary option to change when only some days are planned again; the other days stay exactly as they are" })),
+      from_day: Type.Optional(Type.Integer({ description: "First trip day number (from 1) to plan again; needs plan_id or rest" })),
+      to_day: Type.Optional(Type.Integer({ description: "Last trip day number to plan again; omit for one day" })),
+      rest: Type.Optional(Type.Boolean({ description: "Only while the trip is running: plan what is still ahead again, today from now on, e.g. \"mệt rồi, mấy ngày sau nhẹ thôi\". What is over, the current stop and required places stay. The result is a proposal the trip leader applies, never a change by itself" })),
+      lighter: Type.Optional(Type.Boolean({ description: "With rest: the member wants it lighter; Gin fills the limits below they gave no value for" })),
+      max_stops_per_day: Type.Optional(Type.Integer({ description: "With rest: most stops a day, only when the member said a number" })),
+      day_start: Type.Optional(Type.String({ description: "With rest: earliest time to leave the hotel, HH:MM, only when the member said one" })),
+      pace: Type.Optional(Type.Union([Type.Literal("relaxed"), Type.Literal("normal"), Type.Literal("fast")], { description: "With rest: pace for the whole group, only when the member said one" })),
       inferred: Type.Optional(inferredConditions),
       external_factors: Type.Optional(Type.Record(Type.String(), Type.Any())),
       must_visit: Type.Optional(Type.Array(Type.String(), { description: "Names of specific places the member insists on visiting (e.g. \"Nhà tù Hỏa Lò\"). Never the planning area, a district/city, \"phố cổ\", or a category like \"bảo tàng\"" })),
@@ -135,9 +199,26 @@ export default function ginTools(pi: ExtensionAPI) {
       return { content: [{ type: "text", text: JSON.stringify(data) }], details: data };
     },
   });
+
+  pi.registerTool({
+    name: "adjust_itinerary",
+    label: "Preview changes to the itinerary in force",
+    description: "Use when a member wants to change the itinerary the trip is following: running late, a place is closed, people are tired, bad weather. Call it with no arguments for the current time and the stops that can still change, then with one stop for the checked alternatives. It only previews: the member sends the proposal to the group at send_link.",
+    parameters: Type.Object({
+      plan_id: Type.Optional(Type.String({ description: "plan_id of the previous result" })),
+      day: Type.Optional(Type.Integer({ description: "day of the chosen stop" })),
+      seq: Type.Optional(Type.Integer({ description: "seq of the chosen stop" })),
+    }),
+    async execute(_toolCallId, params, signal) {
+      const config = runConfig();
+      reserveCall(config.maxToolCalls);
+      const data = await callGinTool(config.apiUrl, config.token, "adjust_itinerary", params, config.timeoutMs, signal);
+      return { content: [{ type: "text", text: JSON.stringify(data) }], details: data };
+    },
+  });
 }
 
-/** A suggest_itinerary result carrying a form pauses the run until the sender answers it. */
+/** A suggest_itinerary or draft_trip result carrying a form pauses the run until the sender answers it. */
 export function asksForm(details: unknown): boolean {
   const form = (details as { form?: unknown } | undefined)?.form;
   return form !== undefined && form !== null;

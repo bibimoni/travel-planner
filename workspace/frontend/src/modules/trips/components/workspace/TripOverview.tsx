@@ -4,7 +4,7 @@ import type { Trip } from '@/modules/trips/types';
 import type { PollMessage } from '@/modules/chat/types';
 
 import Link from 'next/link';
-import { CheckIcon } from 'lucide-react';
+import { CheckIcon, Loader2Icon } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { ROUTES } from '@/shared/constants/routes';
@@ -23,14 +23,18 @@ export function TripProgress({
   keptCount,
   onDeclare,
   onSuggest,
+  suggesting,
 }: {
   trip: Trip;
   keptCount: number;
+  /** The solver is working on a suggestion. */
+  suggesting?: boolean;
   onDeclare: () => void;
   onSuggest: () => void;
 }) {
   const planning = trip.status === 'planning';
-  const settled = !planning;
+  // Gin can end a chuyến đi that never had a phương án chốt.
+  const settled = !planning && trip.scheduleId !== null;
   const ended = trip.status === 'ended';
   const readOnly = trip.archived || ended;
   const myDone = trip.myDeclaration === 'confirmed';
@@ -61,23 +65,37 @@ export function TripProgress({
       title: 'Gợi ý và giữ phương án',
       state: settled ? 'done' : 'active',
       body: `${keptCount} phương án đã giữ · ai cũng giữ thêm được`,
-      action: planning && !readOnly && (
-        <Button
-          size='sm'
-          variant='outline'
-          onClick={onSuggest}
-          className='border-private/30 bg-private-tint text-private hover:bg-private-tint/70'
-        >
-          Gợi ý phương án
-        </Button>
-      ),
+      action:
+        planning && !readOnly && suggesting ? (
+          <p
+            role='status'
+            className='flex items-center gap-2 text-xs font-semibold text-private'
+          >
+            <Loader2Icon className='size-4 shrink-0 animate-spin' />
+            Đang xếp lịch…
+          </p>
+        ) : (
+          planning &&
+          !readOnly && (
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={onSuggest}
+              className='border-private/30 bg-private-tint text-private hover:bg-private-tint/70'
+            >
+              Gợi ý phương án
+            </Button>
+          )
+        ),
     },
     {
       title: 'Chốt phương án',
       state: settled ? 'done' : 'todo',
       body: settled
-        ? 'Đã chốt, lịch trình đang áp dụng'
-        : 'Trưởng nhóm chốt khi cả nhóm đã khai báo',
+        ? 'Đã chốt, lịch trình đang có hiệu lực'
+        : ended
+          ? 'Chuyến đi kết thúc khi chưa chốt phương án'
+          : 'Trưởng nhóm chốt một phương án đã giữ',
     },
     {
       title: 'Đi và ghi chi tiêu',

@@ -1,14 +1,14 @@
 //! Exact small-instance solver: complete enumeration with live pruning.
 //!
-//! Rust port of the search in `spip/exact.py` for the worker's single-mode,
-//! K=1 model. The plan is re-evaluated by the worker evaluator; `complete`
+//! Rust port of the search in `spip/exact.py` for trips with one way of travelling (`solve`
+//! refuses the others) and K=1. The plan is re-evaluated by the worker evaluator; `complete`
 //! is false when a time/node budget stops enumeration early.
 
 use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
 use crate::solver::eval::{Eval, Evaluator};
-use crate::solver::model::{EPS, Instance, RawPlace};
+use crate::solver::model::{EPS, Instance, REST_PENALIZED, RawPlace};
 
 #[derive(Clone, Debug, Default)]
 pub struct ExactStats {
@@ -39,7 +39,7 @@ fn earliest_service(inst: &Instance, place: usize, day: usize, arrive: f64) -> O
     let mut best: Option<f64> = None;
     for [e, l] in windows {
         let start = arrive.max(*e);
-        if start + p.duration <= *l + 1e-12 && best.map_or(true, |b| start < b) {
+        if start + p.duration <= *l + 1e-12 && best.is_none_or(|b| start < b) {
             best = Some(start);
         }
     }
@@ -86,7 +86,7 @@ impl<'a> DayEnumerator<'a> {
 
     fn run(&mut self, set: Vec<usize>, start_base: usize, start_time: f64) {
         let fatigue = vec![0.0; self.inst.members.len()];
-        self.rec(Vec::new(), set, start_base, start_time, 0.0, 0.0, fatigue);
+        self.rec(Vec::new(), set, start_base, start_time, (0.0, 0.0), fatigue);
     }
 
     fn rec(
@@ -95,10 +95,10 @@ impl<'a> DayEnumerator<'a> {
         pool: Vec<usize>,
         cur: usize,
         t: f64,
-        travel_min: f64,
-        travel_cost: f64,
+        travel: (f64, f64),
         fatigue: Vec<f64>,
     ) {
+        let (travel_min, travel_cost) = travel;
         if self.timed_out()
             || self
                 .max_perm_nodes
@@ -115,23 +115,25 @@ impl<'a> DayEnumerator<'a> {
             if !leg.is_finite() {
                 return;
             }
-            if self.inst.max_leg_minutes.is_some_and(|max| leg > max + EPS) {
+            if leg > self.inst.leg_limit(0) + EPS {
                 return;
             }
             if t + leg > self.horizon_end {
                 return;
             }
             let mut next_fatigue = fatigue.clone();
-            for m in 0..self.inst.members.len() {
-                next_fatigue[m] += self.psi[m] * leg;
-                if let Some(limit) = self.limits[m] {
-                    if next_fatigue[m] > limit + EPS {
-                        return;
-                    }
+            for (m, value) in next_fatigue.iter_mut().enumerate() {
+                *value += self.psi[m] * leg;
+                if let Some(limit) = self.limits[m]
+                    && *value > limit + EPS
+                {
+                    return;
                 }
             }
-            let money_d =
-                self.fees + travel_cost + self.inst.arc_cost(cur, self.end_base) + self.lodging;
+            let money_d = self.fees
+                + travel_cost
+                + self.inst.leg_cost(0, cur, self.end_base, t, leg)
+                + self.lodging;
             let travel_d = travel_min + leg;
             let cost = money_d + travel_d;
             if cost < self.best_cost - 1e-9 {
@@ -150,7 +152,7 @@ impl<'a> DayEnumerator<'a> {
             if !leg.is_finite() {
                 continue;
             }
-            if self.inst.max_leg_minutes.is_some_and(|max| leg > max + EPS) {
+            if leg > self.inst.leg_limit(0) + EPS {
                 continue;
             }
             let arrive = t + leg;
@@ -160,22 +162,21 @@ impl<'a> DayEnumerator<'a> {
             let pj = &self.inst.places[j];
             let mut next_fatigue = fatigue.clone();
             let mut ok = true;
-            for m in 0..self.inst.members.len() {
+            for (m, value) in next_fatigue.iter_mut().enumerate() {
                 let after_leg = fatigue[m] + self.psi[m] * leg;
-                if let Some(limit) = self.limits[m] {
-                    if after_leg > limit + EPS {
-                        ok = false;
-                        break;
-                    }
+                if let Some(limit) = self.limits[m]
+                    && after_leg > limit + EPS
+                {
+                    ok = false;
+                    break;
                 }
-                let after_stop =
-                    after_leg + self.inst.visit_fatigue(j, m, &self.inst.members[m].id);
-                next_fatigue[m] = after_stop;
-                if let Some(limit) = self.limits[m] {
-                    if after_stop > limit + EPS {
-                        ok = false;
-                        break;
-                    }
+                let after_stop = after_leg + self.inst.visit_fatigue(j, &self.inst.members[m].id);
+                *value = after_stop;
+                if let Some(limit) = self.limits[m]
+                    && after_stop > limit + EPS
+                {
+                    ok = false;
+                    break;
                 }
             }
             if !ok {
@@ -190,13 +191,23 @@ impl<'a> DayEnumerator<'a> {
                 new_pool,
                 j,
                 start + pj.duration,
-                travel_min + leg,
-                travel_cost + self.inst.arc_cost(cur, j),
+                (
+                    travel_min + leg,
+                    travel_cost + self.inst.leg_cost(0, cur, j, t, leg),
+                ),
                 next_fatigue,
             );
         }
     }
 }
+
+type DayCache = HashMap<(usize, Vec<usize>, usize, usize), Option<(Vec<usize>, f64, f64)>>;
+type ExactResult = (
+    Option<Vec<Vec<usize>>>,
+    Option<Vec<usize>>,
+    Option<Eval>,
+    ExactStats,
+);
 
 pub struct ExactSolver<'a> {
     inst: &'a Instance,
@@ -205,7 +216,7 @@ pub struct ExactSolver<'a> {
     max_perm_nodes: Option<usize>,
     started: Option<Instant>,
     pub stats: ExactStats,
-    day_cache: HashMap<(usize, Vec<usize>, usize, usize), Option<(Vec<usize>, f64, f64)>>,
+    day_cache: DayCache,
     eligible: Vec<bool>,
     window_days: Vec<Vec<usize>>,
     mandatory: Vec<usize>,
@@ -338,14 +349,7 @@ impl<'a> ExactSolver<'a> {
         combos
     }
 
-    pub fn solve(
-        &mut self,
-    ) -> (
-        Option<Vec<Vec<usize>>>,
-        Option<Vec<usize>>,
-        Option<Eval>,
-        ExactStats,
-    ) {
+    pub fn solve(&mut self) -> ExactResult {
         self.started = Some(Instant::now());
         if self
             .mandatory
@@ -469,20 +473,27 @@ impl<'a> ExactSolver<'a> {
             .iter()
             .map(|route| route.iter().map(|&i| self.ev.gval[i]).sum())
             .collect();
-        let mu = if inst.config.mu_day_mode == "rest_penalized" {
+        let has_value: Vec<bool> = day_routes
+            .iter()
+            .map(|route| route.iter().any(|&i| self.ev.gval[i] > 0.0))
+            .collect();
+        let mu = if inst.config.mu_day_mode == REST_PENALIZED {
             let visited_idx: HashSet<usize> =
                 day_routes.iter().flat_map(|r| r.iter().copied()).collect();
             let mut used = Vec::new();
-            for d in 0..inst.config.days {
-                if per_day_u[d] > 0.0 {
-                    used.push(per_day_u[d]);
+            for (d, utility) in per_day_u.iter().enumerate().take(inst.config.days) {
+                if inst.config.rest_days.contains(&(d + 1)) {
+                    continue;
+                }
+                if has_value[d] {
+                    used.push(*utility);
                 } else {
                     let wasted = inst.places.iter().enumerate().any(|(idx, p)| {
                         !visited_idx.contains(&idx)
                             && p.windows
                                 .as_ref()
                                 .and_then(|w| w.get(&(d + 1).to_string()))
-                                .map_or(false, |w| !w.is_empty())
+                                .is_some_and(|w| !w.is_empty())
                     });
                     if wasted {
                         used.push(0.0);
@@ -494,7 +505,10 @@ impl<'a> ExactSolver<'a> {
             per_day_u
                 .iter()
                 .copied()
-                .filter(|u| *u > 0.0)
+                .zip(&has_value)
+                .enumerate()
+                .filter(|(d, (_, has))| **has && !inst.config.rest_days.contains(&(d + 1)))
+                .map(|(_, (u, _))| u)
                 .fold(f64::INFINITY, f64::min)
         };
         let mu = if mu.is_finite() { mu } else { 0.0 };
@@ -524,7 +538,7 @@ impl<'a> ExactSolver<'a> {
         let key = (round9(l1), -round9(l2));
         if best
             .as_ref()
-            .map_or(true, |current| key_better(key, current.key))
+            .is_none_or(|current| key_better(key, current.key))
         {
             *best = Some(Best {
                 key,
@@ -548,6 +562,10 @@ impl<'a> ExactSolver<'a> {
         }
         self.stats.day_route_solves += 1;
         let inst = self.inst;
+        if !inst.allows_stops(day, set.len()) {
+            self.day_cache.insert(key, None);
+            return None;
+        }
         let start_time = inst.config.day_start_abs[day - 1];
         let horizon_end = start_time + inst.config.day_budget[day - 1];
         let fees: f64 = set
@@ -555,7 +573,7 @@ impl<'a> ExactSolver<'a> {
             .map(|&i| fee_of(&inst.places[i], inst.n_members()))
             .sum();
         let lodging = inst.lodging[end_base];
-        let psi = vec![inst.mode.fatigue_per_min; inst.members.len()];
+        let psi = vec![inst.modes[0].fatigue_per_min; inst.members.len()];
         let limits = inst.fatigue_limit.clone();
         let mut enumerator = DayEnumerator {
             inst,
@@ -593,11 +611,6 @@ pub fn exact_solve(
     inst: &Instance,
     time_limit_s: Option<f64>,
     max_perm_nodes: Option<usize>,
-) -> (
-    Option<Vec<Vec<usize>>>,
-    Option<Vec<usize>>,
-    Option<Eval>,
-    ExactStats,
-) {
+) -> ExactResult {
     ExactSolver::new(inst, time_limit_s, max_perm_nodes).solve()
 }

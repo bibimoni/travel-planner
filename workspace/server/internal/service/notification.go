@@ -21,6 +21,9 @@ type NotificationConfig struct {
 	EmailBatchSize    int
 	EmailRatePerSec   int
 	EmailPollInterval time.Duration
+	// SendAttempts and RetryWait repeat a save that failed.
+	SendAttempts int
+	RetryWait    time.Duration
 }
 
 type NotificationService interface {
@@ -46,11 +49,25 @@ func NewNotificationService(notifications repository.NotificationRepository, pub
 	return &notificationService{notifications: notifications, publisher: publisher, subscriber: subscriber, queue: queue, mailer: mailer, config: config}
 }
 
+// save stores the thông báo, sending them again after a failure (UC-08-0006 5.1). The insert is one
+// transaction, so a failed one stored nothing and nobody is told twice.
+func (s *notificationService) save(ctx context.Context, params []repository.CreateNotificationParams) ([]model.Notification, error) {
+	for attempt := 1; ; attempt++ {
+		created, err := s.notifications.CreateFanout(ctx, params, s.config.BatchSize)
+		if err == nil || attempt >= s.config.SendAttempts {
+			return created, err
+		}
+		time.Sleep(s.config.RetryWait)
+	}
+}
+
 // Notify is the only producer boundary: callers supply public content and channels, never transport details.
 func (s *notificationService) Notify(ctx context.Context, recipients []string, eventType model.NotificationEventType, payload model.NotificationPayload, channels []model.NotificationChannel) error {
 	if len(recipients) == 0 || len(channels) == 0 {
 		return nil
 	}
+	// What this tells about is already saved, so it is told even when the caller has gone.
+	ctx = context.WithoutCancel(ctx)
 	if strings.TrimSpace(string(eventType)) == "" {
 		return model.InvalidFields{"type": model.RuleRequired}
 	}
@@ -92,8 +109,7 @@ func (s *notificationService) Notify(ctx context.Context, recipients []string, e
 				UserID: userID, Type: string(eventType), Title: payload.Title, Body: payload.Body, Link: payload.Link,
 			})
 		}
-		created, err = s.notifications.CreateFanout(ctx, params, s.config.BatchSize)
-		if err != nil {
+		if created, err = s.save(ctx, params); err != nil {
 			return err
 		}
 	}

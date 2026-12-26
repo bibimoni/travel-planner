@@ -23,12 +23,12 @@ type TripService interface {
 	HasConversation(ctx context.Context, conversationID string) (bool, error)
 	// Get returns model.ErrInvalidInput for a malformed id and model.ErrNotFound for an unknown one.
 	Get(ctx context.Context, id string) (model.Trip, error)
-	// SetDates stores the days the trip was planned for, until a phương án is chốt.
-	SetDates(ctx context.Context, tripID string, start, end time.Time) error
 	// IDs lists every chuyến đi, ended and archived included.
 	IDs(ctx context.Context) ([]string, error)
-	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
-	// Update replaces name and description if the trip still reads as old.
+	// Running lists every chuyến đi that is đang diễn ra and follows a lịch trình.
+	Running(ctx context.Context) ([]model.Trip, error)
+	List(ctx context.Context, userID string, state model.TripStatus, keyword string, includeLeft bool) ([]model.TripSummary, error)
+	// Update replaces the editable fields if the trip still reads as old.
 	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
 	// SetSchedule is chốt by the Trưởng nhóm: the kept plan becomes the lịch trình, and the trip takes its dates
 	// and starts if its first day has come by now.
@@ -63,18 +63,12 @@ func (s *tripService) Create(ctx context.Context, draft model.TripDraft, creator
 		CreatorID:      creatorID,
 		StartDate:      draft.StartDate,
 		EndDate:        draft.EndDate,
+		DestinationID:  draft.DestinationID,
 	})
 }
 
 func (s *tripService) HasConversation(ctx context.Context, conversationID string) (bool, error) {
 	return s.trips.HasConversation(ctx, conversationID)
-}
-
-func (s *tripService) SetDates(ctx context.Context, tripID string, start, end time.Time) error {
-	if _, err := uuid.Parse(tripID); err != nil {
-		return model.InvalidFields{"trip_id": model.RuleFormat}
-	}
-	return s.trips.SetDates(ctx, tripID, start, end)
 }
 
 func (s *tripService) Get(ctx context.Context, id string) (model.Trip, error) {
@@ -86,12 +80,14 @@ func (s *tripService) Get(ctx context.Context, id string) (model.Trip, error) {
 
 func (s *tripService) IDs(ctx context.Context) ([]string, error) { return s.trips.IDs(ctx) }
 
-func (s *tripService) List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error) {
-	return s.trips.List(ctx, userID, state, keyword)
+func (s *tripService) Running(ctx context.Context) ([]model.Trip, error) { return s.trips.Running(ctx) }
+
+func (s *tripService) List(ctx context.Context, userID string, state model.TripStatus, keyword string, includeLeft bool) ([]model.TripSummary, error) {
+	return s.trips.List(ctx, userID, state, keyword, includeLeft)
 }
 
 func (s *tripService) Update(ctx context.Context, old model.Trip, draft model.TripDraft) error {
-	return s.trips.Update(ctx, old, draft.Name, draft.Description, draft.CoverURL)
+	return s.trips.Update(ctx, old, draft)
 }
 
 func (s *tripService) SetSchedule(ctx context.Context, tripID, planID, userID string, now time.Time) (model.Trip, error) {

@@ -91,6 +91,7 @@ func (r *adjustmentRepository) Create(ctx context.Context, p CreateAdjustmentPar
 		if err := insertAlternative(tx, SavePlanParams{
 			PlanID: p.Plan.ID, TripID: p.TripID, Title: p.Plan.Title,
 			StartDate: p.Plan.StartDate, EndDate: p.Plan.EndDate, Itinerary: p.Plan.Days,
+			Notes: p.Plan.Notes, People: p.Plan.People, LodgingVND: p.Plan.LodgingVND, Outline: p.Plan.Outline,
 		}); err != nil {
 			return err
 		}
@@ -236,7 +237,9 @@ func (r *adjustmentRepository) Apply(ctx context.Context, id, tripID, userID str
 		case proposal.Status != model.AdjustmentPending || trip.ScheduleID == nil || *trip.ScheduleID != *proposal.BasePlanID:
 			return model.ErrAdjustmentExpired
 		}
-		if err := tx.Exec("UPDATE trips SET schedule_id = ? WHERE trip_id = ?", proposal.PlanID, tripID).Error; err != nil {
+		// As on finalizing: a lịch trình that goes home early ends the chuyến đi early.
+		if err := tx.Exec(`UPDATE trips SET schedule_id = i.itinerary_id, end_date = i.end_date FROM itineraries i
+			WHERE trips.trip_id = ? AND i.itinerary_id = ?`, tripID, proposal.PlanID).Error; err != nil {
 			return fmt.Errorf("set adjusted schedule of trip %s: %w", tripID, err)
 		}
 		err = tx.Exec("UPDATE adjustments SET status = 'applied', applied_by = ?, applied_at = now() WHERE adjustment_id = ?", userID, id).Error

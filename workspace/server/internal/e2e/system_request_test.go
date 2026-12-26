@@ -641,13 +641,18 @@ func askUserWith(t *testing.T, poller *fakePoller, call harnessCall, id, args st
 // form; the Harness pauses there, so the run ends with Gin's form as its question.
 func suggestPausedWith(t *testing.T, poller *fakePoller, call harnessCall, id, args, toolReply string) int {
 	t.Helper()
+	return toolPausedWith(t, poller, call, "suggest_itinerary", id, args, toolReply)
+}
+
+func toolPausedWith(t *testing.T, poller *fakePoller, call harnessCall, tool, id, args, toolReply string) int {
+	t.Helper()
 	var envelope struct {
 		Data json.RawMessage `json:"data"`
 	}
 	require.NoError(t, json.Unmarshal([]byte(toolReply), &envelope), toolReply)
 	return poller.postEvents(t, call,
 		runStarted(call.RunID),
-		`{"type":"TOOL_CALL_START","toolCallId":`+quote(id)+`,"toolCallName":"suggest_itinerary"}`,
+		`{"type":"TOOL_CALL_START","toolCallId":`+quote(id)+`,"toolCallName":`+quote(tool)+`}`,
 		`{"type":"TOOL_CALL_ARGS","toolCallId":`+quote(id)+`,"delta":`+quote(args)+`}`,
 		`{"type":"TOOL_CALL_END","toolCallId":`+quote(id)+`}`,
 		`{"type":"TOOL_CALL_RESULT","toolCallId":`+quote(id)+`,"messageId":"result","role":"tool","content":`+quote(string(envelope.Data))+`}`,
@@ -847,4 +852,29 @@ func TestUC_05_0007_Extra_AskUserConcurrentAnswerClosesOnlyOnce(t *testing.T) {
 	codes := []int{(<-responses).Code, (<-responses).Code}
 	assert.ElementsMatch(t, []int{http.StatusOK, http.StatusConflict}, codes)
 	assert.Len(t, requestList(t, app, member).Data.Requests, 2, "only the winning answer creates a run")
+}
+
+func TestUC_05_0007_Extra_TripContextNamesDestinationFromDatabase(t *testing.T) {
+	app, poller, _ := newPlanApp(t)
+	member := seedRequestUser(t, app, "context-destination", "Minh")
+	daNang := destinationID(t, app, "Đà Nẵng")
+	require.NoError(t, app.DB.Exec(`UPDATE destinations SET name = 'Đà Nẵng thử nghiệm' WHERE destination_id = ?`, daNang).Error)
+	require.NoError(t, app.DB.Exec(`UPDATE trips SET destination_id = ? WHERE trip_id = ?`,
+		daNang, member.tripID).Error)
+
+	recorder := sendRequest(t, app, member.token, member.tripID, runAgentInput("", "Câu hỏi"),
+		func() {
+			call := poller.next(t)
+			encoded, err := json.Marshal(call.Input)
+			require.NoError(t, err)
+			text := string(encoded)
+			assert.Contains(t, text, "Điểm đến của chuyến đi: Đà Nẵng thử nghiệm")
+			assert.Contains(t, text, "Các điểm đến hiện có: ")
+			for _, name := range []string{"Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng thử nghiệm"} {
+				assert.Contains(t, text, name)
+			}
+			assert.NotContains(t, text, "quận Hoàn Kiếm, Hà Nội")
+			require.Equal(t, http.StatusOK, answerWith(t, poller, call, "Xin chào"))
+		})
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 }

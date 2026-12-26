@@ -55,6 +55,7 @@ type Application struct {
 	SolveCollector   platform.SolveCollector
 	PlanCollector    *usecase.PlanCollector
 	TripStarter      *usecase.TripStarter
+	TripWatcher      *usecase.TripWatcher
 	EmbeddingJobs    service.EmbeddingService
 	EmbeddingQueue   service.EmbeddingJobQueue
 }
@@ -136,7 +137,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	memberSvc := service.NewMemberService(memberRepo, tripRepo)
 	matrixUC := usecase.NewMatrixUsecase(chatSvc, tripSvc, userSvc, memberSvc, cfg.Matrix.RequestTimeout)
 	inviteSvc := service.NewInviteService(repository.NewInviteRepository(db), service.InviteConfig{
-		DirectTTL: cfg.Invites.DirectTTL, LinkTTL: cfg.Invites.LinkTTL, MaxMembers: cfg.Groups.MaxMembers,
+		DirectTTL: cfg.Invites.DirectTTL, LinkTTL: cfg.Invites.LinkTTL, MaxTTL: cfg.Invites.MaxTTL,
+		MaxMembers: cfg.Groups.MaxMembers,
 	})
 
 	requestRepo := repository.NewSystemRequestRepository(db)
@@ -161,19 +163,26 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 
 	planRepo := repository.NewPlanRepository(db)
 	placeRepo := repository.NewPlaceRepository(db)
+	roadSvc := NewRoads(cfg, db)
+	builderDefaults := instanceDefaults(cfg)
+	placeSvc := service.NewPlaceService(placeRepo, roadSvc, newEmbedder(cfg), service.PlaceSearchConfig{
+		ResultLimit: cfg.Places.Search.ResultLimit, QueryMaxLength: cfg.Places.Search.QueryMaxLength, EmbeddingModel: cfg.Embedding.Model,
+		EmbeddingTimeout: cfg.Places.Search.EmbeddingTimeout, Travel: builderDefaults,
+	})
 	preferenceRepo := repository.NewPreferenceRepository(db)
 	preferenceScoreRepo := repository.NewPreferenceScoreRepository(db)
 	requirementRepo := repository.NewRequirementRepository(db)
-	builderDefaults := instanceDefaults(cfg)
 	planParameterSvc := service.NewPlanParameterService(memberRepo, requirementRepo, profileRepo, placeRepo,
-		preferenceScoreRepo, cfg.Embedding.Model, builderDefaults.Conditions, builderDefaults.PlaceTagRules)
+		preferenceScoreRepo, cfg.Embedding.Model, builderDefaults.Conditions, builderDefaults.PlaceTagRules, builderDefaults.Ways)
+	fareSvc := service.NewFareService(repository.NewFareRepository(db), placeRepo, rateLimiter, fareConfig(cfg, builderDefaults))
 	solveQueue := platform.NewRedisSolveQueue(redisClient, solveQueueConfig(cfg))
-	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, preferenceScoreRepo, tripRepo, solveQueue,
+	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, preferenceScoreRepo, tripRepo, roadSvc, fareSvc, solveQueue,
 		service.PlanConfig{
 			Defaults: builderDefaults, EmbeddingModel: cfg.Embedding.Model, SuggestTimeout: cfg.Plans.SuggestTimeout,
-			PollInterval: cfg.Plans.Queue.PollInterval,
+			PollInterval: cfg.Plans.Queue.PollInterval, HistoryRuns: cfg.Plans.HistoryRuns,
 		})
-	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, planSvc, harnessSvc, eventJournal, runTokenSvc,
+	outlineSvc := service.NewOutlineService(repository.NewOutlineRepository(db), placeRepo, builderDefaults)
+	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, planSvc, placeSvc, outlineSvc, harnessSvc, eventJournal, runTokenSvc,
 		usecase.SystemRequestConfig{
 			ToolNames: cfg.Requests.Tools, DefaultPage: cfg.Requests.DefaultPageSize,
 			MaxPageSize:  cfg.Requests.MaxPageSize,
@@ -182,16 +191,15 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Context: usecase.ContextConfig{
 				MaxInputTokens: cfg.Agent.Context.MaxInputTokens, CompactAtTokens: cfg.Agent.Context.CompactAtTokens,
 				KeepRecentTokens: cfg.Agent.Context.KeepRecentTokens, SummaryMaxTokens: cfg.Agent.Context.SummaryMaxTokens,
-				RawToolResults: cfg.Agent.Context.RawToolResults, ServiceArea: cfg.Agent.Context.ServiceArea,
-			},
+				RawToolResults: cfg.Agent.Context.RawToolResults,
+			}, DefaultDestination: cfg.Plans.Defaults.DefaultDestination,
 		}, lifetime)
 	planCollector := usecase.NewPlanCollector(solveResults{platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg))},
 		planSvc, usecase.PlanCollectorConfig{
 			Batch: cfg.Plans.Queue.CollectBatch, PollInterval: cfg.Plans.Queue.PollInterval,
 		})
-	placeSvc := service.NewPlaceService(placeRepo)
 	requirementUC := usecase.NewRequirementUsecase(tripSvc,
-		service.NewRequirementService(requirementRepo, embeddingQueue), preferenceSvc, placeSvc)
+		service.NewRequirementService(requirementRepo, embeddingQueue), preferenceSvc, placeSvc, memberSvc, chatSvc)
 
 	notificationRepo := repository.NewNotificationRepository(db)
 	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts, cfg.Notifications.Email.VisibilityTimeout)
@@ -202,20 +210,34 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			EmailBatchSize:    cfg.Notifications.Email.BatchSize,
 			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
+			SendAttempts:      cfg.Notifications.SendAttempts, RetryWait: cfg.Notifications.ResendWait,
 		})
-	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	adjustmentSvc := service.NewAdjustmentService(repository.NewAdjustmentRepository(db), roadSvc, fareSvc, planSvc, service.AdjustmentConfig{
+		Travel: builderDefaults, LaterBy: cfg.Trips.Adjustments.LaterBy,
+		ReplaceRadiusM: cfg.Trips.Adjustments.ReplaceRadiusM, MaxAlternatives: cfg.Trips.Adjustments.MaxAlternatives,
+		MaxPending: cfg.Trips.Adjustments.MaxPending, Recent: cfg.Trips.Adjustments.Recent, ReplanLead: cfg.Trips.Adjustments.ReplanLead,
+		Outlook: service.OutlookRules{LateAfter: cfg.Trips.Warnings.LateAfter, IgnoreDelay: cfg.Trips.Warnings.IgnoreDelay, OutdoorTag: cfg.Trips.Warnings.OutdoorTag},
+	})
+	outlineUC := usecase.NewOutlineUsecase(outlineSvc, tripSvc, memberSvc)
+	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, adjustmentSvc, fareSvc, outlineSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount, cfg.Plans.ResuggestTimeout)
 	clock := options.Clock
 	if clock == nil {
 		clock = time.Now
 	}
-	adjustmentSvc := service.NewAdjustmentService(repository.NewAdjustmentRepository(db), service.AdjustmentConfig{
-		Travel: builderDefaults, LaterBy: cfg.Trips.Adjustments.LaterBy,
-		ReplaceRadiusM: cfg.Trips.Adjustments.ReplaceRadiusM, MaxAlternatives: cfg.Trips.Adjustments.MaxAlternatives,
-		MaxPending: cfg.Trips.Adjustments.MaxPending, Recent: cfg.Trips.Adjustments.Recent,
-	})
-	tripRunUC := usecase.NewTripRunUsecase(tripSvc, memberSvc, planSvc, userSvc, placeSvc, adjustmentSvc, chatSvc, clock)
+	warningSvc := service.NewWarningService(repository.NewWarningRepository(db),
+		platform.NewTomTom(platform.TomTomConfig{LiveSource: liveSource(cfg.Live.Traffic.LiveSource),
+			APIKey: cfg.Live.Traffic.APIKey, Modes: cfg.Live.Traffic.Modes}, rateLimiter),
+		platform.NewOpenMeteo(platform.OpenMeteoConfig{LiveSource: liveSource(cfg.Live.Weather.LiveSource),
+			CellDegrees: cfg.Live.Weather.CellDegrees, CacheTTL: cfg.Live.Weather.CacheTTL, RetryAfter: cfg.Live.Weather.RetryAfter}, redisClient, rateLimiter),
+		rateLimiter, warningConfig(cfg, builderDefaults))
+	tripRunUC := usecase.NewTripRunUsecase(tripSvc, memberSvc, planSvc, userSvc, placeSvc, adjustmentSvc, warningSvc, chatSvc, planParameterSvc, clock)
+	replan := usecase.ReplanConfig{
+		Lighter:        model.PlanLimits(cfg.Trips.Adjustments.Lighter),
+		DayStartMinute: cfg.Plans.Defaults.DayStartMinute, DayEndMinute: cfg.Plans.Defaults.DayEndMinute,
+	}
 	agentUC := usecase.NewAgentToolUsecase(faqSvc, planUC, planParameterSvc, tripSvc, memberSvc, placeSvc, requestSvc, userSvc,
-		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+		cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount, cfg.Plans.Defaults.DefaultDestination,
+		tripRunUC, replan, outlineUC)
 	notificationUC := usecase.NewNotificationUsecase(notificationSvc, usecase.NotificationConfig{
 		DefaultPageSize: cfg.Notifications.DefaultPageSize, MaxPageSize: cfg.Notifications.MaxPageSize,
 	})
@@ -225,8 +247,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength,
 	})
 
-	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, chatSvc, inviteSvc, notificationSvc, coverSvc, cfg.Matrix.RequestTimeout)
-	groupUC := usecase.NewGroupUsecase(tripSvc, memberSvc, chatSvc, notificationSvc, coverSvc)
+	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, chatSvc, inviteSvc, notificationSvc, coverSvc, placeSvc, cfg.Matrix.RequestTimeout)
+	groupUC := usecase.NewGroupUsecase(tripSvc, memberSvc, chatSvc, notificationSvc, coverSvc, placeSvc, planUC)
 	inviteUC := usecase.NewInviteUsecase(tripSvc, inviteSvc, memberSvc, friendSvc, userSvc, chatSvc, notificationSvc,
 		usecase.InviteUsecaseConfig{SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength, SettleTimeout: cfg.Matrix.RequestTimeout})
 
@@ -259,9 +281,9 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 				cfg.Storage.AvatarMaxBytes, cfg.Storage.AvatarMultipartOverheadBytes),
 			Friends:      controller.NewFriendController(friendUC),
 			Trip:         controller.NewTripController(tripUC),
+			Matrix:       controller.NewMatrixController(matrixUC),
 			Group:        controller.NewGroupController(groupUC),
 			Invites:      controller.NewInviteController(inviteUC),
-			Matrix:       controller.NewMatrixController(matrixUC),
 			Requirements: controller.NewRequirementController(requirementUC),
 			Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{
 				Usecase: requestUC, HeartbeatInterval: cfg.Requests.HeartbeatInterval,
@@ -269,7 +291,12 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Agent:   controller.NewAgentController(agentUC),
 			Harness: controller.NewHarnessController(requestUC),
 			Plans:   controller.NewPlanController(planUC),
-			TripRun: controller.NewTripRunController(tripRunUC),
+			Replans: controller.NewReplanController(usecase.NewReplanUsecase(planUC, tripRunUC, replan)),
+			TripRun: controller.NewTripRunController(tripRunUC,
+				controller.LiveCredit{Source: string(model.FromTraffic), Text: cfg.Live.Traffic.Credit, URL: cfg.Live.Traffic.CreditURL},
+				controller.LiveCredit{Source: string(model.FromWeather), Text: cfg.Live.Weather.Credit, URL: cfg.Live.Weather.CreditURL}),
+			Outlines: controller.NewOutlineController(outlineUC),
+			Places:   controller.NewPlaceController(usecase.NewPlaceUsecase(placeSvc)),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: notificationUC, HeartbeatInterval: cfg.Notifications.HeartbeatInterval,
 				StillAuthorized: middleware.StillAuthorized(sessionSvc, userSvc),
@@ -283,6 +310,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		SolveCollector:   platform.NewRedisSolveCollector(redisClient, solveQueueConfig(cfg)),
 		SolveQueue:       solveQueue, PlanCollector: planCollector,
 		TripStarter:   usecase.NewTripStarter(tripSvc, cfg.Trips.StartInterval),
+		TripWatcher:   usecase.NewTripWatcher(tripSvc, memberSvc, planSvc, placeSvc, adjustmentSvc, warningSvc, notificationSvc, chatSvc, watcherConfig(cfg)),
 		EmbeddingJobs: embeddingJobs, EmbeddingQueue: redisEmbeddingQueue}, nil
 }
 
@@ -296,11 +324,28 @@ func NewMatrix(cfg config.Config) service.MatrixService {
 	})
 }
 
+// NewRoads is shared by the API, which only reads roads, the road job and the seed import.
+func NewRoads(cfg config.Config, db *gorm.DB) service.RoadService {
+	return service.NewRoadService(repository.NewRoadRepository(db), repository.NewPlaceRepository(db),
+		platform.NewValhalla(platform.ValhallaConfig{
+			BaseURL: cfg.Roads.RouterURL, Timeout: cfg.Roads.RequestTimeout, MaxResponseBytes: cfg.Roads.MaxResponseBytes,
+			RadiusM: cfg.Roads.RadiusM, MinReachability: cfg.Roads.MinimumReachability,
+		}), service.RoadConfig{Costings: cfg.Roads.Modes, BlockPairs: cfg.Roads.BlockPairs})
+}
+
 // NewRoomReconciler needs neither Redis nor the object store, so the repair works while they are down.
 func NewRoomReconciler(db *gorm.DB, chat service.ChatService) *usecase.RoomReconciler {
 	trips := repository.NewTripRepository(db)
 	return usecase.NewRoomReconciler(service.NewTripService(trips),
 		service.NewMemberService(repository.NewMemberRepository(db), trips), chat)
+}
+
+func newEmbedder(cfg config.Config) service.Embedder {
+	return platform.NewOpenAIEmbeddings(platform.OpenAIEmbeddingsConfig{
+		BaseURL: cfg.Embedding.BaseURL, Model: cfg.Embedding.Model, APIKey: cfg.Embedding.APIKey,
+		Dimensions: cfg.Embedding.Dimensions, Timeout: cfg.Embedding.RequestTimeout,
+		MaxResponseBytes: cfg.Embedding.MaxResponseBytes,
+	})
 }
 
 // NewEmbeddingJobs shares the production worker and queue between the API and backfill command.
@@ -310,18 +355,13 @@ func NewEmbeddingJobs(cfg config.Config, db *gorm.DB, redisClient *redis.Client)
 		DeadName: cfg.Embedding.Queue.DeadName, Capacity: cfg.Embedding.Queue.Capacity,
 		MaxAttempts: cfg.Embedding.Queue.MaxAttempts, VisibilityTimeout: cfg.Embedding.Queue.VisibilityTimeout,
 	})
-	embeddings := platform.NewOpenAIEmbeddings(platform.OpenAIEmbeddingsConfig{
-		BaseURL: cfg.Embedding.BaseURL, Model: cfg.Embedding.Model, APIKey: cfg.Embedding.APIKey,
-		Dimensions: cfg.Embedding.Dimensions, Timeout: cfg.Embedding.RequestTimeout,
-		MaxResponseBytes: cfg.Embedding.MaxResponseBytes,
-	})
 	interpreter := platform.NewOpenAITagInterpreter(platform.OpenAITagInterpreterConfig{
 		BaseURL: cfg.Embedding.Interpreter.BaseURL, Model: cfg.Embedding.Interpreter.Model,
 		APIKey: cfg.Embedding.Interpreter.APIKey, Timeout: cfg.Embedding.Interpreter.Timeout,
 		MaxTokens: cfg.Embedding.Interpreter.MaxTokens, MaxResponseBytes: cfg.Embedding.Interpreter.MaxResponseBytes,
 		MinTagWeight: cfg.Embedding.Interpreter.MinTagWeight, MaxTagWeight: cfg.Embedding.Interpreter.MaxTagWeight,
 	})
-	jobs := service.NewEmbeddingService(repository.NewEmbeddingRepository(db), queue, embeddings, interpreter,
+	jobs := service.NewEmbeddingService(repository.NewEmbeddingRepository(db), queue, newEmbedder(cfg), interpreter,
 		service.EmbeddingConfig{
 			Model: cfg.Embedding.Model, PlaceTags: instanceDefaults(cfg).PlaceTagRules,
 			BatchSize: cfg.Embedding.Queue.BatchSize, PollInterval: cfg.Embedding.Queue.PollInterval,
@@ -345,8 +385,8 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 	modes := make(map[string]service.TravelMode, len(defaults.TravelModes))
 	for name, mode := range defaults.TravelModes {
 		modes[name] = service.TravelMode{
-			SpeedKMH: mode.SpeedKMH, CostPerKM: mode.CostPerKM,
-			CostKind: mode.CostKind, FatiguePerMinute: mode.FatiguePerMinute,
+			SpeedKMH: mode.SpeedKMH, MaxMinutes: mode.MaxMinutes, Seats: mode.Seats, Roads: mode.Roads,
+			HourlyFactors: defaults.HourlyFactors[name],
 		}
 	}
 	tagRules := make([]service.PlaceTagRule, 0, len(defaults.PlaceTags))
@@ -365,8 +405,9 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 		MoneyUnitVND: cfg.Plans.WorkerMoneyUnitVND, MinDiversity: cfg.Plans.WorkerMinDiversity,
 		LambdaDay: defaults.LambdaDay, LambdaMember: defaults.LambdaMember,
 		CostWeightMoney: defaults.CostWeightMoney, CostWeightTime: defaults.CostWeightTime,
-		TravelMode: defaults.TravelMode, Modes: modes, Buckets: defaults.Buckets,
-		PaceFatigueLimit: defaults.PaceFatigueLimit, NeutralFatigueLimit: defaults.NeutralFatigueLimit,
+		TravelMode: defaults.TravelMode, Ways: defaults.DefaultWays, Modes: modes, ModeActivityCodes: defaults.TravelActivityCodes,
+		PaceFatigueLimit:    defaults.PaceFatigueLimit,
+		NeutralFatigueLimit: defaults.NeutralFatigueLimit,
 		ValueWeights: service.ValueWeights{
 			Base: defaults.ValueWeights.Base, Similarity: defaults.ValueWeights.Similarity,
 			PreferredFactor: defaults.ValueWeights.PreferredFactor,
@@ -374,8 +415,80 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 		PlaceTagRules: tagRules,
 		Conditions: service.ConditionLimits{Effects: effectBounds, MinFatigueFactor: cfg.Plans.Conditions.MinFatigueFactor,
 			MaxExcludedShare: cfg.Plans.Conditions.MaxExcludedShare},
-		StartBaseRefID: defaults.StartBaseRefID, LodgingVND: defaults.LodgingVND,
+		LodgingVND: defaults.LodgingVND, DefaultDestination: defaults.DefaultDestination,
+		MealKinds: defaults.MealKinds, MealCreditKcal: defaults.MealCreditKcal,
+		UnknownHoursOpenMinute: defaults.UnknownHoursOpenMinute, UnknownHoursCloseMinute: defaults.UnknownHoursClose,
+		CategoryVarietyShare: defaults.CategoryVarietyShare,
+		MinPlacesPerDay:      defaults.MinPlacesPerDay,
+		Outline:              outlineRules(cfg.Trips.Outline),
 	}
+}
+
+func outlineRules(cfg config.Outline) service.OutlineRules {
+	start, _ := time.Parse("15:04", cfg.RestDay.DayStart) // checked when the config was loaded
+	rules := service.OutlineRules{MaxDays: cfg.MaxDays, Transfers: map[string]service.TransferTimes{},
+		RestDay: service.RestDayRules{StartMinute: start.Hour()*60 + start.Minute(), MaxStops: cfg.RestDay.MaxStops,
+			RadiusM: cfg.RestDay.RadiusM, MaxVisitKcal: cfg.RestDay.MaxVisitKcal}}
+	for mode, times := range cfg.Transfers {
+		rules.Transfers[mode] = service.TransferTimes{BeforeMinutes: times.RideMinutes + times.EarlyMinutes, AfterMinutes: times.LeaveMinutes + times.RideMinutes}
+	}
+	for _, typical := range cfg.Typical {
+		rules.Typical = append(rules.Typical, service.TypicalTransfer{Between: [2]string{typical.Between[0], typical.Between[1]},
+			Mode: typical.Mode, Minutes: typical.Minutes, Source: typical.Source})
+	}
+	return rules
+}
+
+func liveSource(cfg config.LiveSource) platform.LiveSource {
+	return platform.LiveSource{BaseURL: cfg.BaseURL, Timeout: cfg.Timeout, MaxResponseBytes: cfg.MaxResponseBytes,
+		MaxCalls: cfg.MaxCalls, CallWindow: cfg.CallWindow}
+}
+
+func warningConfig(cfg config.Config, travel service.InstanceDefaults) service.WarningConfig {
+	rules := cfg.Trips.Warnings
+	built := service.WarningConfig{Travel: travel, OutdoorTag: rules.OutdoorTag, MaxMinorPerDay: rules.MaxMinorPerDay,
+		RetellAfter: rules.RetellAfter, LegWindow: 2 * rules.TrafficLead, DeliveryLease: rules.DeliveryLease,
+		Rain:  service.RainRule{Probability: rules.Rain.Probability, MMPerHour: rules.Rain.MMPerHour},
+		Storm: service.StormRule{Codes: rules.Storm.Codes, GustKMH: rules.Storm.GustKMH}}
+	for _, holiday := range rules.Holidays {
+		built.Holidays = append(built.Holidays, service.Holiday{Name: holiday.Name, From: holiday.From, To: holiday.To})
+	}
+	return built
+}
+
+func watcherConfig(cfg config.Config) usecase.TripWatcherConfig {
+	rules := cfg.Trips.Warnings
+	evening, _ := time.Parse("15:04", rules.EveningBefore) // checked when the config was loaded
+	credit := func(source config.LiveSource) string { return source.Credit + " (" + source.CreditURL + ")" }
+	return usecase.TripWatcherConfig{Interval: rules.TrafficInterval, CheckInterval: rules.CheckInterval, TrafficLead: rules.TrafficLead,
+		EveningBefore: evening.Hour()*60 + evening.Minute(),
+		Credits:       map[model.WarningSource]string{model.FromTraffic: credit(cfg.Live.Traffic.LiveSource), model.FromWeather: credit(cfg.Live.Weather.LiveSource)}}
+}
+
+// fareConfig gives every way of travelling its price: rides per điểm đến, walking and own vehicles everywhere.
+func fareConfig(cfg config.Config, travel service.InstanceDefaults) service.FareConfig {
+	const litresPerKM = 0.01 // from litres per 100 km
+	fares := cfg.Plans.Fares
+	built := service.FareConfig{Rides: map[string]map[string]service.Fare{}, Everywhere: map[string]service.Fare{},
+		Travel: travel, MinPrices: fares.Reports.MinPrices, MinFactor: fares.Reports.MinFactor, MaxFactor: fares.Reports.MaxFactor, WaitHours: fares.Reports.WaitHours,
+		RideSource: service.PriceSource{URL: fares.Source, PublishedOn: fares.PublishedOn},
+		FuelSource: service.PriceSource{URL: fares.Fuel.Source, PublishedOn: fares.Fuel.PublishedOn},
+		ReportRate: service.RateRule{Count: cfg.RateLimit.RidePrice.Count, Window: cfg.RateLimit.RidePrice.Window}}
+	for name, mode := range cfg.Plans.Defaults.TravelModes {
+		if name == model.TravelWalk || mode.LitresPer100KM > 0 {
+			built.Everywhere[name] = service.Fare{PerKMVND: mode.LitresPer100KM * litresPerKM * fares.Fuel.VNDPerLitre}
+		}
+	}
+	for _, destination := range fares.Destinations {
+		rides := map[string]service.Fare{}
+		for mode, fare := range destination.Rides {
+			rides[mode] = service.Fare{BaseVND: fare.BaseVND, BaseKM: fares.BaseKM, PerKMVND: fare.PerKMVND,
+				PerMinuteVND: fare.PerMinuteVND, FeeVND: fares.PlatformFeeVND[mode], Hourly: fares.HourlyFactors[mode],
+				FeeShare: fares.PlatformFeeShare.Share, FeeShareFrom: fares.PlatformFeeShare.From}
+		}
+		built.Rides[destination.Name] = rides
+	}
+	return built
 }
 
 // solveResults adapts the platform's Redis collector to the use case's own view of it, so

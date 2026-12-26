@@ -36,13 +36,16 @@ type Trip struct {
 	EndDate   time.Time
 	// ScheduleID is the phương án the chuyến đi follows, empty until one is chốt.
 	ScheduleID string
-	CreatedAt  time.Time
-	ArchivedAt *time.Time
+	// DestinationID is the điểm đến the trip stays in, empty until chosen.
+	DestinationID string
+	CreatedAt     time.Time
+	ArchivedAt    *time.Time
 }
 
 // Revision changes with the editable fields, so an edit based on stale text can be refused (UC-03-0001).
 func (t Trip) Revision() string {
-	sum := sha256.Sum256([]byte(t.Name + "\x00" + t.Description + "\x00" + t.CoverURL))
+	sum := sha256.Sum256([]byte(t.Name + "\x00" + t.Description + "\x00" + t.CoverURL + "\x00" + t.DestinationID + "\x00" +
+		t.StartDate.Format(time.DateOnly) + "\x00" + t.EndDate.Format(time.DateOnly)))
 	return hex.EncodeToString(sum[:8])
 }
 
@@ -51,6 +54,8 @@ type TripSummary struct {
 	Trip
 	Role        MemberRole
 	MemberCount int
+	// Left tells that the person is no longer a member; only a list that asks for those trips has them.
+	Left bool
 }
 
 // ParseTripState accepts an empty filter or one of the trip states.
@@ -66,9 +71,10 @@ const MaxTripNameLen = 200
 
 // TripDraft is a validated request to create a trip.
 type TripDraft struct {
-	Name        string
-	Description string
-	CoverURL    string
+	Name          string
+	Description   string
+	CoverURL      string
+	DestinationID string
 	// StartDate and EndDate are zero when the creator chose no days yet.
 	StartDate time.Time
 	EndDate   time.Time

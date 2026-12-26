@@ -4,6 +4,7 @@
 //! crate takes the job, solves it and publishes the result. Feasibility is the vendored
 //! evaluator's verdict (SPEC_CORE §4, `solver/eval.rs`). Contract: README.md.
 
+pub mod checker;
 pub mod config;
 pub mod contract;
 pub mod diversity;

@@ -19,7 +19,7 @@ type OKBody struct {
 type ErrorBody struct {
 	Success bool                `json:"success" example:"false"`
 	Code    string              `json:"code" example:"INVALID_INPUT"`
-	Message string              `json:"message" example:"Some fields are not valid."`
+	Message string              `json:"message" example:"Một số thông tin chưa hợp lệ."`
 	Errors  model.InvalidFields `json:"errors,omitempty"`
 }
 

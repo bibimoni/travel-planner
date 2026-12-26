@@ -54,7 +54,7 @@ func storeRequirementVector(t *testing.T, app *testApp, userID, tripID, status, 
 func storedScorePlaces(t *testing.T, app *testApp) (museumID, barID string) {
 	t.Helper()
 	museumID = placeIDNamed(t, app, "Bảo tàng Phụ nữ Việt Nam")
-	barID = placeIDNamed(t, app, "Beer Street")
+	barID = placeIDNamed(t, app, "Tháp Bút")
 	modelName := app.config.Embedding.Model
 	require.NoError(t, app.DB.Exec(`UPDATE places SET tags = '["museum"]'::jsonb,
 		embedding = ?::vector, embedding_model = ? WHERE place_id = ?`, storedVector(1, 0), modelName, museumID).Error)
@@ -98,7 +98,7 @@ func TestPreferenceScoreQueryTiming(t *testing.T) {
 	candidateSize := app.config.Plans.Defaults.CandidateSize
 	var placeIDs []string
 	require.NoError(t, app.DB.Raw(`SELECT place_id FROM places
-		WHERE operating_status = 'active' AND COALESCE((osm_tags->>'is_base')::boolean, false) = false
+		WHERE operating_status = 'active' AND is_base = false AND held_back = false
 		ORDER BY name LIMIT ?`, candidateSize).Scan(&placeIDs).Error)
 	require.Len(t, placeIDs, candidateSize, "the seed must fill the configured candidate cap")
 	scores := repository.NewPreferenceScoreRepository(app.DB)

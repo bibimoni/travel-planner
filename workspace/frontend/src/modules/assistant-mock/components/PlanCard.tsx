@@ -9,6 +9,8 @@ import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { Button } from '@/shared/components/ui/button';
 
+import { feeText, categoryLabel } from '../planView';
+
 const timeFormatter = new Intl.DateTimeFormat('vi-VN', {
   hour12: false,
   hour: '2-digit',
@@ -80,12 +82,12 @@ export function PlanCard({
                       </span>
                       {item.category && (
                         <span className='text-xs text-muted-foreground'>
-                          {item.category}
+                          {categoryLabel(item.category)}
                         </span>
                       )}
                     </span>
                     <span className='tnum text-sm font-semibold'>
-                      {formatVnd(item.estCostVnd)}
+                      {feeText(item)}
                     </span>
                   </li>
                 ))}

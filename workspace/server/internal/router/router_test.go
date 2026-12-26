@@ -125,14 +125,36 @@ func (stubAgent) FAQ(context.Context, *usecase.AgentFAQInput) (*usecase.AgentFAQ
 	return nil, nil
 }
 
+func (stubAgent) SearchPlaces(context.Context, *usecase.AgentPlacesInput) (*usecase.AgentPlacesOutput, error) {
+	return &usecase.AgentPlacesOutput{}, nil
+}
+
+func (stubAgent) DraftTrip(context.Context, *usecase.AgentDraftInput) (*usecase.AgentDraftOutput, error) {
+	return &usecase.AgentDraftOutput{}, nil
+}
+
 func (stubAgent) SuggestItinerary(context.Context, *usecase.AgentSuggestInput) (*usecase.AgentSuggestOutput, error) {
 	return nil, nil
 }
 
 type stubPlans struct{}
 
+func (stubPlans) MemberDeparted(context.Context, model.Trip, string) {}
+
 func (stubPlans) Finalize(context.Context, *usecase.GetPlanInput) (*usecase.TripOutput, error) {
 	return nil, nil
+}
+
+func (stubPlans) ChangeTravel(context.Context, *usecase.ChangeTravelInput) (*usecase.PlanOutput, error) {
+	return &usecase.PlanOutput{}, nil
+}
+
+func (stubPlans) ReportRidePrice(context.Context, *usecase.RidePriceInput) (*usecase.RideAdvice, error) {
+	return &usecase.RideAdvice{}, nil
+}
+
+func (stubPlans) SearchPlaces(context.Context, *usecase.SearchPlacesInput) (*usecase.SearchPlacesOutput, error) {
+	return &usecase.SearchPlacesOutput{}, nil
 }
 
 func (stubPlans) Delete(context.Context, *usecase.GetPlanInput) error { return nil }
@@ -154,6 +176,10 @@ func (stubPlans) ListKept(context.Context, *usecase.ListPlansInput) (*usecase.Li
 }
 
 func (stubPlans) Get(context.Context, *usecase.GetPlanInput) (*usecase.PlanOutput, error) {
+	return nil, nil
+}
+
+func (stubPlans) History(context.Context, *usecase.ListPlansInput) (*usecase.PlanHistoryOutput, error) {
 	return nil, nil
 }
 
@@ -220,7 +246,9 @@ func get(docs router.Docs, path string) int {
 			Agent:    controller.NewAgentController(stubAgent{}),
 			Harness:  controller.NewHarnessController(stubRequests{}),
 			Plans:    controller.NewPlanController(stubPlans{}),
-			TripRun:  controller.NewTripRunController(usecase.NewTripRunUsecase(nil, nil, nil, nil, nil, nil, nil, nil)),
+			Replans:  controller.NewReplanController(usecase.NewReplanUsecase(stubPlans{}, nil, usecase.ReplanConfig{})),
+			TripRun:  controller.NewTripRunController(usecase.NewTripRunUsecase(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)),
+			Outlines: controller.NewOutlineController(usecase.NewOutlineUsecase(nil, nil, nil)),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: stubNotifications{}, HeartbeatInterval: time.Second,
 			}),

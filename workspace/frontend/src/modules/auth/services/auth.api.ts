@@ -9,7 +9,6 @@ import type {
   VerifyRegistrationInput,
 } from '@/modules/auth/types';
 
-import { TERMS_VERSION } from '@/shared/config/terms';
 import { ENDPOINTS } from '@/shared/constants/endpoints';
 import { readFlags } from '@/modules/auth/lib/localFlags';
 import { clearSession, getAccessToken } from '@/shared/lib/session';
@@ -49,6 +48,10 @@ const fetchMe = async () =>
     await api.get<Profile>(ENDPOINTS.USERS.ME, { skipAuthRedirect: true })
   );
 
+/** Asked on every submit: Gin rejects register/login with an older version. */
+const currentTermsVersion = async () =>
+  (await api.get<{ version: string }>(ENDPOINTS.TERMS_CURRENT)).version;
+
 const signIn = async (payload: AuthPayload): Promise<SignedIn> => {
   startSession(payload);
   return { user: await fetchMe(), returnTo: payload.returnTo };
@@ -66,20 +69,6 @@ export const authApi = {
     api.post<null>(ENDPOINTS.AUTH.RESET_CODE, { code, email }),
   checkRegistrationCode: ({ code, email }: CodeCheckInput) =>
     api.post<null>(ENDPOINTS.AUTH.REGISTER_CODE, { code, email }),
-  logout: async () => {
-    try {
-      await api.post<null>(ENDPOINTS.AUTH.LOGOUT);
-    } finally {
-      clearSession();
-    }
-  },
-  /** Step 1; calling it again for the same email replaces the code (resend). */
-  register: ({ next, email }: RegisterInput) =>
-    api.post<null>(ENDPOINTS.AUTH.REGISTER, {
-      email,
-      acceptedTermsVersion: TERMS_VERSION,
-      ...(next ? { returnTo: next } : {}),
-    }),
   resetPassword: ({ code, email, password }: ResetPasswordInput) =>
     api.post<null>(ENDPOINTS.AUTH.RESET_PASSWORD, {
       code,
@@ -87,6 +76,22 @@ export const authApi = {
       password,
       passwordConfirmation: password,
     }),
+  /** Step 1; calling it again for the same email replaces the code (resend). */
+  register: async ({ next, email }: RegisterInput) =>
+    api.post<null>(ENDPOINTS.AUTH.REGISTER, {
+      email,
+      acceptedTermsVersion: await currentTermsVersion(),
+      ...(next ? { returnTo: next } : {}),
+    }),
+  logout: async () => {
+    try {
+      await api.post<null>(ENDPOINTS.AUTH.LOGOUT);
+    } finally {
+      clearSession();
+      const { logoutMatrixClient } = await import('@/shared/lib/matrix');
+      await logoutMatrixClient().catch(() => undefined);
+    }
+  },
   /** Step 2: the code proves the email; the password is set only now. */
   verifyRegistration: async ({
     code,
@@ -106,7 +111,7 @@ export const authApi = {
       await api.post<AuthPayload>(ENDPOINTS.AUTH.LOGIN, {
         email,
         password,
-        acceptedTermsVersion: TERMS_VERSION,
+        acceptedTermsVersion: await currentTermsVersion(),
         ...(next ? { returnTo: next } : {}),
       })
     ),

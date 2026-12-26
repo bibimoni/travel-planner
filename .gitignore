@@ -39,6 +39,8 @@ review
 workspace/.openshell/
 workspace/benchmarks/backend/results/*
 workspace/benchmarks/results/*
+!workspace/benchmarks/results/python-pilot-alns.csv
 
 # Secrets and screenshots of the browser journey (workspace/tools/e2e-stack.sh)
 workspace/.e2e/
+/workspace/.roads/

@@ -10,11 +10,11 @@ import { ArrowLeftIcon } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { PageLoader } from '@/shared/components/PageLoader';
+import { ApiError, applyApiErrorsToForm } from '@/shared/lib/api';
 import { clearPending } from '@/modules/auth/lib/pendingRegistration';
 import { verifyRegistrationSchema } from '@/modules/auth/validators/authSchemas';
 import {
@@ -91,6 +91,7 @@ export function RegisterPasswordForm() {
           router.push(afterSignIn(user, target));
         },
         onError: error => {
+          applyApiErrorsToForm(error, form.setError);
           // The code ran out between the two pages: ask for it again.
           const apiError = ApiError.from(error);
           if (apiError.is('CODE_INVALID') || apiError.is('CODE_EXPIRED')) {

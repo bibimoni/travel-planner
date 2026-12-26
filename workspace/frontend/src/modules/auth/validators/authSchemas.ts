@@ -17,6 +17,7 @@ export type PasswordRule = {
 /**
  * Password rules shown in the "?" hint (PasswordHint) and enforced by
  * `newPassword` below. Keep both in sync by editing only this list.
+ * The required ones are those of Gin (validPassword).
  */
 export const PASSWORD_RULES: PasswordRule[] = [
   {
@@ -26,10 +27,10 @@ export const PASSWORD_RULES: PasswordRule[] = [
     test: v => v.length >= 8,
   },
   {
-    id: 'letter',
+    id: 'upper',
     required: true,
-    label: 'Có chữ cái',
-    test: v => /[A-Za-z]/.test(v),
+    label: 'Có chữ hoa',
+    test: v => /\p{Lu}/u.test(v),
   },
   {
     id: 'digit',
@@ -59,7 +60,7 @@ export const PASSWORD_RULES: PasswordRule[] = [
 
 const RULE_ERRORS: Record<string, string> = {
   digit: 'Mật khẩu cần có chữ số',
-  letter: 'Mật khẩu cần có chữ cái',
+  upper: 'Mật khẩu cần có chữ hoa',
   length: 'Mật khẩu cần ít nhất 8 ký tự',
 };
 

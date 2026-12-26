@@ -54,8 +54,14 @@ pub struct Relaxation {
 pub enum OutputStatus {
     /// Every plan below was accepted by the solver's evaluator (SPEC_CORE §4 F1–F8).
     Feasible,
-    /// The solver reached no feasible plan; `reason` says what to relax.
+    /// The solver proved no plan can exist for this instance (complete exact search or a
+    /// static contradiction); `reason` says what to relax.
     NoFeasiblePlan,
+    /// The solver did not find a plan within its time budget; this is not a proof that
+    /// no plan exists.
+    NotFoundInTime,
+    /// The solver produced no output the checker could accept; the job failed at once.
+    Error,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -70,6 +76,20 @@ pub struct PlanDay {
     pub start_base: String,
     pub end_base: String,
     pub visits: Vec<Visit>,
+    /// From the last visit to `end_base`.
+    #[serde(default)]
+    pub return_travel: Leg,
+}
+
+/// One chặng: its mode, and how long and far it is when leaving right after the stop before.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct Leg {
+    pub mode: String,
+    pub minutes: f64,
+    pub km: f64,
+    /// A walk above the usual `max_minutes`, taken because the budget does not pay a ride.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub long: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -81,6 +101,9 @@ pub struct Visit {
     pub arrive: f64,
     pub start: f64,
     pub depart: f64,
+    /// Into this place.
+    #[serde(default)]
+    pub travel: Leg,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -105,14 +128,28 @@ pub struct Metadata {
     /// Set by the exact solver: false means enumeration stopped on its budget.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub complete: Option<bool>,
+    /// ALNS iterations actually run (useful to see whether the iteration or time cap stopped it).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub iterations: Option<usize>,
+    /// Solver attempts/restarts run in this job.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub attempts: Option<usize>,
 }
 
 impl Output {
     pub fn no_feasible_plan(reason: impl Into<String>, metadata: Metadata) -> Self {
+        Self::without_plan(OutputStatus::NoFeasiblePlan, reason, metadata)
+    }
+
+    pub fn not_found_in_time(reason: impl Into<String>, metadata: Metadata) -> Self {
+        Self::without_plan(OutputStatus::NotFoundInTime, reason, metadata)
+    }
+
+    fn without_plan(status: OutputStatus, reason: impl Into<String>, metadata: Metadata) -> Self {
         Output {
             schema: "harmotrek-solve-output/1".into(),
             plan_id: String::new(),
-            status: OutputStatus::NoFeasiblePlan,
+            status,
             reason: Some(reason.into()),
             constraint: None,
             relax: Vec::new(),
@@ -152,6 +189,8 @@ mod tests {
                 seed: 1,
                 wall_time_s: 0.0,
                 complete: None,
+                iterations: None,
+                attempts: None,
             },
         );
         let text = serde_json::to_string(&out).unwrap();

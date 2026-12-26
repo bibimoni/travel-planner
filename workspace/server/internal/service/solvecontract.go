@@ -29,8 +29,12 @@ type SolverStatus string
 const (
 	// SolverFeasible: every plan in the output passed the solver's evaluator.
 	SolverFeasible SolverStatus = "feasible"
-	// SolverNoFeasiblePlan: the solver reached no feasible plan; Reason says what to relax.
+	// SolverNoFeasiblePlan: the solver proved no plan can exist; Reason says what to relax.
 	SolverNoFeasiblePlan SolverStatus = "no_feasible_plan"
+	// SolverNotFoundInTime: the solver did not find a plan in time; not a proof of impossibility.
+	SolverNotFoundInTime SolverStatus = "not_found_in_time"
+	// SolverError: the worker/checker produced no acceptable output; answer an error at once.
+	SolverError SolverStatus = "error"
 )
 
 // SolveOutput is one entry of the worker's result list; Gin collects it and fills the
@@ -60,6 +64,17 @@ type SolvedDay struct {
 	StartBase string        `json:"start_base"`
 	EndBase   string        `json:"end_base"`
 	Visits    []SolvedVisit `json:"visits"`
+	// ReturnTravel is the chặng from the last visit back to EndBase.
+	ReturnTravel SolvedLeg `json:"return_travel"`
+}
+
+// SolvedLeg is one chặng of the plan, with the minutes at the hour it leaves.
+type SolvedLeg struct {
+	Mode    string  `json:"mode"`
+	Minutes float64 `json:"minutes"`
+	KM      float64 `json:"km"`
+	// Long marks a walk above the usual limit, taken because the budget does not pay a ride.
+	Long bool `json:"long,omitempty"`
 }
 
 // SolvedVisit carries absolute minutes of the instance epoch (arrive/start/depart) and
@@ -71,6 +86,8 @@ type SolvedVisit struct {
 	Arrive  float64 `json:"arrive"`
 	Start   float64 `json:"start"`
 	Depart  float64 `json:"depart"`
+	// Travel is the chặng that ends at this visit.
+	Travel SolvedLeg `json:"travel"`
 }
 
 type SolvedObjective struct {

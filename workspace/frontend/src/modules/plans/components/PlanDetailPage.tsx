@@ -10,13 +10,15 @@ import { ArrowLeftIcon } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { ROUTES } from '@/shared/constants/routes';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { Button } from '@/shared/components/ui/button';
 import { RouteMap } from '@/shared/components/RouteMap';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import { UserAvatar } from '@/shared/components/UserAvatar';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { formatVnd, formatWeekdayDate } from '@/shared/lib/format';
 import { usePlanDetail } from '@/modules/plans/services/plans.query';
+import { MemberFitList } from '@/modules/plans/components/MemberFitList';
+import { GinPlanDetail } from '@/modules/assistant-mock/components/GinPlanDetail';
 import { PlaceDetailDialog } from '@/modules/places/components/PlaceDetailDialog';
 
 const toPoints = (stops: PlanDetail['days'][number]['stops']) =>
@@ -25,8 +27,16 @@ const toPoints = (stops: PlanDetail['days'][number]['stops']) =>
     y: ((s.mapY ?? 50) / 100) * 240,
   }));
 
+export function PlanDetailPage(props: { tripId: string; planId: string }) {
+  return isGinTripId(props.tripId) ? (
+    <GinPlanDetail {...props} />
+  ) : (
+    <MockPlanDetail {...props} />
+  );
+}
+
 /** Plan detail (UC-07-0004): overview, fit per member, day by day with times and costs. */
-export function PlanDetailPage({
+function MockPlanDetail({
   tripId,
   planId,
 }: {
@@ -90,30 +100,9 @@ export function PlanDetailPage({
         </p>
       )}
 
-      <section className='mt-5' aria-label='Mức hợp với từng thành viên'>
-        <h2 className='mb-2 text-sm font-bold'>Mức hợp với từng thành viên</h2>
-        <ul className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
-          {data.memberFit.map(m => (
-            <li
-              key={m.user.id}
-              className='flex items-center gap-3 rounded-lg bg-card p-3 shadow-card'
-            >
-              <UserAvatar size='sm' user={m.user} />
-              <div className='min-w-0 flex-1'>
-                <p className='truncate text-sm font-semibold'>
-                  {m.user.fullName}
-                </p>
-                <p className='text-xs text-muted-foreground'>
-                  {m.note ?? 'Theo các mục họ chia sẻ'}
-                </p>
-              </div>
-              <span className='tnum font-bold text-primary'>
-                {m.score === null ? '—' : `${m.score}%`}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className='mt-5'>
+        <MemberFitList fits={data.memberFit} />
+      </div>
 
       <div className='mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px]'>
         <section>

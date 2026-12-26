@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -106,10 +107,11 @@ type SystemRequestConfig struct {
 	DefaultPage int
 	MaxPageSize int
 	// StreamBuffer holds relayed events between the Harness and the browser.
-	StreamBuffer int
-	RunTimeout   time.Duration
-	Context      ContextConfig
-	SystemPrompt string
+	StreamBuffer       int
+	RunTimeout         time.Duration
+	Context            ContextConfig
+	DefaultDestination string
+	SystemPrompt       string
 }
 
 type systemRequestUsecase struct {
@@ -117,6 +119,8 @@ type systemRequestUsecase struct {
 	trips     service.TripService
 	members   service.MemberService
 	plans     service.PlanService
+	places    service.PlaceService
+	outlines  service.OutlineService
 	harness   service.HarnessService
 	journal   service.EventJournal
 	runTokens service.RunTokenService
@@ -130,6 +134,8 @@ func NewSystemRequestUsecase(
 	trips service.TripService,
 	members service.MemberService,
 	plans service.PlanService,
+	places service.PlaceService,
+	outlines service.OutlineService,
 	harness service.HarnessService,
 	journal service.EventJournal,
 	runTokens service.RunTokenService,
@@ -142,7 +148,7 @@ func NewSystemRequestUsecase(
 		lifetime = context.Background()
 	}
 	return &systemRequestUsecase{
-		requests: requests, trips: trips, members: members, plans: plans,
+		requests: requests, trips: trips, members: members, plans: plans, places: places, outlines: outlines,
 		harness: harness, journal: journal, runTokens: runTokens, config: config, stopped: lifetime,
 	}
 }
@@ -277,7 +283,7 @@ func (u *systemRequestUsecase) run(ctx context.Context, request model.SystemRequ
 		return nil, model.ErrAssistantUnavailable
 	}
 	go u.harness.Await(runCtx, request.ID, deadline, func(context.Context) {
-		u.expire(request.ID, RelayTimeoutReason)
+		u.expire(request.ID, model.AssistantTimeoutReason)
 	})
 
 	// Busy versus unavailable is decided only after the configured claim timeout. In
@@ -361,9 +367,6 @@ func (u *systemRequestUsecase) relay(ctx context.Context, stop context.CancelFun
 	}
 }
 
-// RelayTimeoutReason is what the sender is told when the run outlived its deadline.
-const RelayTimeoutReason = "The assistant ran out of time."
-
 // isTerminal reports whether an event ends the run for the browser.
 func isTerminal(event []byte) bool {
 	switch service.EventType(event) {
@@ -439,17 +442,20 @@ func (t *answerTurn) collect(event []byte) {
 		_ = json.Unmarshal(event, &payload)
 		if call := t.find(payload.ToolCallID); call != nil {
 			call.Result = payload.Content
-			if call.Name == "suggest_itinerary" {
+			if slices.Contains(formTools, call.Name) {
 				t.askForm(call)
 			}
 		}
 	}
 }
 
-// ginFormSuffix marks the ask_user question Gin issues for a suggest_itinerary form.
+// formTools are the tools whose result may carry a form of Gin's own.
+var formTools = []string{"suggest_itinerary", "draft_trip"}
+
+// ginFormSuffix marks the ask_user question Gin issues for such a form.
 const ginFormSuffix = "-form"
 
-// askForm turns a review form in a suggest_itinerary result into the run's pending
+// askForm turns a review form in a tool result into the run's pending
 // ask_user question. The Harness pauses the run on that result, so the sender gets Gin's
 // own form, prefilled values included, instead of a copy the model retyped.
 func (t *answerTurn) askForm(call *service.ToolCallRecord) {
@@ -493,7 +499,7 @@ func (u *systemRequestUsecase) complete(ctx context.Context, request model.Syste
 		})
 		if err != nil {
 			logger.Get(ctx).Error().Err(err).Msg("store system request answer")
-			turn.failure = "The assistant's answer could not be stored."
+			turn.failure = model.AssistantStoreFailedReason
 		}
 	}
 	status, answerStatus := model.RequestCompleted, model.AIMessageCompleted
@@ -546,7 +552,7 @@ func (u *systemRequestUsecase) Claim(ctx context.Context) (*ClaimOutput, error) 
 	}
 	// The claiming replica also guards the deadline in case the browser's replica stops.
 	go u.harness.Await(u.stopped, message.RunID, message.Deadline, func(context.Context) {
-		u.expire(message.RunID, RelayTimeoutReason)
+		u.expire(message.RunID, model.AssistantTimeoutReason)
 	})
 	return &ClaimOutput{Message: &message}, nil
 }
@@ -830,6 +836,13 @@ type questionCompletion struct {
 	result         model.AskUserResult
 	status         string
 	planParameters bool
+	// shortlist is what the sender left of the shortlist; nil when the form showed none.
+	shortlist []string
+	part      *model.PlanPartRef
+	// limits are the ones the sender left in a form about the rest of a running chuyến đi.
+	limits *model.PlanLimits
+	// outline is the khung with the sender's answers.
+	outline *model.Outline
 }
 
 func (q *questionCompletion) resultJSON() string {
@@ -871,9 +884,69 @@ func answeredQuestion(previous []model.SystemRequest, toolCallID string, answers
 			status = "skipped"
 		}
 		return &questionCompletion{requestID: request.ID, toolCallID: toolCallID, result: result, status: status,
-			planParameters: parsed.Kind == "plan_parameters"}, nil
+			planParameters: parsed.Kind == "plan_parameters", shortlist: answeredShortlist(parsed, result), part: answeredPart(parsed, result),
+			limits: answeredLimits(parsed, result), outline: answeredOutline(parsed, result)}, nil
 	}
 	return nil, model.ErrQuestionClosed
+}
+
+// answeredPart is what the form was about, with the sender's answer about the days of a skipped điểm đến.
+func answeredPart(form model.AskUserCall, result model.AskUserResult) *model.PlanPartRef {
+	if form.Part == nil || form.Part.SkipDestinationID == "" {
+		return form.Part
+	}
+	part := *form.Part
+	part.FreeDays, _ = result.Answers[freeDaysField].(string)
+	return &part
+}
+
+// answeredShortlist reads the shortlist from the sender's own answer, or as the form showed it when they left it alone.
+func answeredShortlist(form model.AskUserCall, result model.AskUserResult) []string {
+	for _, question := range form.Questions {
+		if question.ID != placeIDsField {
+			continue
+		}
+		if chosen, ok := result.Answers[placeIDsField].([]string); ok {
+			return chosen
+		}
+		shown, _ := question.Value.([]any)
+		ids := make([]string, 0, len(shown))
+		for _, value := range shown {
+			if id, ok := value.(string); ok {
+				ids = append(ids, id)
+			}
+		}
+		return ids
+	}
+	return nil
+}
+
+// answeredLimits reads the limits from the sender's own answers, or as the form showed those they left alone.
+func answeredLimits(form model.AskUserCall, result model.AskUserResult) *model.PlanLimits {
+	if form.Part == nil || !form.Part.Rest {
+		return nil
+	}
+	limits := &model.PlanLimits{}
+	for _, question := range form.Questions {
+		value := question.Value
+		if answer, ok := result.Answers[question.ID]; ok {
+			value = answer
+		}
+		switch question.ID {
+		case maxStopsField:
+			switch stops := value.(type) {
+			case int64:
+				limits.MaxStopsPerDay = int(stops)
+			case float64:
+				limits.MaxStopsPerDay = int(stops)
+			}
+		case dayStartField:
+			limits.DayStart, _ = value.(string)
+		case paceField:
+			limits.Pace, _ = value.(string)
+		}
+	}
+	return limits
 }
 
 func skippedQuestion(request model.SystemRequest, toolCallID string) (*questionCompletion, error) {
@@ -902,7 +975,39 @@ func (u *systemRequestUsecase) tripBlock(ctx context.Context, trip model.Trip, s
 	if err != nil {
 		return "", err
 	}
-	return buildTripBlock(trip, len(members), kept, previous, senderID, tripBlockClock{now: time.Now(), area: u.config.Context.ServiceArea}), nil
+	destinations, err := u.places.Destinations(ctx)
+	if err != nil {
+		return "", err
+	}
+	names := make([]string, 0, len(destinations))
+	for _, choice := range destinations {
+		names = append(names, choice.Destination.Name)
+	}
+	destinationName := ""
+	if trip.DestinationID != "" {
+		destination, err := u.places.Destination(ctx, trip.DestinationID)
+		if err != nil {
+			return "", err
+		}
+		destinationName = destination.Name
+	} else {
+		for _, name := range names {
+			if name == u.config.DefaultDestination {
+				destinationName = name
+				break
+			}
+		}
+	}
+	var outline *model.TripOutline
+	stored, err := u.outlines.Get(ctx, trip)
+	switch {
+	case err == nil:
+		outline = &stored
+	case !errors.Is(err, model.ErrOutlineNotFound):
+		return "", err
+	}
+	return buildTripBlock(trip, len(members), kept, previous, senderID,
+		tripBlockClock{now: time.Now(), destination: destinationName, destinations: names, outline: outline}), nil
 }
 
 func (u *systemRequestUsecase) member(ctx context.Context, tripID, userID string) (model.Trip, error) {

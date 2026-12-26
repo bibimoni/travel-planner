@@ -14,6 +14,24 @@ type ConditionSet struct {
 	Unapplied []ConditionNote   `json:"unapplied"`
 }
 
+// effectsOnly drops the words of the members' notes: what a condition does is enough to apply it again.
+func (c ConditionSet) effectsOnly() ConditionSet {
+	out := ConditionSet{Members: make([]ConditionMember, 0, len(c.Members)), Unapplied: []ConditionNote{}}
+	for _, member := range c.Members {
+		kept := ConditionMember{Member: member.Member}
+		for _, condition := range member.Conditions {
+			effects := make([]ConditionEffect, 0, len(condition.Effects))
+			for _, effect := range condition.Effects {
+				effect.Why = ""
+				effects = append(effects, effect)
+			}
+			kept.Conditions = append(kept.Conditions, MemberCondition{Effects: effects})
+		}
+		out.Members = append(out.Members, kept)
+	}
+	return out
+}
+
 type ConditionMember struct {
 	Member     string            `json:"member"`
 	Conditions []MemberCondition `json:"conditions"`

@@ -67,6 +67,7 @@ boundaries and must differ.
 | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | optional | Google sign-in; leave empty to disable it. |
 | `LLM_BASE_URL`, `LLM_API_KEY` | yes | OpenAI-compatible LLM endpoint and real key; also used by Gin's free-text tag interpreter. |
 | `EMBEDDING_API_KEY` | optional | Bearer key only if a replacement embeddings endpoint requires one; local Ollama needs none. |
+| `TOMTOM_API_KEY` | optional | Live traffic for the next chặng of a running trip; without it travel times stay estimates. |
 | `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD` | deployment-dependent | External SMTP; the default host is the local `mailpit` service. |
 
 `SMTP_HOST` may be added to `.env`; `smtp.port` and the sender address are non-secret settings in
@@ -346,6 +347,22 @@ For inspection, enable trace export before generating traffic and allow a few se
 API, Alloy, Tempo and spanmetrics pipeline to settle. A missing export must not be interpreted
 as a request that omitted the solver: successful suggest responses still require a collected
 solver result.
+
+## Road times
+
+Plans use road times that are computed ahead (`docs/adr/0004`); the running stack has no router. `seed` loads
+them from `seed/roads/roads.json` when that file exists. A điểm đến without road rows gets no plan, and the member
+reads why. To compute them again after a new map or new places:
+
+```sh
+tools/road-matrix.sh   # heavy: OpenStreetMap extract of Vietnam, Valhalla tiles, matrices, export
+```
+
+It starts the `roads` profile, which a normal `up` never does, prints the time, disk and peak memory of each step
+and stops the router again. A stopped run continues where it was. `ROADS_CPUS` (4) and `ROADS_MEMORY` (6g) limit
+the router; delete `.roads/` to fetch a newer map. Commit the new `roads.json`.
+Stored pairs of the same map are kept, so after a change of `roads` in `config/api/config.yaml` that moves roads,
+empty the table `road_pairs` first.
 
 ## Scale solver workers
 

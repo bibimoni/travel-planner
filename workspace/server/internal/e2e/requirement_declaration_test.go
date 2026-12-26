@@ -104,8 +104,8 @@ func TestUC_05_0008_Alternative_DraftDoesNotFeedPlanning(t *testing.T) {
 func TestUC_05_0008_Alternative_DraftPlaceChoicesDoNotFeedPlanning(t *testing.T) {
 	app, _, worker := newPlanApp(t)
 	member := seedRequestUser(t, app, "declare-draft-choices", "Nháp")
-	requiredID := placeIDNamed(t, app, "0 km")
-	preferredID := placeIDNamed(t, app, "Mural")
+	requiredID := placeIDNamed(t, app, "Đoan Môn")
+	preferredID := placeIDNamed(t, app, "Tháp Bút")
 	putDeclaration(t, app, member, map[string]any{
 		"status": "draft", "required_place_ids": []string{requiredID}, "preferred_place_ids": []string{preferredID},
 	})

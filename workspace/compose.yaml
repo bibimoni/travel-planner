@@ -10,7 +10,7 @@
 # image as a plain container. The OpenShell provisioner creates the sandbox on `up`.
 #
 # The Rust worker solves planning jobs; its replica count is the worker count.
-# The seed job loads the Hoàn Kiếm places once per `up` (idempotent).
+# The seed job loads the Compendium activity table and the three-city place catalog once per `up` (idempotent).
 
 name: harmotrek
 
@@ -47,10 +47,10 @@ services:
         NEXT_PUBLIC_API_URL: /api/v1
         # partial: MSW mocks only routes the Gin API lacks; off: nothing is mocked.
         NEXT_PUBLIC_API_MOCKING: ${WEB_API_MOCKING:-partial}
-        # Must equal the newest row of `terms`, or nobody can register.
-        NEXT_PUBLIC_TERMS_VERSION: ${WEB_TERMS_VERSION:-2026-12-01}
         NEXT_PUBLIC_MATRIX_HOMESERVER_URL: ""
         NEXT_PUBLIC_GRAFANA_URL: /grafana
+        # Basemap tile template with its key; empty uses the default in LeafletMap.
+        NEXT_PUBLIC_MAP_TILE_URL: ${MAP_TILE_URL:-}
     image: harmotrek/web:local
     env_file:
       - ./config/web/web.env          # non-secret runtime settings
@@ -93,13 +93,17 @@ services:
       HARMOTREK_EMBEDDING__API_KEY: ${EMBEDDING_API_KEY:-}
       HARMOTREK_EMBEDDING__INTERPRETER__BASE_URL: ${LLM_BASE_URL:?}
       HARMOTREK_EMBEDDING__INTERPRETER__API_KEY: ${LLM_API_KEY:?}
+      HARMOTREK_LIVE__TRAFFIC__API_KEY: ${TOMTOM_API_KEY:-}
+      HARMOTREK_EMBEDDING__INTERPRETER__MODEL: ${LLM_MODEL:-kimi-k3.1-pro}
     depends_on:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
       seaweedfs: { condition: service_started }
       synapse: { condition: service_started }
-      embedding-backfill: { condition: service_completed_successfully }
+      # Not waiting for embedding-backfill: a slow LLM must not keep the stack down.
+      seed: { condition: service_completed_successfully }
+      embedding-init: { condition: service_completed_successfully }
     networks:
       default:
         ipv4_address: 172.28.0.20     # fixed: the Harness sandbox policy names this address
@@ -140,16 +144,17 @@ services:
   seed:
     build: ./server
     image: harmotrek/api:local
-    # The money unit comes from the worker's config, so both convert fees the same way.
+    # Loads the place catalog and the Compendium activity table; preview without -apply.
     entrypoint: ["/api-seed"]
     command: ["-config", "/config/api/config.yaml",
-              "-worker-config", "/config/worker/config.yaml",
-              "-file", "/seed/hoankiem/pilot_hoankiem_n60_d2_p4.json"]
+              "-data", "/seed/places",
+              "-activities", "/seed/compendium/activities.csv",
+              "-apply"]
     volumes:
       - ./config/api:/config/api:ro
       - ./config/harness:/config/harness:ro
       - ./config/worker:/config/worker:ro
-      - ./seed/hoankiem:/seed/hoankiem:ro
+      - ./seed:/seed:ro
     environment:
       HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
       HARMOTREK_REDIS__URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
@@ -157,6 +162,43 @@ services:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
+    restart: "no"
+
+  # Road times are computed ahead by hand with tools/road-matrix.sh; a normal `up` starts neither of these two.
+  router:
+    image: ghcr.io/valhalla/valhalla-scripted:3.9.3
+    profiles: ["roads"]
+    environment:
+      server_threads: ${ROADS_CPUS:-4}
+      use_tiles_ignore_pbf: "False"   # another map in ROADS_DATA means new tiles
+    volumes:
+      - ${ROADS_DATA:-./.roads}:/custom_files
+    deploy:
+      resources:
+        limits:
+          cpus: "${ROADS_CPUS:-4}"
+          memory: ${ROADS_MEMORY:-6g}
+    healthcheck:                      # it answers only once the tiles are built, for which it gets two hours
+      test: ["CMD", "curl", "-fsS", "http://localhost:8002/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 720
+    restart: "no"
+
+  roads:
+    build: ./server
+    image: harmotrek/api:local
+    profiles: ["roads"]
+    entrypoint: ["/api-roads"]
+    volumes:
+      - ./config/api:/config/api:ro
+      - ./config/harness:/config/harness:ro
+      - ./config/worker:/config/worker:ro
+    environment:
+      HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
+    depends_on:
+      seed: { condition: service_completed_successfully }
+      router: { condition: service_healthy }
     restart: "no"
 
   # Native arm64 Ollama serves BAAI/bge-m3; its cache stays in a volume, never in Git.
@@ -192,18 +234,19 @@ services:
     image: harmotrek/api:local
     entrypoint: ["/api-backfill-embeddings"]
     command: ["-config", "/config/api/config.yaml",
-              "-worker-config", "/config/worker/config.yaml",
-              "-file", "/seed/hoankiem/pilot_hoankiem_n60_d2_p4.json"]
+              "-data", "/seed/places",
+              "-activities", "/seed/compendium/activities.csv"]
     volumes:
       - ./config/api:/config/api:ro
       - ./config/worker:/config/worker:ro
-      - ./seed/hoankiem:/seed/hoankiem:ro
+      - ./seed:/seed:ro
     environment:
       HARMOTREK_DATABASE__URL: postgres://harmotrek_api:${HARMOTREK_API_PASSWORD:?}@postgres:5432/harmotrek?sslmode=disable
       HARMOTREK_REDIS__URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
       HARMOTREK_EMBEDDING__API_KEY: ${EMBEDDING_API_KEY:-}
       HARMOTREK_EMBEDDING__INTERPRETER__BASE_URL: ${LLM_BASE_URL:?}
       HARMOTREK_EMBEDDING__INTERPRETER__API_KEY: ${LLM_API_KEY:?}
+      HARMOTREK_EMBEDDING__INTERPRETER__MODEL: ${LLM_MODEL:-kimi-k3.1-pro}
     depends_on:
       seed: { condition: service_completed_successfully }
       embedding-init: { condition: service_completed_successfully }
@@ -247,6 +290,9 @@ services:
       HARNESS_SERVICE_TOKEN: ${HARNESS_SERVICE_TOKEN:?set HARNESS_SERVICE_TOKEN in .env}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-openshell-placeholder}
+      LLM_MODEL: ${LLM_MODEL:-}
+      # true prints every prompt, thinking and tool call to the container's log, members' notes included.
+      HARNESS_DEBUG: ${HARNESS_DEBUG:-}
     depends_on:
       api: { condition: service_started }
 
@@ -386,6 +432,7 @@ services:
       HARNESS_CONFIG_VOLUME: ${COMPOSE_PROJECT_NAME:-harmotrek}_harness-config
       HARNESS_SERVICE_TOKEN: ${HARNESS_SERVICE_TOKEN:?set HARNESS_SERVICE_TOKEN in .env}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
       # Only this one-shot service gets the key: it creates the OpenShell provider, which stores
       # the value in the gateway. The sandbox and the dev Harness never receive it.
       LLM_API_KEY: ${LLM_API_KEY:-}

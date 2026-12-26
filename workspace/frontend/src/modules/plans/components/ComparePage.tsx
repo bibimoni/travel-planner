@@ -18,6 +18,8 @@ import {
   usePlanDetail,
 } from '@/modules/plans/services/plans.query';
 
+import { CompareDays } from './CompareDays';
+
 const COLORS = ['#0B72B9', '#B45309'] as const;
 const pts = (d?: PlanDetail['days'][number]) =>
   (d?.stops ?? []).map(s => ({
@@ -26,12 +28,15 @@ const pts = (d?: PlanDetail['days'][number]) =>
   }));
 
 type Row = {
-  a: number;
-  b: number;
+  a?: number;
+  b?: number;
   label: string;
   lowerBetter?: boolean;
   fmt: (n: number) => string;
 };
+
+const planName = ({ label, title }: PlanDetail['plan']) =>
+  label ? `Phương án ${label}` : title;
 
 /**
  * Compare two kept plans (UC-07-0005): metrics side by side with the better
@@ -63,13 +68,38 @@ export function ComparePage({
     </Link>
   );
 
-  if (plans.isPending || da.isPending || db.isPending)
+  // Not isPending: with fewer than two plans there is nothing to load for one side.
+  if (plans.isPending || da.isLoading || db.isLoading)
     return (
       <div className='container-app py-6'>
         <Skeleton className='h-72' />
       </div>
     );
-  if (!plans.data || plans.data.length < 2 || !da.data || !db.data) {
+  if (plans.isError)
+    return (
+      <div className='container-app py-6'>
+        {back}
+        <EmptyState
+          title='Chưa tải được phương án đã giữ'
+          action={
+            <Button variant='outline' onClick={() => plans.refetch()}>
+              Tải lại
+            </Button>
+          }
+        />
+      </div>
+    );
+  if (plans.data.length >= 2 && (!da.data || !db.data))
+    return (
+      <div className='container-app py-6'>
+        {back}
+        <EmptyState
+          title='Phương án không còn khả dụng'
+          description='Một trong hai phương án vừa bị xóa. Hãy chọn lại từ danh sách đã giữ.'
+        />
+      </div>
+    );
+  if (plans.data.length < 2 || !da.data || !db.data) {
     return (
       <div className='container-app py-6'>
         {back}
@@ -91,13 +121,22 @@ export function ComparePage({
     onlyB = [...sb].filter(x => !sa.has(x));
   const same = sa.size === sb.size && onlyA.length === 0;
 
-  const rows: Row[] = [
+  const all: Row[] = [
     {
       fmt: n => `${n}%`,
       a: A.plan.fitScore,
       b: B.plan.fitScore,
       label: 'Hợp ý nhóm',
     },
+    // The server lists the same members, in the same order, for every plan.
+    ...A.memberFit.map(({ user, score }) => ({
+      a: score ?? undefined,
+      fmt: (n: number) => `${n}%`,
+      label: `Hợp ý ${user.fullName}`,
+      b:
+        B.memberFit.find(other => other.user.id === user.id)?.score ??
+        undefined,
+    })),
     {
       label: 'Số ngày',
       a: A.plan.dayCount,
@@ -120,7 +159,12 @@ export function ComparePage({
       label: 'Chi phí mỗi người',
     },
   ];
-  const better = (r: Row, side: 'a' | 'b') =>
+  const rows = all.flatMap(({ a, b, ...row }) =>
+    a === undefined || b === undefined ? [] : [{ ...row, a, b }]
+  );
+  // Gin sends real coordinates, not positions on the drawn map.
+  const drawn = A.days.some(x => x.stops.some(s => s.mapX !== undefined));
+  const better = (r: (typeof rows)[number], side: 'a' | 'b') =>
     r.a !== r.b &&
     r.label !== 'Số ngày' &&
     r.label !== 'Số điểm' &&
@@ -131,16 +175,17 @@ export function ComparePage({
     {
       color: COLORS[0],
       stops: pts(A.days[0]),
-      label: `Phương án ${A.plan.label}`,
+      label: planName(A.plan),
     },
     {
       dashed: true,
       color: COLORS[1],
       stops: pts(B.days[0]),
-      label: `Phương án ${B.plan.label}`,
+      label: planName(B.plan),
     },
   ];
-  const label = (d: PlanDetail) => `${d.plan.label} · ${d.plan.title}`;
+  const label = (d: PlanDetail) =>
+    d.plan.label ? `${d.plan.label} · ${d.plan.title}` : d.plan.title;
   const setSide = (side: 'a' | 'b', id: string) =>
     router.replace(
       ROUTES.TRIPS.COMPARE(
@@ -154,7 +199,7 @@ export function ComparePage({
     <div className='container-app py-6'>
       {back}
       <h1 className='text-2xl font-bold tracking-[-0.02em]'>
-        Phương án {A.plan.label} hay {B.plan.label}?
+        {planName(A.plan)} hay {planName(B.plan)}?
       </h1>
       <p className='mt-1 text-sm text-muted-foreground'>
         So sánh chỉ để tham khảo, nhóm quyết định phương án nào được chốt.
@@ -187,7 +232,7 @@ export function ComparePage({
                   value={p.id}
                   disabled={p.id === (side === 'a' ? B : A).plan.id}
                 >
-                  Phương án {p.label} · {p.title}
+                  {p.label ? `Phương án ${p.label} · ${p.title}` : p.title}
                 </option>
               ))}
             </select>
@@ -233,8 +278,8 @@ export function ComparePage({
       {A.plan.dayCount !== B.plan.dayCount && (
         <p className='mt-2 text-xs text-muted-foreground'>
           Hai phương án có số ngày khác nhau ({A.plan.dayCount} và{' '}
-          {B.plan.dayCount} ngày) nên số điểm, đi bộ và chi phí không so sát
-          từng ngày được.
+          {B.plan.dayCount} ngày) nên số điểm và chi phí không so sát từng ngày
+          được.
         </p>
       )}
 
@@ -258,7 +303,7 @@ export function ComparePage({
                   className='rounded-lg bg-card p-3 shadow-card'
                 >
                   <p className='mb-1 text-sm font-bold'>
-                    Chỉ có ở Phương án {d.plan.label}
+                    Chỉ có ở {planName(d.plan)}
                   </p>
                   {only.length ? (
                     <ul className='list-inside list-disc text-sm'>
@@ -275,43 +320,52 @@ export function ComparePage({
               ))}
             </div>
           )}
-          {maxDays > 1 && (
+          {drawn && maxDays > 1 && (
             <p className='text-xs text-muted-foreground'>
               Bản đồ chỉ hiện ngày 1 của mỗi phương án.
             </p>
           )}
         </div>
-        <div>
-          <div className='relative aspect-[4/3] overflow-hidden rounded-lg border bg-card shadow-card'>
-            <RouteMap routes={routes} />
+        {drawn && (
+          <div>
+            <div className='relative aspect-[4/3] overflow-hidden rounded-lg border bg-card shadow-card'>
+              <RouteMap routes={routes} />
+            </div>
+            <ul className='mt-2 flex gap-4 text-xs font-semibold'>
+              {routes.map((r, i) => (
+                <li key={r.label} className='flex items-center gap-1.5'>
+                  <span
+                    aria-hidden
+                    className='inline-block h-0.5 w-6'
+                    style={{
+                      background: r.color,
+                      borderTop: i ? `2px dashed ${r.color}` : undefined,
+                    }}
+                  />
+                  {r.label}
+                  {i ? ' (nét đứt)' : ' (nét liền)'}
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className='mt-2 flex gap-4 text-xs font-semibold'>
-            {routes.map((r, i) => (
-              <li key={r.label} className='flex items-center gap-1.5'>
-                <span
-                  aria-hidden
-                  className='inline-block h-0.5 w-6'
-                  style={{
-                    background: r.color,
-                    borderTop: i ? `2px dashed ${r.color}` : undefined,
-                  }}
-                />
-                {r.label}
-                {i ? ' (nét đứt)' : ' (nét liền)'}
-              </li>
-            ))}
-          </ul>
-        </div>
+        )}
       </section>
+      {!drawn && (
+        <CompareDays
+          plans={[A, B]}
+          colors={COLORS}
+          names={[planName(A.plan), planName(B.plan)]}
+        />
+      )}
       <div className='mt-6 flex gap-2'>
         <Button asChild variant='outline'>
           <Link href={ROUTES.TRIPS.PLAN(tripId, A.plan.id)}>
-            Chi tiết {A.plan.label}
+            Chi tiết {A.plan.label || A.plan.title}
           </Link>
         </Button>
         <Button asChild variant='outline'>
           <Link href={ROUTES.TRIPS.PLAN(tripId, B.plan.id)}>
-            Chi tiết {B.plan.label}
+            Chi tiết {B.plan.label || B.plan.title}
           </Link>
         </Button>
       </div>

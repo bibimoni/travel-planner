@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
@@ -16,6 +18,7 @@ type TripUsecase interface {
 	GetTrip(ctx context.Context, in *GetTripInput) (*TripDetailOutput, error)
 	QuickCreateTrip(ctx context.Context, in *QuickCreateTripInput) (*QuickCreateTripOutput, error)
 	ListTrips(ctx context.Context, in *ListTripsInput) (*ListTripsOutput, error)
+	ListDestinations(ctx context.Context, in *ListDestinationsInput) (*ListDestinationsOutput, error)
 	EndTrip(ctx context.Context, in *TripActionInput) (*TripDetailOutput, error)
 }
 
@@ -27,26 +30,31 @@ type (
 		CoverURL    string
 		StartDate   string
 		EndDate     string
+		// DestinationID optionally names the điểm đến the trip stays in.
+		DestinationID string
 		// InviteeIDs are the people picked in the form (UC-05-0002 3.1, 3.2).
 		InviteeIDs []string
 	}
 
 	QuickCreateTripInput struct {
-		CreatorID    string
-		Prompt       string
-		CreateAnyway bool
+		CreatorID string
+		Prompt    string
 	}
 
-	// QuickCreateTripOutput holds the new trip, or the one whose name the prompt matched.
-	QuickCreateTripOutput struct {
-		Trip     model.Trip
-		Existing bool
+	ListDestinationsInput struct{}
+
+	ListDestinationsOutput struct {
+		Choices []service.DestinationChoice
 	}
+
+	QuickCreateTripOutput struct{ Trip model.Trip }
 
 	ListTripsInput struct {
 		UserID  string
 		State   string
 		Keyword string
+		// IncludeLeft adds the chuyến đi the person left, to invite from (UC-04-0001 2.2).
+		IncludeLeft bool
 	}
 
 	ListTripsOutput struct{ Trips []model.TripSummary }
@@ -83,13 +91,15 @@ type tripUsecase struct {
 	invites       service.InviteService
 	notifications service.NotificationService
 	covers        service.CoverService
+	places        service.PlaceService
 	settleTimeout time.Duration
 }
 
 func NewTripUsecase(trips service.TripService, members service.MemberService, chat service.MatrixService,
-	invites service.InviteService, notifications service.NotificationService, covers service.CoverService, settleTimeout time.Duration) TripUsecase {
+	invites service.InviteService, notifications service.NotificationService, covers service.CoverService,
+	places service.PlaceService, settleTimeout time.Duration) TripUsecase {
 	return &tripUsecase{trips: trips, members: members, chat: chat, invites: invites, notifications: notifications,
-		covers: covers, settleTimeout: settleTimeout}
+		covers: covers, places: places, settleTimeout: settleTimeout}
 }
 
 // CreateTrip (UC-05-0002) validates first, then creates the group's Matrix room, then stores the
@@ -107,6 +117,18 @@ func (u *tripUsecase) CreateTrip(ctx context.Context, in *CreateTripInput) (*Tri
 		return nil, model.InvalidFields{"cover_url": model.RuleNotAllowed}
 	}
 	draft.CoverURL = in.CoverURL
+	if in.DestinationID != "" {
+		if _, err := uuid.Parse(in.DestinationID); err != nil {
+			return nil, model.InvalidFields{"destination_id": model.RuleInvalid}
+		}
+		if _, err := u.places.Destination(ctx, in.DestinationID); err != nil {
+			if errors.Is(err, model.ErrNotFound) {
+				return nil, model.InvalidFields{"destination_id": model.RuleInvalid}
+			}
+			return nil, err
+		}
+		draft.DestinationID = in.DestinationID
+	}
 	var invitees []model.Person
 	if len(in.InviteeIDs) > 0 {
 		// Checked before anything is written, so a bad pick leaves no half-made trip.
@@ -121,7 +143,7 @@ func (u *tripUsecase) CreateTrip(ctx context.Context, in *CreateTripInput) (*Tri
 	}
 	out := &TripOutput{Trip: trip}
 	if len(invitees) > 0 {
-		result, err := u.invites.Invite(ctx, trip.GroupID, in.CreatorID, invitees)
+		result, err := u.invites.Invite(ctx, trip.GroupID, in.CreatorID, invitees, nil)
 		if err != nil {
 			// The trip exists; the creator can invite again from its screen.
 			logSideEffect(ctx, err, "invite from the create form")
@@ -166,23 +188,11 @@ func (u *tripUsecase) dropUnusedRoom(ctx context.Context, roomID string) {
 	}
 }
 
-// QuickCreateTrip (UC-05-0001) names a trip after what was typed. The client then sends the same
-// text as the first system request, which runs as UC-05-0007.
+// QuickCreateTrip (UC-05-0001) names a new trip after the destination that was typed.
 func (u *tripUsecase) QuickCreateTrip(ctx context.Context, in *QuickCreateTripInput) (*QuickCreateTripOutput, error) {
 	prompt := strings.TrimSpace(in.Prompt)
 	if prompt == "" {
 		return nil, model.InvalidFields{"prompt": model.RuleRequired}
-	}
-	if !in.CreateAnyway {
-		mine, err := u.trips.List(ctx, in.CreatorID, "", "")
-		if err != nil {
-			return nil, err
-		}
-		for _, trip := range mine {
-			if trip.ArchivedAt == nil && strings.EqualFold(trip.Name, prompt) {
-				return &QuickCreateTripOutput{Trip: trip.Trip, Existing: true}, nil
-			}
-		}
 	}
 	name, _, _ := strings.Cut(prompt, "\n")
 	if runes := []rune(name); len(runes) > model.MaxTripNameLen {
@@ -205,11 +215,20 @@ func (u *tripUsecase) ListTrips(ctx context.Context, in *ListTripsInput) (*ListT
 	if err != nil {
 		return nil, err
 	}
-	trips, err := u.trips.List(ctx, in.UserID, state, strings.TrimSpace(in.Keyword))
+	trips, err := u.trips.List(ctx, in.UserID, state, strings.TrimSpace(in.Keyword), in.IncludeLeft)
 	if err != nil {
 		return nil, err
 	}
 	return &ListTripsOutput{Trips: trips}, nil
+}
+
+// ListDestinations lists the điểm đến and their hotels so a member can choose one.
+func (u *tripUsecase) ListDestinations(ctx context.Context, in *ListDestinationsInput) (*ListDestinationsOutput, error) {
+	choices, err := u.places.Destinations(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &ListDestinationsOutput{Choices: choices}, nil
 }
 
 // EndTrip is UC-08-0006: it closes a chuyến đi in any state, expires its pending đề xuất điều chỉnh and tells the nhóm.

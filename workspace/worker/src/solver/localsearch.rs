@@ -1,6 +1,6 @@
 //! Local-search baseline: best-improvement hill climbing.
 //!
-//! Rust port of `spip/localsearch.py` for the single-mode model used by the
+//! Rust port of `spip/localsearch.py` used by the
 //! worker. Every candidate is fully evaluated; a move is accepted only when it
 //! is feasible and lexicographically better on (L1, -L2).
 
@@ -31,12 +31,20 @@ pub fn local_search_solve(
     max_rounds: usize,
     start_jitter: usize,
     time_limit_s: Option<f64>,
-) -> (Vec<Vec<usize>>, Vec<usize>, Eval, bool) {
+    mandatory_max_nodes: usize,
+) -> (Vec<Vec<usize>>, Vec<usize>, Eval) {
     let searcher = Searcher::new(inst);
-    let (mut routes, mut end_bases, _) = search::greedy_solve_with_jitter(inst, seed, start_jitter);
-    let mut current = searcher.evaluate(inst, &routes, &end_bases);
     let started = Instant::now();
-    let mut timed_out = false;
+    let retry_deadline =
+        time_limit_s.map(|limit| started + std::time::Duration::from_secs_f64(limit.max(0.0)));
+    let (mut routes, mut end_bases, _) = search::greedy_solve_with_jitter(
+        inst,
+        seed,
+        start_jitter,
+        mandatory_max_nodes,
+        retry_deadline,
+    );
+    let mut current = searcher.evaluate(inst, &routes, &end_bases);
     let dn = inst.config.days;
     let bases: Vec<usize> = inst
         .places
@@ -48,7 +56,6 @@ pub fn local_search_solve(
 
     for _ in 0..max_rounds {
         if time_limit_s.is_some_and(|limit| started.elapsed().as_secs_f64() >= limit) {
-            timed_out = true;
             break;
         }
 
@@ -177,5 +184,5 @@ pub fn local_search_solve(
     }
 
     let final_eval = searcher.evaluate(inst, &routes, &end_bases);
-    (routes, end_bases, final_eval, timed_out)
+    (routes, end_bases, final_eval)
 }

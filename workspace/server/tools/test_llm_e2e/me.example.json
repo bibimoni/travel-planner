@@ -1,0 +1,18 @@
+{
+  "destination": "Hà Nội",
+
+  "so_thich": {
+    "free_text": "Thích bảo tàng, cà phê yên tĩnh, không thích chỗ đông người",
+    "place_types": ["museum", "cafe"],
+    "travel_pace": "relaxed"
+  },
+
+  "khai_bao": {
+    "dates": [{ "start_date": "2027-01-09", "end_date": "2027-01-10" }],
+    "budget_max": 3000000,
+    "condition": "Đau gối",
+    "constraints": "Ít đi bộ, không dậy sớm",
+    "must_visit": ["Bảo tàng Phụ nữ Việt Nam"],
+    "prefer": ["Bảo tàng Dân tộc học"]
+  }
+}

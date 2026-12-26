@@ -15,6 +15,196 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/api/v1/agent/adjust-itinerary": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "agent"
+                ],
+                "summary": "Preview what can be done with one stop, for this run's sender (run token only)",
+                "parameters": [
+                    {
+                        "description": "Empty for the stops that can still change; then plan_id, day and seq",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/controller.alternativesRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.alternativesResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "RUN_TOKEN_INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "FORBIDDEN",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "410": {
+                        "description": "RUN_GONE",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.plan_id, errors.day, errors.seq: REQUIRED, INVALID_TYPE; errors.seq: INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/agent/draft-trip": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Stores nothing by itself: the answer carries Gin's form, prefilled. In the run that answers the form, the sender's own answers are stored and confirmed, whatever the body says.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "agent"
+                ],
+                "summary": "Draft the outline of a long trip for the sender to correct and confirm (run token only)",
+                "parameters": [
+                    {
+                        "description": "Destinations by name, days, rest days and ways to travel between them",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.agentDraftRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.agentDraftResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "RUN_TOKEN_INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "FORBIDDEN",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "OUTLINE_CHANGED; TRIP_ALREADY_FINALIZED; TRIP_ENDED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "410": {
+                        "description": "RUN_GONE",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.stays.N.days: INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/agent/faq": {
             "get": {
                 "security": [
@@ -70,6 +260,98 @@ const docTemplate = `{
                     },
                     "410": {
                         "description": "RUN_GONE",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/agent/places": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "agent"
+                ],
+                "summary": "Search the places a plan can use, by meaning and by name (run token only)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "What to look for; required without category",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Destination by name; the trip's own when missing",
+                        "name": "destination",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exact category or kind, such as history or restaurant",
+                        "name": "category",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.agentPlacesResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "RUN_TOKEN_INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "FORBIDDEN",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_ENDED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "410": {
+                        "description": "RUN_GONE",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.q: REQUIRED, TOO_LONG",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -149,7 +431,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_ENDED",
+                        "description": "TRIP_ENDED; GROUP_CHANGED; with rest: TRIP_NOT_RUNNING, NO_ITINERARY, ITINERARY_CHANGED, NOTHING_AHEAD, ADJUSTMENT_INVALID, TOO_MANY_PENDING_ADJUSTMENTS",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -701,6 +983,63 @@ const docTemplate = `{
                     },
                     "429": {
                         "description": "RATE_LIMITED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/destinations": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "trips"
+                ],
+                "summary": "List the destinations and their hotels",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/controller.destinationResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -1359,6 +1698,93 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/invitations/by-token/{token}/decline": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "invitations"
+                ],
+                "summary": "Turn down an invite opened by link or QR code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "INVITE_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "ALREADY_MEMBER; INVITE_ANSWERED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "410": {
+                        "description": "INVITE_EXPIRED; INVITE_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/invitations/{invite_id}/accept": {
             "post": {
                 "security": [
@@ -1594,7 +2020,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "NO_PENDING_RECIPIENT",
+                        "description": "NO_PENDING_RECIPIENT; LINK_NOT_REVOCABLE",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -1607,6 +2033,63 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/map/places": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "places"
+                ],
+                "summary": "List places with their coordinates",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/controller.placeResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3029,7 +3512,6 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "200 with existing=true when the text matches the name of one of the caller's trips; send create_anyway to create regardless. The client then sends the text as the first system request.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3052,24 +3534,6 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/response.OKBody"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/controller.quickTripResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
                     "201": {
                         "description": "Created",
                         "schema": {
@@ -3081,7 +3545,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/controller.quickTripResponse"
+                                            "$ref": "#/definitions/controller.tripResponse"
                                         }
                                     }
                                 }
@@ -3216,7 +3680,7 @@ const docTemplate = `{
                 "tags": [
                     "trips"
                 ],
-                "summary": "Edit name and description (Phó nhóm and up)",
+                "summary": "Edit name, description, cover and days (Phó nhóm and up)",
                 "parameters": [
                     {
                         "type": "string",
@@ -3279,13 +3743,13 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_EDIT_CONFLICT; TRIP_ENDED; TRIP_ARCHIVED",
+                        "description": "TRIP_EDIT_CONFLICT; TRIP_ARCHIVED; TRIP_DATES_LOCKED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
                     },
                     "422": {
-                        "description": "INVALID_INPUT; errors.name: REQUIRED, TOO_LONG",
+                        "description": "INVALID_INPUT; errors.name: REQUIRED, TOO_LONG; errors.start_date, errors.end_date: REQUIRED, INVALID_FORMAT; errors.end_date, errors.destination_id: INVALID",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3306,7 +3770,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Repeat what the preview gave: plan_id, kind, day, seq, place_id and revision. posted is false when the chat did not get the message: post it again with /post. Only the author and the Trưởng nhóm read the note.",
+                "description": "Repeat what the preview gave: plan_id, kind, day, seq, place_id or travel_mode, and revision. posted is false when the chat did not get the message: post it again with /post. Only the author and the Trưởng nhóm read the note.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3367,7 +3831,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "ACCOUNT_LOCKED",
+                        "description": "FORBIDDEN; ACCOUNT_LOCKED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3406,7 +3870,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. Saves nothing and tells nobody. With a stop: the alternatives, or conflicts saying why none fits. Without one, for a member who is unsure: a question and the stops that can still change.",
+                "description": "The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. Saves nothing and tells nobody. With a stop: the alternatives (kind travel: the other ways to get there), or conflicts saying why none fits. Without one, for a member who is unsure: a question and the stops that can still change. With refit, for the Trưởng nhóm after a member left: the one alternative that drops the fewest stops to fit the remaining members, or conflicts.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3466,7 +3930,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "ACCOUNT_LOCKED",
+                        "description": "FORBIDDEN; ACCOUNT_LOCKED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3491,6 +3955,130 @@ const docTemplate = `{
                     },
                     "500": {
                         "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/adjustments/rest": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "What already happened, booked transfers and required places stay. With skip_destination_id and no free_days nothing is planned: the answer is 200 with what can be done with the days of that destination. Send one of them as free_days. The itinerary changes only when the leader applies the proposal.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "adjustments"
+                ],
+                "summary": "Plan the rest of a running trip again, as an adjustment proposal",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "What to change",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.replanRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.freeDaysResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.adjustmentResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED; NOTHING_AHEAD; STAY_NOT_AHEAD; ADJUSTMENT_INVALID; TOO_MANY_PENDING_ADJUSTMENTS; NO_FEASIBLE_PLAN",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.plan_id: REQUIRED; errors.skip_destination_id: INVALID_FORMAT; errors.free_days: NOT_ALLOWED; errors.max_stops_per_day, errors.day_start, errors.pace, errors.budget_vnd: INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "503": {
+                        "description": "UNAVAILABLE",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3743,13 +4331,115 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_NOT_ENDED; LEDGER_NOT_SETTLED; TRIP_ARCHIVED",
+                        "description": "TRIP_NOT_ENDED; TRIP_ARCHIVED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
                     },
                     "422": {
                         "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/deputy": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "trips"
+                ],
+                "summary": "Pass the caller's Phó nhóm role to an ordinary member",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "trip_id",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.handOverRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/controller.memberResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "FORBIDDEN; ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; MEMBER_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_ENDED; TRIP_ARCHIVED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.user_id: REQUIRED, INVALID_FORMAT, NOT_ALLOWED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3936,7 +4626,7 @@ const docTemplate = `{
                 "tags": [
                     "trips"
                 ],
-                "summary": "Send one lời mời to many people",
+                "summary": "Invite people, each with their own lời mời",
                 "parameters": [
                     {
                         "type": "string",
@@ -4005,7 +4695,7 @@ const docTemplate = `{
                         }
                     },
                     "422": {
-                        "description": "INVALID_INPUT; errors.user_ids: REQUIRED, INVALID_FORMAT, INVALID",
+                        "description": "INVALID_INPUT; errors.user_ids: REQUIRED, INVALID_FORMAT, INVALID; errors.expires_at: INVALID",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -4191,6 +4881,109 @@ const docTemplate = `{
                         }
                     }
                 }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "trips"
+                ],
+                "summary": "Change when the invite link and its QR code stop working",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "trip_id",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.linkExpiryRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.invitationResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "FORBIDDEN; ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; INVITE_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_ENDED; TRIP_ARCHIVED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "410": {
+                        "description": "INVITE_EXPIRED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.expires_at: REQUIRED, INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
             }
         },
         "/api/v1/trips/{trip_id}/itinerary.ics": {
@@ -4279,7 +5072,7 @@ const docTemplate = `{
                 "tags": [
                     "trips"
                 ],
-                "summary": "Hand the Trưởng nhóm role to another member",
+                "summary": "Swap roles with another member, making them Trưởng nhóm",
                 "parameters": [
                     {
                         "type": "string",
@@ -4453,7 +5246,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Works in every state of the trip, before its first day and after its end. today is the number of the day that is now in Vietnam, null when none is.",
+                "description": "Works in every state of the trip, before its first day and after its end. today is the number of the day that is now in Vietnam, null when none is. warnings never change the itinerary: a member sends one of their options as a proposal.",
                 "produces": [
                     "application/json"
                 ],
@@ -4884,6 +5677,374 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/trips/{trip_id}/outline": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Where the group stays, how it travels in between and which days are rest days. problems says what stops it from being confirmed.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "outline"
+                ],
+                "summary": "Read the outline of a long trip",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.outlineResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; OUTLINE_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Any member may, while the trip is still being planned. version is the one the member saw, 0 for the first outline; when somebody else wrote meanwhile the answer is OUTLINE_CHANGED and nothing is stored. The result is a draft, also when the outline was confirmed before.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "outline"
+                ],
+                "summary": "Write the outline of a long trip",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The whole outline",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.outlineRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.outlineResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "OUTLINE_CHANGED; TRIP_ALREADY_FINALIZED; TRIP_ENDED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT; errors.start_date, errors.transfers.N.depart_at, errors.transfers.N.arrive_at: INVALID_FORMAT; errors.stays: REQUIRED, TOO_LONG; errors.stays.N.destination_id: INVALID_FORMAT, INVALID; errors.stays.N.days: INVALID; errors.transfers.N.mode: NOT_ALLOWED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/outline/confirm": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Only a confirmed outline is planned. version is the one the member saw.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "outline"
+                ],
+                "summary": "Confirm the outline of a long trip",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The version to confirm",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.confirmOutlineRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.outlineResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; OUTLINE_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "OUTLINE_CHANGED; OUTLINE_INVALID; TRIP_ALREADY_FINALIZED; TRIP_ENDED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT; errors.version: REQUIRED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/places": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Hours and fees nobody knows read \"chưa rõ\"; the others carry their source and the day it was checked.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "plans"
+                ],
+                "summary": "Search the places of a destination that a plan can use, by meaning and by name",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "What to look for: q, category or both",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.searchPlacesRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.placeSearchResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.q: REQUIRED, TOO_LONG; errors.destination_id: REQUIRED, INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/trips/{trip_id}/plan-parameters": {
             "get": {
                 "security": [
@@ -5040,6 +6201,82 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/trips/{trip_id}/plans/history": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Only the caller's own, the latest 20; deleted phương án are left out.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "plans"
+                ],
+                "summary": "List the caller's earlier suggestions, newest first",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.planHistoryResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/trips/{trip_id}/plans/suggest": {
             "post": {
                 "security": [
@@ -5113,13 +6350,13 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "TRIP_NOT_FOUND",
+                        "description": "TRIP_NOT_FOUND; OUTLINE_NOT_FOUND",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
                     },
                     "409": {
-                        "description": "TRIP_ENDED; NO_FEASIBLE_PLAN",
+                        "description": "TRIP_ENDED; NO_FEASIBLE_PLAN; NOT_FOUND_IN_TIME; OUTLINE_CHANGED; OUTLINE_NOT_CONFIRMED; OUTLINE_INVALID; GROUP_CHANGED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -5158,7 +6395,7 @@ const docTemplate = `{
                 "tags": [
                     "plans"
                 ],
-                "summary": "Read one itinerary option",
+                "summary": "Read one itinerary option, with its cost per person and how far it meets each member's declaration",
                 "parameters": [
                     {
                         "type": "string",
@@ -5367,7 +6604,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_ENDED; TRIP_ALREADY_FINALIZED; PLAN_INVALID; PLAN_PAST",
+                        "description": "TRIP_ENDED; TRIP_ALREADY_FINALIZED; PLAN_INCOMPLETE; PLAN_INVALID; PLAN_PAST",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -5492,7 +6729,244 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/trips/{trip_id}/plans/{plan_id}/travel": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "The option itself stays. Later times and the cost are worked out again; notes say what no longer fits, and where an own vehicle stands. seq is the stop the leg ends at; one past the last stop is the way back to the hotel. After the trip has an itinerary, send an adjustment instead.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "plans"
+                ],
+                "summary": "Copy an itinerary option with another way to travel one leg",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Plan id (UUID)",
+                        "name": "plan_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The leg and its new way",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.changeTravelRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.planResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; PLAN_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_ENDED; TRIP_ALREADY_FINALIZED; ADJUSTMENT_INVALID, whose message says why the leg cannot be travelled so",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.plan_id: INVALID_FORMAT; errors.day, errors.seq, errors.travel_mode: REQUIRED, INVALID_TYPE; errors.travel_mode: NOT_ALLOWED; errors.seq: INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/requirements": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "requirements"
+                ],
+                "summary": "List the members' declaration statuses",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.declarationStatusesResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/trips/{trip_id}/requirements/me": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "requirements"
+                ],
+                "summary": "Get the caller's declaration for a trip",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.declarationResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            },
             "put": {
                 "security": [
                     {
@@ -5578,6 +7052,100 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/ride-prices": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "The answer compares it, for the whole group, with waiting, the other ride and walking; every other price is an estimate. The price is stored with the destination, distance, hour, way and price only: neither the person nor the trip. stored is false when the account has sent its prices for the day. price_vnd is for one vehicle. A price far from the published one is refused with errors.price_vnd: INVALID.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "plans"
+                ],
+                "summary": "Tell the price of one ride and learn what may be better",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The ride",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.ridePriceRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.rideAdviceResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.travel_mode, errors.km, errors.hour, errors.price_vnd: REQUIRED, INVALID_TYPE, INVALID; errors.travel_mode: NOT_ALLOWED; errors.destination_id: REQUIRED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -6336,6 +7904,24 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "controller.LiveCredit": {
+            "type": "object",
+            "properties": {
+                "source": {
+                    "type": "string",
+                    "enum": [
+                        "traffic",
+                        "weather"
+                    ]
+                },
+                "text": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.adjustmentResponse": {
             "type": "object",
             "properties": {
@@ -6364,6 +7950,13 @@ const docTemplate = `{
                     "description": "Day is the one that changes, and Stops is that whole day after the change.",
                     "type": "integer"
                 },
+                "days": {
+                    "description": "Days are all days from Day on after the change, only for a proposal that plans the rest of the trip again.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planDayResponse"
+                    }
+                },
                 "id": {
                     "type": "string"
                 },
@@ -6385,6 +7978,14 @@ const docTemplate = `{
                         "other"
                     ]
                 },
+                "return_travel": {
+                    "description": "ReturnTravel is that day's chặng from the last stop back to the hotel.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.travelLegResponse"
+                        }
+                    ]
+                },
                 "status": {
                     "type": "string",
                     "enum": [
@@ -6401,6 +8002,108 @@ const docTemplate = `{
                 },
                 "summary": {
                     "type": "string"
+                }
+            }
+        },
+        "controller.agentDraftRequest": {
+            "type": "object",
+            "properties": {
+                "budget_vnd": {
+                    "type": "integer"
+                },
+                "start_date": {
+                    "type": "string",
+                    "example": "2027-01-15"
+                },
+                "stays": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.agentDraftStay"
+                    }
+                },
+                "transfers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.agentDraftTransfer"
+                    }
+                }
+            }
+        },
+        "controller.agentDraftResponse": {
+            "type": "object",
+            "properties": {
+                "detail": {
+                    "type": "string"
+                },
+                "errors": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.agentFieldErrorResponse"
+                    }
+                },
+                "form": {
+                    "description": "Form is Gin's own form with kind trip_outline; the run pauses for the sender's answer.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.AskUserCall"
+                        }
+                    ]
+                },
+                "outline": {
+                    "$ref": "#/definitions/controller.outlineResponse"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "needs_review",
+                        "confirmed",
+                        "invalid"
+                    ]
+                }
+            }
+        },
+        "controller.agentDraftStay": {
+            "type": "object",
+            "properties": {
+                "days": {
+                    "type": "integer"
+                },
+                "destination": {
+                    "type": "string"
+                },
+                "rest_days": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "controller.agentDraftTransfer": {
+            "type": "object",
+            "properties": {
+                "arrive_at": {
+                    "type": "string",
+                    "example": "2027-01-17T19:30"
+                },
+                "code": {
+                    "type": "string"
+                },
+                "depart_at": {
+                    "description": "DepartAt and ArriveAt are Vietnam time without a zone, only when the sender told them.",
+                    "type": "string",
+                    "example": "2027-01-17T18:00"
+                },
+                "mode": {
+                    "type": "string",
+                    "enum": [
+                        "flight",
+                        "train",
+                        "coach"
+                    ]
+                },
+                "price_vnd": {
+                    "type": "integer"
                 }
             }
         },
@@ -6447,6 +8150,48 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.agentPlacesResponse": {
+            "type": "object",
+            "properties": {
+                "destination": {
+                    "type": "string"
+                },
+                "errors": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.agentFieldErrorResponse"
+                    }
+                },
+                "kind_counts": {
+                    "description": "KindCounts counts every usable place of the destination, so that a kind it does not have shows.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
+                "places": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.foundPlaceResponse"
+                    }
+                },
+                "searched_by": {
+                    "description": "SearchedBy is name when the embedding service or the stored vectors are missing.",
+                    "type": "string",
+                    "enum": [
+                        "meaning",
+                        "name"
+                    ]
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "ok",
+                        "invalid"
+                    ]
+                }
+            }
+        },
         "controller.agentPlanResponse": {
             "type": "object",
             "properties": {
@@ -6456,20 +8201,70 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.planDayResponse"
                     }
                 },
+                "dropped_transfers": {
+                    "description": "DroppedTransfers are not taken any more; the nhóm still has to change or cancel what it booked.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
+                },
                 "end_date": {
                     "type": "string"
+                },
+                "fare_high_vnd": {
+                    "type": "integer"
+                },
+                "fare_low_vnd": {
+                    "type": "integer"
+                },
+                "lodging_vnd": {
+                    "type": "integer"
+                },
+                "notes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "outline_version": {
+                    "description": "OutlineVersion is the version of the khung the plan was made from.",
+                    "type": "integer"
+                },
+                "people": {
+                    "type": "integer"
                 },
                 "plan_id": {
                     "type": "string"
                 },
+                "served": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.memberServedResponse"
+                    }
+                },
                 "start_date": {
                     "type": "string"
+                },
+                "stays": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.stayResponse"
+                    }
                 },
                 "title": {
                     "type": "string"
                 },
+                "total_cost_note": {
+                    "type": "string"
+                },
                 "total_cost_vnd": {
                     "type": "integer"
+                },
+                "transfers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
                 }
             }
         },
@@ -6485,12 +8280,24 @@ const docTemplate = `{
                 "budget_vnd": {
                     "type": "integer"
                 },
+                "day_start": {
+                    "type": "string"
+                },
                 "days": {
                     "type": "integer"
+                },
+                "destination": {
+                    "type": "string"
                 },
                 "external_factors": {
                     "type": "object",
                     "additionalProperties": {}
+                },
+                "free_days": {
+                    "type": "string"
+                },
+                "from_day": {
+                    "type": "integer"
                 },
                 "inferred": {
                     "$ref": "#/definitions/usecase.AgentInferred"
@@ -6498,7 +8305,31 @@ const docTemplate = `{
                 "max_leg_minutes": {
                     "type": "number"
                 },
+                "max_stops_per_day": {
+                    "type": "integer"
+                },
                 "must_visit": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "outline": {
+                    "type": "boolean"
+                },
+                "own_vehicle": {
+                    "type": "string"
+                },
+                "own_vehicle_days": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "pace": {
+                    "type": "string"
+                },
+                "place_ids": {
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -6507,8 +8338,26 @@ const docTemplate = `{
                 "plan_count": {
                     "type": "integer"
                 },
+                "plan_id": {
+                    "type": "string"
+                },
+                "rest": {
+                    "type": "boolean"
+                },
+                "skip_destination": {
+                    "type": "string"
+                },
                 "start_date": {
                     "type": "string"
+                },
+                "to_day": {
+                    "type": "integer"
+                },
+                "travel_modes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -6530,20 +8379,73 @@ const docTemplate = `{
                 "confirmed": {
                     "type": "boolean"
                 },
+                "day_start": {
+                    "type": "string",
+                    "example": "09:30"
+                },
                 "days": {
                     "type": "integer"
+                },
+                "destination": {
+                    "description": "Destination is a điểm đến by name, for a chuyến đi that has none.",
+                    "type": "string"
                 },
                 "external_factors": {
                     "type": "object",
                     "additionalProperties": {}
                 },
+                "free_days": {
+                    "type": "string",
+                    "enum": [
+                        "stay_longer",
+                        "go_on_early",
+                        "go_home"
+                    ]
+                },
+                "from_day": {
+                    "type": "integer"
+                },
                 "inferred": {
                     "$ref": "#/definitions/usecase.AgentInferred"
+                },
+                "lighter": {
+                    "type": "boolean"
                 },
                 "max_leg_minutes": {
                     "type": "number"
                 },
+                "max_stops_per_day": {
+                    "type": "integer"
+                },
                 "must_visit": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "outline": {
+                    "description": "Outline plans every điểm đến of the confirmed khung; days, start_date and budget_vnd then come from it.",
+                    "type": "boolean"
+                },
+                "own_vehicle": {
+                    "type": "string"
+                },
+                "own_vehicle_days": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "pace": {
+                    "type": "string",
+                    "enum": [
+                        "relaxed",
+                        "normal",
+                        "fast"
+                    ]
+                },
+                "place_ids": {
+                    "description": "PlaceIDs is the shortlist, ids from search_places only; the sender sees it in the review form first.",
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -6552,14 +8454,43 @@ const docTemplate = `{
                 "plan_count": {
                     "type": "integer"
                 },
+                "plan_id": {
+                    "description": "PlanID, FromDay and ToDay plan those days of a phương án again and keep the others; ToDay defaults to FromDay.",
+                    "type": "string"
+                },
+                "rest": {
+                    "description": "Rest plans what is still ahead of a running trip again, today only from now on, and sends it as an adjustment\nproposal. FromDay and ToDay may narrow it. Lighter fills the limits below that the sender gave no value for.",
+                    "type": "boolean"
+                },
+                "skip_destination": {
+                    "description": "SkipDestination leaves a destination out of a running trip; the sender says in the form what to do with its days.",
+                    "type": "string"
+                },
                 "start_date": {
                     "type": "string"
+                },
+                "to_day": {
+                    "type": "integer"
+                },
+                "travel_modes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
         "controller.agentSuggestResponse": {
             "type": "object",
             "properties": {
+                "adjustment": {
+                    "description": "Adjustment is the proposal that a new rest of the trip was sent as, with status proposed.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.adjustmentResponse"
+                        }
+                    ]
+                },
                 "conditions": {
                     "type": "array",
                     "items": {
@@ -6585,6 +8516,13 @@ const docTemplate = `{
                     "description": "A pointer keeps the shortfall's false visible while other outcomes omit it.",
                     "type": "boolean"
                 },
+                "dropped_transfers": {
+                    "description": "DroppedTransfers are not taken any more; the nhóm still has to change or cancel what it booked.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
+                },
                 "end_date": {
                     "type": "string"
                 },
@@ -6593,6 +8531,12 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/controller.agentFieldErrorResponse"
                     }
+                },
+                "fare_high_vnd": {
+                    "type": "integer"
+                },
+                "fare_low_vnd": {
+                    "type": "integer"
                 },
                 "fields": {
                     "type": "object",
@@ -6606,12 +8550,19 @@ const docTemplate = `{
                 "found": {
                     "type": "integer"
                 },
+                "found_note": {
+                    "description": "FoundNote is the sentence a member reads when fewer plans than requested exist.",
+                    "type": "string"
+                },
                 "input": {
                     "$ref": "#/definitions/controller.agentReadyInputResponse"
                 },
                 "known": {
                     "type": "object",
                     "additionalProperties": {}
+                },
+                "lodging_vnd": {
+                    "type": "integer"
                 },
                 "members": {
                     "type": "array",
@@ -6630,6 +8581,19 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "notes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "outline_version": {
+                    "description": "OutlineVersion is the version of the khung the plan was made from.",
+                    "type": "integer"
+                },
+                "people": {
+                    "type": "integer"
                 },
                 "plan_id": {
                     "type": "string"
@@ -6664,17 +8628,38 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.planParameterPlaceResponse"
                     }
                 },
+                "served": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.memberServedResponse"
+                    }
+                },
                 "start_date": {
                     "type": "string"
                 },
                 "status": {
                     "type": "string"
                 },
+                "stays": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.stayResponse"
+                    }
+                },
                 "title": {
+                    "type": "string"
+                },
+                "total_cost_note": {
                     "type": "string"
                 },
                 "total_cost_vnd": {
                     "type": "integer"
+                },
+                "transfers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
                 },
                 "unapplied": {
                     "type": "array",
@@ -6710,11 +8695,16 @@ const docTemplate = `{
                     "enum": [
                         "later",
                         "drop",
-                        "replace"
+                        "replace",
+                        "travel",
+                        "refit"
                     ]
                 },
                 "place_id": {
                     "type": "string"
+                },
+                "return_travel": {
+                    "$ref": "#/definitions/controller.travelLegResponse"
                 },
                 "revision": {
                     "type": "string"
@@ -6730,6 +8720,9 @@ const docTemplate = `{
                 },
                 "summary": {
                     "type": "string"
+                },
+                "travel_mode": {
+                    "type": "string"
                 }
             }
         },
@@ -6739,8 +8732,18 @@ const docTemplate = `{
                 "day": {
                     "type": "integer"
                 },
+                "kind": {
+                    "description": "Kind \"travel\" asks for the other ways to get to the stop; seq one past the last stop is the way back to the hotel.",
+                    "type": "string",
+                    "enum": [
+                        "travel"
+                    ]
+                },
                 "plan_id": {
                     "type": "string"
+                },
+                "refit": {
+                    "type": "boolean"
                 },
                 "seq": {
                     "type": "integer"
@@ -6768,6 +8771,13 @@ const docTemplate = `{
                 },
                 "question": {
                     "description": "Question and Stops answer a member who named no stop.",
+                    "type": "string"
+                },
+                "send_link": {
+                    "description": "SendLink is the screen where the member sends a proposal.",
+                    "type": "string"
+                },
+                "server_time": {
                     "type": "string"
                 },
                 "stops": {
@@ -6871,6 +8881,32 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.changeTravelRequest": {
+            "type": "object",
+            "required": [
+                "day",
+                "seq",
+                "travel_mode"
+            ],
+            "properties": {
+                "day": {
+                    "type": "integer"
+                },
+                "seq": {
+                    "type": "integer"
+                },
+                "travel_mode": {
+                    "type": "string",
+                    "enum": [
+                        "walk",
+                        "motorbike",
+                        "car",
+                        "own_motorbike",
+                        "own_car"
+                    ]
+                }
+            }
+        },
         "controller.codeCheckRequest": {
             "type": "object",
             "required": [
@@ -6886,6 +8922,17 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.confirmOutlineRequest": {
+            "type": "object",
+            "required": [
+                "version"
+            ],
+            "properties": {
+                "version": {
+                    "type": "integer"
+                }
+            }
+        },
         "controller.createTripRequest": {
             "type": "object",
             "required": [
@@ -6897,6 +8944,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "description": {
+                    "type": "string"
+                },
+                "destination_id": {
+                    "description": "DestinationID optionally names the điểm đến the trip stays in.",
                     "type": "string"
                 },
                 "end_date": {
@@ -7057,6 +9108,57 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.declarationStatusesResponse": {
+            "type": "object",
+            "properties": {
+                "confirmed_count": {
+                    "type": "integer"
+                },
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.memberDeclarationResponse"
+                    }
+                },
+                "my_status": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.destinationHotelResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.destinationResponse": {
+            "type": "object",
+            "properties": {
+                "hotel_place_id": {
+                    "type": "string"
+                },
+                "hotels": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.destinationHotelResponse"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "province": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.editTripRequest": {
             "type": "object",
             "properties": {
@@ -7067,10 +9169,20 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "destination_id": {
+                    "type": "string"
+                },
+                "end_date": {
+                    "type": "string"
+                },
                 "name": {
                     "type": "string"
                 },
                 "revision": {
+                    "type": "string"
+                },
+                "start_date": {
+                    "description": "StartDate and EndDate are YYYY-MM-DD; send both empty to remove the days.",
                     "type": "string"
                 }
             }
@@ -7103,6 +9215,85 @@ const docTemplate = `{
             "properties": {
                 "email": {
                     "type": "string"
+                }
+            }
+        },
+        "controller.foundPlaceResponse": {
+            "type": "object",
+            "properties": {
+                "area": {
+                    "type": "string"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "cost_vnd": {
+                    "description": "CostVND is per person; null with a fee_note when nobody knows it.",
+                    "type": "integer"
+                },
+                "energy_kcal": {
+                    "description": "EnergyKcal is what a visit costs one person; a meal gives energy back and is negative.",
+                    "type": "integer"
+                },
+                "fee_note": {
+                    "type": "string"
+                },
+                "fee_source": {
+                    "$ref": "#/definitions/controller.placeFactResponse"
+                },
+                "hours": {
+                    "type": "string"
+                },
+                "hours_source": {
+                    "description": "HoursSource and FeeSource are missing for what nobody knows.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.placeFactResponse"
+                        }
+                    ]
+                },
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "name_match": {
+                    "description": "NameMatch tells that the name holds every word searched for; the others are only near in meaning.",
+                    "type": "boolean"
+                },
+                "visit_minutes": {
+                    "type": "integer"
+                }
+            }
+        },
+        "controller.freeDayOptionResponse": {
+            "type": "object",
+            "properties": {
+                "text": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string",
+                    "enum": [
+                        "stay_longer",
+                        "go_on_early",
+                        "go_home"
+                    ]
+                }
+            }
+        },
+        "controller.freeDaysResponse": {
+            "type": "object",
+            "properties": {
+                "free_days": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.freeDayOptionResponse"
+                    }
                 }
             }
         },
@@ -7282,6 +9473,10 @@ const docTemplate = `{
                 "user_ids"
             ],
             "properties": {
+                "expires_at": {
+                    "description": "ExpiresAt replaces the default deadline.",
+                    "type": "string"
+                },
                 "user_ids": {
                     "type": "array",
                     "items": {
@@ -7293,8 +9488,12 @@ const docTemplate = `{
         "controller.inviteResultResponse": {
             "type": "object",
             "properties": {
-                "invite_id": {
-                    "type": "string"
+                "invite_ids": {
+                    "description": "InviteIDs is in the order of Invited.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "invited": {
                     "type": "array",
@@ -7318,14 +9517,62 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.linkExpiryRequest": {
+            "type": "object",
+            "required": [
+                "expires_at"
+            ],
+            "properties": {
+                "expires_at": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.listTripsRequest": {
             "type": "object",
             "properties": {
+                "include_left": {
+                    "description": "IncludeLeft adds the trips the caller left, each with only its id, name and left, to invite from.",
+                    "type": "boolean"
+                },
                 "q": {
                     "type": "string"
                 },
                 "state": {
                     "type": "string"
+                }
+            }
+        },
+        "controller.liveDataResponse": {
+            "type": "object",
+            "properties": {
+                "checked_at": {
+                    "description": "CheckedAt is the last look at time and weather, null before the first one.",
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "credits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.LiveCredit"
+                    }
+                },
+                "traffic": {
+                    "description": "Traffic is \"live\" when the last chặng asked about had live traffic; every travel time shown stays an estimate.",
+                    "type": "string",
+                    "enum": [
+                        "live",
+                        "estimate"
+                    ]
+                },
+                "weather": {
+                    "description": "Weather \"unavailable\" means that nobody knows the forecast, so there is no warning about it either.",
+                    "type": "string",
+                    "enum": [
+                        "available",
+                        "unavailable",
+                        "not_needed"
+                    ]
                 }
             }
         },
@@ -7338,11 +9585,33 @@ const docTemplate = `{
                 "day": {
                     "type": "integer"
                 },
+                "holiday": {
+                    "type": "string"
+                },
                 "items": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/controller.liveStopResponse"
                     }
+                },
+                "rest": {
+                    "description": "Rest marks a ngày nghỉ.",
+                    "type": "boolean"
+                },
+                "return_travel": {
+                    "description": "ReturnTravel is the chặng from the last stop back to the hotel.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.travelLegResponse"
+                        }
+                    ]
+                },
+                "sunrise": {
+                    "description": "Sunrise and Sunset are at the first stop of the day; Holiday is the public holiday, when opening hours may differ.",
+                    "type": "string"
+                },
+                "sunset": {
+                    "type": "string"
                 }
             }
         },
@@ -7362,6 +9631,20 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.liveDayResponse"
                     }
                 },
+                "dropped_transfers": {
+                    "description": "DroppedTransfers are not taken any more; the nhóm still has to change or cancel what it booked.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
+                },
+                "live_data": {
+                    "$ref": "#/definitions/controller.liveDataResponse"
+                },
+                "outline_version": {
+                    "description": "OutlineVersion is the version of the khung the plan was made from.",
+                    "type": "integer"
+                },
                 "plan_id": {
                     "type": "string"
                 },
@@ -7379,12 +9662,31 @@ const docTemplate = `{
                         "ended"
                     ]
                 },
+                "stays": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.stayResponse"
+                    }
+                },
                 "title": {
                     "type": "string"
                 },
                 "today": {
                     "type": "integer",
                     "x-nullable": true
+                },
+                "transfers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
+                },
+                "warnings": {
+                    "description": "Warnings are the cảnh báo hành trình that still matter, newest first; only while the trip runs.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.warningResponse"
+                    }
                 }
             }
         },
@@ -7401,7 +9703,26 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "est_cost_vnd": {
+                    "description": "EstCostVND is the fee for one person.",
                     "type": "integer"
+                },
+                "fee_note": {
+                    "type": "string"
+                },
+                "fee_source": {
+                    "$ref": "#/definitions/controller.placeFactResponse"
+                },
+                "fee_unknown": {
+                    "type": "boolean"
+                },
+                "hours_note": {
+                    "type": "string"
+                },
+                "hours_source": {
+                    "$ref": "#/definitions/controller.placeFactResponse"
+                },
+                "hours_unknown": {
+                    "type": "boolean"
                 },
                 "lat": {
                     "type": "number"
@@ -7420,6 +9741,14 @@ const docTemplate = `{
                 },
                 "seq": {
                     "type": "integer"
+                },
+                "travel": {
+                    "description": "Travel is the chặng that ends at this stop.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.travelLegResponse"
+                        }
+                    ]
                 }
             }
         },
@@ -7463,6 +9792,58 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.memberDeclarationResponse": {
+            "type": "object",
+            "properties": {
+                "avatar_url": {
+                    "type": "string"
+                },
+                "declaration": {
+                    "description": "Declaration carries only the fields the caller may read.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.declarationResponse"
+                        }
+                    ]
+                },
+                "display_name": {
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status is none, draft or confirmed.",
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.memberFitResponse": {
+            "type": "object",
+            "properties": {
+                "avatar_url": {
+                    "type": "string"
+                },
+                "display_name": {
+                    "type": "string"
+                },
+                "met": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                },
+                "unmet": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.unmetWishResponse"
+                    }
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.memberResponse": {
             "type": "object",
             "properties": {
@@ -7477,6 +9858,20 @@ const docTemplate = `{
                 },
                 "role": {
                     "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.memberServedResponse": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "percent": {
+                    "type": "integer"
                 },
                 "user_id": {
                     "type": "string"
@@ -7583,6 +9978,92 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.outlineProblemResponse": {
+            "type": "object",
+            "properties": {
+                "field": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.outlineRequest": {
+            "type": "object",
+            "properties": {
+                "budget_vnd": {
+                    "type": "integer"
+                },
+                "start_date": {
+                    "type": "string",
+                    "example": "2027-01-15"
+                },
+                "stays": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.stayRequest"
+                    }
+                },
+                "transfers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferRequest"
+                    }
+                },
+                "version": {
+                    "type": "integer"
+                }
+            }
+        },
+        "controller.outlineResponse": {
+            "type": "object",
+            "properties": {
+                "budget_vnd": {
+                    "type": "integer"
+                },
+                "end_date": {
+                    "type": "string"
+                },
+                "problems": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.outlineProblemResponse"
+                    }
+                },
+                "start_date": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "draft",
+                        "confirmed"
+                    ]
+                },
+                "stays": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.stayResponse"
+                    }
+                },
+                "transfers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "updated_by": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "integer"
+                }
+            }
+        },
         "controller.personResponse": {
             "type": "object",
             "properties": {
@@ -7594,6 +10075,100 @@ const docTemplate = `{
                 },
                 "user_id": {
                     "type": "string"
+                }
+            }
+        },
+        "controller.placeFactResponse": {
+            "type": "object",
+            "properties": {
+                "checked_on": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "state": {
+                    "description": "State is prepared for a value looked up but not confirmed by the team yet.",
+                    "type": "string",
+                    "enum": [
+                        "osm",
+                        "prepared",
+                        "confirmed"
+                    ]
+                }
+            }
+        },
+        "controller.placeResponse": {
+            "type": "object",
+            "properties": {
+                "base": {
+                    "description": "Base marks the lodging every plan day starts from and returns to.",
+                    "type": "boolean"
+                },
+                "category": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lat": {
+                    "type": "number"
+                },
+                "lon": {
+                    "type": "number"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "visit_minutes": {
+                    "type": "integer"
+                },
+                "windows": {
+                    "description": "Windows are today's opening hours; empty when they are unknown.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.placeWindow"
+                    }
+                }
+            }
+        },
+        "controller.placeSearchResponse": {
+            "type": "object",
+            "properties": {
+                "destination": {
+                    "type": "string"
+                },
+                "kind_counts": {
+                    "description": "KindCounts counts every usable place of the destination, so that a kind it does not have shows.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
+                "places": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.foundPlaceResponse"
+                    }
+                },
+                "searched_by": {
+                    "description": "SearchedBy is name when the embedding service or the stored vectors are missing.",
+                    "type": "string",
+                    "enum": [
+                        "meaning",
+                        "name"
+                    ]
+                }
+            }
+        },
+        "controller.placeWindow": {
+            "type": "object",
+            "properties": {
+                "close_minute": {
+                    "type": "integer"
+                },
+                "open_minute": {
+                    "type": "integer"
                 }
             }
         },
@@ -7652,8 +10227,31 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.planItemResponse"
                     }
                 },
+                "rest": {
+                    "description": "Rest marks a ngày nghỉ.",
+                    "type": "boolean"
+                },
+                "return_travel": {
+                    "description": "ReturnTravel is the chặng from the last stop back to the hotel.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.travelLegResponse"
+                        }
+                    ]
+                },
                 "start_base": {
                     "type": "string"
+                }
+            }
+        },
+        "controller.planHistoryResponse": {
+            "type": "object",
+            "properties": {
+                "runs": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.suggestionRunResponse"
+                    }
                 }
             }
         },
@@ -7673,7 +10271,32 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "est_cost_vnd": {
+                    "description": "EstCostVND is the fee for one person.",
                     "type": "integer"
+                },
+                "fee_note": {
+                    "type": "string"
+                },
+                "fee_source": {
+                    "$ref": "#/definitions/controller.placeFactResponse"
+                },
+                "fee_unknown": {
+                    "type": "boolean"
+                },
+                "hours_note": {
+                    "type": "string"
+                },
+                "hours_source": {
+                    "$ref": "#/definitions/controller.placeFactResponse"
+                },
+                "hours_unknown": {
+                    "type": "boolean"
+                },
+                "lat": {
+                    "type": "number"
+                },
+                "lon": {
+                    "type": "number"
                 },
                 "place_id": {
                     "type": "string"
@@ -7683,6 +10306,14 @@ const docTemplate = `{
                 },
                 "seq": {
                     "type": "integer"
+                },
+                "travel": {
+                    "description": "Travel is the chặng that ends at this stop; absent in a lịch trình older than the ways of travelling.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.travelLegResponse"
+                        }
+                    ]
                 }
             }
         },
@@ -7859,6 +10490,10 @@ const docTemplate = `{
         "controller.planResponse": {
             "type": "object",
             "properties": {
+                "cost_per_person_vnd": {
+                    "description": "CostPerPersonVND and Fits are worked out for the group as it is now; only the plan detail has them.",
+                    "type": "integer"
+                },
                 "days": {
                     "type": "array",
                     "items": {
@@ -7869,11 +10504,34 @@ const docTemplate = `{
                     "description": "A pointer keeps the shortfall's false visible while non-suggest responses omit it.",
                     "type": "boolean"
                 },
+                "dropped_transfers": {
+                    "description": "DroppedTransfers are not taken any more; the nhóm still has to change or cancel what it booked.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
+                },
                 "end_date": {
                     "type": "string"
                 },
+                "fare_high_vnd": {
+                    "type": "integer"
+                },
+                "fare_low_vnd": {
+                    "type": "integer"
+                },
+                "fits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.memberFitResponse"
+                    }
+                },
                 "found": {
                     "type": "integer"
+                },
+                "found_note": {
+                    "description": "FoundNote is the sentence a member reads when fewer plans than requested exist.",
+                    "type": "string"
                 },
                 "id": {
                     "type": "string"
@@ -7885,6 +10543,10 @@ const docTemplate = `{
                         "$ref": "#/definitions/controller.planPlaceResponse"
                     }
                 },
+                "invalidated": {
+                    "description": "Invalidated is mất hiệu lực: the nhóm lost a member who had declared after this was made.",
+                    "type": "boolean"
+                },
                 "kept_at": {
                     "type": "string"
                 },
@@ -7893,6 +10555,22 @@ const docTemplate = `{
                 },
                 "kept_by_name": {
                     "type": "string"
+                },
+                "lodging_vnd": {
+                    "type": "integer"
+                },
+                "notes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "outline_version": {
+                    "description": "OutlineVersion is the version of the khung the plan was made from.",
+                    "type": "integer"
+                },
+                "people": {
+                    "type": "integer"
                 },
                 "plans": {
                     "type": "array",
@@ -7906,17 +10584,40 @@ const docTemplate = `{
                 "requested": {
                     "type": "integer"
                 },
+                "served": {
+                    "description": "Served compares, for each member, the places of a plan over several điểm đến with their own favourites there.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.memberServedResponse"
+                    }
+                },
                 "start_date": {
                     "type": "string"
                 },
                 "status": {
                     "type": "string"
                 },
+                "stays": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.stayResponse"
+                    }
+                },
                 "title": {
                     "type": "string"
                 },
+                "total_cost_note": {
+                    "type": "string"
+                },
                 "total_cost_vnd": {
+                    "description": "TotalCostVND is for the whole nhóm: the fees of People, the fares at FareHighVND and LodgingVND.",
                     "type": "integer"
+                },
+                "transfers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.transferResponse"
+                    }
                 },
                 "trip_id": {
                     "type": "string"
@@ -8078,7 +10779,9 @@ const docTemplate = `{
                     "enum": [
                         "later",
                         "drop",
-                        "replace"
+                        "replace",
+                        "travel",
+                        "refit"
                     ]
                 },
                 "note": {
@@ -8106,69 +10809,28 @@ const docTemplate = `{
                 },
                 "seq": {
                     "type": "integer"
+                },
+                "travel_mode": {
+                    "description": "TravelMode is the new way of travelling, for kind travel only.",
+                    "type": "string",
+                    "enum": [
+                        "walk",
+                        "motorbike",
+                        "car",
+                        "own_motorbike",
+                        "own_car"
+                    ]
                 }
             }
         },
         "controller.quickCreateRequest": {
             "type": "object",
             "properties": {
-                "create_anyway": {
-                    "type": "boolean"
-                },
                 "idea": {
                     "description": "Idea is the name the web app's home input already sends.",
                     "type": "string"
                 },
                 "prompt": {
-                    "type": "string"
-                }
-            }
-        },
-        "controller.quickTripResponse": {
-            "type": "object",
-            "properties": {
-                "archived": {
-                    "type": "boolean"
-                },
-                "conversation_id": {
-                    "type": "string"
-                },
-                "cover_url": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "end_date": {
-                    "type": "string"
-                },
-                "existing": {
-                    "type": "boolean"
-                },
-                "group_id": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "revision": {
-                    "description": "Revision is sent back with an edit so a newer change is not overwritten.",
-                    "type": "string"
-                },
-                "schedule_id": {
-                    "description": "ScheduleID is the phương án the trip follows, absent until one is chốt.",
-                    "type": "string"
-                },
-                "start_date": {
-                    "type": "string"
-                },
-                "status": {
                     "type": "string"
                 }
             }
@@ -8230,6 +10892,58 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.replanRequest": {
+            "type": "object",
+            "required": [
+                "plan_id"
+            ],
+            "properties": {
+                "budget_vnd": {
+                    "description": "BudgetVND is for the whole trip; without it the one asked for before counts.",
+                    "type": "integer"
+                },
+                "day_start": {
+                    "type": "string",
+                    "example": "09:30"
+                },
+                "free_days": {
+                    "type": "string",
+                    "enum": [
+                        "stay_longer",
+                        "go_on_early",
+                        "go_home"
+                    ]
+                },
+                "from_day": {
+                    "description": "FromDay and ToDay narrow the rest; without them it is everything still ahead.",
+                    "type": "integer"
+                },
+                "lighter": {
+                    "description": "Lighter fills the limits below that are missing.",
+                    "type": "boolean"
+                },
+                "max_stops_per_day": {
+                    "type": "integer"
+                },
+                "pace": {
+                    "type": "string",
+                    "enum": [
+                        "relaxed",
+                        "normal",
+                        "fast"
+                    ]
+                },
+                "plan_id": {
+                    "type": "string"
+                },
+                "skip_destination_id": {
+                    "type": "string"
+                },
+                "to_day": {
+                    "type": "integer"
+                }
+            }
+        },
         "controller.resetPasswordRequest": {
             "type": "object",
             "required": [
@@ -8248,6 +10962,119 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "password_confirmation": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.rideAdviceResponse": {
+            "type": "object",
+            "properties": {
+                "advice": {
+                    "type": "string"
+                },
+                "better": {
+                    "description": "Better are the ways estimated to cost less even at their high end, cheapest first.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.rideOptionResponse"
+                    }
+                },
+                "paid_vnd": {
+                    "description": "PaidVND is the typed price for every vehicle the group needs; UsualLowVND to UsualHighVND is our estimate of it.",
+                    "type": "integer"
+                },
+                "stored": {
+                    "description": "Stored is false when the account has already sent its prices for the day.",
+                    "type": "boolean"
+                },
+                "usual_high_vnd": {
+                    "type": "integer"
+                },
+                "usual_low_vnd": {
+                    "type": "integer"
+                },
+                "vehicles": {
+                    "type": "integer"
+                }
+            }
+        },
+        "controller.rideOptionResponse": {
+            "type": "object",
+            "properties": {
+                "high_vnd": {
+                    "type": "integer"
+                },
+                "hour": {
+                    "description": "Hour is when the option starts.",
+                    "type": "integer"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "wait",
+                        "ride",
+                        "walk"
+                    ]
+                },
+                "low_vnd": {
+                    "type": "integer"
+                },
+                "minutes": {
+                    "type": "integer"
+                },
+                "mode": {
+                    "type": "string",
+                    "enum": [
+                        "walk",
+                        "motorbike",
+                        "car"
+                    ]
+                },
+                "mode_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.ridePriceRequest": {
+            "type": "object",
+            "required": [
+                "hour",
+                "km",
+                "price_vnd",
+                "travel_mode"
+            ],
+            "properties": {
+                "hour": {
+                    "description": "Hour is the hour of the day the ride began, 0 to 23.",
+                    "type": "integer"
+                },
+                "km": {
+                    "type": "number"
+                },
+                "price_vnd": {
+                    "type": "integer"
+                },
+                "travel_mode": {
+                    "type": "string",
+                    "enum": [
+                        "motorbike",
+                        "car"
+                    ]
+                }
+            }
+        },
+        "controller.searchPlacesRequest": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "description": "Category is an exact category or kind, such as history or restaurant.",
+                    "type": "string"
+                },
+                "destination_id": {
+                    "description": "DestinationID is the trip's own when missing.",
+                    "type": "string"
+                },
+                "q": {
                     "type": "string"
                 }
             }
@@ -8308,6 +11135,71 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.stayRequest": {
+            "type": "object",
+            "properties": {
+                "budget_vnd": {
+                    "type": "integer"
+                },
+                "days": {
+                    "type": "integer"
+                },
+                "destination_id": {
+                    "type": "string"
+                },
+                "hotel_place_id": {
+                    "description": "HotelPlaceID left out means the điểm đến's own hotel.",
+                    "type": "string"
+                },
+                "rest_days": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "controller.stayResponse": {
+            "type": "object",
+            "properties": {
+                "budget_vnd": {
+                    "description": "BudgetVND is 0 when the split is left to the number of days.",
+                    "type": "integer"
+                },
+                "days": {
+                    "type": "integer"
+                },
+                "destination": {
+                    "type": "string"
+                },
+                "destination_id": {
+                    "type": "string"
+                },
+                "failed": {
+                    "description": "Failed says why nothing was planned here; only in a phương án.",
+                    "type": "string"
+                },
+                "from_day": {
+                    "description": "FromDay and ToDay count over the whole chuyến đi.",
+                    "type": "integer"
+                },
+                "hotel": {
+                    "type": "string"
+                },
+                "hotel_place_id": {
+                    "type": "string"
+                },
+                "rest_days": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "to_day": {
+                    "type": "integer"
+                }
+            }
+        },
         "controller.suggestPlanRequest": {
             "type": "object",
             "properties": {
@@ -8323,6 +11215,9 @@ const docTemplate = `{
                 "days": {
                     "type": "integer"
                 },
+                "hotel_place_id": {
+                    "type": "string"
+                },
                 "max_leg_minutes": {
                     "type": "number"
                 },
@@ -8332,10 +11227,61 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "outline_version": {
+                    "description": "OutlineVersion plans every điểm đến of the confirmed khung; days, start_date, hotel and budget then come from it.",
+                    "type": "integer"
+                },
+                "own_vehicle": {
+                    "description": "OwnVehicle is driven by the nhóm on OwnVehicleDays, or on every day when none is named.",
+                    "type": "string",
+                    "enum": [
+                        "own_motorbike",
+                        "own_car"
+                    ]
+                },
+                "own_vehicle_days": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
                 "plan_count": {
                     "type": "integer"
                 },
                 "start_date": {
+                    "type": "string"
+                },
+                "travel_modes": {
+                    "description": "TravelModes are the ways the solver may mix; without them it mixes the configured ones.",
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "walk",
+                            "motorbike",
+                            "car"
+                        ]
+                    }
+                }
+            }
+        },
+        "controller.suggestionRunResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "for_group": {
+                    "description": "ForGroup is a gợi ý the system made again for everyone, not one the reader asked for.",
+                    "type": "boolean"
+                },
+                "plans": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planResponse"
+                    }
+                },
+                "request_id": {
                     "type": "string"
                 }
             }
@@ -8485,6 +11431,108 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.transferRequest": {
+            "type": "object",
+            "properties": {
+                "arrive_at": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "string"
+                },
+                "depart_at": {
+                    "description": "DepartAt and ArriveAt are RFC 3339; both empty while nothing is booked.",
+                    "type": "string"
+                },
+                "mode": {
+                    "type": "string",
+                    "enum": [
+                        "flight",
+                        "train",
+                        "coach"
+                    ]
+                },
+                "price_vnd": {
+                    "description": "PriceVND is what the whole nhóm pays; null when unknown.",
+                    "type": "integer"
+                }
+            }
+        },
+        "controller.transferResponse": {
+            "type": "object",
+            "properties": {
+                "arrive_at": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "string"
+                },
+                "day": {
+                    "description": "Day is the day of the chuyến đi it leaves on; without times, the first day in the next điểm đến.",
+                    "type": "integer"
+                },
+                "depart_at": {
+                    "description": "DepartAt and ArriveAt are null while the nhóm has booked nothing.",
+                    "type": "string"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "mode_name": {
+                    "type": "string"
+                },
+                "note": {
+                    "description": "Note says what the nhóm still has to do about a transfer the chuyến đi no longer takes.",
+                    "type": "string"
+                },
+                "price_vnd": {
+                    "type": "integer"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "to": {
+                    "type": "string"
+                },
+                "typical_minutes": {
+                    "description": "TypicalMinutes and Source are given when there are no times.",
+                    "type": "integer"
+                }
+            }
+        },
+        "controller.travelLegResponse": {
+            "type": "object",
+            "properties": {
+                "fare_high_vnd": {
+                    "type": "integer"
+                },
+                "fare_low_vnd": {
+                    "type": "integer"
+                },
+                "km": {
+                    "type": "number"
+                },
+                "minutes": {
+                    "type": "integer"
+                },
+                "mode": {
+                    "type": "string",
+                    "enum": [
+                        "walk",
+                        "motorbike",
+                        "car",
+                        "own_motorbike",
+                        "own_car"
+                    ]
+                },
+                "mode_name": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.tripDetailResponse": {
             "type": "object",
             "properties": {
@@ -8501,6 +11549,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "description": {
+                    "type": "string"
+                },
+                "destination_id": {
                     "type": "string"
                 },
                 "end_date": {
@@ -8558,6 +11609,9 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "destination_id": {
+                    "type": "string"
+                },
                 "end_date": {
                     "type": "string"
                 },
@@ -8604,6 +11658,9 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "destination_id": {
+                    "type": "string"
+                },
                 "end_date": {
                     "type": "string"
                 },
@@ -8612,6 +11669,9 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string"
+                },
+                "left": {
+                    "type": "boolean"
                 },
                 "member_count": {
                     "type": "integer"
@@ -8638,6 +11698,23 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.unmetWishResponse": {
+            "type": "object",
+            "properties": {
+                "field": {
+                    "type": "string",
+                    "enum": [
+                        "dates",
+                        "budget_max",
+                        "required_place_ids",
+                        "preferred_place_ids"
+                    ]
+                },
+                "place_id": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.uploadResponse": {
             "type": "object",
             "properties": {
@@ -8660,6 +11737,78 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.warningProblemResponse": {
+            "type": "object",
+            "properties": {
+                "day": {
+                    "type": "integer"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "booking",
+                        "unfit",
+                        "late",
+                        "storm",
+                        "rain",
+                        "holiday"
+                    ]
+                },
+                "options": {
+                    "description": "Options were possible when the warning was made. Send one as a proposal with its kind, day, seq, place_id,\ntravel_mode and revision; ITINERARY_CHANGED means that the alternatives have to be asked again.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.WarningOption"
+                    }
+                },
+                "place_id": {
+                    "type": "string"
+                },
+                "seq": {
+                    "description": "Seq and PlaceID are missing for a holiday, which has no stop.",
+                    "type": "integer"
+                },
+                "source": {
+                    "description": "Source is what it comes from; \"estimate\" is a road time without live traffic.",
+                    "type": "string",
+                    "enum": [
+                        "traffic",
+                        "weather",
+                        "estimate"
+                    ]
+                },
+                "text": {
+                    "type": "string"
+                },
+                "urgent": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "controller.warningResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "plan_id": {
+                    "description": "PlanID is the plan_id to send an option with.",
+                    "type": "string"
+                },
+                "problems": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.warningProblemResponse"
+                    }
+                },
+                "urgent": {
+                    "type": "boolean"
+                }
+            }
+        },
         "model.AdjustmentChange": {
             "type": "object",
             "properties": {
@@ -8676,12 +11825,20 @@ const docTemplate = `{
             "enum": [
                 "later",
                 "drop",
-                "replace"
+                "replace",
+                "travel",
+                "replan",
+                "warning",
+                "refit"
             ],
             "x-enum-varnames": [
                 "AdjustLater",
                 "AdjustDrop",
-                "AdjustReplace"
+                "AdjustReplace",
+                "AdjustTravel",
+                "AdjustReplan",
+                "AdjustWarning",
+                "AdjustRefit"
             ]
         },
         "model.AskUserCall": {
@@ -8695,6 +11852,17 @@ const docTemplate = `{
                 },
                 "kind": {
                     "type": "string"
+                },
+                "outline": {
+                    "description": "Outline is the drafted khung a trip_outline form shows; what the sender leaves alone stays as it is here.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.Outline"
+                        }
+                    ]
+                },
+                "part": {
+                    "$ref": "#/definitions/model.PlanPartRef"
                 },
                 "places": {
                     "type": "array",
@@ -8815,6 +11983,113 @@ const docTemplate = `{
                 "$ref": "#/definitions/model.Rule"
             }
         },
+        "model.Outline": {
+            "type": "object",
+            "properties": {
+                "asked": {
+                    "description": "Asked is what the phương án was planned with besides the khung; nil in the khung itself.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.OutlineAsked"
+                        }
+                    ]
+                },
+                "budget_vnd": {
+                    "type": "integer"
+                },
+                "dropped": {
+                    "description": "Dropped are the transfers a changed lịch trình no longer takes; the nhóm still has to change or cancel them.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.Transfer"
+                    }
+                },
+                "start_date": {
+                    "type": "string"
+                },
+                "stays": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.Stay"
+                    }
+                },
+                "transfers": {
+                    "description": "Transfers[i] leads from Stays[i] to Stays[i+1].",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.Transfer"
+                    }
+                },
+                "version": {
+                    "description": "Version grows with every write, so that nobody overwrites what they did not see; 0 before the first.",
+                    "type": "integer"
+                }
+            }
+        },
+        "model.OutlineAsked": {
+            "type": "object",
+            "properties": {
+                "avoid": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "max_leg_minutes": {
+                    "type": "number"
+                },
+                "must_visit": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "own_vehicle": {
+                    "type": "string"
+                },
+                "own_vehicle_days": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "travel_modes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "model.PlanPartRef": {
+            "type": "object",
+            "properties": {
+                "free_days": {
+                    "type": "string"
+                },
+                "from_day": {
+                    "type": "integer"
+                },
+                "outline_version": {
+                    "description": "OutlineVersion is set for a whole new phương án over the confirmed khung; PlanID is then empty.",
+                    "type": "integer"
+                },
+                "plan_id": {
+                    "type": "string"
+                },
+                "rest": {
+                    "description": "Rest marks the rest of a running chuyến đi: the answer becomes a đề xuất điều chỉnh, not a phương án.",
+                    "type": "boolean"
+                },
+                "skip_destination_id": {
+                    "description": "SkipDestinationID is the điểm đến a running chuyến đi leaves out; FreeDays is the sender's answer about its days.",
+                    "type": "string"
+                },
+                "to_day": {
+                    "type": "integer"
+                }
+            }
+        },
         "model.PlanRelaxation": {
             "type": "object",
             "properties": {
@@ -8861,6 +12136,110 @@ const docTemplate = `{
                 "RuleInvalid"
             ]
         },
+        "model.Stay": {
+            "type": "object",
+            "properties": {
+                "budget_vnd": {
+                    "description": "BudgetVND is the part of the budget the nhóm gives this stay; 0 leaves the split to the number of days.",
+                    "type": "integer"
+                },
+                "days": {
+                    "type": "integer"
+                },
+                "destination": {
+                    "type": "string"
+                },
+                "destination_id": {
+                    "type": "string"
+                },
+                "failed": {
+                    "description": "Failed says why the solver planned nothing here; only in a phương án.",
+                    "type": "string"
+                },
+                "hotel": {
+                    "type": "string"
+                },
+                "hotel_place_id": {
+                    "type": "string"
+                },
+                "rest_days": {
+                    "description": "RestDays are the ngày nghỉ, counted from the first day of the stay.",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "model.Transfer": {
+            "type": "object",
+            "properties": {
+                "arrive_at": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "string"
+                },
+                "depart_at": {
+                    "type": "string"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "from_id": {
+                    "type": "string"
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "price_vnd": {
+                    "description": "PriceVND is what the nhóm typed in, for all of them; nil when nobody knows it.",
+                    "type": "integer"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "to": {
+                    "type": "string"
+                },
+                "to_id": {
+                    "type": "string"
+                },
+                "typical_minutes": {
+                    "description": "TypicalMinutes and Source are from config.",
+                    "type": "integer"
+                }
+            }
+        },
+        "model.WarningOption": {
+            "type": "object",
+            "properties": {
+                "cost_delta_vnd": {
+                    "type": "integer"
+                },
+                "day": {
+                    "type": "integer"
+                },
+                "kind": {
+                    "$ref": "#/definitions/model.AdjustmentKind"
+                },
+                "place_id": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "string"
+                },
+                "seq": {
+                    "type": "integer"
+                },
+                "summary": {
+                    "type": "string"
+                },
+                "travel_mode": {
+                    "type": "string"
+                }
+            }
+        },
         "response.ErrorBody": {
             "type": "object",
             "properties": {
@@ -8873,7 +12252,7 @@ const docTemplate = `{
                 },
                 "message": {
                     "type": "string",
-                    "example": "Some fields are not valid."
+                    "example": "Một số thông tin chưa hợp lệ."
                 },
                 "success": {
                     "type": "boolean",

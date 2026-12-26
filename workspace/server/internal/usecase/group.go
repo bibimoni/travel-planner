@@ -2,6 +2,9 @@ package usecase
 
 import (
 	"context"
+	"errors"
+	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -17,18 +20,23 @@ type GroupUsecase interface {
 	RemoveMember(ctx context.Context, in *MemberActionInput) error
 	ChangeRole(ctx context.Context, in *ChangeRoleInput) (*ListMembersOutput, error)
 	HandOverLeader(ctx context.Context, in *MemberActionInput) (*ListMembersOutput, error)
+	HandOverDeputy(ctx context.Context, in *MemberActionInput) (*ListMembersOutput, error)
 	ArchiveTrip(ctx context.Context, in *TripActionInput) (*TripDetailOutput, error)
 }
 
 type (
 	// EditTripInput leaves a nil field unchanged; Revision, when sent, is the version being edited.
+	// Days are YYYY-MM-DD; both sent empty removes them.
 	EditTripInput struct {
-		UserID      string
-		TripID      string
-		Name        *string
-		Description *string
-		Revision    string
-		CoverURL    *string
+		UserID        string
+		TripID        string
+		Name          *string
+		Description   *string
+		Revision      string
+		CoverURL      *string
+		DestinationID *string
+		StartDate     *string
+		EndDate       *string
 	}
 
 	MemberActionInput struct {
@@ -45,17 +53,25 @@ type (
 	ListMembersOutput struct{ Members []model.Member }
 )
 
+// departureHandler is what else must happen once someone is out of the nhóm.
+type departureHandler interface {
+	MemberDeparted(ctx context.Context, trip model.Trip, userID string)
+}
+
 type groupUsecase struct {
 	trips         service.TripService
 	members       service.MemberService
 	chat          service.ChatService
 	notifications service.NotificationService
 	covers        service.CoverService
+	places        service.PlaceService
+	departures    departureHandler
 }
 
 func NewGroupUsecase(trips service.TripService, members service.MemberService, chat service.ChatService,
-	notifications service.NotificationService, covers service.CoverService) GroupUsecase {
-	return &groupUsecase{trips: trips, members: members, chat: chat, notifications: notifications, covers: covers}
+	notifications service.NotificationService, covers service.CoverService, places service.PlaceService, departures departureHandler) GroupUsecase {
+	return &groupUsecase{trips: trips, members: members, chat: chat, notifications: notifications, covers: covers,
+		places: places, departures: departures}
 }
 
 // EditTrip is UC-03-0001.
@@ -69,8 +85,6 @@ func (u *groupUsecase) EditTrip(ctx context.Context, in *EditTripInput) (*TripDe
 		return nil, model.ErrForbidden
 	case trip.ArchivedAt != nil:
 		return nil, model.ErrTripArchived
-	case trip.Status == model.TripEnded:
-		return nil, model.ErrTripEnded
 	case in.Revision != "" && in.Revision != trip.Revision():
 		return nil, model.ErrTripEditConflict
 	}
@@ -92,18 +106,61 @@ func (u *groupUsecase) EditTrip(ctx context.Context, in *EditTripInput) (*TripDe
 		}
 		draft.CoverURL = *in.CoverURL
 	}
+	draft.DestinationID = trip.DestinationID
+	if in.DestinationID != nil {
+		next := strings.TrimSpace(*in.DestinationID)
+		if next != "" {
+			if _, err := uuid.Parse(next); err != nil {
+				return nil, model.InvalidFields{"destination_id": model.RuleInvalid}
+			}
+			if _, err := u.places.Destination(ctx, next); err != nil {
+				if errors.Is(err, model.ErrNotFound) {
+					return nil, model.InvalidFields{"destination_id": model.RuleInvalid}
+				}
+				return nil, err
+			}
+		}
+		if next != trip.DestinationID && trip.ScheduleID != "" {
+			return nil, model.ErrTripDatesLocked
+		}
+		draft.DestinationID = next
+	}
+	draft, err = draft.WithDates(sentDay(in.StartDate, trip.StartDate), sentDay(in.EndDate, trip.EndDate))
+	if err != nil {
+		return nil, err
+	}
+	// A chốt lịch trình changes only through a đề xuất điều chỉnh (UC-08-0004), so its days stay.
+	if trip.ScheduleID != "" && (day(draft.StartDate) != day(trip.StartDate) || day(draft.EndDate) != day(trip.EndDate)) {
+		return nil, model.ErrTripDatesLocked
+	}
 	if err := u.trips.Update(ctx, trip, draft); err != nil {
 		return nil, err
 	}
 	if draft.Name != trip.Name {
 		logSideEffect(ctx, u.chat.RoomRenamed(ctx, trip.ConversationID, draft.Name), "rename chat room")
 	}
-	trip.Name, trip.Description, trip.CoverURL = draft.Name, draft.Description, draft.CoverURL
+	trip.Name, trip.Description, trip.CoverURL, trip.DestinationID = draft.Name, draft.Description, draft.CoverURL, draft.DestinationID
+	trip.StartDate, trip.EndDate = draft.StartDate, draft.EndDate
 	members, err := u.members.List(ctx, trip.GroupID)
 	if err != nil {
 		return nil, err
 	}
 	return &TripDetailOutput{Trip: trip, Members: members, Role: role}, nil
+}
+
+// sentDay is the day as the edit leaves it: the one sent, else the stored one, "" for none.
+func sentDay(sent *string, stored time.Time) string {
+	if sent != nil {
+		return *sent
+	}
+	return day(stored)
+}
+
+func day(at time.Time) string {
+	if at.IsZero() {
+		return ""
+	}
+	return at.Format(time.DateOnly)
 }
 
 // ListMembers is UC-03-0002: only name, avatar and role are shared.
@@ -133,6 +190,7 @@ func (u *groupUsecase) LeaveTrip(ctx context.Context, in *TripActionInput) error
 		return err
 	}
 	logSideEffect(ctx, u.chat.MemberRemoved(ctx, trip.ConversationID, in.UserID), "leave chat room")
+	u.departures.MemberDeparted(ctx, trip, in.UserID)
 	return nil
 }
 
@@ -162,6 +220,7 @@ func (u *groupUsecase) RemoveMember(ctx context.Context, in *MemberActionInput) 
 	logSideEffect(ctx, u.chat.MemberRemoved(ctx, trip.ConversationID, in.TargetID), "remove from chat room")
 	notify(ctx, u.notifications, []string{in.TargetID}, model.NotificationEventMemberRemoved,
 		"Bạn đã bị loại khỏi chuyến đi", "Bạn không còn là thành viên của chuyến đi “"+trip.Name+"”.", "/trips")
+	u.departures.MemberDeparted(ctx, trip, in.TargetID)
 	return nil
 }
 
@@ -182,16 +241,25 @@ func (u *groupUsecase) ChangeRole(ctx context.Context, in *ChangeRoleInput) (*Li
 	return u.list(ctx, trip)
 }
 
-// HandOverLeader is UC-03-0005 2.1.
+// HandOverLeader is UC-03-0005 1.1.
 func (u *groupUsecase) HandOverLeader(ctx context.Context, in *MemberActionInput) (*ListMembersOutput, error) {
+	return u.handOver(ctx, in, model.MemberLeader)
+}
+
+// HandOverDeputy is UC-03-0005 1.2.
+func (u *groupUsecase) HandOverDeputy(ctx context.Context, in *MemberActionInput) (*ListMembersOutput, error) {
+	return u.handOver(ctx, in, model.MemberDeputy)
+}
+
+func (u *groupUsecase) handOver(ctx context.Context, in *MemberActionInput, role model.MemberRole) (*ListMembersOutput, error) {
 	trip, err := u.target(ctx, in)
 	if err != nil {
 		return nil, err
 	}
-	if err := u.members.HandOver(ctx, trip.GroupID, in.UserID, in.TargetID); err != nil {
+	if err := u.members.HandOver(ctx, trip.GroupID, in.UserID, in.TargetID, role); err != nil {
 		return nil, err
 	}
-	u.notifyRole(ctx, trip, in.TargetID, model.MemberLeader)
+	u.notifyRole(ctx, trip, in.TargetID, role)
 	return u.list(ctx, trip)
 }
 

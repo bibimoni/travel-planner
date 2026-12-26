@@ -69,6 +69,7 @@ $openshell sandbox create --name "$sandbox" \
   --env-from HARNESS_SERVICE_TOKEN \
   --env HARNESS_CONFIG=/config/harness/config.yaml \
   --env LLM_BASE_URL="$LLM_BASE_URL" \
+  --env LLM_MODEL="${LLM_MODEL:-}" \
   -- /usr/local/bin/node /sandbox/dist/src/index.js
 
 echo "provision: sandbox $sandbox created"

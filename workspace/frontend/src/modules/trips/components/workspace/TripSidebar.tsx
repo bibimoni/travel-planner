@@ -18,11 +18,18 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { formatShortTimestamp } from '@/shared/lib/format';
 import { useTrips } from '@/modules/trips/services/trips.query';
 import { TripCover } from '@/modules/trips/components/TripCover';
-import { tripStatus } from '@/modules/trips/components/tripStatus';
 import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from '@/shared/components/ui/toggle-group';
+  tripStatus,
+  STATE_FILTERS,
+  type StateFilter,
+} from '@/modules/trips/components/tripStatus';
+import {
+  Select,
+  SelectItem,
+  SelectValue,
+  SelectTrigger,
+  SelectContent,
+} from '@/shared/components/ui/select';
 
 /**
  * Left list of the trip screen (frames p2-00 / p2-10): create, search, filter
@@ -38,11 +45,11 @@ export function TripSidebar({
   onToggle?: () => void;
 }) {
   const [q, setQ] = useState('');
-  const [status, setStatus] = useState<'ended' | 'active'>('active');
+  const [status, setStatus] = useState<StateFilter>('all');
   const router = useRouter();
   const { data, isError, refetch, isPending } = useTrips({
-    status,
     q: q.trim() || undefined,
+    status: status === 'all' ? undefined : status,
   });
 
   if (collapsed) {
@@ -122,19 +129,18 @@ export function TripSidebar({
             />
           </div>
         </div>
-        <ToggleGroup
-          type='single'
-          value={status}
-          className='w-full rounded-md bg-secondary p-0.5'
-          onValueChange={v => v && setStatus(v as 'ended' | 'active')}
-        >
-          <ToggleGroupItem value='active' className='h-7 flex-1 text-xs'>
-            Đang hoạt động
-          </ToggleGroupItem>
-          <ToggleGroupItem value='ended' className='h-7 flex-1 text-xs'>
-            Đã kết thúc
-          </ToggleGroupItem>
-        </ToggleGroup>
+        <Select value={status} onValueChange={v => setStatus(v as StateFilter)}>
+          <SelectTrigger className='w-full' aria-label='Lọc theo trạng thái'>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {STATE_FILTERS.map(f => (
+              <SelectItem key={f.value} value={f.value}>
+                {f.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <nav
@@ -210,10 +216,6 @@ export function TripSidebar({
           </ul>
         )}
       </nav>
-      <p className='border-t px-4 py-3 text-xs text-muted-foreground'>
-        Mỗi chuyến đi có một nhóm và một hội thoại, được tạo cùng lúc với chuyến
-        đi.
-      </p>
     </div>
   );
 }
