@@ -11,6 +11,7 @@ import importlib.util
 import json
 import os
 import re
+import readline  # noqa: F401  input() then edits Vietnamese by letter, not by byte
 import subprocess
 import sys
 import threading
@@ -18,6 +19,8 @@ import time
 import unicodedata
 import uuid
 from pathlib import Path
+
+import form
 
 HERE = Path(__file__).resolve().parent
 SMOKE = HERE.parents[2] / "tools/full-stack-smoke.py"
@@ -70,10 +73,15 @@ def set_up(member, me):
         return found
 
     member("PUT", "/me/preferences", me["so_thich"])
-    trip = member("POST", "/trips", {"name": me["destination"]}, 201)
+    cities = {d["name"]: d["id"] for d in member("GET", "/destinations")}
+    city = me.get("destination")
+    if city and city not in cities:
+        sys.exit(f"{ME.name}: no destination {city!r}, choose one of {list(cities)} or leave it out")
+    trip = member("POST", "/trips", {"name": city or "Chuyến đi thử", **({"destination_id": cities[city]} if city else {})}, 201)
     said = dict(me["khai_bao"])
     said["required_place_ids"], said["preferred_place_ids"] = ids(said.pop("must_visit", [])), ids(said.pop("prefer", []))
     member("PUT", f"/trips/{trip['id']}/requirements/me", {**said, "status": "confirmed"})
+    print(f"  Trip: {city or 'no destination chosen'}, khai báo: {json.dumps(me['khai_bao'], ensure_ascii=False)}")
     return trip["id"]
 
 
@@ -120,6 +128,8 @@ def ask(member, trip, text, answer, full):
     failed = [e for line in raw.splitlines() if line.startswith("data:") for e in [json.loads(line[5:])] if e.get("type") == "RUN_ERROR"]
     if status != 200 or failed:
         print(f"\n\033[31mHTTP {status}: {failed or raw[:500]}\033[0m")
+        return False
+    return True
 
 
 def pending(member, trip):
@@ -129,39 +139,6 @@ def pending(member, trip):
             if waiting and call["tool_call_id"] == waiting:
                 return waiting, call["args"]
     return None
-
-
-def fill(form, interactive):
-    """The answers of a form: the values it came with, changed by lines like days=3."""
-    tool_call, args = form
-    questions = [q for q in args.get("questions", []) if not q.get("read_only")]
-    print("\n\033[1m── The agent asks you to check ──\033[0m")
-    if args.get("reason"):
-        print(f"  Why: {args['reason']}")
-    answers = {}
-    for q in questions:
-        value = q.get("value")
-        if value is not None:
-            answers[q["id"]] = value
-        options = {o["value"]: o["label"] for o in q.get("options") or []}
-        shown = [options.get(v, v) for v in value] if isinstance(value, list) else options.get(value, value) if isinstance(value, str) else value
-        print(f"  {q['id']}: {q['prompt']} = {'(not answered)' if shown is None else shown}" + (f"   ({' / '.join(options)})" if 0 < len(options) <= 6 else ""))
-    for key in ("warnings", "conflicts", "unapplied"):
-        for notice in args.get(key) or []:
-            print(f"  ! {notice.get('text', notice) if isinstance(notice, dict) else notice}")
-    while interactive:
-        line = input("Change something (days=3), or Enter to accept: ").strip()
-        if not line:
-            break
-        name, _, value = line.partition("=")
-        if name.strip() not in {q["id"] for q in questions} or not value:
-            print("  write it as id=value, with an id from the list")
-            continue
-        try:
-            answers[name.strip()] = json.loads(value)
-        except ValueError:
-            answers[name.strip()] = value.strip()
-    return {"tool_call_id": tool_call, "answers": answers}
 
 
 def main():
@@ -180,9 +157,13 @@ def main():
             return
         if asked:
             print(f"\nBạn: {text}")
-        ask(member, trip, text, None, full)
-        while form := pending(member, trip):
-            ask(member, trip, None, fill(form, not asked), full)
+        sent = ask(member, trip, text, None, full)
+        while (sent or not asked) and (question := pending(member, trip)):
+            try:
+                answer, said = {"tool_call_id": question[0], "answers": form.fill(question[1], not asked)}, None
+            except form.Said as message:
+                answer, said = None, str(message)
+            sent = ask(member, trip, said, answer, full)
 
 
 try:

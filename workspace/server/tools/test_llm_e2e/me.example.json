@@ -1,6 +1,4 @@
 {
-  "destination": "Hà Nội",
-
   "so_thich": {
     "free_text": "Thích bảo tàng, cà phê yên tĩnh, không thích chỗ đông người",
     "place_types": ["museum", "cafe"],
