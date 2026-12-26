@@ -407,6 +407,7 @@ func instanceDefaults(cfg config.Config) service.InstanceDefaults {
 		CostWeightMoney: defaults.CostWeightMoney, CostWeightTime: defaults.CostWeightTime,
 		TravelMode: defaults.TravelMode, Ways: defaults.DefaultWays, Modes: modes, ModeActivityCodes: defaults.TravelActivityCodes,
 		PaceFatigueLimit:    defaults.PaceFatigueLimit,
+		PaceMaxStops:        defaults.PaceMaxStops,
 		NeutralFatigueLimit: defaults.NeutralFatigueLimit,
 		ValueWeights: service.ValueWeights{
 			Base: defaults.ValueWeights.Base, Similarity: defaults.ValueWeights.Similarity,

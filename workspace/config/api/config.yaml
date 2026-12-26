@@ -281,6 +281,9 @@ plans:
       normal: 1031.8
       fast: 1571.6
     neutral_fatigue_limit: 1031.8   # a member with no pace
+    # travel_pace → the most stops of a day; a pace that is not here has no limit. The nhóm follows its slowest member.
+    pace_max_stops:
+      relaxed: 5
     # Stored tag matches plus this cosine-similarity weight form the preference score.
     value_weights:
       base: 1.0

@@ -194,6 +194,27 @@ func TestBuildInstanceDerivesWhitelistedPlaceTags(t *testing.T) {
 	assert.Empty(t, tags["base_1"])
 }
 
+// The nhóm goes together, so its slowest pace limits the stops of every day; required places and an asked limit come first.
+func TestBuildInstanceLimitsStopsToTheSlowestPace(t *testing.T) {
+	stops := func(limits model.PlanLimits, required []string, paces ...string) any {
+		in := conditionInstanceInput(seedTestPlaces(), nil)
+		in.Defaults.PaceMaxStops = map[string]int{"relaxed": 1}
+		in.Request.Limits, in.Request.MustVisit = limits, required
+		for index, pace := range paces {
+			in.Members[index].Pace = pace
+		}
+		raw, err := service.BuildInstance(in)
+		require.NoError(t, err)
+		var instance map[string]any
+		require.NoError(t, json.Unmarshal(raw, &instance))
+		return instance["config"].(map[string]any)["day_max_stops"]
+	}
+	assert.Equal(t, []any{1.0, 1.0}, stops(model.PlanLimits{}, nil, "fast", "relaxed"))
+	assert.Nil(t, stops(model.PlanLimits{}, nil, "fast", "normal"), "no limit without a relaxed member")
+	assert.Equal(t, []any{3.0, 3.0}, stops(model.PlanLimits{MaxStopsPerDay: 3}, nil, "relaxed"))
+	assert.Equal(t, []any{2.0, 2.0}, stops(model.PlanLimits{}, []string{"poi_art", "poi_history", "poi_food"}, "relaxed"))
+}
+
 // travel_pace maps to the solver's fatigue_limit through config, not a hard-coded table.
 func TestBuildInstanceMapsTravelPaceToFatigueLimit(t *testing.T) {
 	members := []service.PlanMember{
