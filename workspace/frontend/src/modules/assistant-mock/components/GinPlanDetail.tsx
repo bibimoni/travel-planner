@@ -59,6 +59,14 @@ const periodOf = (item: PlanItem) => {
 
 const money = (amount: number) => (amount ? formatVnd(amount) : 'Miễn phí');
 
+/** The tickets of a day for one person, without calling an unknown one free. */
+const dayFees = (items: PlanItem[]) => {
+  const total = items.reduce((sum, item) => sum + item.estCostVnd, 0);
+  const unknown = items.filter(item => item.feeUnknown).length;
+  if (!unknown) return total ? `${money(total)} mỗi người` : money(total);
+  return `${total ? `${money(total)} mỗi người, ` : ''}${unknown} điểm chưa rõ giá vé`;
+};
+
 /** Plan detail of a real trip (UC-07-0004): stats, day by day and the map. */
 export function GinPlanDetail({
   tripId,
@@ -117,7 +125,7 @@ export function GinPlanDetail({
   const summary = [
     `${items.length} điểm`,
     `tổng thời gian đi lại khoảng ${durationLabel(travel)}`,
-    `vé tham quan trong ngày: ${money(items.reduce((sum, x) => sum + x.estCostVnd, 0))} mỗi người`,
+    `vé tham quan trong ngày: ${dayFees(items)}`,
     `cả phương án${p.people ? ` cho ${p.people} người` : ''}: ${money(p.totalCostVnd)}, gồm đi lại và chỗ ở`,
     ...(p.costPerPersonVnd === undefined
       ? []
