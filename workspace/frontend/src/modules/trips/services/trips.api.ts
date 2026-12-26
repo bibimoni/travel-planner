@@ -178,6 +178,14 @@ export const tripsApi = {
     };
   },
 
+  /** Trips I left: Gin gives only their id and name, to invite from (UC-04-0001 2.2). */
+  left: async (): Promise<{ id: string; name: string }[]> =>
+    (
+      await api.query<(WireTrip & { left?: boolean })[]>(ENDPOINTS.TRIPS.LIST, {
+        includeLeft: true,
+      })
+    ).filter(row => row.left),
+
   /** A Phó nhóm passes their role to an ordinary member (UC-03-0005 1.2). */
   handOverDeputy: (tripId: string, userId: string) =>
     api.post(`/trips/${tripId}/deputy`, { userId }),

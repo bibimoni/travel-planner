@@ -124,3 +124,72 @@ it('reads the new lịch trình after ITINERARY_CHANGED, so the open dialog work
     )
   ).toEqual(['plan-1', 'plan-2']);
 });
+
+it('lets the Trưởng nhóm send the smallest change after a member left (UC-08-0003 1.2)', async () => {
+  const { sent } = serveGin({
+    [`GET ${base}/live`]: () => ({ data: liveWire('plan-1') }),
+    [`POST ${base}/adjustments`]: () => ({
+      status: 201,
+      data: { posted: true },
+    }),
+    [`QUERY ${base}/adjustments/alternatives`]: () => ({
+      data: {
+        plan_id: 'plan-1',
+        alternatives: [
+          {
+            day: 1,
+            seq: 1,
+            stops: [],
+            kind: 'refit',
+            revision: 'rev-1',
+            cost_delta_vnd: -90000,
+            summary: "Bỏ Gallery d'art, Đền Ngọc Sơn",
+            changes: [
+              { kind: 'drop', text: "Bỏ Gallery d'art" },
+              { kind: 'drop', text: 'Bỏ Đền Ngọc Sơn' },
+            ],
+          },
+        ],
+      },
+    }),
+  });
+  const client = makeQueryClient();
+  client.setQueryData(['auth', 'me'], testUser);
+  render(
+    <QueryClientProvider client={client}>
+      <ReportDialog
+        open
+        canRefit
+        stops={[]}
+        planId='plan-1'
+        tripId={tripId}
+        onOpenChange={() => {}}
+      />
+    </QueryClientProvider>
+  );
+
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole('button', {
+      name: 'Có người rời nhóm: tìm thay đổi ít nhất',
+    })
+  );
+  expect(
+    await screen.findByText("Bỏ Gallery d'art, Đền Ngọc Sơn")
+  ).toBeVisible();
+  await user.click(
+    screen.getByRole('button', { name: 'Gửi đề xuất cho nhóm' })
+  );
+  expect(await screen.findByText('Đã gửi đề xuất cho nhóm')).toBeVisible();
+
+  expect(sent('QUERY', `${base}/adjustments/alternatives`)).toEqual([
+    { refit: true, plan_id: 'plan-1' },
+  ]);
+  expect(sent('POST', `${base}/adjustments`)).toEqual([
+    expect.objectContaining({
+      kind: 'refit',
+      reason: 'other',
+      revision: 'rev-1',
+    }),
+  ]);
+});

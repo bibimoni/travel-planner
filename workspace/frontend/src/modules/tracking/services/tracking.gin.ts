@@ -12,7 +12,10 @@ import { toStop, clockOf } from '@/modules/plans/services/plans.gin';
 import { toUser, type WirePerson } from '@/modules/trips/services/invites.gin';
 
 type WireStop = Omit<PlanItem, 'day'> & { phone?: string };
-type WireChange = { text: string; kind: AdjustmentChoice['kind'] };
+type WireChange = {
+  text: string;
+  kind: Exclude<AdjustmentChoice['kind'], 'refit'>;
+};
 
 export type WireAdjustment = Pick<
   Adjustment,

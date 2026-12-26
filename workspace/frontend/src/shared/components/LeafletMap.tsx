@@ -42,7 +42,7 @@ type LeafletMapProps = {
 };
 
 // The German OSM community's tiles: tile.openstreetmap.org does not resolve on some networks.
-const TILE_URL =
+export const TILE_URL =
   process.env.NEXT_PUBLIC_MAP_TILE_URL ||
   'https://tile.openstreetmap.de/{z}/{x}/{y}.png';
 

@@ -233,6 +233,8 @@ export function LivePage({ tripId }: { tripId: string }) {
   const ended = d.status === 'ended';
   const ongoing = d.status === 'ongoing';
   const isLeader = t.myRole === 'leader';
+  // Before the first day only the Trưởng nhóm may, after a member left (UC-08-0003 1.2).
+  const canReport = ongoing || (isLeader && d.status === 'not_started');
   const stops = day?.stops ?? [];
   const nextIdx = isToday ? stops.findIndex(s => !done.has(s.id)) : -1;
   const next = nextIdx >= 0 ? stops[nextIdx] : undefined;
@@ -250,7 +252,7 @@ export function LivePage({ tripId }: { tripId: string }) {
     !!highlight && freshList && !d.adjustments.some(a => a.id === highlight);
   // What a proposal may still change: not left yet, whichever day is on screen.
   const ahead =
-    d.todayIndex < 0
+    d.todayIndex < 0 && d.status !== 'not_started'
       ? []
       : d.days.flatMap((x, i) =>
           i < d.todayIndex
@@ -539,8 +541,8 @@ export function LivePage({ tripId }: { tripId: string }) {
                 adj={a}
                 key={a.id}
                 tripId={tripId}
+                isLeader={isLeader && !ended}
                 isMine={a.author.id === me.id}
-                isLeader={isLeader && ongoing}
                 highlighted={a.id === highlight}
                 onSendNew={() => setDialog('report')}
               />
@@ -681,7 +683,7 @@ export function LivePage({ tripId }: { tripId: string }) {
         </section>
       </aside>
 
-      {ongoing && (
+      {canReport && (
         <Button
           size='lg'
           variant='kinetic'
@@ -707,6 +709,7 @@ export function LivePage({ tripId }: { tripId: string }) {
         planId={d.planId}
         currentStopId={next?.id}
         open={dialog === 'report'}
+        canRefit={isLeader && isGinTripId(tripId)}
         onOpenChange={o => setDialog(o ? 'report' : null)}
         onAltsChange={showing =>
           router.replace(`${live$}/report${showing ? '/alternatives' : ''}`, {

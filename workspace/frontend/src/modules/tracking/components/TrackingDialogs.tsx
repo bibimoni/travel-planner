@@ -295,6 +295,8 @@ type ReportProps = {
   open: boolean;
   tripId: string;
   planId: string;
+  /** The Trưởng nhóm may ask for a change that fits the members left (UC-08-0003 1.2). */
+  canRefit?: boolean;
   /** Prefilled: the event happening now (step 2). */
   currentStopId?: string;
   onOpenChange: (o: boolean) => void;
@@ -317,6 +319,7 @@ export function ReportDialog({
   onOpenChange,
   onAltsChange,
   currentStopId,
+  canRefit = false,
 }: ReportProps) {
   const alts = useAlternatives(tripId);
   const propose = useProposeAdjustment(tripId);
@@ -366,13 +369,14 @@ export function ReportDialog({
     onOpenChange(o);
   };
 
-  const find = () => {
-    if (!stop) return;
+  const find = (stop?: ItineraryStop) => {
+    const why = stop ? reason : 'other';
+    setReason(why);
     cancelled.current = false;
     setError(null);
     setStage(0);
     alts.mutate(
-      { stop, planId, reason, note: note.trim() || undefined },
+      { stop, planId, reason: why, note: note.trim() || undefined },
       {
         onError: e => !cancelled.current && setError(ApiError.from(e).message),
         onSuccess: r => {
@@ -507,12 +511,21 @@ export function ReportDialog({
                 {error && <FormAlert>{error}</FormAlert>}
                 <Button
                   size='lg'
-                  onClick={find}
                   disabled={!stop}
                   className='w-full'
+                  onClick={() => find(stop)}
                 >
                   Tìm phương án thay thế
                 </Button>
+                {canRefit && (
+                  <Button
+                    variant='outline'
+                    className='w-full'
+                    onClick={() => find()}
+                  >
+                    Có người rời nhóm: tìm thay đổi ít nhất
+                  </Button>
+                )}
               </div>
             )}
           </>

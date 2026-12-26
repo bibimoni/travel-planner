@@ -24,6 +24,8 @@ import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { useTrip } from '@/modules/trips/services/trips.query';
+import { toMemberFit } from '@/modules/plans/services/plans.gin';
+import { MemberFitList } from '@/modules/plans/components/MemberFitList';
 import { formatVnd, formatTime, formatWeekdayDate } from '@/shared/lib/format';
 
 import { useMapPlaces } from '../useMapPlaces';
@@ -114,7 +116,10 @@ export function GinPlanDetail({
     `${items.length} điểm`,
     `tổng thời gian đi lại khoảng ${durationLabel(travel)}`,
     `chi phí trong ngày: ${money(items.reduce((sum, x) => sum + x.estCostVnd, 0))}`,
-    `cả phương án: ${money(p.totalCostVnd)}`,
+    `các điểm trong cả phương án: ${money(p.totalCostVnd)}`,
+    ...(p.costPerPersonVnd === undefined
+      ? []
+      : [`mỗi người khoảng ${money(p.costPerPersonVnd)}, gồm chỗ ở`]),
   ];
   const lodgingRow = (label: string, stop: PlanItem) =>
     lodging && (
@@ -202,6 +207,8 @@ export function GinPlanDetail({
           Phương án này không chốt được nữa.
         </FormAlert>
       )}
+
+      {!!p.fits?.length && <MemberFitList fits={toMemberFit(p.fits)} />}
 
       <div role='tablist' aria-label='Ngày' className='flex flex-wrap gap-2'>
         {p.days.map((d, i) => (

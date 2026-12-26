@@ -18,6 +18,8 @@ import {
   usePlanDetail,
 } from '@/modules/plans/services/plans.query';
 
+import { CompareDays } from './CompareDays';
+
 const COLORS = ['#0B72B9', '#B45309'] as const;
 const pts = (d?: PlanDetail['days'][number]) =>
   (d?.stops ?? []).map(s => ({
@@ -126,6 +128,15 @@ export function ComparePage({
       b: B.plan.fitScore,
       label: 'Hợp ý nhóm',
     },
+    // The server lists the same members, in the same order, for every plan.
+    ...A.memberFit.map(({ user, score }) => ({
+      a: score ?? undefined,
+      fmt: (n: number) => `${n}%`,
+      label: `Hợp ý ${user.fullName}`,
+      b:
+        B.memberFit.find(other => other.user.id === user.id)?.score ??
+        undefined,
+    })),
     {
       label: 'Số ngày',
       a: A.plan.dayCount,
@@ -339,6 +350,13 @@ export function ComparePage({
           </div>
         )}
       </section>
+      {!drawn && (
+        <CompareDays
+          plans={[A, B]}
+          colors={COLORS}
+          names={[planName(A.plan), planName(B.plan)]}
+        />
+      )}
       <div className='mt-6 flex gap-2'>
         <Button asChild variant='outline'>
           <Link href={ROUTES.TRIPS.PLAN(tripId, A.plan.id)}>

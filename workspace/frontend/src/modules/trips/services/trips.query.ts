@@ -30,6 +30,9 @@ export const useTrips = (filter: TripListFilter = {}) =>
     queryFn: () => tripsApi.list(filter),
   });
 
+export const useLeftTrips = () =>
+  useQuery({ queryFn: tripsApi.left, queryKey: ['trips', 'left'] });
+
 export const useTrip = (tripId: string) =>
   useQuery({
     queryKey: tripKeys.detail(tripId),

@@ -50,7 +50,10 @@ export const useKeepAssistantPlan = (tripId: string) => {
         plan,
         ...(items ?? []).filter(item => item.id !== plan.id),
       ]);
-      client.setQueryData(['trips', tripId, 'assistant-plan', id], plan);
+      const detail = ['trips', tripId, 'assistant-plan', id];
+      // Gin sends the fit and the cost per person with the detail only.
+      client.setQueryData<Plan>(detail, old => old && { ...old, ...plan });
+      void client.invalidateQueries({ queryKey: detail });
       void client.invalidateQueries({ queryKey: keptKey(tripId) });
       toast.success('Đã giữ phương án cho chuyến đi.');
       return plan;
