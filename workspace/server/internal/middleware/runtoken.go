@@ -92,8 +92,11 @@ func bearerToken(c *gin.Context) (string, bool) {
 	return token, true
 }
 
-// AgentToolFAQ and AgentToolSuggestItinerary are the tool names a run token may carry.
+// These are the tool names a run token may carry.
 const (
 	AgentToolFAQ              = "faq"
 	AgentToolSuggestItinerary = "suggest_itinerary"
+	AgentToolSearchPlaces     = "search_places"
+	AgentToolDraftTrip        = "draft_trip"
+	AgentToolAdjustItinerary  = "adjust_itinerary"
 )

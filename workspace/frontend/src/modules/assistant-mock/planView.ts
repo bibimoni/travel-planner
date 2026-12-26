@@ -1,5 +1,7 @@
 import type { PlanItem } from './types';
 
+import { formatVnd } from '@/shared/lib/format';
+
 /** Calendar date of day N (1-based) of a plan starting on `start`. */
 export const planDate = (start: string, day: number) => {
   const date = new Date(`${start}T00:00:00`);
@@ -50,4 +52,10 @@ export const durationLabel = (total: number) => {
   const rest = total % 60;
   if (!hours) return `${rest} phút`;
   return rest ? `${hours} giờ ${rest} phút` : `${hours} giờ`;
+};
+
+/** The ticket of a stop for one person; an unknown one is not free. */
+export const feeText = (item: Pick<PlanItem, 'estCostVnd' | 'feeUnknown'>) => {
+  if (item.feeUnknown) return 'Chưa rõ giá vé';
+  return item.estCostVnd ? formatVnd(item.estCostVnd) : 'Miễn phí';
 };

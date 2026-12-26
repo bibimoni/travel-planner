@@ -40,6 +40,7 @@ const STATUS = {
     </Badge>
   ),
 };
+
 /** One adjustment proposal; Trưởng nhóm can apply a pending one (UC-08-0004). */
 export function AdjustmentCard({
   adj,

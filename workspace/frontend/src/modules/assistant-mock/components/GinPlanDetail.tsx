@@ -28,7 +28,9 @@ import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { useTrip } from '@/modules/trips/services/trips.query';
+import { toMemberFit } from '@/modules/plans/services/plans.gin';
 import { LazyLeafletMap } from '@/shared/components/LazyLeafletMap';
+import { MemberFitList } from '@/modules/plans/components/MemberFitList';
 import { formatVnd, formatTime, formatWeekdayDate } from '@/shared/lib/format';
 
 import { useMapPlaces } from '../useMapPlaces';
@@ -36,6 +38,7 @@ import { RemovePlanButton } from './RemovePlanButton';
 import { usePlan, FinalizePlan } from './FinalizePlan';
 import { useKeepAssistantPlan } from './AssistantPlanResults';
 import {
+  feeText,
   planDate,
   legMinutes,
   categoryLabel,
@@ -55,6 +58,14 @@ const periodOf = (item: PlanItem) => {
 };
 
 const money = (amount: number) => (amount ? formatVnd(amount) : 'Miễn phí');
+
+/** The tickets of a day for one person, without calling an unknown one free. */
+const dayFees = (items: PlanItem[]) => {
+  const total = items.reduce((sum, item) => sum + item.estCostVnd, 0);
+  const unknown = items.filter(item => item.feeUnknown).length;
+  if (!unknown) return total ? `${money(total)} mỗi người` : money(total);
+  return `${total ? `${money(total)} mỗi người, ` : ''}${unknown} điểm chưa rõ giá vé`;
+};
 
 /** Plan detail of a real trip (UC-07-0004): stats, day by day and the map. */
 export function GinPlanDetail({
@@ -88,10 +99,12 @@ export function GinPlanDetail({
       })),
     [current]
   );
+  const hotel = (id?: string) => places.data?.find(x => x.id === id);
+  const startBase = current?.startBase;
   const lodging = useMemo(() => {
-    const base = places.data?.find(x => x.base);
+    const base = places.data?.find(x => x.id === startBase);
     return base && { ...base, title: base.name };
-  }, [places.data]);
+  }, [startBase, places.data]);
 
   const back = (
     <Link
@@ -146,22 +159,30 @@ export function GinPlanDetail({
     { Icon: RouteIcon, label: 'Đi lại, khoảng', value: durationLabel(travel) },
     {
       Icon: ReceiptTextIcon,
-      label: 'Chi phí trong ngày',
-      value: money(items.reduce((sum, x) => sum + x.estCostVnd, 0)),
+      value: dayFees(items),
+      label: 'Vé tham quan trong ngày',
     },
-    { Icon: WalletIcon, label: 'Cả phương án', value: money(p.totalCostVnd) },
+    {
+      Icon: WalletIcon,
+      label: `Cả phương án${p.people ? ` cho ${p.people} người` : ''}, gồm đi lại và chỗ ở`,
+      value:
+        money(p.totalCostVnd) +
+        (p.costPerPersonVnd === undefined
+          ? ''
+          : ` (mỗi người khoảng ${money(p.costPerPersonVnd)})`),
+    },
   ];
-  const lodgingRow = (label: string, stop: PlanItem) =>
-    lodging && (
+  const lodgingRow = (label: string, stop: PlanItem, base = hotel(startBase)) =>
+    base && (
       <div className='flex items-center gap-3 rounded-lg border border-dashed bg-card p-3'>
         <span className='grid size-7 shrink-0 place-items-center rounded-full bg-ink text-white'>
           <HouseIcon className='size-4' />
         </span>
         <div className='min-w-0 text-sm'>
           <p className='text-xs text-muted-foreground'>
-            {label} · cách {distanceLabel(lodging, stop)}
+            {label} · cách {distanceLabel(base, stop)}
           </p>
-          <p className='truncate font-bold'>{lodging.name}</p>
+          <p className='truncate font-bold'>{base.name}</p>
         </div>
       </div>
     );
@@ -242,6 +263,8 @@ export function GinPlanDetail({
         </FormAlert>
       )}
 
+      {!!p.fits?.length && <MemberFitList fits={toMemberFit(p.fits)} />}
+
       <div role='tablist' aria-label='Ngày' className='flex flex-wrap gap-2'>
         {p.days.map((d, i) => (
           <button
@@ -321,7 +344,7 @@ export function GinPlanDetail({
                         {item.placeName}
                       </span>
                       <span className='block text-xs text-muted-foreground'>
-                        {[categoryLabel(item.category), money(item.estCostVnd)]
+                        {[categoryLabel(item.category), feeText(item)]
                           .filter(Boolean)
                           .join(' · ')}
                       </span>
@@ -334,7 +357,8 @@ export function GinPlanDetail({
               );
             })}
           </ol>
-          {items.length > 0 && lodgingRow('Về chỗ ở', items.at(-1)!)}
+          {items.length > 0 &&
+            lodgingRow('Về chỗ ở', items.at(-1)!, hotel(current?.endBase))}
         </div>
         <div className='order-first space-y-2 lg:sticky lg:top-20 lg:order-none lg:self-start'>
           <div className='relative h-[360px] overflow-hidden rounded-lg border bg-card shadow-card lg:h-[calc(100dvh-10rem)]'>

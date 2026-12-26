@@ -7,7 +7,7 @@ npm ci --ignore-scripts
 npm test               # build + fake-Pi JSONL behavioral suite
 ```
 
-`HARNESS_SERVICE_TOKEN` authenticates claims; each claimed `run_token` is supplied only to that run's child as `AGENT_RUN_TOKEN` and is never shared between children. `src/gin-tools.ts` is the sole extension and exposes `faq`, `suggest_itinerary`, and the general `ask_user` clarification/choice/confirmation form tool. `ask_user` never opens a blocking `ctx.ui` dialog: it reports its call, aborts only that expected Pi turn, and the Harness translates that abort into a clean `RUN_FINISHED`. Pi gets `--no-session`; `RunAgentInput.messages` is rebuilt into each run's prompt, including standard assistant `toolCalls` and tool answers.
+`HARNESS_SERVICE_TOKEN` authenticates claims; each claimed `run_token` is supplied only to that run's child as `AGENT_RUN_TOKEN` and is never shared between children. `src/gin-tools.ts` is the sole extension and exposes `faq`, `search_places`, `suggest_itinerary`, `adjust_itinerary` (a preview only; the member sends the proposal in the app), and the general `ask_user` clarification/choice/confirmation form tool. `ask_user` never opens a blocking `ctx.ui` dialog: it reports its call, aborts only that expected Pi turn, and the Harness translates that abort into a clean `RUN_FINISHED`. Pi gets `--no-session`; `RunAgentInput.messages` is rebuilt into each run's prompt, including standard assistant `toolCalls` and tool answers.
 
 For plan review, a `suggest_itinerary` result carrying a `form` pauses the run and Gin stores that form itself as the run's pending `ask_user` question, so the model never retypes it. The form carries scalar values and sources, quote-bearing condition sentences and level pickers, preferred/required place flags, warnings, unapplied notes, and conflicts. The answered values are merged into Gin's normalized `input` for `check: false`; Gin recognizes the answer run and owns confirmation; the model has no confirmation flag. A new chat edit starts with a fresh check instead, so old confirmation cannot bypass review. Confirmed input is stored in the owning system request's existing JSON result and reused only while the trip's note fingerprint is unchanged.
 
@@ -22,3 +22,5 @@ HARNESS_LLM_SMOKE=1 LLM_BASE_URL=... LLM_API_KEY=... npm run test:llm
 ```
 
 Without `HARNESS_LLM_SMOKE=1`, `LLM_API_KEY`, or (for the 30-turn case) `LLM_BASE_URL`, the corresponding test is skipped.
+
+To watch the model, start the dev Harness with `HARNESS_DEBUG=true`: `docker logs -f` on it then shows each prompt, the thinking, the tool calls with their results and the answer. It prints what members wrote, so it is off by default.

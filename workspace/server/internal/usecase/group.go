@@ -2,6 +2,8 @@ package usecase
 
 import (
 	"context"
+	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -26,14 +28,15 @@ type (
 	// EditTripInput leaves a nil field unchanged; Revision, when sent, is the version being edited.
 	// Days are YYYY-MM-DD; both sent empty removes them.
 	EditTripInput struct {
-		UserID      string
-		TripID      string
-		Name        *string
-		Description *string
-		Revision    string
-		CoverURL    *string
-		StartDate   *string
-		EndDate     *string
+		UserID        string
+		TripID        string
+		Name          *string
+		Description   *string
+		Revision      string
+		CoverURL      *string
+		DestinationID *string
+		StartDate     *string
+		EndDate       *string
 	}
 
 	MemberActionInput struct {
@@ -61,13 +64,14 @@ type groupUsecase struct {
 	chat          service.ChatService
 	notifications service.NotificationService
 	covers        service.CoverService
+	places        service.PlaceService
 	departures    departureHandler
 }
 
 func NewGroupUsecase(trips service.TripService, members service.MemberService, chat service.ChatService,
-	notifications service.NotificationService, covers service.CoverService, departures departureHandler) GroupUsecase {
+	notifications service.NotificationService, covers service.CoverService, places service.PlaceService, departures departureHandler) GroupUsecase {
 	return &groupUsecase{trips: trips, members: members, chat: chat, notifications: notifications, covers: covers,
-		departures: departures}
+		places: places, departures: departures}
 }
 
 // EditTrip is UC-03-0001.
@@ -102,6 +106,25 @@ func (u *groupUsecase) EditTrip(ctx context.Context, in *EditTripInput) (*TripDe
 		}
 		draft.CoverURL = *in.CoverURL
 	}
+	draft.DestinationID = trip.DestinationID
+	if in.DestinationID != nil {
+		next := strings.TrimSpace(*in.DestinationID)
+		if next != "" {
+			if _, err := uuid.Parse(next); err != nil {
+				return nil, model.InvalidFields{"destination_id": model.RuleInvalid}
+			}
+			if _, err := u.places.Destination(ctx, next); err != nil {
+				if errors.Is(err, model.ErrNotFound) {
+					return nil, model.InvalidFields{"destination_id": model.RuleInvalid}
+				}
+				return nil, err
+			}
+		}
+		if next != trip.DestinationID && trip.ScheduleID != "" {
+			return nil, model.ErrTripDatesLocked
+		}
+		draft.DestinationID = next
+	}
 	draft, err = draft.WithDates(sentDay(in.StartDate, trip.StartDate), sentDay(in.EndDate, trip.EndDate))
 	if err != nil {
 		return nil, err
@@ -116,7 +139,7 @@ func (u *groupUsecase) EditTrip(ctx context.Context, in *EditTripInput) (*TripDe
 	if draft.Name != trip.Name {
 		logSideEffect(ctx, u.chat.RoomRenamed(ctx, trip.ConversationID, draft.Name), "rename chat room")
 	}
-	trip.Name, trip.Description, trip.CoverURL = draft.Name, draft.Description, draft.CoverURL
+	trip.Name, trip.Description, trip.CoverURL, trip.DestinationID = draft.Name, draft.Description, draft.CoverURL, draft.DestinationID
 	trip.StartDate, trip.EndDate = draft.StartDate, draft.EndDate
 	members, err := u.members.List(ctx, trip.GroupID)
 	if err != nil {

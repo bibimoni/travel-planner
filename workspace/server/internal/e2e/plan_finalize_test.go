@@ -8,6 +8,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
+	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
 // tripDate is a day of the trip's clock, counted from today, as the API writes it.
@@ -322,6 +326,45 @@ func TestUC_07_0006_Extra_AgainstDelete(t *testing.T) {
 	})
 }
 
+func TestUC_07_0006_Extra_AgainstADepartureThatInvalidates(t *testing.T) {
+	setup := func(t *testing.T) (*testApp, requestUser, requestUser, string) {
+		app, _, worker := newPlanApp(t)
+		leader := seedRequestUser(t, app, "final-gone", "Hà")
+		leaver := addTripMember(t, app, leader, "final-gone-2", "Linh")
+		worker.answerFeasible()
+		putDeclaration(t, app, leaver, map[string]any{"budget_max": 2000000, "status": "confirmed"})
+		return app, leader, leaver, keptPlan(t, app, leader, "Phố cổ", 10).Data.ID
+	}
+	leaving := func(t *testing.T, app *testApp, leaver requestUser, tripID string) func() groupReply {
+		return func() groupReply { return leave(t, app, leaver.asFriend(), tripID) }
+	}
+	t.Run("departure first", func(t *testing.T) {
+		app, leader, leaver, plan := setup(t)
+		slowUpdates(t, app, "itinerary_plans")
+
+		left, finalized := overlap(leaving(t, app, leaver, leader.tripID),
+			func() groupReply { return finalize(t, app, leader, plan) })
+
+		assert.Equal(t, http.StatusOK, left.Status, left.Code)
+		assert.Equal(t, "PLAN_INVALID", finalized.Code)
+		// The khai báo and the kept phương án were told, no chốt.
+		assertNotFinalized(t, app, leader, 2)
+	})
+	t.Run("finalize first", func(t *testing.T) {
+		app, leader, leaver, plan := setup(t)
+		slowUpdates(t, app, "trips")
+
+		finalized, left := overlap(func() groupReply { return finalize(t, app, leader, plan) },
+			leaving(t, app, leaver, leader.tripID))
+
+		assert.Equal(t, http.StatusOK, finalized.Status, finalized.Code)
+		assert.Equal(t, http.StatusOK, left.Status, left.Code)
+		var feasibility string
+		require.NoError(t, app.DB.Raw(`SELECT feasibility FROM itinerary_plans WHERE itinerary_id = ?`, plan).Scan(&feasibility).Error)
+		assert.Equal(t, "feasible", feasibility, "the lịch trình in force stays valid")
+	})
+}
+
 func TestUC_07_0006_Extra_AgainstHandingOver(t *testing.T) {
 	app, _, worker := newPlanApp(t)
 	leader := seedRequestUser(t, app, "final-hand", "Hà")
@@ -366,6 +409,30 @@ func TestUC_07_0006_Extra_TheTripStartsOnItsFirstDayInVietnam(t *testing.T) {
 	assert.Equal(t, "in_progress", state(leader))
 	assert.Equal(t, "ended", state(ended))
 	assert.Equal(t, "planning", state(unplanned))
+}
+
+func TestUC_03_0001_Extra_DestinationEditLosesToFinalizeBetweenReadAndWrite(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "edit-destination-race", "Hà")
+	worker.answerFeasible()
+	plan := keptPlan(t, app, leader, "Phố cổ", 10).Data
+	trips := service.NewTripService(repository.NewTripRepository(app.DB))
+	before, err := trips.Get(t.Context(), leader.tripID)
+	require.NoError(t, err)
+	expect(t, finalize(t, app, leader, plan.ID), http.StatusOK, "")
+
+	draft := model.TripDraft{Name: before.Name, Description: before.Description, CoverURL: before.CoverURL,
+		DestinationID: destinationID(t, app, "Đà Nẵng")}
+	err = trips.Update(t.Context(), before, draft)
+	require.ErrorIs(t, err, model.ErrTripDatesLocked, "a chốt between read and write wins over a destination change")
+	assert.Equal(t, before.DestinationID, openTrip(t, app, leader.asFriend(), leader.tripID).DestinationID)
+
+	before, err = trips.Get(t.Context(), leader.tripID)
+	require.NoError(t, err)
+	draft.DestinationID, draft.StartDate, draft.EndDate = before.DestinationID, before.StartDate, before.EndDate
+	draft.Name = "Đổi tên sau chốt"
+	require.NoError(t, trips.Update(t.Context(), before, draft), "editing text without changing the destination still works")
+	assert.Equal(t, "Đổi tên sau chốt", openTrip(t, app, leader.asFriend(), leader.tripID).Name)
 }
 
 func TestUC_07_0006_Extra_TheDatesAreLockedAfterwards(t *testing.T) {

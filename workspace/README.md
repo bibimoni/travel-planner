@@ -12,7 +12,7 @@ the system architecture in `report/Pictures/kien-truc-tong-quan.png`.
 | [`server/`](server/)     | Gin API (Go), migrations in `server/migrations/` | Skeleton    |
 | [`tools/`](tools/)       | OpenShell scripts for the Harness sandbox        | Spike done  |
 | [`worker/`](worker/)     | Rust worker: SPIP solver behind the Redis queue  | Solver done |
-| [`seed/`](seed/)         | Hoàn Kiếm place data (OSM, ODbL) and provenance  | Seeded      |
+| [`seed/`](seed/)         | Compendium activities and three-city place data  | Seeded      |
 | —                        | Harness (TypeScript)                             | Not started |
 
 ### frontend/
@@ -36,8 +36,11 @@ accepted (feasibility never comes from the model). Job and result contract:
 
 ### seed/
 
-The curated Hoàn Kiếm places (`pilot_hoankiem_n60_d2_p4.json`, OpenStreetMap, ODbL 1.0 —
-see `seed/hoankiem/PROVENANCE.md` and `NOTICE`), loaded into `places` by `cmd/seed`.
+The 2024 Adult Compendium table (`seed/compendium/activities.csv` with `PROVENANCE.md`) and
+the three-city place catalog (`seed/places/`, OpenStreetMap ODbL 1.0 — see `PROVENANCE.md`
+and `NOTICE`, with official-site facts marked `prepared` until the team confirms them),
+loaded into `activities`, `destinations` and `places` by `cmd/seed` (preview by default,
+`-apply` to write).
 
 Still to come, per the architecture diagram:
 

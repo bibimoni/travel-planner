@@ -9,11 +9,11 @@ import { CircleCheckIcon } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { PageLoader } from '@/shared/components/PageLoader';
+import { ApiError, applyApiErrorsToForm } from '@/shared/lib/api';
 import { useResetPassword } from '@/modules/auth/services/auth.query';
 import { resetPasswordSchema } from '@/modules/auth/validators/authSchemas';
 import {
@@ -79,6 +79,7 @@ export function ResetPasswordForm() {
           router.push(`${ROUTES.AUTH.LOGIN}?reset=1`);
         },
         onError: error => {
+          applyApiErrorsToForm(error, form.setError);
           // The code ran out between the two pages: ask for it again.
           const apiError = ApiError.from(error);
           if (apiError.is('CODE_INVALID') || apiError.is('CODE_EXPIRED')) {

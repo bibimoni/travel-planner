@@ -6,11 +6,16 @@
 #   tools/e2e-stack.sh down    remove its containers, network, volumes and secrets; images stay
 #   tools/e2e-stack.sh ps | logs | start | stop | restart | exec [arguments]   as in docker compose
 #
+#   tools/e2e-stack.sh up harness   build and start optional services as well
+#
 # E2E_HTTP_PORT and E2E_MAIL_PORT, set before the first `up`, change ports 18080 and 18025.
+# For a second copy beside another, set on every call: E2E_PROJECT (name of the project and of its images) and
+# E2E_SUBNET (first two bytes of its /16). E2E_OVERRIDE names one more compose file.
 set -euo pipefail
 
 workspace=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-project=harmotrek-e2e
+export E2E_PROJECT=${E2E_PROJECT:-harmotrek-e2e}
+project=$E2E_PROJECT
 state=$workspace/.e2e
 env_file=$state/env
 
@@ -41,7 +46,7 @@ make_env() {
 
 compose() {
   docker compose --project-name "$project" --env-file "$env_file" --profile dev \
-    -f "$workspace/compose.yaml" -f "$workspace/compose.e2e.yaml" "$@"
+    -f "$workspace/compose.yaml" -f "$workspace/compose.e2e.yaml" ${E2E_OVERRIDE:+-f "$E2E_OVERRIDE"} "$@"
 }
 
 wait_for() {
@@ -74,8 +79,8 @@ set +a
 case $command in
   up)
     # One image at a time keeps a laptop usable.
-    for image in postgres worker api web; do compose build "$image"; done
-    compose up -d nginx mailpit worker
+    for image in postgres worker api web "$@"; do compose build "$image"; done
+    compose up -d nginx mailpit worker "$@"
     wait_for "http://localhost:$E2E_HTTP_PORT/healthz"
     wait_for "http://localhost:$E2E_HTTP_PORT/_matrix/client/versions"
     wait_for "http://localhost:$E2E_HTTP_PORT/login"

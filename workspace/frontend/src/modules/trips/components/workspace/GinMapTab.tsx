@@ -38,13 +38,18 @@ export function GinMapTab({
   const [pick, setPick] = useState(0);
   const [showOthers, setShowOthers] = useState(false);
   const places = useMapPlaces();
-  const lodging = useMemo(() => {
-    const base = places.data?.find(p => p.base);
-    return base && { ...base, title: base.name };
-  }, [places.data]);
-
   const selected = plans.data?.find(p => p.id === planId) ?? plans.data?.[0];
-  const current = selected?.days[Math.min(day, selected.days.length - 1)];
+  // A ngày nghỉ has no stops to draw.
+  const days = useMemo(
+    () => selected?.days.filter(d => d.items.length) ?? [],
+    [selected]
+  );
+  const current = days[Math.min(day, days.length - 1)];
+  const startBase = current?.startBase;
+  const lodging = useMemo(() => {
+    const base = places.data?.find(p => p.id === startBase);
+    return base && { ...base, title: base.name };
+  }, [startBase, places.data]);
   // Kept between renders, so picking a stop does not draw the map again.
   const stops = useMemo(
     () =>
@@ -85,7 +90,7 @@ export function GinMapTab({
       />
     );
 
-  if (!selected || !current?.items.length)
+  if (!selected || !current)
     return (
       <EmptyState
         title='Chưa có lịch trình để hiển thị'
@@ -95,15 +100,14 @@ export function GinMapTab({
 
   const idx = Math.min(pick, stops.length - 1);
 
-  const lodgingRow = (label: string) =>
-    lodging && (
+  const hotel = (id?: string) => places.data?.find(p => p.id === id);
+  const lodgingRow = (label: string, base = hotel(startBase)) =>
+    base && (
       <div className='flex items-center gap-3 px-2 py-1.5'>
         <span className='grid size-6 shrink-0 place-items-center rounded-full bg-ink text-white'>
           <HouseIcon className='size-3.5' />
         </span>
-        <strong className='min-w-0 flex-1 truncate text-sm'>
-          {lodging.name}
-        </strong>
+        <strong className='min-w-0 flex-1 truncate text-sm'>{base.name}</strong>
         <span className='text-xs text-muted-foreground'>{label}</span>
       </div>
     );
@@ -164,13 +168,13 @@ export function GinMapTab({
             {formatWeekdayDate(planDate(selected.startDate, current.day))} ·{' '}
             {stops.length} điểm
           </h3>
-          {selected.days.length > 1 && (
+          {days.length > 1 && (
             <div
               role='tablist'
               aria-label='Ngày'
               className='mb-3 flex gap-1 rounded-md bg-secondary p-1'
             >
-              {selected.days.map((d, i) => (
+              {days.map((d, i) => (
                 <button
                   role='tab'
                   key={d.day}
@@ -222,7 +226,7 @@ export function GinMapTab({
               </li>
             ))}
           </ol>
-          {lodgingRow('Về chỗ ở')}
+          {lodgingRow('Về chỗ ở', hotel(current.endBase))}
         </section>
       </div>
     </div>

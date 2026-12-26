@@ -14,8 +14,8 @@ import (
 var ErrMoneyUnit = errors.New("worker config has no usable solver.money_unit_vnd")
 
 // MoneyUnitVND reads `solver.money_unit_vnd` from the Rust worker's config.yaml. It is the
-// one place that value comes from: the worker solves with it, the seed converts fees with
-// it, and the instance builder multiplies budgets with it, so the operator edits one key.
+// one place that value comes from: the worker solves with it and the instance builder
+// multiplies budgets with it, so the operator edits one key.
 func MoneyUnitVND(path string) (int64, error) {
 	k, err := readWorkerConfig(path)
 	if err != nil {

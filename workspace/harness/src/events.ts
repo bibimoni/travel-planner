@@ -50,7 +50,7 @@ export class EventTranslator {
         const content = contentToText(event.result.content);
         const details = event.result.details as { status?: unknown } | undefined;
         const asks = event.toolName === "ask_user" ? details?.status === "pending"
-          : event.toolName === "suggest_itinerary" && asksForm(details);
+          : (event.toolName === "suggest_itinerary" || event.toolName === "draft_trip") && asksForm(details);
         if (asks && !event.isError) {
           this.waitingForAnswer = true;
         }
@@ -113,7 +113,7 @@ export class EventTranslator {
       }
       case "error": {
         const message: string = typeof event.error === "string" ? event.error : "The model stream failed.";
-        if (this.waitingForAnswer && message === "Request aborted") return [];
+        if (this.waitingForAnswer) return [];
         return this.providerError(message);
       }
       default:
@@ -132,8 +132,8 @@ export class EventTranslator {
       }
       call.open = false;
     }
-    if (message.role === "assistant" && (message.stopReason === "error" || message.errorMessage) &&
-      !(this.waitingForAnswer && message.errorMessage === "Request aborted")) {
+    // After a form is asked the run is being stopped by us, whatever Pi calls the abort.
+    if (message.role === "assistant" && (message.stopReason === "error" || message.errorMessage) && !this.waitingForAnswer) {
       output.push(...this.providerError(message.errorMessage || "The model failed."));
     }
     return output;

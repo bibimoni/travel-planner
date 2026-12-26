@@ -12,7 +12,10 @@ import { toStop, clockOf } from '@/modules/plans/services/plans.gin';
 import { toUser, type WirePerson } from '@/modules/trips/services/invites.gin';
 
 type WireStop = Omit<PlanItem, 'day'> & { phone?: string };
-type WireChange = { text: string; kind: AdjustmentChoice['kind'] };
+type WireChange = {
+  text: string;
+  kind: keyof typeof CHANGE;
+};
 
 export type WireAdjustment = Pick<
   Adjustment,
@@ -47,7 +50,14 @@ export type WireAlternatives = {
   })[];
 };
 
-const CHANGE = { later: 'move', drop: 'remove', replace: 'replace' } as const;
+const CHANGE = {
+  later: 'move',
+  drop: 'remove',
+  replan: 'replace',
+  travel: 'replace',
+  replace: 'replace',
+  warning: 'warning',
+} as const;
 
 const toChanges = (changes: WireChange[]) =>
   changes.map(({ kind, text }) => ({ text, kind: CHANGE[kind] }));

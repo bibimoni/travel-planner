@@ -74,20 +74,23 @@ export class GinTransport {
 export async function callGinTool(
   apiUrl: string,
   runToken: string,
-  name: "faq" | "suggest_itinerary",
+  name: "faq" | "search_places" | "suggest_itinerary" | "draft_trip" | "adjust_itinerary",
   args: Record<string, unknown>,
   timeoutMs: number,
   parentSignal?: AbortSignal,
 ): Promise<unknown> {
-  const path = name === "faq"
-    ? `/api/v1/agent/faq?q=${encodeURIComponent(typeof args.q === "string" ? args.q : "")}`
-    : "/api/v1/agent/suggest-itinerary";
+  // The two reads carry their text in the query, the planning calls their fields in the body.
+  const reads = name === "faq" || name === "search_places";
+  const path = reads
+    ? `/api/v1/agent/${name === "faq" ? "faq" : "places"}?${new URLSearchParams(
+      Object.entries(args).filter((entry): entry is [string, string] => typeof entry[1] === "string"))}`
+    : `/api/v1/agent/${name.replace("_", "-")}`;
   const signals = [AbortSignal.timeout(timeoutMs)];
   if (parentSignal) signals.push(parentSignal);
   const response = await fetch(new URL(path, apiUrl), {
-    method: name === "faq" ? "GET" : "POST",
+    method: reads ? "GET" : "POST",
     headers: { authorization: `Bearer ${runToken}`, "content-type": "application/json" },
-    ...(name === "faq" ? {} : { body: JSON.stringify(args) }),
+    ...(reads ? {} : { body: JSON.stringify(args) }),
     signal: AbortSignal.any(signals),
   });
   if (response.status === 410) throw new HTTPStatusError(response.status, path);

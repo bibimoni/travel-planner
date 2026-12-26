@@ -77,9 +77,6 @@ func (c *Config) LoadAgentContext() error {
 
 func validateAgentContext(context AgentContext) error {
 	var errs []error
-	if strings.TrimSpace(context.ServiceArea) == "" {
-		errs = append(errs, errors.New("agent.context.service_area must name the planning area"))
-	}
 	for name, value := range map[string]int{
 		"agent.context.max_input_tokens":   context.MaxInputTokens,
 		"agent.context.compact_at_tokens":  context.CompactAtTokens,

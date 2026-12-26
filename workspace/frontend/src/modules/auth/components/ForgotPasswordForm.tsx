@@ -12,6 +12,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ROUTES } from '@/shared/constants/routes';
 import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
+import { FormAlert } from '@/shared/components/FormAlert';
 import { useForgotPassword } from '@/modules/auth/services/auth.query';
 import { forgotPasswordSchema } from '@/modules/auth/validators/authSchemas';
 import {
@@ -50,6 +51,9 @@ export function ForgotPasswordForm() {
         Nhập email bạn đã dùng để đăng ký. Chúng tôi sẽ gửi mã xác minh gồm 6
         chữ số, có hiệu lực trong 30 phút.
       </AuthHeading>
+      {forgot.error && (
+        <FormAlert className='mb-4'>{forgot.error.message}</FormAlert>
+      )}
       <Form {...form}>
         <form
           noValidate

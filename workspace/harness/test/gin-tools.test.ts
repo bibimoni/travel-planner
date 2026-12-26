@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { resolve } from "node:path";
 import test from "node:test";
 import ginTools, { asksForm } from "../src/gin-tools.js";
-import { HTTPStatusError } from "../src/gin.js";
+import { callGinTool, HTTPStatusError } from "../src/gin.js";
 
 const bodies = {
   unprocessable: {
@@ -19,6 +19,15 @@ const bodies = {
       status: "infeasible",
       reason: "BUDGET_TOO_LOW",
       detail: "Cần ít nhất 620.000 VND",
+      relax: [{ field: "budget_vnd", to: 620000 }],
+    },
+  },
+  not_found: {
+    success: true,
+    data: {
+      status: "not_found",
+      reason: "NOT_FOUND_IN_TIME",
+      detail: "Chưa tìm được phương án trong thời gian cho phép. Có thể thử với ngân sách 620.000 VND.",
       relax: [{ field: "budget_vnd", to: 620000 }],
     },
   },
@@ -59,6 +68,17 @@ test("an infeasible body reaches the model with relax fields intact", async (t) 
   const result = await toolResult(t, bodies.infeasible);
   const text = JSON.parse(result.content[0].text);
   assert.deepEqual(text, bodies.infeasible.data);
+  assert.equal(text.relax[0]!.field, "budget_vnd");
+  assert.equal(text.relax[0]!.to, 620000);
+  assert.deepEqual(result.details, text);
+});
+
+test("a not_found body reaches the model with relax options intact", async (t) => {
+  const result = await toolResult(t, bodies.not_found);
+  const text = JSON.parse(result.content[0].text);
+  assert.deepEqual(text, bodies.not_found.data);
+  assert.equal(text.status, "not_found");
+  assert.equal(text.reason, "NOT_FOUND_IN_TIME");
   assert.equal(text.relax[0]!.field, "budget_vnd");
   assert.equal(text.relax[0]!.to, 620000);
   assert.deepEqual(result.details, text);
@@ -110,11 +130,49 @@ test("ask_user rejects more than the configured number of questions", async () =
   ] }, undefined, undefined, { abort: () => {} }), /at most 1 question/i);
 });
 
+test("adjust_itinerary asks Gin's own route", async (t) => {
+  const paths: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: any) => {
+    paths.push(new URL(url).pathname);
+    return Response.json({ success: true, data: { plan_id: "p" } });
+  }) as typeof fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  assert.deepEqual(await callGinTool("http://gin.test", "token", "adjust_itinerary", {}, 1000), { plan_id: "p" });
+  assert.deepEqual(paths, ["/api/v1/agent/adjust-itinerary"]);
+});
+
 test("suggest_itinerary exposes the requested plan count", () => {
   const tools = new Map<string, any>();
   ginTools({ on: () => {}, registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
   const schema = tools.get("suggest_itinerary").parameters;
   assert.equal(schema.properties.plan_count.type, "integer");
+});
+
+test("suggest_itinerary takes a shortlist and a part of a plan, but no times or prices", () => {
+  const tools = new Map<string, any>();
+  ginTools({ on: () => {}, registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  const { properties } = tools.get("suggest_itinerary").parameters;
+  assert.equal(properties.place_ids.items.type, "string");
+  assert.deepEqual([properties.plan_id.type, properties.from_day.type, properties.to_day.type], ["string", "integer", "integer"]);
+  assert.deepEqual(Object.keys(properties).filter((name) => /arrive|depart|price|cost|time/.test(name)), []);
+});
+
+test("suggest_itinerary takes the limits for the rest of a running trip", () => {
+  const tools = new Map<string, any>();
+  ginTools({ on: () => {}, registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  const { rest, lighter, max_stops_per_day, day_start, pace } = tools.get("suggest_itinerary").parameters.properties;
+  assert.deepEqual([rest.type, lighter.type, max_stops_per_day.type, day_start.type], ["boolean", "boolean", "integer", "string"]);
+  assert.deepEqual(pace.anyOf.map((value: any) => value.const), ["relaxed", "normal", "fast"]);
+});
+
+test("suggest_itinerary knows the ways of travelling Gin accepts", () => {
+  const tools = new Map<string, any>();
+  ginTools({ on: () => {}, registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  const { travel_modes, own_vehicle, own_vehicle_days } = tools.get("suggest_itinerary").parameters.properties;
+  assert.deepEqual(travel_modes.items.anyOf.map((mode: any) => mode.const), ["walk", "motorbike", "car"]);
+  assert.deepEqual(own_vehicle.anyOf.map((mode: any) => mode.const), ["own_motorbike", "own_car"]);
+  assert.equal(own_vehicle_days.items.type, "integer");
 });
 
 test("suggest_itinerary accepts exactly five typed condition effects", () => {
@@ -224,4 +282,29 @@ test("a suggest_itinerary form pauses the run; a result without one does not", (
   assert.equal(asksForm({ status: "ready", input: {} }), false);
   assert.equal(asksForm({ status: "ready", form: null }), false);
   assert.equal(asksForm(undefined), false);
+});
+
+test("draft_trip pauses on Gin's form and tells the model never to make up a flight", async (t) => {
+  const tools = new Map<string, any>();
+  ginTools({ on: () => {}, registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  const tool = tools.get("draft_trip");
+  assert.match(tool.description, /Never make up a flight number, a time or a price/);
+  const { stays, transfers } = tool.parameters.properties;
+  assert.deepEqual(stays.items.required, ["destination", "days"]);
+  assert.deepEqual(transfers.items.properties.mode.anyOf.map((mode: any) => mode.const), ["flight", "train", "coach"]);
+  for (const field of ["code", "depart_at", "arrive_at", "price_vnd"]) {
+    assert.match(transfers.items.properties[field].description, /only when the sender said it/, field);
+  }
+  assert.equal(tools.get("suggest_itinerary").parameters.properties.outline.type, "boolean");
+  const skip = tools.get("suggest_itinerary").parameters.properties;
+  assert.equal(skip.skip_destination.type, "string");
+  assert.deepEqual(skip.free_days.anyOf.map((value: any) => value.const), ["stay_longer", "go_on_early", "go_home"]);
+  const root = resolve(new URL("..", import.meta.url).pathname, "..");
+  for (const file of ["SYSTEM.md", "skills/suggest-itinerary/SKILL.md"]) {
+    const text = await readFile(resolve(root, "../config/harness", file), "utf8");
+    assert.match(text, /draft_trip/);
+    assert.match(text, /trip_outline/);
+    assert.match(text, /outline: true/);
+    assert.match(text, /skip_destination/);
+  }
 });

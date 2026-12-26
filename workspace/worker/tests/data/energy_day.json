@@ -1,0 +1,225 @@
+{
+ "instance": {
+  "schema": "spip-instance/1",
+  "id": "energy-day",
+  "provenance": {},
+  "config": {
+   "days": 1,
+   "day_start_abs": [
+    480
+   ],
+   "day_budget": [
+    780
+   ],
+   "money_budget": 300,
+   "k_alternatives": 1,
+   "min_diversity": 0,
+   "lambda_day": 0.5,
+   "lambda_member": 1,
+   "cost_weight_money": 0.002,
+   "cost_weight_time": 0.001,
+   "travel_mode": "walk"
+  },
+  "party": {
+   "members": [
+    {
+     "id": "a",
+     "weight": 0.5
+    },
+    {
+     "id": "b",
+     "weight": 0.5
+    }
+   ],
+   "normalizers": {
+    "a": 3,
+    "b": 3
+   },
+   "fatigue_limit": {
+    "a": 220,
+    "b": 750
+   }
+  },
+  "travel": {
+   "modes": {
+    "walk": {
+     "speed_kmh": 4.5,
+     "cost_per_km": 0,
+     "cost_kind": "flat",
+     "fatigue_per_min": 2.8
+    }
+   },
+   "buckets": [
+    [
+     0,
+     1440,
+     1
+    ]
+   ],
+   "matrix": {
+    "walk": {
+     "h|sight": 20,
+     "sight|lunch": 10,
+     "lunch|museum": 10,
+     "museum|h": 20
+    }
+   },
+   "matrix_km": {
+    "walk": {
+     "h|sight": 1.5,
+     "sight|lunch": 0.75,
+     "lunch|museum": 0.75,
+     "museum|h": 1.5
+    }
+   }
+  },
+  "places": [
+   {
+    "id": "h",
+    "name": "Hotel",
+    "kind": "base",
+    "lat": 21.0,
+    "lon": 105.8,
+    "duration": 0,
+    "fee": 0,
+    "fee_kind": "shared",
+    "windows": {},
+    "values": {
+     "a": 0,
+     "b": 0
+    }
+   },
+   {
+    "id": "sight",
+    "name": "sight",
+    "kind": "poi",
+    "lat": 21.0,
+    "lon": 105.801,
+    "duration": 60,
+    "fee": 0,
+    "fee_kind": "per_person",
+    "windows": {
+     "1": [
+      [
+       480,
+       1260
+      ]
+     ]
+    },
+    "values": {
+     "a": 1,
+     "b": 1
+    },
+    "fatigue": 150,
+    "category": "culture"
+   },
+   {
+    "id": "lunch",
+    "name": "lunch",
+    "kind": "poi",
+    "lat": 21.0,
+    "lon": 105.80199999999999,
+    "duration": 60,
+    "fee": 0,
+    "fee_kind": "per_person",
+    "windows": {
+     "1": [
+      [
+       480,
+       1260
+      ]
+     ]
+    },
+    "values": {
+     "a": 1,
+     "b": 1
+    },
+    "fatigue": -550,
+    "category": "culture",
+    "recovers": true,
+    "recovery_cap": 550
+   },
+   {
+    "id": "museum",
+    "name": "museum",
+    "kind": "poi",
+    "lat": 21.0,
+    "lon": 105.803,
+    "duration": 60,
+    "fee": 0,
+    "fee_kind": "per_person",
+    "windows": {
+     "1": [
+      [
+       480,
+       1260
+      ]
+     ]
+    },
+    "values": {
+     "a": 1,
+     "b": 1
+    },
+    "fatigue": 200,
+    "category": "culture"
+   }
+  ],
+  "start_base": "h",
+  "lodging_cost": {
+   "h": 0
+  },
+  "end_base_fixed": "h"
+ },
+ "output": {
+  "schema": "harmotrek-solve-output/1",
+  "plan_id": "energy-day",
+  "status": "feasible",
+  "plans": [
+   {
+    "days": [
+     {
+      "day": 1,
+      "start_base": "h",
+      "end_base": "h",
+      "visits": [
+       {
+        "place_id": "sight",
+        "arrive": 500,
+        "start": 500,
+        "depart": 560,
+        "offset": 20,
+        "travel": {
+         "mode": "walk"
+        }
+       },
+       {
+        "place_id": "lunch",
+        "arrive": 570,
+        "start": 570,
+        "depart": 630,
+        "offset": 90,
+        "travel": {
+         "mode": "walk"
+        }
+       },
+       {
+        "place_id": "museum",
+        "arrive": 640,
+        "start": 640,
+        "depart": 700,
+        "offset": 160,
+        "travel": {
+         "mode": "walk"
+        }
+       }
+      ],
+      "return_travel": {
+       "mode": "walk"
+      }
+     }
+    ],
+    "objective": {}
+   }
+  ]
+ }
+}

@@ -35,9 +35,10 @@ type placeResponse struct {
 	Lat      float64 `json:"lat"`
 	Lon      float64 `json:"lon"`
 	// Base marks the lodging every plan day starts from and returns to.
-	Base         bool          `json:"base,omitempty"`
-	VisitMinutes int           `json:"visit_minutes"`
-	Windows      []placeWindow `json:"windows"`
+	Base         bool `json:"base,omitempty"`
+	VisitMinutes int  `json:"visit_minutes"`
+	// Windows are today's opening hours; empty when they are unknown.
+	Windows []placeWindow `json:"windows"`
 }
 
 type placeWindow struct {

@@ -14,11 +14,15 @@ const (
 	NotificationEventFriendRequestAccepted NotificationEventType = "friend_request.accepted"
 	NotificationEventPlanDeleted           NotificationEventType = "plan.deleted"
 	NotificationEventPlanFinalized         NotificationEventType = "plan.finalized"
+	NotificationEventPlanRecalculated      NotificationEventType = "plan.recalculated"
+	NotificationEventBudgetTooLow          NotificationEventType = "requirement.budget_too_low"
+	NotificationEventPlanResuggestFailed   NotificationEventType = "plan.resuggest_failed"
 	NotificationEventTripInviteReceived    NotificationEventType = "trip_invite.received"
 	NotificationEventTripInviteRevoked     NotificationEventType = "trip_invite.revoked"
 	NotificationEventRoleChanged           NotificationEventType = "group.role_changed"
 	NotificationEventMemberRemoved         NotificationEventType = "group.member_removed"
 	NotificationEventTripEnded             NotificationEventType = "trip.ended"
+	NotificationEventTripWarning           NotificationEventType = "trip.warning"
 )
 
 // NotificationPayload is producer-supplied public content; private member fields are not accepted here.

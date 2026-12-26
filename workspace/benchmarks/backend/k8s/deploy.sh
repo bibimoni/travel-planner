@@ -94,7 +94,7 @@ configmap postgres-initdb --from-file="01-roles-and-databases.sh=$ROOT/config/po
 configmap api-config --from-file="config.yaml=$ROOT/config/api/config.yaml" --from-file="faq.md=$ROOT/config/api/faq.md"
 configmap worker-config --from-file="config.yaml=$ROOT/config/worker/config.yaml"
 configmap harness-config --from-file="config.yaml=$ROOT/config/harness/config.yaml" --from-file="SYSTEM.md=$ROOT/config/harness/SYSTEM.md" --from-file="models.json=$ROOT/config/harness/models.json"
-configmap seed-file --from-file="pilot_hoankiem_n60_d2_p4.json=$ROOT/seed/hoankiem/pilot_hoankiem_n60_d2_p4.json"
+configmap seed-file --from-file="$ROOT/seed/places/places.json" --from-file="$ROOT/seed/places/ai-activities.json" --from-file="$ROOT/seed/compendium/activities.csv"
 configmap migrations --from-file="$ROOT/server/migrations/"
 configmap terms-sql --from-file="01-terms.sql=$ROOT/config/postgres/seed/01-terms.sql"
 configmap seaweedfs-config --from-file="start.sh=$ROOT/config/seaweedfs/start.sh"

@@ -57,9 +57,9 @@ const (
 	PathLeave   = "/leave"
 	PathRole    = "/role"
 	PathLeader  = "/leader"
-	PathPlaces  = "/map/places"
 	PathDeputy  = "/deputy"
 
+	PathMapPlaces        = "/map/places"
 	PathInviteCandidates = "/invite-candidates"
 	PathInviteLink       = "/invite-link"
 	PathInvitations      = "/invitations"
@@ -69,6 +69,7 @@ const (
 	PathRevoke           = "/revoke"
 	PathRequirements     = "/requirements"
 
+	PathDestinations = "/destinations"
 	PathTrips        = "/trips"
 	PathUploadImages = "/uploads/images"
 	PathTripID       = "/:" + ParamTripID
@@ -92,6 +93,9 @@ const (
 	PathEvents          = "/events"
 
 	PathSuggestItinerary = "/suggest-itinerary"
+	PathDraftTrip        = "/draft-trip"
+	PathPlaces           = "/places"
+	PathAdjustItinerary  = "/adjust-itinerary"
 
 	PathPlans          = "/plans"
 	PathPlanParameters = "/plan-parameters"
@@ -99,10 +103,15 @@ const (
 	PathSuggest        = "/suggest"
 	PathKeep           = "/keep"
 	PathFinalize       = "/finalize"
+	PathTravel         = "/travel"
+	PathRidePrices     = "/ride-prices"
 	PathPlanID         = "/:" + ParamPlanID
 	PathLive           = "/live"
 	PathItineraryICS   = "/itinerary.ics"
+	PathOutline        = "/outline"
+	PathConfirm        = "/confirm"
 	PathAdjustments    = "/adjustments"
+	PathRest           = "/rest"
 	PathAlternatives   = "/alternatives"
 	PathAdjustmentID   = "/:" + ParamAdjustmentID
 	PathPost           = "/post"

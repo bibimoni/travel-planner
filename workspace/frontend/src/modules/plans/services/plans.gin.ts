@@ -1,8 +1,12 @@
 import type { Plan, PlanItem } from '@/modules/assistant-mock/types';
-import type { PlanDetail, ItineraryStop } from '@/modules/plans/types';
+import type {
+  MemberFit,
+  PlanDetail,
+  ItineraryStop,
+} from '@/modules/plans/types';
 
-import { formatVnd } from '@/shared/lib/format';
-import { categoryLabel } from '@/modules/assistant-mock/planView';
+import { toUser } from '@/modules/trips/services/invites.gin';
+import { feeText, categoryLabel } from '@/modules/assistant-mock/planView';
 
 /** "08:00" of a time from Gin, which always writes them on Vietnam's clock. */
 export const clockOf = (iso: string) => iso.slice(11, 16);
@@ -25,7 +29,7 @@ export const toStop = (
   detail: [
     categoryLabel(item.category),
     `rời đi ${clockOf(item.departAt)}`,
-    item.estCostVnd ? formatVnd(item.estCostVnd) : 'Miễn phí',
+    feeText(item),
   ]
     .filter(Boolean)
     .join(' · '),
@@ -37,21 +41,45 @@ const dateOf = (start: string, day: number) => {
   return date.toISOString().slice(0, 10);
 };
 
-/** Gin computes no fit per member and no walking distance, so those stay out. */
+/** Every day of the plan's dates: Gin leaves out a day without stops. */
+const planDays = (plan: Plan): PlanDetail['days'] => {
+  const days: PlanDetail['days'] = [];
+  for (
+    let day = 1, date = plan.startDate;
+    date <= plan.endDate;
+    date = dateOf(plan.startDate, ++day)
+  ) {
+    const items = plan.days.find(d => d.day === day)?.items ?? [];
+    days.push({ date, stops: items.map(item => toStop(item, day)) });
+  }
+  return days;
+};
+
+/** The declared wishes a plan meets, of the others only the shared ones. */
+export const toMemberFit = (fits: Plan['fits'] = []): MemberFit[] =>
+  fits.map(({ met, total, ...person }) => ({
+    user: toUser(person),
+    score: total ? Math.round((met / total) * 100) : null,
+    note: total
+      ? `Đáp ứng ${met}/${total} mong muốn đã khai`
+      : 'Chưa có mục nào để so',
+  }));
+
+const costPerPerson = (plan: Plan) =>
+  plan.costPerPersonVnd ?? Math.round(plan.totalCostVnd / (plan.people || 1));
+
+/** Gin computes no fit for the whole nhóm and no walking distance, so those stay out. */
 export const toPlanDetail = (plan: Plan): PlanDetail => ({
-  memberFit: [],
-  totalCost: plan.totalCostVnd,
+  days: planDays(plan),
+  totalCost: costPerPerson(plan),
+  memberFit: toMemberFit(plan.fits),
   invalidPlaces: (plan.invalidPlaces ?? []).map(place => place.name),
-  days: plan.days.map(({ day, items }) => ({
-    date: dateOf(plan.startDate, day),
-    stops: items.map(item => toStop(item, day)),
-  })),
   plan: {
     label: '',
     id: plan.id,
     title: plan.title,
-    dayCount: plan.days.length,
-    costPerPerson: plan.totalCostVnd,
+    dayCount: planDays(plan).length,
+    costPerPerson: costPerPerson(plan),
     stopCount: plan.days.reduce((sum, { items }) => sum + items.length, 0),
     keptBy: {
       id: plan.keptBy ?? '',

@@ -269,6 +269,8 @@ export function LivePage({ tripId }: { tripId: string }) {
   const ended = d.status === 'ended';
   const ongoing = d.status === 'ongoing';
   const isLeader = t.myRole === 'leader';
+  // Before the first day only the Trưởng nhóm may, after a member left (UC-08-0003 1.2).
+  const canReport = ongoing || (isLeader && d.status === 'not_started');
   const stops = day?.stops ?? [];
   const nextIdx = isToday ? stops.findIndex(s => !done.has(s.id)) : -1;
   const next = nextIdx >= 0 ? stops[nextIdx] : undefined;
@@ -286,7 +288,7 @@ export function LivePage({ tripId }: { tripId: string }) {
     !!highlight && freshList && !d.adjustments.some(a => a.id === highlight);
   // What a proposal may still change: not left yet, whichever day is on screen.
   const ahead =
-    d.todayIndex < 0
+    d.todayIndex < 0 && d.status !== 'not_started'
       ? []
       : d.days.flatMap((x, i) =>
           i < d.todayIndex
@@ -602,10 +604,12 @@ export function LivePage({ tripId }: { tripId: string }) {
                     key={a.id}
                     tripId={tripId}
                     current={dayOf(a)}
+                    isLeader={isLeader && !ended}
                     isMine={a.author.id === me.id}
-                    isLeader={isLeader && ongoing}
                     highlighted={a.id === highlight}
-                    onSendNew={ongoing ? () => setDialog('report') : undefined}
+                    onSendNew={
+                      canReport ? () => setDialog('report') : undefined
+                    }
                   />
                 )
               )}
@@ -770,7 +774,7 @@ export function LivePage({ tripId }: { tripId: string }) {
           </section>
         </div>
 
-        {ongoing && (
+        {canReport && (
           <div className='sticky bottom-0 z-20 flex gap-2 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'>
             {pending.length > 0 && (
               <Button
@@ -814,6 +818,7 @@ export function LivePage({ tripId }: { tripId: string }) {
         isLeader={isLeader}
         currentStopId={next?.id}
         open={dialog === 'report'}
+        canRefit={isLeader && isGinTripId(tripId)}
         days={isGinTripId(tripId) ? d.days : undefined}
         onOpenChange={o => setDialog(o ? 'report' : null)}
         onAltsChange={showing =>

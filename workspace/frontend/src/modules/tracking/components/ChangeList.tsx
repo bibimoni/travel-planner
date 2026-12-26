@@ -6,6 +6,7 @@ import {
   ClockIcon,
   MinusIcon,
   WalletIcon,
+  TriangleAlertIcon,
   ArrowLeftRightIcon,
 } from 'lucide-react';
 
@@ -20,6 +21,11 @@ const MARK = {
     word: 'Bỏ',
     Icon: MinusIcon,
     className: 'text-destructive-text',
+  },
+  warning: {
+    word: 'Lưu ý',
+    Icon: TriangleAlertIcon,
+    className: 'text-warning-text',
   },
 };
 
@@ -39,27 +45,29 @@ export function ChangeList({
   diff?: StopDiff;
   changes: AdjustmentChange[];
 }) {
+  const compared = !!diff?.changes.length;
+  // The comparison only knows the stops, so the server's warnings stay beside it.
+  const words = compared ? changes.filter(c => c.kind === 'warning') : changes;
   return (
     <ul
       className='space-y-1.5 text-sm'
       aria-label='Khác biệt với lịch hiện hành'
     >
-      {diff?.changes.length
-        ? diff.changes.map(c => (
-            <Row kind={c.kind} key={`${c.kind}-${c.name}-${c.time}`}>
-              <span className={cn(c.kind === 'remove' && 'line-through')}>
-                <span className='tnum'>
-                  {c.was ? `${c.was} → ${c.time}` : c.time}
-                </span>{' '}
-                {c.name}
-              </span>
-            </Row>
-          ))
-        : changes.map(c => (
-            <Row key={c.text} kind={c.kind}>
-              {c.text}
-            </Row>
-          ))}
+      {diff?.changes.map(c => (
+        <Row kind={c.kind} key={`${c.kind}-${c.name}-${c.time}`}>
+          <span className={cn(c.kind === 'remove' && 'line-through')}>
+            <span className='tnum'>
+              {c.was ? `${c.was} → ${c.time}` : c.time}
+            </span>{' '}
+            {c.name}
+          </span>
+        </Row>
+      ))}
+      {words.map(c => (
+        <Row key={c.text} kind={c.kind}>
+          {c.text}
+        </Row>
+      ))}
       {diff && (
         <li className='flex gap-2 text-muted-foreground'>
           <WalletIcon aria-hidden className='mt-0.5 size-4 shrink-0' />

@@ -26,7 +26,7 @@ export type AdjustmentStatus = 'pending' | 'applied' | 'expired';
 
 export type AdjustmentChange = {
   text: string;
-  kind: 'add' | 'move' | 'remove' | 'replace';
+  kind: 'add' | 'move' | 'remove' | 'replace' | 'warning';
 };
 
 export type Adjustment = {
@@ -55,7 +55,7 @@ export type AdjustmentChoice = {
   planId: string;
   placeId?: string;
   revision: string;
-  kind: 'drop' | 'later' | 'replace';
+  kind: 'drop' | 'later' | 'refit' | 'replace';
 };
 
 /** A checked alternative for the remaining part, private to the sender (UC-08-0003 step 5). */

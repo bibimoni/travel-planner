@@ -130,7 +130,7 @@ export function RegisterCodeForm() {
   const expired = error?.is('CODE_EXPIRED');
   const shown = expired
     ? 'Mã đã hết hạn hoặc nhập sai quá số lần cho phép. Hãy gửi mã mới.'
-    : error && !error.is('CODE_INVALID') && !Object.keys(error.details).length
+    : error && !error.is('CODE_INVALID')
       ? error.message
       : resendError?.message;
 

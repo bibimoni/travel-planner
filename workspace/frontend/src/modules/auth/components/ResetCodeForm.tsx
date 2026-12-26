@@ -67,10 +67,7 @@ export function ResetCodeForm() {
 
   const error = check.error ? ApiError.from(check.error) : null;
   const expired = error?.is('CODE_EXPIRED');
-  const shown =
-    error && !error.is('CODE_INVALID') && !Object.keys(error.details).length
-      ? error.message
-      : null;
+  const shown = error && !error.is('CODE_INVALID') ? error.message : null;
 
   return (
     <>

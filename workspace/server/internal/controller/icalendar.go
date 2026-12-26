@@ -14,6 +14,7 @@ import (
 
 const (
 	icsTime = "20060102T150405Z"
+	icsDate = "20060102"
 	// icsLineOctets is the longest line RFC 5545 allows, without its line break.
 	icsLineOctets = 75
 )
@@ -28,35 +29,91 @@ func iCalendar(out *usecase.ExportOutput) []byte {
 	line("PRODID", "-//HarmoTrek//Itinerary//VI")
 	line("X-WR-CALNAME", icsText(out.Trip.Name))
 	written := map[string]bool{}
+	event := func(uid string, cancelled bool, fields func()) {
+		if written[uid] {
+			return
+		}
+		written[uid] = true
+		line("BEGIN", "VEVENT")
+		line("UID", uid)
+		line("DTSTAMP", out.Now.UTC().Format(icsTime))
+		// Grows with every applied đề xuất, so that a calendar takes the newer file's word.
+		line("SEQUENCE", strconv.Itoa(len(out.Replaced)))
+		if cancelled {
+			line("STATUS", "CANCELLED")
+		}
+		fields()
+		line("END", "VEVENT")
+	}
 	events := func(plan model.Plan, cancelled bool) {
 		visits := map[string]int{}
 		for _, day := range plan.Days {
-			for _, stop := range day.Items {
+			for index, stop := range day.Items {
 				visits[stop.PlaceID]++
 				// Neither the plan nor the position: an applied đề xuất điều chỉnh changes both, and the event must stay the same.
-				uid := fmt.Sprintf("%s-%s-%d@harmotrek", out.Trip.ID, stop.PlaceID, visits[stop.PlaceID])
-				if written[uid] {
-					continue
-				}
-				written[uid] = true
-				line("BEGIN", "VEVENT")
-				line("UID", uid)
-				line("DTSTAMP", out.Now.UTC().Format(icsTime))
-				// Grows with every applied đề xuất, so that a calendar takes the newer file's word.
-				line("SEQUENCE", strconv.Itoa(len(out.Replaced)))
-				if cancelled {
-					line("STATUS", "CANCELLED")
-				}
-				line("DTSTART", stop.ArriveAt.UTC().Format(icsTime))
-				// RFC 5545 refuses an end that is not after the start; without one, the event lasts no time.
-				if stop.DepartAt.After(stop.ArriveAt) {
-					line("DTEND", stop.DepartAt.UTC().Format(icsTime))
-				}
-				line("SUMMARY", icsText(stop.PlaceName))
-				line("LOCATION", icsText(stop.PlaceName))
-				line("GEO", fmt.Sprintf("%.6f;%.6f", stop.Lat, stop.Lon))
-				line("END", "VEVENT")
+				event(fmt.Sprintf("%s-%s-%d@harmotrek", out.Trip.ID, stop.PlaceID, visits[stop.PlaceID]), cancelled, func() {
+					line("DTSTART", stop.ArriveAt.UTC().Format(icsTime))
+					// RFC 5545 refuses an end that is not after the start; without one, the event lasts no time.
+					if stop.DepartAt.After(stop.ArriveAt) {
+						line("DTEND", stop.DepartAt.UTC().Format(icsTime))
+					}
+					line("SUMMARY", icsText(stop.PlaceName))
+					line("LOCATION", icsText(stop.PlaceName))
+					var notes []string
+					if stop.HoursUnknown {
+						notes = append(notes, "Giờ mở cửa: chưa rõ")
+					}
+					if stop.FeeUnknown {
+						notes = append(notes, "Phí vào cửa: chưa rõ")
+					}
+					if stop.Travel != nil {
+						notes = append(notes, "Đến đây: "+stop.Travel.Text())
+					}
+					if day.Return != nil && index == len(day.Items)-1 {
+						notes = append(notes, "Về khách sạn: "+day.Return.Text())
+					}
+					if len(notes) > 0 {
+						line("DESCRIPTION", icsText(strings.Join(notes, "\n")))
+					}
+					line("GEO", fmt.Sprintf("%.6f;%.6f", stop.Lat, stop.Lon))
+				})
 			}
+		}
+		if plan.Outline == nil {
+			return
+		}
+		wholeDay := func(day int) { line("DTSTART;VALUE=DATE", plan.StartDate.AddDate(0, 0, day-1).Format(icsDate)) }
+		for index, transfer := range plan.Outline.Transfers {
+			if transfer.None() {
+				continue
+			}
+			// The times are in it: another flight on the same way is another event.
+			uid := fmt.Sprintf("%s-transfer-%s-%s", out.Trip.ID, transfer.FromID, transfer.ToID)
+			first, _ := plan.Outline.Range(index + 1)
+			if transfer.Booked() {
+				uid += transfer.DepartAt.UTC().Format("-" + icsTime)
+			} else {
+				uid += fmt.Sprintf("-%d", first)
+			}
+			event(uid+"@harmotrek", cancelled, func() {
+				if transfer.Booked() {
+					line("DTSTART", transfer.DepartAt.UTC().Format(icsTime))
+					line("DTEND", transfer.ArriveAt.UTC().Format(icsTime))
+				} else {
+					wholeDay(first)
+					line("DESCRIPTION", icsText(transfer.TypicalText()))
+				}
+				line("SUMMARY", icsText(transfer.Name()))
+			})
+		}
+		for day := 1; day <= plan.Outline.DayCount(); day++ {
+			if !plan.Outline.RestDay(day) {
+				continue
+			}
+			event(fmt.Sprintf("%s-rest-%s@harmotrek", out.Trip.ID, plan.StartDate.AddDate(0, 0, day-1).Format(icsDate)), cancelled, func() {
+				wholeDay(day)
+				line("SUMMARY", icsText("Ngày nghỉ ở "+plan.Outline.Stays[plan.Outline.StayOn(day)].Destination))
+			})
 		}
 	}
 	events(out.Plan, false)

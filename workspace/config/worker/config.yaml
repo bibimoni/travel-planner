@@ -34,12 +34,30 @@ solver:
   k: 1
   # F9 Jaccard floor; Gin reads this same file and writes it into each instance.
   min_diversity: 0.05
-  # Fresh-seed attempts per alternative and greedy fan-out used to escape near-duplicates.
-  diversity_max_attempts: 8
+  # Greedy insertion fan-out used by later alternatives and retries to escape near-duplicates.
   diversity_top_jitter: 3
+  # Node budget for retrying required-place insertion when the first pass fails.
+  mandatory_max_nodes: 2000
+  # ALNS iteration budget: clamp(iterations_per_poi_day * n_pois * days, min_iterations, max_iterations).
+  # 2026-12-23 measurement (benchmarks/solver/README.md): 5000 gives 1500-4800 iterations
+  # within 10 s for n=20/40/60; n60_d2_p2 still reaches the 10 s clock.
+  min_iterations: 1500
+  max_iterations: 5000
+  iterations_per_poi_day: 40
+  # Rounds for the local-search baseline.
+  local_iterations: 200
   # Wall-clock budget per job; a job solved faster keeps its best plan.
   time_limit_s: 10
+  # Wall-clock cap for the no-plan relaxation diagnosis inside the total budget.
+  diagnosis_time_limit_s: 2
+  # Part of the total budget kept for finding missing different plans; unused when one plan is asked.
+  different_plan_time_limit_s: 1
+  # Part of the total budget kept for a search with walks above travel_modes.walk.max_minutes; used only when
+  # the budget does not pay the rides and a day would stay without stops, or no plan is found at all.
+  long_walk_time_limit_s: 5
+  # Restarts stop after this many consecutive attempts without a better/more diverse plan set.
+  restarts_without_improvement: 5
   # Longer requests are dead-lettered (the instance builder never plans beyond a week).
   max_days: 7
-  # Instance money unit → VND; the seed's fees, budget and lodging use it.
+  # Money unit: the instance builder converts VND fees, budget and lodging with it; the worker solves in it.
   money_unit_vnd: 1000

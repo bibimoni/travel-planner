@@ -24,6 +24,7 @@ type CreateTripParams struct {
 	StartDate      time.Time
 	EndDate        time.Time
 	CoverURL       string
+	DestinationID  string
 }
 
 // TripRepository reads and writes the chuyến đi and its planned dates.
@@ -36,8 +37,10 @@ type TripRepository interface {
 	GetByID(ctx context.Context, id string) (model.Trip, error)
 	// IDs lists every chuyến đi, ended and archived included, oldest first.
 	IDs(ctx context.Context) ([]string, error)
-	// List returns the chuyến đi the person is an active member of, newest first.
-	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
+	// Running lists every chuyến đi that is đang diễn ra and follows a lịch trình, oldest first.
+	Running(ctx context.Context) ([]model.Trip, error)
+	// List returns the chuyến đi the person is an active member of, newest first, and with includeLeft also those they left.
+	List(ctx context.Context, userID string, state model.TripStatus, keyword string, includeLeft bool) ([]model.TripSummary, error)
 	// Update writes the draft only if old is still stored and the trip is not archived, else model.ErrTripEditConflict.
 	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
 	// SetSchedule makes a kept plan the lịch trình of a trip still being planned, for the person who is Trưởng
@@ -71,7 +74,7 @@ func (r *tripRepository) Create(ctx context.Context, p CreateTripParams) (model.
 			return fmt.Errorf("insert conversation: %w", mapErr(err))
 		}
 		trip := tripRow{GroupID: group.GroupID, Name: p.Name, Description: nullable(p.Description),
-			CoverURL: nullable(p.CoverURL)}
+			CoverURL: nullable(p.CoverURL), DestinationID: nullable(p.DestinationID)}
 		if !p.StartDate.IsZero() {
 			trip.StartDate, trip.EndDate = &p.StartDate, &p.EndDate
 		}
@@ -106,7 +109,7 @@ const setSchedule = `WITH plan AS (
 		SELECT p.itinerary_id, p.trip_id, i.start_date, i.end_date, i.start_date <= CAST(@today AS date) AS started
 		FROM itinerary_plans p JOIN itineraries i ON i.itinerary_id = p.itinerary_id
 		WHERE p.itinerary_id = @plan AND p.trip_id = @trip AND p.kept_by IS NOT NULL AND p.deleted_at IS NULL
-			AND i.end_date >= CAST(@today AS date))
+			AND p.feasibility = 'feasible' AND i.end_date >= CAST(@today AS date))
 	UPDATE trips SET schedule_id = plan.itinerary_id, start_date = plan.start_date, end_date = plan.end_date,
 		status = CASE WHEN plan.started THEN 'in_progress' ELSE 'not_started' END::trip_status,
 		confirmed_at = now(), started_at = CASE WHEN plan.started THEN now() END
@@ -135,15 +138,17 @@ func (r *tripRepository) SetSchedule(ctx context.Context, tripID, planID, userID
 		default:
 			return model.ErrTripFinalized
 		}
-		var kept int64
+		var kept []string
 		err = tx.Table("itinerary_plans").
 			Where("itinerary_id = ? AND trip_id = ? AND kept_by IS NOT NULL AND deleted_at IS NULL", planID, tripID).
-			Count(&kept).Error
+			Pluck("feasibility::text", &kept).Error
 		switch {
 		case err != nil:
 			return fmt.Errorf("read plan %s: %w", planID, err)
-		case kept == 0:
+		case len(kept) == 0:
 			return model.ErrPlanNotFound
+		case kept[0] != "feasible":
+			return model.ErrPlanInvalid
 		}
 		return model.ErrPlanPast
 	})
@@ -187,17 +192,33 @@ func (r *tripRepository) IDs(ctx context.Context) ([]string, error) {
 	return ids, nil
 }
 
-func (r *tripRepository) List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error) {
+func (r *tripRepository) Running(ctx context.Context) ([]model.Trip, error) {
+	var rows []tripRow
+	err := r.db.WithContext(ctx).Preload("Conversation").Where("status = ? AND schedule_id IS NOT NULL", model.TripInProgress).
+		Order("created_at").Order("trip_id").Find(&rows).Error
+	if err != nil {
+		return nil, fmt.Errorf("list running trips: %w", err)
+	}
+	trips := make([]model.Trip, 0, len(rows))
+	for _, row := range rows {
+		trips = append(trips, row.toModel())
+	}
+	return trips, nil
+}
+
+func (r *tripRepository) List(ctx context.Context, userID string, state model.TripStatus, keyword string, includeLeft bool) ([]model.TripSummary, error) {
 	var rows []struct {
 		Trip           tripRow `gorm:"embedded"`
 		ConversationID string
 		Role           model.MemberRole
 		MemberCount    int
+		Departed       bool
 	}
 	query := r.db.WithContext(ctx).Table("trips").
-		Select(`trips.*, conversations.conversation_id, me.role,
+		Select(`trips.*, conversations.conversation_id, me.role, me.left_at IS NOT NULL AS departed,
 			(SELECT count(*) FROM group_members m WHERE m.group_id = trips.group_id AND m.left_at IS NULL) AS member_count`).
-		Joins("JOIN group_members me ON me.group_id = trips.group_id AND me.user_id = ? AND me.left_at IS NULL", userID).
+		Joins(`JOIN (SELECT DISTINCT ON (group_id) group_id, role, left_at FROM group_members
+			WHERE user_id = ? AND (left_at IS NULL OR ?) ORDER BY group_id, joined_at DESC) me ON me.group_id = trips.group_id`, userID, includeLeft).
 		Joins("JOIN conversations ON conversations.group_id = trips.group_id")
 	if state != "" {
 		// An archived trip has left everyone's active list; it shows under "ended" or no filter.
@@ -212,35 +233,36 @@ func (r *tripRepository) List(ctx context.Context, userID string, state model.Tr
 	trips := make([]model.TripSummary, 0, len(rows))
 	for _, row := range rows {
 		row.Trip.Conversation.ConversationID = row.ConversationID
-		trips = append(trips, model.TripSummary{Trip: row.Trip.toModel(), Role: row.Role, MemberCount: row.MemberCount})
+		trips = append(trips, model.TripSummary{Trip: row.Trip.toModel(), Role: row.Role, MemberCount: row.MemberCount, Left: row.Departed})
 	}
 	return trips, nil
 }
 
 func (r *tripRepository) Update(ctx context.Context, old model.Trip, draft model.TripDraft) error {
 	query := r.db.WithContext(ctx).Table("trips")
-	// A chốt can land after the trip was read without changing its days, so new days check again.
-	newDates := !draft.StartDate.Equal(old.StartDate) || !draft.EndDate.Equal(old.EndDate)
-	if newDates {
+	// A chốt can land after the trip was read without changing its days, so new days or another điểm đến check again.
+	locks := !draft.StartDate.Equal(old.StartDate) || !draft.EndDate.Equal(old.EndDate) || draft.DestinationID != old.DestinationID
+	if locks {
 		query = query.Where("schedule_id IS NULL")
 	}
 	result := query.Where("trip_id = ? AND archived_at IS NULL", old.ID).
-		Where("name = ? AND coalesce(description, '') = ? AND coalesce(cover_url, '') = ?", old.Name, old.Description, old.CoverURL).
+		Where("name = ? AND coalesce(description, '') = ? AND coalesce(cover_url, '') = ? AND coalesce(destination_id::text, '') = ?",
+			old.Name, old.Description, old.CoverURL, old.DestinationID).
 		Where("start_date IS NOT DISTINCT FROM ? AND end_date IS NOT DISTINCT FROM ?", nullableDay(old.StartDate), nullableDay(old.EndDate)).
 		Updates(map[string]any{
 			"name": draft.Name, "description": nullable(draft.Description), "cover_url": nullable(draft.CoverURL),
-			"start_date": nullableDay(draft.StartDate), "end_date": nullableDay(draft.EndDate),
+			"destination_id": nullable(draft.DestinationID),
+			"start_date":     nullableDay(draft.StartDate), "end_date": nullableDay(draft.EndDate),
 		})
 	if result.Error != nil {
 		return fmt.Errorf("update trip: %w", result.Error)
 	}
 	if result.RowsAffected == 0 {
-		if newDates {
-			trip, err := r.GetByID(ctx, old.ID)
-			if err != nil {
-				return err
-			}
-			if trip.ScheduleID != "" {
+		if locks {
+			current, err := r.GetByID(ctx, old.ID)
+			// The chốt itself sets the days.
+			current.StartDate, current.EndDate = old.StartDate, old.EndDate
+			if err == nil && current.ScheduleID != "" && current.Revision() == old.Revision() {
 				return model.ErrTripDatesLocked
 			}
 		}

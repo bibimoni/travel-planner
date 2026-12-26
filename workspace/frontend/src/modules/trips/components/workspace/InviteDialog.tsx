@@ -51,6 +51,7 @@ import {
   useTrips,
   useInvite,
   useContacts,
+  useLeftTrips,
   useInviteLink,
   useTripMembers,
   useMoveInviteLink,
@@ -122,6 +123,7 @@ function PeopleTab({
   const members = useTripMembers(tripId);
   const pending = useTripInvitations(tripId);
   const previous = useTrips({});
+  const left = useLeftTrips();
   const invite = useInvite(tripId);
   const [q, setQ] = useState('');
   const search = useUserSearch(q);
@@ -154,7 +156,10 @@ function PeopleTab({
   const shownFriends = friends.data?.filter(f =>
     foldText(f.fullName).includes(term)
   );
-  const otherTrips = previous.data?.items.filter(t => t.id !== tripId) ?? [];
+  const otherTrips = [
+    ...(previous.data?.items.filter(t => t.id !== tripId) ?? []),
+    ...(left.data ?? []),
+  ];
 
   const send = () =>
     invite.mutate(

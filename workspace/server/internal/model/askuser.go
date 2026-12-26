@@ -16,6 +16,23 @@ type AskUserCall struct {
 	Warnings  []AskUserNotice   `json:"warnings,omitempty"`
 	Unapplied []AskUserNotice   `json:"unapplied,omitempty"`
 	Conflicts []AskUserNotice   `json:"conflicts,omitempty"`
+	Part      *PlanPartRef      `json:"part,omitempty"`
+	// Outline is the drafted khung a trip_outline form shows; what the sender leaves alone stays as it is here.
+	Outline *Outline `json:"outline,omitempty"`
+}
+
+// PlanPartRef names the days of a phương án a review form speaks of; the other days are kept.
+type PlanPartRef struct {
+	PlanID  string `json:"plan_id"`
+	FromDay int    `json:"from_day"`
+	ToDay   int    `json:"to_day"`
+	// Rest marks the rest of a running chuyến đi: the answer becomes a đề xuất điều chỉnh, not a phương án.
+	Rest bool `json:"rest,omitempty"`
+	// OutlineVersion is set for a whole new phương án over the confirmed khung; PlanID is then empty.
+	OutlineVersion int `json:"outline_version,omitempty"`
+	// SkipDestinationID is the điểm đến a running chuyến đi leaves out; FreeDays is the sender's answer about its days.
+	SkipDestinationID string `json:"skip_destination_id,omitempty"`
+	FreeDays          string `json:"free_days,omitempty"`
 }
 
 type AskUserQuestion struct {

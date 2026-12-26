@@ -126,9 +126,9 @@ func TestUC_05_0010_Basic_ViewMergedPlanParameters(t *testing.T) {
 	member := addTripMember(t, app, leader, "parameters-member", "Bình")
 	draft := addTripMember(t, app, leader, "parameters-draft", "Chi")
 	profileOnly := addTripMember(t, app, leader, "parameters-profile", "Dung")
-	requiredLeader := placeIDNamed(t, app, "0 km")
-	requiredMember := placeIDNamed(t, app, "Nhà hát Hồ Gươm")
-	preferredLeader := placeIDNamed(t, app, "Mural")
+	requiredLeader := placeIDNamed(t, app, "Đoan Môn")
+	requiredMember := placeIDNamed(t, app, "Nhà hát Lớn")
+	preferredLeader := placeIDNamed(t, app, "Tháp Bút")
 
 	putPreferences(t, app, leader.token, map[string]any{
 		"free_text": "Sở thích cũ của trưởng nhóm", "place_types": []string{"museum"}, "travel_pace": "fast",
@@ -136,6 +136,7 @@ func TestUC_05_0010_Basic_ViewMergedPlanParameters(t *testing.T) {
 	leaderDeclaration := fullDeclaration(requiredLeader, preferredLeader)
 	leaderDeclaration["budget_max"] = int64(2_000_000)
 	leaderDeclaration["dates"] = []map[string]any{{"start_date": "2027-01-10", "end_date": "2027-01-15"}}
+	leaderDeclaration["shared_fields"] = []string{"required_place_ids", "preferred_place_ids"}
 	putDeclaration(t, app, leader, leaderDeclaration)
 	// UC-05-0008 copies these profile fields but does not expose them in its PUT body.
 	require.NoError(t, app.DB.Exec("UPDATE personal_requirements SET travel_pace = 'relaxed' WHERE user_id = ? AND trip_id = ?", leader.id, leader.tripID).Error)
@@ -233,6 +234,32 @@ func TestUC_05_0010_Basic_ViewMergedPlanParameters(t *testing.T) {
 	assertParameter(t, profileView.Fields, "travel_pace", "preference", "relaxed")
 	assert.Equal(t, "Thích cà phê yên tĩnh", noteFields(profileView)["preference"].Value)
 	assert.Equal(t, "preference", noteFields(profileView)["preference"].Source)
+}
+
+// TestUC_07_0001_Extra_ParametersShowOnlyWhatOthersShared is step 3: the values are in the scope that was shared.
+func TestUC_07_0001_Extra_ParametersShowOnlyWhatOthersShared(t *testing.T) {
+	app, _, _ := newPlanApp(t)
+	reader := seedRequestUser(t, app, "private-reader", "An")
+	declared := addTripMember(t, app, reader, "private-declared", "Bình")
+	profileOnly := addTripMember(t, app, reader, "private-profile", "Dung")
+	putPreferences(t, app, declared.token, map[string]any{"free_text": "", "place_types": []string{"museum"}, "travel_pace": "fast"})
+	declaration := fullDeclaration(placeIDNamed(t, app, "Tháp Bút"), placeIDNamed(t, app, "Đoan Môn"))
+	declaration["shared_fields"] = []string{"constraints"}
+	putDeclaration(t, app, declared, declaration)
+	putPreferences(t, app, profileOnly.token, map[string]any{"free_text": "Thích cà phê yên tĩnh", "place_types": []string{"cafe"}})
+
+	body := getPlanParameters(t, app, reader).Data
+
+	view := memberParameters(t, body, declared.id)
+	assert.Equal(t, "Ít đi cầu thang", noteFields(view)["constraints"].Value)
+	assert.NotContains(t, noteFields(view), "condition")
+	assert.Empty(t, view.Fields)
+	assert.Empty(t, body.RequiredPlaces)
+	assert.Empty(t, body.PreferredPlaces)
+	assertParameter(t, body.Fields, "budget_vnd", "member_requirement", float64(2_000_000))
+	other := memberParameters(t, body, profileOnly.id)
+	assert.NotContains(t, noteFields(other), "preference")
+	assert.Empty(t, other.Fields)
 }
 
 // TestUC_05_0010_Alternative_MissingAndFallbackDates covers unavailable scalar defaults,

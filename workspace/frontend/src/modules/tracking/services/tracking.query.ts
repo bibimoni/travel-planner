@@ -77,18 +77,23 @@ export const trackingApi = {
       stop,
       planId,
       ...report
-    }: Report & { planId: string; stop: ItineraryStop }
+    }: Report & {
+      planId: string;
+      /** Without one: the smallest change that fits the members left (UC-08-0003 1.2). */
+      stop?: ItineraryStop;
+    }
   ) => {
     const path = ENDPOINTS.TRIPS.ADJUSTMENT_ALTERNATIVES(tripId);
     return isGinTripId(tripId)
       ? toAlternatives(
-          await api.query<WireAlternatives>(path, {
-            planId,
-            day: stop.day,
-            seq: stop.order,
-          })
+          await api.query<WireAlternatives>(
+            path,
+            stop
+              ? { planId, day: stop.day, seq: stop.order }
+              : { planId, refit: true }
+          )
         )
-      : api.post<AlternativesResult>(path, { stopId: stop.id, ...report });
+      : api.post<AlternativesResult>(path, { stopId: stop?.id, ...report });
   },
 };
 

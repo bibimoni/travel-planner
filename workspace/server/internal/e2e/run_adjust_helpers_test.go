@@ -80,27 +80,39 @@ type running struct {
 
 func startRunning(t *testing.T, adjust ...func(*config.Config)) (*testApp, running) {
 	t.Helper()
-	app, _, worker := newPlanApp(t, adjust...)
+	app, _, trip := startRunningWithPoller(t, adjust...)
+	return app, trip
+}
+
+func startRunningWithPoller(t *testing.T, adjust ...func(*config.Config)) (*testApp, *fakePoller, running) {
+	t.Helper()
+	app, poller, worker := newPlanApp(t, adjust...)
 	leader := seedRequestUser(t, app, "adjust-leader", "Hà")
 	trip := running{leader: leader, member: addTripMember(t, app, leader, "adjust-member", "Linh"), place: map[string]string{}}
 	var ids []string
-	require.NoError(t, app.DB.Raw("SELECT place_id FROM places WHERE osm_tags->>'is_base' IS DISTINCT FROM 'true' ORDER BY name LIMIT 4").Scan(&ids).Error)
-	require.NoError(t, app.DB.Exec("UPDATE places SET location = ST_SetSRID(ST_MakePoint(107, 20), 4326)::geography").Error)
+	require.NoError(t, app.DB.Raw("SELECT place_id FROM places WHERE is_base = false AND held_back = false AND operating_status = 'active' ORDER BY name LIMIT 4").Scan(&ids).Error)
+	require.NoError(t, app.DB.Exec("UPDATE places SET location = ST_SetSRID(ST_MakePoint(107, 20), 4326)::geography WHERE is_base = false").Error)
+	// The road job computes inside one điểm đến, so the four are all of the hotel's.
+	require.NoError(t, app.DB.Exec("UPDATE places SET destination_id = (SELECT destination_id FROM places WHERE place_id = ?) WHERE place_id IN ?",
+		hotelOf(t, app, "Hà Nội"), ids).Error)
 	for i, place := range []struct {
 		name string
 		lat  float64
 		stay int
 	}{{"Hồ", 21.030, 60}, {"Chùa", 21.033, 60}, {"Đền", 21.036, 60}, {"Quán", 21.034, 45}} {
 		trip.place[place.name] = ids[i]
-		require.NoError(t, app.DB.Exec(`UPDATE places SET name = ?, cost = ?, visit_duration_min = ?, opening_hours = '[{"open_minute":420,"close_minute":1320}]',
-			location = ST_SetSRID(ST_MakePoint(105.85, ?), 4326)::geography WHERE place_id = ?`, place.name, (i+1)*10000, place.stay, place.lat, ids[i]).Error)
+		require.NoError(t, app.DB.Exec(`UPDATE places SET name = ?, cost = ?,
+			location = ST_SetSRID(ST_MakePoint(105.85, ?), 4326)::geography WHERE place_id = ?`, place.name, (i+1)*10000, place.lat, ids[i]).Error)
+		setPlaceHours(t, app, ids[i], [2]int{420, 1320})
+		setPlaceVisitMinutes(t, app, ids[i], place.stay)
 	}
+	straightRoads(t, app)
 	worker.answerFeasible(suggestedPlan{placeIDs: ids[:3], visitMin: 60})
 	trip.planID = finalizedPlan(t, app, leader, 0).Data.ID
 	trip.room = conversationOf(t, app, leader.tripID)
 	trip.told = len(app.Matrix.Notices(trip.room))
 	setClock(t, app, "07:00")
-	return app, trip
+	return app, poller, trip
 }
 
 // setClock makes it this time in Vietnam on the first day of the chuyến đi, for following and adjusting it only.

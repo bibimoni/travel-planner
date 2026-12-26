@@ -1,6 +1,9 @@
 package model
 
-import "time"
+import (
+	"slices"
+	"time"
+)
 
 // AdjustmentStatus mirrors the adjustment_status enum in migrations/. There is no "refused" (UC-08-0004).
 type AdjustmentStatus string
@@ -18,6 +21,20 @@ const (
 	AdjustLater   AdjustmentKind = "later"
 	AdjustDrop    AdjustmentKind = "drop"
 	AdjustReplace AdjustmentKind = "replace"
+	// AdjustTravel changes how the nhóm gets to a stop, or back to the hotel.
+	AdjustTravel AdjustmentKind = "travel"
+	// AdjustReplan plans what is still ahead again, from the assistant only.
+	AdjustReplan AdjustmentKind = "replan"
+	// AdjustWarning is never a choice: it marks a change that says what no longer fits.
+	AdjustWarning AdjustmentKind = "warning"
+	// AdjustRefit drops the fewest stops that make the lịch trình fit the members there are now (UC-08-0003 1.2).
+	AdjustRefit AdjustmentKind = "refit"
+)
+
+// The reasons Gin itself gives a proposal the assistant made; members choose from the list the API accepts.
+const (
+	AdjustReasonTired = "tired"
+	AdjustReasonOther = "other"
 )
 
 // MaxAdjustmentNoteLen bounds the private note of a đề xuất điều chỉnh.
@@ -25,10 +42,13 @@ const MaxAdjustmentNoteLen = 500
 
 // AdjustmentChoice names one alternative: what to do with which stop, and by which place to replace it.
 type AdjustmentChoice struct {
-	Kind    AdjustmentKind
-	Day     int
+	Kind AdjustmentKind
+	Day  int
+	// Seq is the stop; for AdjustTravel, one past the last stop means the chặng back to the hotel.
 	Seq     int
 	PlaceID string
+	// Mode is the new way of travelling, for AdjustTravel only.
+	Mode string
 }
 
 // AdjustmentChange is one difference from the lịch trình in force, in words.
@@ -59,9 +79,9 @@ type Adjustment struct {
 	Note    string
 	Summary string
 	Changes []AdjustmentChange
-	// Day is the number of the day that changes.
+	// Day is the number of the day that changes, the first one when more do.
 	Day int
-	// BasePlanID is the lịch trình it was made from; Plan is the copy that carries the change, in a list only its Day.
+	// BasePlanID is the lịch trình it was made from; Plan is the copy that carries the change, in a list only what changes.
 	BasePlanID string
 	Plan       Plan
 	CreatedAt  time.Time
@@ -69,4 +89,9 @@ type Adjustment struct {
 	PostedAt  *time.Time
 	AppliedBy *Person
 	AppliedAt *time.Time
+}
+
+// Replans tells whether these changes plan every day from the first changed one on again.
+func Replans(changes []AdjustmentChange) bool {
+	return slices.ContainsFunc(changes, func(change AdjustmentChange) bool { return change.Kind == AdjustReplan })
 }

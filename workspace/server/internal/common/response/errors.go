@@ -28,6 +28,10 @@ func clientError(err error) (*model.Error, model.InvalidFields) {
 	if errors.As(err, &infeasible) {
 		return model.NoFeasiblePlan(infeasible.Detail), nil
 	}
+	var notFound *model.SolverNotFoundInTime
+	if errors.As(err, &notFound) {
+		return model.NotFoundInTime(notFound.Detail), nil
+	}
 	var fields model.InvalidFields
 	if errors.As(err, &fields) {
 		return model.ErrInvalidInput, fields
