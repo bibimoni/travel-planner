@@ -2,21 +2,25 @@
 
 import type { PlanItem } from '../types';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   SunIcon,
   MoonIcon,
   HouseIcon,
+  RouteIcon,
+  MapPinIcon,
+  WalletIcon,
   SunriseIcon,
   BookmarkIcon,
   ArrowLeftIcon,
+  ReceiptTextIcon,
 } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
+import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
 import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
@@ -24,6 +28,7 @@ import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { useTrip } from '@/modules/trips/services/trips.query';
+import { LazyLeafletMap } from '@/shared/components/LazyLeafletMap';
 import { formatVnd, formatTime, formatWeekdayDate } from '@/shared/lib/format';
 
 import { useMapPlaces } from '../useMapPlaces';
@@ -37,11 +42,6 @@ import {
   distanceLabel,
   durationLabel,
 } from '../planView';
-
-const LeafletMap = dynamic(() => import('@/shared/components/LeafletMap'), {
-  ssr: false,
-  loading: () => <Skeleton className='size-full' />,
-});
 
 const PERIODS = [
   { from: 0, label: 'Sáng', key: 'morning', Icon: SunriseIcon },
@@ -75,10 +75,28 @@ export function GinPlanDetail({
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const current = plan.data?.days[Math.min(day, plan.data.days.length - 1)];
+  // Kept between renders, so naming a plan does not draw the map again.
+  const stops = useMemo(
+    () =>
+      (current?.items ?? []).map(item => ({
+        lat: item.lat,
+        lon: item.lon,
+        id: item.placeId,
+        title: item.placeName,
+        detail: `${formatTime(item.arriveAt)} – ${formatTime(item.departAt)}`,
+      })),
+    [current]
+  );
+  const lodging = useMemo(() => {
+    const base = places.data?.find(x => x.base);
+    return base && { ...base, title: base.name };
+  }, [places.data]);
+
   const back = (
     <Link
       href={ROUTES.TRIPS.TAB(tripId, 'itinerary')}
-      className='inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline'
+      className='inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary hover:underline'
     >
       <ArrowLeftIcon className='size-4' /> Về chuyến đi
     </Link>
@@ -88,17 +106,32 @@ export function GinPlanDetail({
     return (
       <div className='container-app space-y-4 py-6'>
         <Skeleton className='h-10 w-64' />
-        <Skeleton className='h-64' />
+        <Skeleton className='h-20' />
+        <div className='grid gap-5 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]'>
+          <Skeleton className='h-96' />
+          <Skeleton className='h-96 max-lg:order-first' />
+        </div>
       </div>
     );
   if (plan.isError)
     return (
       <div className='container-app space-y-4 py-6'>
         {back}
-        <EmptyState
-          title='Phương án không còn khả dụng'
-          description='Phương án có thể đã bị xóa hoặc kết quả gợi ý đã hết hạn.'
-        />
+        {[403, 404, 410].includes(ApiError.from(plan.error).status) ? (
+          <EmptyState
+            title='Phương án không còn khả dụng'
+            description='Phương án có thể đã bị xóa hoặc kết quả gợi ý đã hết hạn.'
+          />
+        ) : (
+          <EmptyState
+            title='Chưa tải được phương án'
+            action={
+              <Button variant='outline' onClick={() => plan.refetch()}>
+                Tải lại
+              </Button>
+            }
+          />
+        )}
       </div>
     );
 
@@ -106,15 +139,17 @@ export function GinPlanDetail({
   const open =
     !!trip && !trip.archived && trip.status !== 'ended' && !p.invalidated;
   const inForce = p.id === trip?.scheduleId;
-  const current = p.days[Math.min(day, p.days.length - 1)];
   const items = current?.items ?? [];
-  const lodging = places.data?.find(x => x.base);
   const travel = items.reduce((sum, _, i) => sum + legMinutes(items, i), 0);
-  const summary = [
-    `${items.length} điểm`,
-    `tổng thời gian đi lại khoảng ${durationLabel(travel)}`,
-    `chi phí trong ngày: ${money(items.reduce((sum, x) => sum + x.estCostVnd, 0))}`,
-    `cả phương án: ${money(p.totalCostVnd)}`,
+  const stats = [
+    { Icon: MapPinIcon, label: 'Trong ngày', value: `${items.length} điểm` },
+    { Icon: RouteIcon, label: 'Đi lại, khoảng', value: durationLabel(travel) },
+    {
+      Icon: ReceiptTextIcon,
+      label: 'Chi phí trong ngày',
+      value: money(items.reduce((sum, x) => sum + x.estCostVnd, 0)),
+    },
+    { Icon: WalletIcon, label: 'Cả phương án', value: money(p.totalCostVnd) },
   ];
   const lodgingRow = (label: string, stop: PlanItem) =>
     lodging && (
@@ -144,11 +179,11 @@ export function GinPlanDetail({
     <div className='container-app space-y-4 py-6'>
       {back}
       <div className='flex flex-wrap items-center justify-between gap-3'>
-        <h1 className='text-2xl font-bold tracking-[-0.02em]'>
+        <h1 className='text-2xl font-bold tracking-[-0.02em] text-balance md:text-[28px]'>
           {p.title || `Phương án ${number}`.trim()}
         </h1>
         {p.status === 'kept' ? (
-          <div className='flex flex-wrap items-center gap-3'>
+          <div className='flex flex-wrap items-center gap-3 [&_button]:h-11'>
             <p className='flex items-center gap-1.5 text-sm font-bold text-primary'>
               <BookmarkIcon className='size-4' /> Đã giữ
               {p.keptByName && ` bởi ${p.keptByName}`}
@@ -165,15 +200,19 @@ export function GinPlanDetail({
             {trip && <FinalizePlan plan={p} trip={trip} />}
           </div>
         ) : open ? (
-          <div className='flex gap-2'>
+          <div className='flex gap-2 max-sm:w-full'>
             <Input
               value={name}
-              className='w-64'
               aria-label='Tên phương án'
               placeholder='Đặt tên (không bắt buộc)'
+              className='h-11 min-w-0 max-sm:flex-1 sm:w-64'
               onChange={event => setName(event.target.value)}
             />
-            <Button disabled={busy} onClick={() => void keep()}>
+            <Button
+              disabled={busy}
+              className='h-11'
+              onClick={() => void keep()}
+            >
               {busy ? 'Đang giữ…' : 'Giữ phương án'}
             </Button>
           </div>
@@ -214,17 +253,27 @@ export function GinPlanDetail({
               setPick(0);
             }}
             className={cn(
-              'rounded-full border px-4 py-1.5 text-sm font-bold',
-              d === current ? 'bg-ink text-white' : 'bg-card'
+              'h-11 rounded-full border px-4 text-sm font-bold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              d === current
+                ? 'border-primary bg-primary text-white'
+                : 'bg-card hover:border-primary'
             )}
           >
-            {formatWeekdayDate(planDate(p.startDate, d.day))}
+            Ngày {d.day} · {formatWeekdayDate(planDate(p.startDate, d.day))}
           </button>
         ))}
       </div>
-      <p className='tnum text-sm text-muted-foreground'>
-        {summary.join(' · ')}
-      </p>
+      <dl className='grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg bg-primary-tint-soft p-4 lg:grid-cols-4'>
+        {stats.map(({ Icon, label, value }) => (
+          <div key={label} className='flex items-center gap-3'>
+            <Icon aria-hidden className='size-5 shrink-0 text-primary' />
+            <div className='min-w-0'>
+              <dt className='text-xs text-muted-foreground'>{label}</dt>
+              <dd className='tnum font-bold'>{value}</dd>
+            </div>
+          </div>
+        ))}
+      </dl>
 
       <div className='grid gap-5 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]'>
         <div className='space-y-2'>
@@ -238,7 +287,7 @@ export function GinPlanDetail({
                 <li key={item.seq}>
                   {i > 0 && (
                     <p className='ml-6 border-l-2 border-dashed py-1 pl-4 text-xs text-muted-foreground'>
-                      Đi tiếp mất {legMinutes(items, i)} phút ·{' '}
+                      Đi tiếp mất {durationLabel(legMinutes(items, i))} ·{' '}
                       {distanceLabel(items[i - 1]!, item)}
                     </p>
                   )}
@@ -253,13 +302,18 @@ export function GinPlanDetail({
                     aria-pressed={i === pick}
                     onClick={() => setPick(i)}
                     className={cn(
-                      'flex w-full gap-3 rounded-lg border bg-card p-3 text-left shadow-card transition-colors',
+                      'flex w-full gap-3 rounded-lg border bg-card p-3 text-left shadow-card transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       i === pick
                         ? 'border-primary bg-primary-tint-soft'
-                        : 'hover:border-input'
+                        : 'hover:border-primary'
                     )}
                   >
-                    <span className='grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-white'>
+                    <span
+                      className={cn(
+                        'grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold text-white',
+                        i === pick ? 'bg-kinetic-hover' : 'bg-primary'
+                      )}
+                    >
                       {i + 1}
                     </span>
                     <span className='min-w-0 flex-1'>
@@ -273,9 +327,7 @@ export function GinPlanDetail({
                       </span>
                     </span>
                     <span className='tnum shrink-0 text-right text-xs font-semibold text-muted-foreground'>
-                      {formatTime(item.arriveAt)}
-                      <br />
-                      {formatTime(item.departAt)}
+                      {formatTime(item.arriveAt)} – {formatTime(item.departAt)}
                     </span>
                   </button>
                 </li>
@@ -287,17 +339,12 @@ export function GinPlanDetail({
         <div className='order-first space-y-2 lg:sticky lg:top-20 lg:order-none lg:self-start'>
           <div className='relative h-[360px] overflow-hidden rounded-lg border bg-card shadow-card lg:h-[calc(100dvh-10rem)]'>
             {items.length > 0 && (
-              <LeafletMap
+              <LazyLeafletMap
+                stops={stops}
+                base={lodging}
+                wheelZoom={false}
                 onSelect={setPick}
                 current={Math.min(pick, items.length - 1)}
-                base={lodging && { ...lodging, title: lodging.name }}
-                stops={items.map(item => ({
-                  lat: item.lat,
-                  lon: item.lon,
-                  id: item.placeId,
-                  title: item.placeName,
-                  detail: `${formatTime(item.arriveAt)} – ${formatTime(item.departAt)}`,
-                }))}
               />
             )}
           </div>

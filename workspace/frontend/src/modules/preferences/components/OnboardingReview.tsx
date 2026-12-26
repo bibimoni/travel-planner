@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
+import { LegalLink } from '@/shared/components/LegalLink';
 import { useSavePreferences } from '@/modules/preferences/services/preferences.query';
 import {
   summarize,
@@ -55,8 +56,9 @@ export function OnboardingReview() {
         Xem lại sở thích của bạn
       </h1>
       <p className='mt-1.5 mb-6 max-w-xl text-muted-foreground'>
-        Sửa mục nào cũng được. Sở thích chỉ mình bạn xem được và được dùng để
-        điền sẵn khi bạn khai báo cho từng chuyến đi.
+        Bạn có thể sửa bất kỳ mục nào. Chỉ bạn xem được sở thích của mình;
+        HarmoTrek dùng chúng để điền sẵn khi bạn khai báo cho từng chuyến đi.
+        Tìm hiểu thêm trong <LegalLink doc='privacy' section='ai-thay-gi' />.
       </p>
       <dl className='max-w-2xl divide-y overflow-hidden rounded-lg border bg-card shadow-card'>
         {PREFERENCE_QUESTIONS.map((q, i) => {

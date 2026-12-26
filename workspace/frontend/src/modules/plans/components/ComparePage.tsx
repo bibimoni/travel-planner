@@ -190,9 +190,6 @@ export function ComparePage({
       <h1 className='text-2xl font-bold tracking-[-0.02em]'>
         {planName(A.plan)} hay {planName(B.plan)}?
       </h1>
-      <p className='mt-1 text-sm text-muted-foreground'>
-        So sánh chỉ để tham khảo, nhóm quyết định phương án nào được chốt.
-      </p>
 
       <div className='mt-4 grid grid-cols-2 gap-3'>
         {(

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useEffect } from 'react';
+import { memo, useRef, useState, useEffect } from 'react';
 import {
   Popup,
   useMap,
@@ -11,8 +11,8 @@ import {
   CircleMarker,
 } from 'react-leaflet';
 
-import { divIcon, latLngBounds } from 'leaflet';
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { divIcon, latLngBounds, type Map as LMap } from 'leaflet';
+import { RouteIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 
 import { Button } from '@/shared/components/ui/button';
 
@@ -23,6 +23,8 @@ export type LeafletPoint = {
   lat: number;
   lon: number;
   title: string;
+  /** Dot colour of a place outside the plan. */
+  color?: string;
   detail?: string;
 };
 
@@ -31,11 +33,15 @@ type LeafletMapProps = {
   current: number;
   /** Lodging: the route starts and ends here. */
   base?: LeafletPoint;
+  /** Browsing: a card covers the lower half, so the picked dot sits higher. */
+  cardBelow?: boolean;
+  /** Off where the map sits in a page that scrolls. */
+  wheelZoom?: boolean;
   /** Plan stops in visit order, joined by a straight line. */
   stops: LeafletPoint[];
   /** Browsing: the highlighted dot, and what clicking a dot does. */
   picked?: null | string;
-  /** Places outside the plan, drawn as small grey dots. */
+  /** Places outside the plan, drawn as small dots. */
   others?: LeafletPoint[];
   onPick?: (id: string) => void;
   onSelect: (index: number) => void;
@@ -46,77 +52,158 @@ const TILE_URL =
   process.env.NEXT_PUBLIC_MAP_TILE_URL ||
   'https://tile.openstreetmap.de/{z}/{x}/{y}.png';
 
-const pin = (order: number, active: boolean) =>
+const makePin = (order: number, active: boolean) =>
   divIcon({
     className: '',
     iconSize: [28, 28],
     iconAnchor: [14, 14],
     popupAnchor: [0, -14],
-    html: `<span class="grid size-7 place-items-center rounded-full border-2 border-white text-xs font-bold text-white shadow-md ${active ? 'bg-kinetic' : 'bg-primary'}">${order}</span>`,
+    html: `<span class="grid size-7 place-items-center rounded-full border-2 border-white text-xs font-bold text-white shadow-md ${active ? 'bg-kinetic-hover' : 'bg-primary'}">${order}</span>`,
   });
+
+// Leaflet rebuilds a marker whenever it gets a new icon object, so reuse them.
+const pins = new Map<string, ReturnType<typeof makePin>>();
+const pin = (order: number, active: boolean) => {
+  const key = `${order}:${active}`;
+  const icon = pins.get(key) ?? makePin(order, active);
+  pins.set(key, icon);
+  return icon;
+};
 
 const home = divIcon({
   className: '',
   iconSize: [30, 30],
   iconAnchor: [15, 15],
   popupAnchor: [0, -15],
-  html: '<span class="grid size-[30px] place-items-center rounded-full border-2 border-white bg-ink text-sm text-white shadow-md">⌂</span>',
+  html: '<span class="grid size-[30px] place-items-center rounded-full border-2 border-white bg-ink text-white shadow-md"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg></span>',
 });
 
-/** Fits a new route; afterwards glides to whichever stop gets picked. */
+// Room for the zoom buttons and for the card with the current stop.
+const ROUTE_PADDING = {
+  maxZoom: 17,
+  paddingTopLeft: [48, 40] as [number, number],
+  paddingBottomRight: [48, 104] as [number, number],
+};
+
+/** Glides to a point; jumps when the reader asked for less motion. */
+const goTo = (
+  map: LMap,
+  point: [number, number],
+  zoom: number,
+  /** Share of the map's height to keep the point above the middle. */
+  lift = 0
+) => {
+  const target = Math.max(map.getZoom(), zoom);
+  const at = map.unproject(
+    map.project(point, target).add([0, map.getSize().y * lift]),
+    target
+  );
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    map.setView(at, target, { animate: false });
+  else map.flyTo(at, target, { duration: 0.6 });
+};
+
+const parse = (route: string) =>
+  route.split(';').map(p => p.split(',').map(Number) as [number, number]);
+
+/** Leaflet only follows the window; the panels around the map resize too. */
+function FollowSize() {
+  const map = useMap();
+  useEffect(() => {
+    const watch = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    watch.observe(map.getContainer());
+    return () => watch.disconnect();
+  }, [map]);
+  return null;
+}
+
+/** Fits a new route, lodging included; afterwards glides to the picked stop. */
 function Viewport({
+  base,
+  fits,
   stops,
   current,
-}: Pick<LeafletMapProps, 'stops' | 'current'>) {
+}: Pick<LeafletMapProps, 'base' | 'stops' | 'current'> & {
+  /** Goes up each time the reader asks for the whole route again. */
+  fits: number;
+}) {
   const map = useMap();
   const route = stops.map(s => `${s.lat},${s.lon}`).join(';');
-  const shown = useRef({ route: '', current: 0 });
+  const lodging = base ? `;${base.lat},${base.lon}` : '';
+  const shown = useRef({ fits: 0, area: '', current: 0 });
 
   useEffect(() => {
     if (!route) return;
-    const points = route
-      .split(';')
-      .map(p => p.split(',').map(Number) as [number, number]);
-    if (shown.current.route !== route) {
-      map.fitBounds(latLngBounds(points), { maxZoom: 17, padding: [56, 56] });
-    } else if (shown.current.current !== current && points[current]) {
-      map.flyTo(points[current], Math.max(map.getZoom(), 17), {
-        duration: 0.8,
-      });
-    }
-    shown.current = { route, current };
-  }, [map, route, current]);
+    const area = route + lodging;
+    const at = parse(route)[current];
+    if (shown.current.area !== area || shown.current.fits !== fits)
+      map.fitBounds(latLngBounds(parse(area)), ROUTE_PADDING);
+    else if (shown.current.current !== current && at) goTo(map, at, 15);
+    shown.current = { fits, area, current };
+  }, [map, fits, route, lodging, current]);
 
   return null;
 }
 
-function FlyTo({ point }: { point?: LeafletPoint }) {
+/** Browsing: frames whatever the filters leave, and goes to the picked one. */
+function Browse({
+  picked,
+  places,
+  cardBelow,
+}: {
+  cardBelow: boolean;
+  places: LeafletPoint[];
+  picked?: null | string;
+}) {
   const map = useMap();
+  const point = places.find(p => p.id === picked);
   const lat = point?.lat;
   const lon = point?.lon;
+
+  const area = places.map(p => `${p.lat},${p.lon}`).join(';');
+  const framed = useRef('');
+
+  useEffect(() => {
+    if (!area || framed.current === area) return;
+    framed.current = area;
+    // The picked place keeps the view until its card is closed.
+    if (picked) return;
+    map.fitBounds(latLngBounds(parse(area)), {
+      maxZoom: 16,
+      padding: [32, 32],
+    });
+  }, [map, area, picked]);
   useEffect(() => {
     if (lat !== undefined && lon !== undefined)
-      map.flyTo([lat, lon], Math.max(map.getZoom(), 17), { duration: 0.8 });
-  }, [map, lat, lon]);
+      goTo(map, [lat, lon], 16, cardBelow ? 0.22 : 0);
+  }, [map, lat, lon, cardBelow]);
   return null;
 }
 
-export default function LeafletMap({
+const NONE: LeafletPoint[] = [];
+
+function LeafletMap({
   base,
   stops,
   picked,
   onPick,
   current,
   onSelect,
-  others = [],
+  others = NONE,
+  wheelZoom = true,
+  cardBelow = false,
 }: LeafletMapProps) {
   const at = stops[current];
+  const [fits, setFits] = useState(0);
+  const line = (base ? [base, ...stops, base] : stops).map(
+    s => [s.lat, s.lon] as [number, number]
+  );
 
   return (
     <div className='relative isolate size-full'>
       <MapContainer
         zoom={15}
-        scrollWheelZoom
+        scrollWheelZoom={wheelZoom}
         center={[21.0285, 105.8522]}
         className='isolate size-full'
       >
@@ -129,12 +216,13 @@ export default function LeafletMap({
           <CircleMarker
             key={p.id}
             center={[p.lat, p.lon]}
-            radius={p.id === picked ? 10 : 6}
+            radius={p.id === picked ? 12 : 8}
             eventHandlers={{ click: () => onPick?.(p.id) }}
             pathOptions={{
-              fillOpacity: 0.7,
-              weight: p.id === picked ? 3 : 1,
-              color: p.id === picked ? '#EA580C' : '#475569',
+              color: '#fff',
+              fillOpacity: 1,
+              weight: p.id === picked ? 3 : 2,
+              fillColor: p.id === picked ? '#C2410C' : (p.color ?? '#475569'),
             }}
           >
             {!onPick && (
@@ -145,13 +233,18 @@ export default function LeafletMap({
             )}
           </CircleMarker>
         ))}
-        <FlyTo point={others.find(p => p.id === picked)} />
+        <FollowSize />
+        {onPick && (
+          <Browse picked={picked} places={others} cardBelow={cardBelow} />
+        )}
+        {/* White casing keeps the route readable over busy streets. */}
         <Polyline
+          positions={line}
+          pathOptions={{ weight: 7, opacity: 0.9, color: '#fff' }}
+        />
+        <Polyline
+          positions={line}
           pathOptions={{ weight: 3, color: '#0B72B9', dashArray: '8 6' }}
-          positions={(base ? [base, ...stops, base] : stops).map(s => [
-            s.lat,
-            s.lon,
-          ])}
         />
         {base && (
           <Marker
@@ -175,11 +268,20 @@ export default function LeafletMap({
             eventHandlers={{ click: () => onSelect(i) }}
           />
         ))}
-        <Viewport stops={stops} current={current} />
+        <Viewport base={base} fits={fits} stops={stops} current={current} />
       </MapContainer>
+      {stops.length > 1 && (
+        <Button
+          variant='outline'
+          onClick={() => setFits(n => n + 1)}
+          className='absolute top-3 right-3 z-[1000] h-11 bg-card shadow-card'
+        >
+          <RouteIcon /> Xem cả tuyến
+        </Button>
+      )}
       {at && (
         <div className='absolute inset-x-3 bottom-7 z-[1000] flex items-center gap-2 rounded-lg bg-card p-2.5 shadow-panel'>
-          <span className='grid size-7 shrink-0 place-items-center rounded-full bg-kinetic text-xs font-bold text-white'>
+          <span className='grid size-7 shrink-0 place-items-center rounded-full bg-kinetic-hover text-xs font-bold text-white'>
             {current + 1}
           </span>
           <div aria-live='polite' className='min-w-0 flex-1'>
@@ -191,7 +293,7 @@ export default function LeafletMap({
             )}
           </div>
           <Button
-            size='icon-sm'
+            size='icon-lg'
             variant='outline'
             aria-label='Điểm trước'
             disabled={current === 0}
@@ -200,7 +302,7 @@ export default function LeafletMap({
             <ChevronLeftIcon />
           </Button>
           <Button
-            size='icon-sm'
+            size='icon-lg'
             variant='outline'
             aria-label='Điểm sau'
             onClick={() => onSelect(current + 1)}
@@ -213,3 +315,5 @@ export default function LeafletMap({
     </div>
   );
 }
+
+export default memo(LeafletMap);

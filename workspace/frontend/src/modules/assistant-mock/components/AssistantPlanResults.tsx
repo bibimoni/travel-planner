@@ -203,11 +203,14 @@ export function AssistantPlanResults({
   readOnly,
   onSuggest,
   onPlanKept,
+  suggestBlocker,
 }: {
   trip: TripInForce;
   readOnly: boolean;
   onHide: () => void;
   onSuggest: () => void;
+  /** Why no one can ask for a gợi ý yet. */
+  suggestBlocker?: null | string;
   onPlanKept: (plan: Plan) => void;
   result: null | AssistantSuggestions;
 }) {
@@ -248,8 +251,9 @@ export function AssistantPlanResults({
           <Button
             size='sm'
             variant='outline'
-            disabled={readOnly}
             onClick={onSuggest}
+            title={suggestBlocker ?? undefined}
+            disabled={readOnly || !!suggestBlocker}
             className='border-private/40 bg-private-tint text-private hover:bg-private-tint/70'
           >
             <SparklesIcon /> Gợi ý phương án

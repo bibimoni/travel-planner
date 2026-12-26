@@ -1,9 +1,11 @@
 'use client';
 
+import type { PlanParameters } from '../types';
 import type { useSuggestFromSolver } from '@/modules/plans/services/plans.query';
 
 import { useState } from 'react';
 
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { LockIcon, Loader2Icon } from 'lucide-react';
 
@@ -19,6 +21,7 @@ import { useTripMembers } from '@/modules/trips/services/trips.query';
 import {
   fromWire,
   ginStatuses,
+  type WireStatuses,
 } from '@/modules/declarations/services/declarations.gin';
 import {
   Dialog,
@@ -29,7 +32,6 @@ import {
   DialogDescription,
 } from '@/shared/components/ui/dialog';
 
-import { useMapPlaces } from '../useMapPlaces';
 import { assistantApi } from '../services/assistant.api';
 import { CurrentPlanParameters } from './CurrentPlanParameters';
 
@@ -43,12 +45,51 @@ const FIELD_LABELS = [
   ['budgetVnd', 'Ngân sách'],
 ] as const;
 
+const placeRow = 'flex items-center gap-2 rounded-md border p-2 text-sm';
+
 type Form = {
   start: string;
   planCount: number;
   days: null | number;
   budget: null | number;
-  places: { id: string; want: 'avoid' | 'visit' }[];
+  /** For this suggestion only; a place left out keeps its declared level. */
+  wants: Record<string, '' | 'avoid' | 'visit'>;
+};
+
+const useStatuses = (tripId: string) =>
+  useQuery({
+    queryFn: () => ginStatuses(tripId),
+    queryKey: ['trips', tripId, 'declaration-statuses'],
+  });
+
+/**
+ * The parameters name every declared place, also the private ones of others.
+ * Keep the places this person may read, at the level they may read them.
+ */
+const readablePlaces = (
+  parameters: PlanParameters,
+  statuses?: WireStatuses
+): PlanParameters => {
+  const all = [
+    ...(parameters.requiredPlaces ?? []),
+    ...(parameters.preferredPlaces ?? []),
+  ];
+  const readable = (key: 'requiredPlaceIds' | 'preferredPlaceIds') => {
+    const ids = new Set(
+      statuses?.members.flatMap(m =>
+        m.status === 'confirmed' ? (m.declaration?.[key] ?? []) : []
+      )
+    );
+    return all.filter(
+      (p, i) =>
+        ids.has(p.placeId) && all.findIndex(x => x.placeId === p.placeId) === i
+    );
+  };
+  return {
+    ...parameters,
+    requiredPlaces: readable('requiredPlaceIds'),
+    preferredPlaces: readable('preferredPlaceIds'),
+  };
 };
 
 /** Plan without the AI: days, budget and places go straight to the solver (UC-07-0001). */
@@ -67,6 +108,7 @@ export function SuggestDialog({
     queryKey: ['trips', tripId, 'plan-parameters'],
     queryFn: () => assistantApi.planParameters(tripId),
   });
+  const statuses = useStatuses(tripId);
 
   return (
     <Dialog open onOpenChange={open => !open && onClose()}>
@@ -78,7 +120,7 @@ export function SuggestDialog({
             Kết quả chỉ bạn thấy cho tới khi bạn giữ phương án.
           </DialogDescription>
         </DialogHeader>
-        {params.isPending ? (
+        {params.isPending || statuses.isPending ? (
           <Skeleton className='h-64' />
         ) : (
           <SuggestForm
@@ -86,7 +128,9 @@ export function SuggestDialog({
             suggest={suggest}
             onAskAI={onAskAI}
             onClose={onClose}
-            parameters={params.data}
+            parameters={
+              params.data && readablePlaces(params.data, statuses.data)
+            }
           />
         )}
       </DialogContent>
@@ -104,14 +148,13 @@ function SuggestForm({
   /** Undefined when they could not be read: the form then starts empty. */
   parameters?: Awaited<ReturnType<typeof assistantApi.planParameters>>;
 }) {
-  const places = useMapPlaces();
   const [edits, setEdits] = useState<Partial<Form>>({});
   const known = (field: string) => parameters?.fields?.[field]?.value;
 
   const days = Math.min(Number(known('days')) || 1, MAX_DAYS);
   const form: Form = {
     days,
-    places: [],
+    wants: {},
     planCount: 1,
     start: String(known('startDate') ?? ''),
     // Members declare a budget for each day; the solver spends one for the whole chuyến đi.
@@ -120,13 +163,14 @@ function SuggestForm({
   };
   const patch = (next: Partial<Form>) => setEdits({ ...edits, ...next });
 
-  const names = new Map(places.data?.map(p => [p.id, p.name]));
-  const choosable = (places.data ?? [])
-    .filter(p => !p.base && !form.places.some(chosen => chosen.id === p.id))
-    .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  const required = parameters?.requiredPlaces ?? [];
+  // One member may require a place another only prefers.
+  const preferred = (parameters?.preferredPlaces ?? []).filter(
+    p => !required.some(must => must.placeId === p.placeId)
+  );
   const failure = ApiError.from(suggest.error);
   const wanted = (want: 'avoid' | 'visit') =>
-    form.places.filter(p => p.want === want).map(p => p.id);
+    preferred.filter(p => form.wants[p.placeId] === want).map(p => p.placeId);
 
   return (
     <form
@@ -186,72 +230,65 @@ function SuggestForm({
           />
         </div>
 
-        <div className='space-y-1.5'>
-          <Label htmlFor='suggest-place'>Thêm địa điểm</Label>
-          <select
-            value=''
-            id='suggest-place'
-            disabled={!choosable.length}
-            className='h-10 w-full rounded-md border border-input bg-card px-3 text-sm'
-            onChange={e =>
-              patch({
-                places: [...form.places, { want: 'visit', id: e.target.value }],
-              })
-            }
+        {parameters && (
+          <section
+            className='space-y-1.5'
+            aria-labelledby='suggest-places-title'
           >
-            <option value=''>
-              {places.isPending
-                ? 'Đang tải địa điểm…'
-                : places.isError
-                  ? 'Chưa tải được địa điểm'
-                  : 'Chọn nơi muốn đến hoặc muốn tránh'}
-            </option>
-            {choosable.map(p => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          <ul className='space-y-2'>
-            {form.places.map(({ id, want }) => (
-              <li
-                key={id}
-                className='flex items-center gap-2 rounded-md border p-2 text-sm'
+            <div className='flex flex-wrap items-baseline justify-between gap-2'>
+              <h3
+                id='suggest-places-title'
+                className='text-sm leading-none font-medium'
               >
-                <span className='min-w-0 flex-1 truncate font-semibold'>
-                  {names.get(id)}
-                </span>
-                <select
-                  value={want}
-                  aria-label={`Đến hay tránh ${names.get(id)}`}
-                  className='rounded border bg-card px-2 py-1 text-sm'
-                  onChange={e =>
-                    patch({
-                      places: form.places.map(p =>
-                        p.id === id
-                          ? { id, want: e.target.value as 'avoid' | 'visit' }
-                          : p
-                      ),
-                    })
-                  }
-                >
-                  <option value='visit'>Phải đến</option>
-                  <option value='avoid'>Tránh</option>
-                </select>
-                <button
-                  type='button'
-                  aria-label={`Bỏ ${names.get(id)}`}
-                  className='text-sm font-bold text-destructive-text hover:underline'
-                  onClick={() =>
-                    patch({ places: form.places.filter(p => p.id !== id) })
-                  }
-                >
-                  Bỏ
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+                Địa điểm trong khai báo
+              </h3>
+              <Link
+                href={`/trips/${tripId}/declare`}
+                className='text-sm font-bold text-primary hover:underline'
+              >
+                Sửa khai báo
+              </Link>
+            </div>
+            {required.length + preferred.length === 0 ? (
+              <p className='text-sm text-muted-foreground'>
+                Chưa có địa điểm nào được chọn trong khai báo.
+              </p>
+            ) : (
+              <ul className='space-y-2'>
+                {required.map(p => (
+                  <li key={p.placeId} className={placeRow}>
+                    <span className='min-w-0 flex-1 font-semibold'>
+                      {p.name}
+                    </span>
+                    <span className='rounded-full bg-primary-tint px-2.5 py-0.5 text-xs font-semibold text-primary-hover'>
+                      Bắt buộc
+                    </span>
+                  </li>
+                ))}
+                {preferred.map(p => (
+                  <li key={p.placeId} className={placeRow}>
+                    <span className='min-w-0 flex-1 font-semibold'>
+                      {p.name}
+                    </span>
+                    <select
+                      value={form.wants[p.placeId] ?? ''}
+                      className='rounded border bg-card px-2 py-1 text-sm'
+                      aria-label={`Mức ưu tiên của ${p.name} trong lần gợi ý này`}
+                      onChange={e => {
+                        const want = e.target.value as Form['wants'][string];
+                        patch({ wants: { ...form.wants, [p.placeId]: want } });
+                      }}
+                    >
+                      <option value=''>Ưu tiên</option>
+                      <option value='visit'>Bắt buộc lần này</option>
+                      <option value='avoid'>Bỏ qua lần này</option>
+                    </select>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
 
         <fieldset className='flex items-center gap-2'>
           <legend className='mb-1.5 text-sm font-semibold'>
@@ -338,10 +375,7 @@ function DeclaredParameters({
 }) {
   const me = useMe();
   const members = useTripMembers(tripId);
-  const statuses = useQuery({
-    queryFn: () => ginStatuses(tripId),
-    queryKey: ['trips', tripId, 'declaration-statuses'],
-  });
+  const statuses = useStatuses(tripId);
   return (
     <CurrentPlanParameters
       viewerId={me.data?.id}

@@ -10,6 +10,7 @@ import { XIcon, LockIcon, SendIcon, SparklesIcon } from 'lucide-react';
 
 import { getAccessToken } from '@/shared/lib/session';
 import { Button } from '@/shared/components/ui/button';
+import { LegalLink } from '@/shared/components/LegalLink';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { ApiError, refreshSession } from '@/shared/lib/api';
@@ -259,7 +260,12 @@ export function AssistantChatPanel({
   return (
     <div className='flex h-full min-h-0 flex-col'>
       <p className='flex items-center gap-1.5 border-b px-4 py-2 text-xs text-private'>
-        <LockIcon className='size-3.5' /> Chỉ bạn thấy cuộc trò chuyện này
+        <LockIcon className='size-3.5 shrink-0' />
+        <span>
+          Đây là cuộc trò chuyện riêng giữa bạn và HarmoTrek AI, nhóm không xem
+          được. Tìm hiểu cách chúng tôi xử lý dữ liệu của bạn trong{' '}
+          <LegalLink doc='privacy' section='ben-thu-ba' />.
+        </span>
       </p>
       <div className='min-h-0 flex-1 space-y-4 overflow-y-auto bg-secondary/40 p-4'>
         {history.isPending ? (

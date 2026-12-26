@@ -81,8 +81,8 @@ export function GroupDeclarationStatus({
               {m.status === 'none' && (
                 <>
                   <p className='text-muted-foreground'>
-                    Chưa có thông tin. Phương án đang được gợi ý khi chưa có yêu
-                    cầu của {m.user.fullName.split(' ').pop()}.
+                    Chưa có thông tin. Nhóm chỉ gợi ý được phương án khi mọi
+                    thành viên đã xác nhận khai báo.
                   </p>
                   {/* The server has no reminder to send yet. */}
                   {canRemind && !m.isMe && !isGinTripId(tripId) && (

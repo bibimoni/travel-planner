@@ -1,12 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
+import Image from 'next/image';
 import { ArrowRightIcon } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/components/ui/button';
 import { useQuickCreateTrip } from '@/modules/trips/services/trips.query';
+import { destinationPhoto } from '@/modules/trips/components/coverFallback';
 
 type QuickCreateProps = {
   /** One-line version under the next-task card. */
@@ -26,100 +28,130 @@ export function QuickCreate({
   suggestions,
 }: QuickCreateProps) {
   const [idea, setIdea] = useState('');
+  const field = useRef<HTMLInputElement>(null);
   const create = useQuickCreateTrip();
 
-  const text = idea.trim();
-  const submit = () => {
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = idea.trim();
     // Blank content creates nothing (exception flow at step 1).
-    if (!text) return;
+    if (!text) return field.current?.focus();
     create.mutate(text);
   };
 
-  const input = (
-    <input
-      value={idea}
-      maxLength={200}
-      aria-label='Ý tưởng chuyến đi'
-      onChange={e => setIdea(e.target.value)}
-      onKeyDown={e => e.key === 'Enter' && submit()}
-      placeholder={
-        compact
-          ? 'tạo chuyến đi mới, ví dụ: Đà Lạt 3 ngày 2 đêm'
-          : (suggestions[0] ?? 'Đà Lạt 3 ngày 2 đêm')
-      }
-      className={cn(
-        'min-w-0 flex-1 bg-transparent outline-none placeholder:text-subtle-foreground',
-        compact
-          ? 'px-3'
-          : 'border-b-[3px] border-primary pb-1 text-[34px] leading-tight font-bold tracking-[-0.03em] md:text-[52px]'
+  const ideas = (
+    <ul className='flex flex-wrap gap-2'>
+      {suggestions.map(s => {
+        const photo = destinationPhoto(s);
+        return (
+          // On phones the short form keeps to two ideas.
+          <li key={s} className={cn(compact && 'max-sm:nth-[n+3]:hidden')}>
+            <button
+              type='button'
+              onClick={() => {
+                setIdea(s);
+                field.current?.focus();
+              }}
+              className={cn(
+                'flex h-11 items-center gap-2 rounded-full border bg-card pr-4 text-sm font-medium text-foreground transition-colors outline-none hover:border-primary hover:bg-primary-tint-soft focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+                photo ? 'pl-1' : 'pl-4'
+              )}
+            >
+              {photo && (
+                <Image
+                  alt=''
+                  width={36}
+                  src={photo}
+                  height={36}
+                  className='size-9 rounded-full object-cover'
+                />
+              )}
+              {s}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  const button = (
+    <Button
+      type='submit'
+      disabled={create.isPending}
+      size={compact ? 'lg' : 'xl'}
+      variant={compact ? 'default' : 'kinetic'}
+      className={cn(!compact && 'bg-kinetic-hover hover:bg-kinetic-text')}
+    >
+      {create.isPending ? (
+        'Đang tạo…'
+      ) : (
+        <>
+          Tạo chuyến đi <ArrowRightIcon />
+        </>
       )}
-    />
+    </Button>
   );
 
   if (compact) {
     return (
-      <div>
-        <div className='flex flex-wrap items-center gap-3'>
-          <span className='text-sm text-muted-foreground'>Hoặc</span>
-          <div className='flex min-w-0 flex-1 items-center rounded-md border border-input bg-card p-1 focus-within:border-brand focus-within:ring-1 focus-within:ring-brand sm:min-w-[320px]'>
-            {input}
-            <Button
-              size='sm'
-              onClick={submit}
-              disabled={!text || create.isPending}
-            >
-              Tạo
-            </Button>
-          </div>
+      <form onSubmit={submit} className='space-y-3 p-1 md:p-2'>
+        <div className='flex flex-wrap items-baseline justify-between gap-x-4'>
+          <label htmlFor='quick-idea' className='text-lg font-bold'>
+            Đi đâu tiếp theo?
+          </label>
           <button
+            type='button'
             onClick={onOpenForm}
-            className='text-sm font-bold text-primary hover:underline'
+            className='min-h-11 rounded-sm text-sm font-bold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary'
           >
-            Đặt tên và mời bạn
+            Tạo bằng biểu mẫu
           </button>
         </div>
-      </div>
+        <div className='flex flex-col gap-2 sm:flex-row'>
+          <input
+            ref={field}
+            value={idea}
+            id='quick-idea'
+            maxLength={200}
+            onChange={e => setIdea(e.target.value)}
+            placeholder='Ví dụ: Đà Lạt 3 ngày 2 đêm'
+            className='h-11 min-w-0 shrink-0 rounded-md sm:flex-1 border border-input bg-background px-3 text-base outline-none placeholder:text-subtle-foreground focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary'
+          />
+          {button}
+        </div>
+        {ideas}
+      </form>
     );
   }
 
   return (
-    <div data-tour='hero'>
-      <h2 className='text-[34px] leading-[1.05] font-bold tracking-[-0.04em] md:text-[52px]'>
+    <form data-tour='hero' onSubmit={submit}>
+      <h1 className='text-[34px] leading-[1.05] font-bold tracking-[-0.04em] text-balance md:text-[52px]'>
         Cuối tuần này, nhóm mình muốn
-      </h2>
-      <div className='mt-2 flex items-end'>{input}</div>
-      <div className='mt-5 flex flex-wrap gap-2'>
-        {suggestions.map(s => (
-          <button
-            key={s}
-            type='button'
-            onClick={() => setIdea(s)}
-            className='rounded-full border border-input bg-card px-3.5 py-1.5 text-sm font-medium transition-colors hover:border-primary hover:bg-primary-tint-soft'
-          >
-            {s}
-          </button>
-        ))}
-      </div>
+      </h1>
+      <input
+        ref={field}
+        value={idea}
+        maxLength={200}
+        aria-label='Ý tưởng chuyến đi'
+        onChange={e => setIdea(e.target.value)}
+        placeholder={suggestions[0] ?? 'Đà Lạt 3 ngày 2 đêm'}
+        className='mt-3 w-full border-b-[3px] border-[#FDE68A] bg-transparent pb-1 text-[30px] leading-tight font-bold tracking-[-0.03em] text-[#FDE68A] caret-white outline-none placeholder:font-medium placeholder:text-white/75 focus-visible:border-white md:text-[52px]'
+      />
+      <div className='mt-5'>{ideas}</div>
       <div className='mt-6 flex flex-wrap items-center gap-x-5 gap-y-3'>
-        <Button size='xl' onClick={submit} disabled={!text || create.isPending}>
-          {create.isPending ? (
-            'Đang tạo…'
-          ) : (
-            <>
-              Tạo chuyến đi <ArrowRightIcon />
-            </>
-          )}
-        </Button>
-        <p className='text-sm text-muted-foreground'>
+        {button}
+        <p className='text-sm text-white/90'>
           Muốn đặt tên, chọn ngày và mời bạn trước?{' '}
           <button
+            type='button'
             onClick={onOpenForm}
-            className='font-bold text-primary underline'
+            className='min-h-11 rounded-sm font-bold text-white underline outline-none focus-visible:ring-2 focus-visible:ring-white'
           >
             Tạo bằng biểu mẫu
           </button>
         </p>
       </div>
-    </div>
+    </form>
   );
 }

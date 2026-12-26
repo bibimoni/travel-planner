@@ -3,6 +3,7 @@ import type { Invitation } from '@/modules/invitations/types';
 import type { HomeTask, HomeFeed } from '@/modules/home/types';
 
 import { ROUTES } from '@/shared/constants/routes';
+import { datesPassed } from '@/modules/trips/components/tripList';
 
 /**
  * Gin has no home feed, so the next trip and the waiting tasks come from the
@@ -14,10 +15,11 @@ export const homeFocus = (
 ): Pick<HomeFeed, 'tasks' | 'featured'> => {
   const active = trips
     .filter(t => !t.archived && t.status !== 'ended')
-    // Ongoing first, then by start date; trips without a date go last.
+    // Ongoing first, then by start date; no date, then dates already past, go last.
     .sort(
       (a, b) =>
         Number(b.status === 'ongoing') - Number(a.status === 'ongoing') ||
+        Number(datesPassed(a)) - Number(datesPassed(b)) ||
         (a.startDate ?? '9999').localeCompare(b.startDate ?? '9999')
     );
   const tasks: HomeTask[] = [

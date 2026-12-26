@@ -11,6 +11,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { ApiError } from '@/shared/lib/api';
 import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
+import { LegalLink } from '@/shared/components/LegalLink';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import { profileInfoSchema } from '@/modules/profile/validators';
 import { useCurrentUser } from '@/modules/auth/services/auth.query';
@@ -191,7 +192,9 @@ export function ProfileInfoForm() {
                   />
                 </FormControl>
                 <FormDescription>
-                  Chỉ thành viên cùng chuyến đi xem được, để liên lạc khi cần.
+                  Thành viên cùng chuyến đi xem được số này để liên lạc với bạn
+                  khi cần. Tìm hiểu thêm trong{' '}
+                  <LegalLink doc='privacy' section='ai-thay-gi' />.
                 </FormDescription>
                 <FormMessage />
               </FormItem>

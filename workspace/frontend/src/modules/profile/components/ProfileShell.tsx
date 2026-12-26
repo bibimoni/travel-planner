@@ -12,6 +12,7 @@ import {
 import { cn } from '@/shared/lib/utils';
 import { ROUTES } from '@/shared/constants/routes';
 import { PageHero } from '@/shared/components/PageHero';
+import { LegalLink } from '@/shared/components/LegalLink';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import { useCurrentUser } from '@/modules/auth/services/auth.query';
 
@@ -82,8 +83,18 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
+          <p className='mt-4 hidden flex-col gap-1.5 border-t px-3 pt-4 text-[13px] lg:flex'>
+            <LegalLink doc='terms' />
+            <LegalLink doc='privacy' />
+          </p>
         </aside>
-        <div className='min-w-0'>{children}</div>
+        <div className='min-w-0'>
+          {children}
+          <p className='mt-6 flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] lg:hidden'>
+            <LegalLink doc='terms' />
+            <LegalLink doc='privacy' />
+          </p>
+        </div>
       </div>
     </>
   );

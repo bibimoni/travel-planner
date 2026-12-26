@@ -14,6 +14,7 @@ import { ROUTES } from '@/shared/constants/routes';
 import { Input } from '@/shared/components/ui/input';
 import { surface } from '@/shared/components/Surface';
 import { Button } from '@/shared/components/ui/button';
+import { LegalLink } from '@/shared/components/LegalLink';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { usePublishReference } from '@/modules/community/services/community.query';
@@ -187,9 +188,12 @@ export function PublishDialog({
               </fieldset>
               <p className='flex items-start gap-2 rounded-md bg-secondary p-3 text-xs text-muted-foreground'>
                 <EyeOffIcon className='mt-0.5 size-4 shrink-0' />
-                Không đăng: thành viên, tin nhắn, khai báo và yêu cầu cá nhân
-                của nhóm. Bản đăng là lịch trình tại thời điểm này, chỉnh sửa
-                sau không tự cập nhật.
+                <span>
+                  Thông tin thành viên, tin nhắn và yêu cầu cá nhân của nhóm sẽ
+                  không được đăng. Nếu nhóm sửa lịch trình sau này, bản đã đăng
+                  vẫn giữ nguyên. Tìm hiểu thêm trong{' '}
+                  <LegalLink doc='terms' section='cong-dong' />.
+                </span>
               </p>
             </div>
             <section

@@ -17,6 +17,7 @@ import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
 import { isGinTripId } from '@/modules/trips/tripId';
 import { Button } from '@/shared/components/ui/button';
+import { LegalLink } from '@/shared/components/LegalLink';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Textarea } from '@/shared/components/ui/textarea';
@@ -138,6 +139,8 @@ export function DeclarationPanel({
     if (values.budgetPerDay !== null && values.budgetPerDay <= 0)
       return setError('Ngân sách mỗi ngày cần lớn hơn 0.');
     setError(null);
+    // An untouched draft has no edits yet, and the review only opens with some.
+    setForm(values);
     setStep('review');
   };
 
@@ -233,7 +236,13 @@ export function DeclarationPanel({
             walkingFollows={isGinTripId(tripId)}
             declaration={{ ...saved, ...values }}
             onSharedChange={shared => patch({ shared })}
-            intro='HarmoTrek ghi nhận bản khai của bạn như sau. Chọn mục nào chia sẻ với nhóm, mặc định chỉ mình bạn thấy.'
+            intro={
+              <>
+                Kiểm tra lại bản khai và chọn những mục bạn muốn chia sẻ với
+                nhóm. Mục nào không chia sẻ thì chỉ bạn xem được. Tìm hiểu thêm
+                trong <LegalLink doc='privacy' section='ai-thay-gi' />.
+              </>
+            }
             actions={
               <>
                 <Button onClick={onConfirm} disabled={confirm.isPending}>

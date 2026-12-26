@@ -14,6 +14,7 @@ import { Input } from '@/shared/components/ui/input';
 import { surface } from '@/shared/components/Surface';
 import { Button } from '@/shared/components/ui/button';
 import { RouteMap } from '@/shared/components/RouteMap';
+import { LegalLink } from '@/shared/components/LegalLink';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { uploadsApi } from '@/modules/uploads/uploads.api';
 import { CATEGORY_LABEL } from '@/modules/places/constants';
@@ -292,7 +293,9 @@ export function ProposalDialog({
                 )}
               </button>
               <p className='mt-1 text-xs text-muted-foreground'>
-                Ảnh sẽ là ảnh đặc trưng nếu địa điểm được duyệt.
+                Nếu địa điểm được duyệt, ảnh này sẽ là ảnh đại diện của địa
+                điểm. Khi gửi, bạn đồng ý cho HarmoTrek hiển thị ảnh theo{' '}
+                <LegalLink doc='terms' section='cong-dong' />.
               </p>
               {errors.photoUrl && (
                 <span className='mt-1 block text-xs text-destructive-text'>

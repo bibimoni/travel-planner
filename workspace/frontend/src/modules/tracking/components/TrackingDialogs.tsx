@@ -16,6 +16,7 @@ import { cn } from '@/shared/lib/utils';
 import { ApiError } from '@/shared/lib/api';
 import { Button } from '@/shared/components/ui/button';
 import { Switch } from '@/shared/components/ui/switch';
+import { LegalLink } from '@/shared/components/LegalLink';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { DEFAULT_TRACKING } from '@/modules/tracking/types';
@@ -233,8 +234,12 @@ export function TrackingSettingsDialog({
             onChange={v => update({ remindMinutes: v })}
           />
           <p className='flex items-start gap-2 border-t pt-4 text-sm text-muted-foreground'>
-            <LockIcon className='mt-0.5 size-4 shrink-0 text-private' /> Vị trí
-            chỉ dùng trên máy bạn để tính sớm hay muộn, không chia sẻ cho ai.
+            <LockIcon className='mt-0.5 size-4 shrink-0 text-private' />
+            <span>
+              HarmoTrek dùng vị trí để tính bạn đang sớm hay muộn so với lịch và
+              không chia sẻ vị trí với ai trong nhóm. Tìm hiểu thêm trong{' '}
+              <LegalLink doc='privacy' section='ai-thay-gi' />.
+            </span>
           </p>
           <div className='space-y-2'>
             <Button variant='outline' className='w-full' onClick={onExport}>

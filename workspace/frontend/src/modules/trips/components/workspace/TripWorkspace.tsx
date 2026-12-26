@@ -34,14 +34,18 @@ import { AvatarStack } from '@/shared/components/UserAvatar';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { ChatPanel } from '@/modules/chat/components/ChatPanel';
 import { TripCover } from '@/modules/trips/components/TripCover';
-import { tripStatus } from '@/modules/trips/components/tripStatus';
 import { useCurrentUser } from '@/modules/auth/services/auth.query';
+import { destinationPhoto } from '@/modules/trips/components/coverFallback';
 import { countdown, STATE_STYLE } from '@/modules/trips/components/TripCard';
 import { useTrip, useTripMembers } from '@/modules/trips/services/trips.query';
 import { PlaceSuggestions } from '@/modules/places/components/PlaceSuggestions';
 import { SuggestDialog } from '@/modules/assistant-mock/components/SuggestDialog';
 import { ResuggestionWatcher } from '@/modules/chat/components/ResuggestionWatcher';
 import { DeclarationPanel } from '@/modules/declarations/components/DeclarationPanel';
+import {
+  tripStatus,
+  suggestBlocker,
+} from '@/modules/trips/components/tripStatus';
 import { AssistantChatPanel } from '@/modules/assistant-mock/components/AssistantChatPanel';
 import { useRefreshSuggestions } from '@/modules/assistant-mock/services/suggestions.refresh';
 import {
@@ -287,12 +291,14 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
   const t = trip.data;
   const memberList = members.data ?? [];
   const readOnly = t.archived || t.status === 'ended';
+  const blocker = suggestBlocker(t);
   const canManage = t.myRole !== 'member' && !readOnly;
   const dates = t.startDate
     ? formatDateRange(t.startDate, t.endDate)
     : 'Chưa chọn ngày';
   const keptCount = (ginTrip ? kept.data : plans.data)?.length ?? 0;
   const cd = countdown(t);
+  const cover = t.coverUrl ?? destinationPhoto(t.name, t.id);
 
   const groupChat = (
     <ChatPanel
@@ -396,11 +402,11 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
           {/* Cover (frame p2-00) */}
           <header className='relative isolate overflow-hidden rounded-xl bg-ink text-white'>
             <div className='absolute inset-0 -z-20 animate-ken-burns'>
-              {t.coverUrl ? (
+              {cover ? (
                 <TripCover
                   name=''
                   priority
-                  src={t.coverUrl}
+                  src={cover}
                   sizes='(min-width: 1024px) 60vw, 100vw'
                 />
               ) : (
@@ -543,7 +549,8 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
             <div className='space-y-4'>
               {showResults &&
                 !(ginTrip ? assistantResult : suggested) &&
-                !readOnly && (
+                !readOnly &&
+                !blocker && (
                   <p className='rounded-lg border border-private/30 bg-private-tint p-3 text-sm text-private'>
                     Kết quả gợi ý chỉ mình bạn thấy và chỉ giữ trong phiên này.{' '}
                     <button
@@ -568,6 +575,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                     <AssistantPlanResults
                       trip={t}
                       readOnly={readOnly}
+                      suggestBlocker={blocker}
                       result={assistantResult}
                       onSuggest={() => setSuggesting(true)}
                       onHide={() => {
@@ -599,10 +607,11 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                       readOnly={readOnly}
                       tripStatus={t.status}
                       suggestions={suggested}
-                      suggesting={suggesting}
+                      suggestBlocker={blocker}
                       onSelectPlan={setPlanId}
                       onSuggestions={onSuggestions}
                       onSuggestingChange={setSuggesting}
+                      suggesting={suggesting && !blocker}
                       onOpenDeclare={() => setTab('declare')}
                     />
                   )}
@@ -776,7 +785,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
         </Sheet>
       )}
 
-      {ginTrip && suggesting && !readOnly && (
+      {ginTrip && suggesting && !readOnly && !blocker && (
         <SuggestDialog
           tripId={tripId}
           suggest={suggest}

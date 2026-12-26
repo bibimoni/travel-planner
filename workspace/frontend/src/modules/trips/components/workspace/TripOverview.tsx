@@ -11,6 +11,7 @@ import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
 import { formatWeekdayDate } from '@/shared/lib/format';
 import { useMessages } from '@/modules/chat/services/chat.query';
+import { suggestBlocker } from '@/modules/trips/components/tripStatus';
 
 type StepState = 'done' | 'todo' | 'active';
 
@@ -37,6 +38,7 @@ export function TripProgress({
   const settled = !planning && trip.scheduleId !== null;
   const ended = trip.status === 'ended';
   const readOnly = trip.archived || ended;
+  const blocker = suggestBlocker(trip);
   const myDone = trip.myDeclaration === 'confirmed';
 
   const steps: {
@@ -64,7 +66,10 @@ export function TripProgress({
     {
       title: 'Gợi ý và giữ phương án',
       state: settled ? 'done' : 'active',
-      body: `${keptCount} phương án đã giữ · ai cũng giữ thêm được`,
+      body:
+        planning && !readOnly && blocker
+          ? blocker
+          : `${keptCount} phương án đã giữ`,
       action:
         planning && !readOnly && suggesting ? (
           <p
@@ -81,6 +86,7 @@ export function TripProgress({
               size='sm'
               variant='outline'
               onClick={onSuggest}
+              disabled={!!blocker}
               className='border-private/30 bg-private-tint text-private hover:bg-private-tint/70'
             >
               Gợi ý phương án
@@ -95,14 +101,14 @@ export function TripProgress({
         ? 'Đã chốt, lịch trình đang có hiệu lực'
         : ended
           ? 'Chuyến đi kết thúc khi chưa chốt phương án'
-          : 'Trưởng nhóm chốt một phương án đã giữ',
+          : 'Chưa chốt phương án',
     },
     {
       title: 'Đi và ghi chi tiêu',
       state: ended ? 'done' : settled ? 'active' : 'todo',
-      body: `${
-        trip.startDate ? formatWeekdayDate(trip.startDate) : 'Chưa chọn ngày'
-      } · ghi khoản chi ở tab Chi tiêu`,
+      body: trip.startDate
+        ? formatWeekdayDate(trip.startDate)
+        : 'Chưa chọn ngày',
       action: trip.status === 'ongoing' && !trip.archived && (
         <Button asChild size='sm' variant='kinetic'>
           <Link href={ROUTES.TRIPS.LIVE(trip.id)}>Theo dõi chuyến đi</Link>
@@ -113,12 +119,7 @@ export function TripProgress({
 
   return (
     <section className='rounded-lg border bg-card p-4 shadow-card'>
-      <div className='mb-3 flex flex-wrap items-baseline justify-between gap-2'>
-        <h2 className='font-bold'>Tiến độ lên kế hoạch</h2>
-        <p className='text-xs text-muted-foreground'>
-          Gợi ý phương án hiện ngay tại đây, chỉ bạn thấy
-        </p>
-      </div>
+      <h2 className='mb-3 font-bold'>Tiến độ lên kế hoạch</h2>
       <div className='mb-4 h-1.5 overflow-hidden rounded-full bg-secondary'>
         <div
           className='h-full animate-grow-x rounded-full bg-[linear-gradient(90deg,#1FABEC,#0B72B9)]'

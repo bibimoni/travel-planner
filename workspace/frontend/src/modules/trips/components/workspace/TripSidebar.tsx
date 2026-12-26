@@ -83,7 +83,12 @@ export function TripSidebar({
                   t.id === activeId ? 'ring-2 ring-primary' : 'hover:opacity-80'
                 )}
               >
-                <TripCover sizes='40px' name={t.name} src={t.coverUrl} />
+                <TripCover
+                  sizes='40px'
+                  tripId={t.id}
+                  name={t.name}
+                  src={t.coverUrl}
+                />
                 {t.hasUnread && (
                   <span className='absolute top-0.5 right-0.5 size-2 rounded-full bg-kinetic ring-2 ring-card' />
                 )}
@@ -182,7 +187,12 @@ export function TripSidebar({
                   )}
                 >
                   <span className='relative size-11 shrink-0 overflow-hidden rounded-md'>
-                    <TripCover sizes='44px' name={t.name} src={t.coverUrl} />
+                    <TripCover
+                      sizes='44px'
+                      tripId={t.id}
+                      name={t.name}
+                      src={t.coverUrl}
+                    />
                   </span>
                   <span className='min-w-0 flex-1'>
                     <span className='flex items-baseline justify-between gap-2'>

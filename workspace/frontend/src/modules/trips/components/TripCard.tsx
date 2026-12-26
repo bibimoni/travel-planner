@@ -3,16 +3,18 @@
 import type { TripSummary } from '@/modules/trips/types';
 
 import Link from 'next/link';
-import { ArrowRightIcon } from 'lucide-react';
+import { CalendarIcon } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { ROUTES } from '@/shared/constants/routes';
+import { Badge } from '@/shared/components/ui/badge';
 import { LiveDot } from '@/shared/components/LiveDot';
 import { stripRefs } from '@/shared/components/RichText';
 import { AvatarStack } from '@/shared/components/UserAvatar';
 import { daysFromToday, formatDateRange } from '@/shared/lib/format';
 
 import { TripCover } from './TripCover';
+import { datesPassed } from './tripList';
 import { tripStatus } from './tripStatus';
 
 /** Colour per trip state: going = kinetic, planning = brand, upcoming = teal, ended = grey. */
@@ -23,7 +25,7 @@ export const STATE_STYLE: Record<
   ongoing: {
     bar: 'bg-kinetic',
     dot: 'bg-kinetic',
-    chip: 'bg-kinetic text-white',
+    chip: 'bg-kinetic-hover text-white',
   },
   planning: {
     bar: 'bg-primary',
@@ -70,11 +72,12 @@ export function TripCard({ trip: t }: { trip: TripSummary }) {
   return (
     <Link
       href={ROUTES.TRIPS.DETAIL(t.id)}
-      className='hover-lift group block h-full overflow-hidden rounded-xl border border-border/60 bg-card shadow-card'
+      className='hover-lift group flex h-full flex-col overflow-hidden rounded-xl border border-border/60 bg-card shadow-card outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
     >
-      <div className='relative aspect-[16/10] overflow-hidden bg-secondary'>
+      <div className='relative aspect-[2/1] shrink-0 overflow-hidden bg-secondary'>
         <div className='lift-zoom absolute inset-0'>
           <TripCover
+            tripId={t.id}
             name={t.name}
             src={t.coverUrl}
             className='text-5xl'
@@ -97,33 +100,40 @@ export function TripCard({ trip: t }: { trip: TripSummary }) {
           </span>
         )}
         {cd && (
-          <span className='absolute right-3 bottom-3 rounded-lg bg-ink/75 px-2.5 py-1 text-sm font-bold text-white backdrop-blur'>
+          <span className='absolute right-3 bottom-3 rounded-lg tnum bg-ink/85 px-2.5 py-1 text-sm font-bold text-white'>
             {cd.label} {cd.value}
             {cd.unit}
           </span>
         )}
       </div>
-      <div className='space-y-3 p-4'>
+      <div className='flex flex-1 flex-col gap-3 p-4'>
         <div>
-          <h3 className='text-lg leading-snug font-bold tracking-[-0.01em] group-hover:text-primary'>
+          <h3 className='line-clamp-2 text-lg leading-snug font-bold tracking-[-0.01em] group-hover:text-primary'>
             {t.name}
           </h3>
-          <p className='mt-0.5 line-clamp-1 text-sm text-muted-foreground'>
-            {t.lastMessage
-              ? `${t.lastMessage.authorName}: ${stripRefs(t.lastMessage.text)}`
-              : t.startDate
-                ? formatDateRange(t.startDate, t.endDate)
-                : 'Chưa chọn ngày'}
+          <p className='tnum mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground'>
+            <CalendarIcon className='size-4 shrink-0' />
+            {formatDateRange(t.startDate, t.endDate)}
+            {datesPassed(t) && <Badge variant='warning'>Ngày đi đã qua</Badge>}
           </p>
+          {t.lastMessage && (
+            <p className='mt-1 line-clamp-1 text-sm text-muted-foreground'>
+              {t.lastMessage.authorName}: {stripRefs(t.lastMessage.text)}
+            </p>
+          )}
         </div>
-        {t.status === 'planning' && (
+        {t.status === 'planning' && !t.archived && (
           <div>
-            <div className='mb-1 flex justify-between text-xs'>
-              <span className='font-semibold'>
+            <div className='mb-1.5 flex flex-wrap justify-between gap-x-3 text-xs'>
+              <span className='tnum font-semibold'>
                 {t.confirmedCount}/{t.members.length} đã khai báo
               </span>
               {t.myDeclaration !== 'confirmed' && (
-                <span className='font-bold text-kinetic-text'>Chờ bạn</span>
+                <span className='font-bold text-kinetic-text'>
+                  {t.myDeclaration === 'draft'
+                    ? 'Bạn còn bản nháp'
+                    : 'Bạn chưa khai báo'}
+                </span>
               )}
             </div>
             <div className='h-1.5 overflow-hidden rounded-full bg-secondary'>
@@ -134,11 +144,9 @@ export function TripCard({ trip: t }: { trip: TripSummary }) {
             </div>
           </div>
         )}
-        <div className='flex items-center justify-between'>
+        <div className='mt-auto flex items-center justify-between gap-3 text-sm text-muted-foreground'>
           <AvatarStack max={5} size='sm' users={t.members} />
-          <span className='flex items-center gap-1 text-sm font-semibold text-primary opacity-0 transition-opacity group-hover:opacity-100'>
-            Mở <ArrowRightIcon className='size-4' />
-          </span>
+          <span className='tnum'>{t.members.length} người</span>
         </div>
       </div>
     </Link>

@@ -12,6 +12,7 @@ import { cn } from '@/shared/lib/utils';
 import { ROUTES } from '@/shared/constants/routes';
 import { formatRelative } from '@/shared/lib/format';
 import { Button } from '@/shared/components/ui/button';
+import { LegalLink } from '@/shared/components/LegalLink';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useCurrentUser } from '@/modules/auth/services/auth.query';
@@ -168,8 +169,11 @@ export function PreferencesEditor() {
         </div>
         <p className='flex gap-2 rounded-md border border-dashed border-private/40 bg-private-tint p-3 text-[13px] text-private'>
           <LockIcon className='mt-0.5 size-4 shrink-0' />
-          Sở thích chỉ mình bạn xem được. Ở mỗi chuyến đi, bạn tự chọn chia sẻ
-          thông tin nào với nhóm, ví dụ có thể giữ kín ngân sách.
+          <span>
+            Chỉ bạn xem được sở thích của mình. Khi tham gia chuyến đi, bạn tự
+            quyết định chia sẻ thông tin nào với nhóm. Tìm hiểu thêm trong{' '}
+            <LegalLink doc='privacy' section='ai-thay-gi' />.
+          </span>
         </p>
       </aside>
     </div>
