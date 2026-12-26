@@ -3,6 +3,7 @@ import { RpcClient } from "@earendil-works/pi-coding-agent";
 import { readFile } from "node:fs/promises";
 import { summarizeWithPi, type CompactionRequest, type SummaryResult } from "./compaction.js";
 import type { HarnessConfig } from "./config.js";
+import { debugLines } from "./debug.js";
 import { EventTranslator, RUN_FAILED_MESSAGE } from "./events.js";
 import { GinTransport, HTTPStatusError, type ClaimedRun, type HarnessRunInput } from "./gin.js";
 import { historyPrompt } from "./history.js";
@@ -182,6 +183,7 @@ export class HarnessRunner {
       let settle!: () => void;
       const settled = new Promise<void>((resolve) => { settle = resolve; });
       unsubscribe = client.onEvent((event) => {
+        if (this.config.debug) for (const line of debugLines(event)) console.log(`\n${line}`);
         if (event.type === "agent_settled") settle();
         if (eventFailure) return;
         try {

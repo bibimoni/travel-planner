@@ -22,3 +22,5 @@ HARNESS_LLM_SMOKE=1 LLM_BASE_URL=... LLM_API_KEY=... npm run test:llm
 ```
 
 Without `HARNESS_LLM_SMOKE=1`, `LLM_API_KEY`, or (for the 30-turn case) `LLM_BASE_URL`, the corresponding test is skipped.
+
+To watch the model, start the dev Harness with `HARNESS_DEBUG=true`: `docker logs -f` on it then shows each prompt, the thinking, the tool calls with their results and the answer. It prints what members wrote, so it is off by default.

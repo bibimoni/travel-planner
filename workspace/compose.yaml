@@ -291,6 +291,8 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-openshell-placeholder}
       LLM_MODEL: ${LLM_MODEL:-}
+      # true prints every prompt, thinking and tool call to the container's log, members' notes included.
+      HARNESS_DEBUG: ${HARNESS_DEBUG:-}
     depends_on:
       api: { condition: service_started }
 

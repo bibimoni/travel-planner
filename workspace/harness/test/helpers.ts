@@ -111,7 +111,7 @@ export async function testConfig(apiUrl: string, overrides: Partial<HarnessConfi
     model: "fake", provider: "fake", runTimeoutMs: 2_000,
     flushIntervalMs: 10, cancelPollIntervalMs: 25, retryIntervalMs: 10,
     compactPromptPath, maxRunTokens: 100_000,
-    httpTimeoutMs: 1_000, maxConcurrentRuns: 2, maxToolCalls: 8, askUserMaxQuestions: 3,
+    httpTimeoutMs: 1_000, maxConcurrentRuns: 2, maxToolCalls: 8, askUserMaxQuestions: 3, debug: false,
     ...overrides,
   };
 }
