@@ -1,8 +1,8 @@
 import type { Trip } from '../../types';
 
 import userEvent from '@testing-library/user-event';
+import { render, screen } from '@testing-library/react';
 import { it, vi, expect, describe, afterEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { http } from '@/shared/lib/api';
@@ -29,11 +29,13 @@ afterEach(() => {
 
 describe('loại thành viên', () => {
   it.each([
-    ['confirmed', 1],
-    ['none', 0],
+    ['confirmed', 'planning', ['gợi ý lại phương án']],
+    ['none', 'planning', []],
+    ['confirmed', 'not_started', ['tính lại lịch trình']],
+    ['none', 'not_started', []],
   ])(
-    'with a %s declaration before chốt, warns about suggesting again %i time',
-    async (status, warnings) => {
+    'with a %s declaration in a %s trip, warns about %j',
+    async (status, tripStatus, warnings) => {
       serveGin({
         [`GET /trips/${tripId}/requirements/me`]: () => ({
           data: { user_id: 'lan' },
@@ -68,7 +70,7 @@ describe('loại thành viên', () => {
                 name: 'Phố cổ',
                 archived: false,
                 myRole: 'leader',
-                status: 'planning',
+                status: tripStatus,
               } as Trip
             }
           />
@@ -80,8 +82,10 @@ describe('loại thành viên', () => {
       await vi.waitFor(() => expect(client.isFetching()).toBe(0));
 
       expect(
-        within(confirm).queryAllByText(/gợi ý lại phương án/)
-      ).toHaveLength(warnings);
+        confirm.textContent?.match(
+          /gợi ý lại phương án|tính lại lịch trình/g
+        ) ?? []
+      ).toEqual(warnings);
     }
   );
 });

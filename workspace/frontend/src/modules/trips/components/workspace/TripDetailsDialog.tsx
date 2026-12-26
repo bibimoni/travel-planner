@@ -126,7 +126,8 @@ export function TripDetailsDialog({
   const [ending, setEnding] = useState(false);
   const [roleFor, setRoleFor] = useState<null | TripMember>(null);
   const [error, setError] = useState<null | string>(null);
-  // Losing someone who has declared, before chốt, means suggesting again (UC-03-0003 4.1, UC-03-0004 3.1).
+  // Losing someone who has declared means suggesting again before chốt (UC-03-0003 4.1, UC-03-0004 3.1),
+  // and working out the lịch trình again after it (4.2, 3.2).
   const leaving =
     action?.type === 'remove'
       ? action.member.user.id
@@ -134,11 +135,14 @@ export function TripDetailsDialog({
         ? me.id
         : null;
   const declarations = useDeclarationOverview(trip.id, leaving !== null);
-  const suggestsAgain =
-    trip.status === 'planning' &&
+  const losesDeclaration =
+    trip.status !== 'ended' &&
     !!declarations.data?.members.some(
       m => m.user.id === leaving && m.status === 'confirmed'
     );
+
+  const redo =
+    trip.status === 'planning' ? 'gợi ý lại phương án' : 'tính lại lịch trình';
 
   const myRole = trip.myRole;
   const canManage = myRole !== 'member' && !readOnly;
@@ -229,11 +233,8 @@ export function TripDetailsDialog({
             vẫn ở các chuyến đi khác. Khoản chi của bạn vẫn được tính khi quyết
             toán.
           </p>
-          {suggestsAgain && (
-            <p>
-              Hệ thống sẽ báo cho nhóm và gợi ý lại phương án không có khai báo
-              của bạn.
-            </p>
+          {losesDeclaration && (
+            <p>Hệ thống sẽ báo cho nhóm và {redo} không có khai báo của bạn.</p>
           )}
         </>
       ),
@@ -248,10 +249,10 @@ export function TripDetailsDialog({
             Người này không còn xem được hội thoại và lịch trình ngay lập tức,
             và được thông báo. Khoản chi đã ghi vẫn được tính khi quyết toán.
           </p>
-          {suggestsAgain && (
+          {losesDeclaration && (
             <p>
-              Nếu loại thành viên này, hệ thống sẽ gợi ý lại phương án không có
-              khai báo của họ. Bạn có muốn tiếp tục?
+              Nếu loại thành viên này, hệ thống sẽ {redo} không có khai báo của
+              họ. Bạn có muốn tiếp tục?
             </p>
           )}
         </>
