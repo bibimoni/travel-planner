@@ -755,7 +755,7 @@ async function adjust(an, binh, chi) {
         'chốt is not offered to a Phó nhóm'
       );
       await until('the room is told about the kept phương án', () =>
-        binh.hears(room, 'Một phương án đã được giữ')
+        binh.hears(room, 'đã lưu phương án “Hôm nay”')
       );
       await snap(binh, 'kept-today');
     }
@@ -983,7 +983,7 @@ async function adjust(an, binh, chi) {
       await an.open(`${trip}/plans/${base.id}`);
       await an.page.getByText('Đã giữ bởi Trần Bình').waitFor();
       await an.page.getByRole('button', { name: 'Xoá phương án' }).click();
-      await btn(an.page, 'Bấm lần nữa để xoá').click();
+      await btn(alert(an), 'Xoá phương án').click();
       await an.page
         .getByText('Không thể xóa phương án đã chốt làm lịch trình.')
         .waitFor();
