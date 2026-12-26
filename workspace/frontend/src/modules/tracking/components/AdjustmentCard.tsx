@@ -1,5 +1,6 @@
 'use client';
 
+import type { ItineraryStop } from '@/modules/plans/types';
 import type { Adjustment } from '@/modules/tracking/types';
 
 import { useState } from 'react';
@@ -9,23 +10,19 @@ import { LockIcon } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { ApiError } from '@/shared/lib/api';
-import { formatTime } from '@/shared/lib/format';
+import { formatRelative } from '@/shared/lib/format';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
+import { diffStops, proposalTitle } from '@/modules/tracking/stopDiff';
 import {
   usePostAdjustment,
   useApplyAdjustment,
 } from '@/modules/tracking/services/tracking.query';
 
-const REASON = {
-  weather: 'Trời mưa',
-  other: 'Lý do khác',
-  tired: 'Mệt, muốn nghỉ',
-  late: 'Cả nhóm đang trễ',
-  closed: 'Địa điểm đóng cửa',
-};
+import { ChangeList } from './ChangeList';
+
 const STATUS = {
   applied: (
     <Badge size='sm' variant='success'>
@@ -43,13 +40,12 @@ const STATUS = {
     </Badge>
   ),
 };
-const MARK = { add: '+', move: '→', remove: '−', replace: '⇄' };
-
 /** One adjustment proposal; Trưởng nhóm can apply a pending one (UC-08-0004). */
 export function AdjustmentCard({
   adj,
   isMine,
   tripId,
+  current,
   isLeader,
   onSendNew,
   highlighted,
@@ -59,7 +55,10 @@ export function AdjustmentCard({
   adj: Adjustment;
   isLeader: boolean;
   highlighted?: boolean;
-  onSendNew: () => void;
+  /** Absent once the trip takes no more proposals. */
+  onSendNew?: () => void;
+  /** That day in the lịch trình in force, to compare a pending proposal with. */
+  current?: ItineraryStop[];
 }) {
   const apply = useApplyAdjustment(tripId);
   const postAgain = usePostAdjustment(tripId);
@@ -69,69 +68,104 @@ export function AdjustmentCard({
     expired: boolean;
   }>(null);
 
-  const changes = (
-    <ul className='space-y-1 text-sm' aria-label='Khác biệt với lịch hiện hành'>
-      {adj.changes.map(c => (
-        <li key={c.text} className='flex gap-2'>
-          <span aria-hidden className='w-4 text-center font-bold text-primary'>
-            {MARK[c.kind]}
-          </span>
-          {c.text}
-        </li>
-      ))}
-    </ul>
-  );
+  const [later, setLater] = useState(false);
+
+  const pending = adj.status === 'pending';
+  // Once settled, the lịch trình in force is no longer what it was compared with.
+  const diff = pending && current ? diffStops(current, adj.stops) : undefined;
+  const title = proposalTitle(adj.reason, diff);
+  const changes = <ChangeList diff={diff} changes={adj.changes} />;
 
   return (
     <article
       id={`adj-${adj.id}`}
       className={cn(
-        'space-y-2 rounded-lg bg-card p-3 shadow-card',
-        highlighted && 'ring-2 ring-brand'
+        'scroll-mt-4 space-y-3 rounded-lg border bg-card p-4',
+        pending && 'border-2 border-warning shadow-card',
+        highlighted && 'ring-2 ring-brand ring-offset-2'
       )}
     >
-      <header className='flex items-start justify-between gap-2'>
-        <div>
-          <p className='text-sm font-bold'>Đề xuất của {adj.author.fullName}</p>
-          <p className='text-xs text-muted-foreground'>
-            {REASON[adj.reason]} · {formatTime(adj.createdAt)} · {adj.scope}
-          </p>
+      <header className='space-y-1'>
+        <div className='flex items-start justify-between gap-3'>
+          <h4
+            className={cn(
+              'leading-snug font-bold text-balance',
+              pending ? 'text-base' : 'text-sm'
+            )}
+          >
+            {title}
+          </h4>
+          {STATUS[adj.status]}
         </div>
-        {STATUS[adj.status]}
+        <p className='text-sm text-muted-foreground'>
+          <span>Đề xuất của {adj.author.fullName}</span> ·{' '}
+          {formatRelative(adj.createdAt)}
+        </p>
+        <p className='text-sm text-muted-foreground'>
+          {pending ? 'Ảnh hưởng ' : ''}
+          {adj.scope}
+        </p>
       </header>
-      {changes}
-      {adj.note && (
-        <p className='text-xs text-private'>
-          <LockIcon aria-hidden className='mr-1 inline size-3' />
+      {!later && changes}
+      {!later && adj.note && (
+        <p className='rounded-md bg-private-tint px-3 py-2 text-sm text-private'>
+          <LockIcon aria-hidden className='mr-1.5 inline size-3.5' />
           Ghi chú riêng: {adj.note}
         </p>
       )}
       {adj.status === 'applied' && adj.appliedBy && (
-        <p className='text-xs text-muted-foreground'>
-          {adj.appliedBy.fullName} đã áp dụng lúc {formatTime(adj.appliedAt!)}
+        <p className='text-sm text-muted-foreground'>
+          {adj.appliedBy.fullName} áp dụng{' '}
+          {formatRelative(adj.appliedAt!).toLowerCase()}
         </p>
       )}
-      {adj.status === 'pending' &&
-        (isLeader ? (
-          <Button size='sm' variant='kinetic' onClick={() => setConfirm(true)}>
-            Áp dụng
-          </Button>
-        ) : (
-          <p className='text-xs text-muted-foreground'>
+      {pending &&
+        (!isLeader ? (
+          <p className='text-sm text-muted-foreground'>
             Đang chờ Trưởng nhóm áp dụng. Lịch trình chưa thay đổi.
           </p>
+        ) : later ? (
+          <Button
+            size='lg'
+            variant='outline'
+            className='w-full'
+            onClick={() => setLater(false)}
+          >
+            Xem lại đề xuất
+          </Button>
+        ) : (
+          <div className='grid grid-cols-2 gap-2'>
+            <Button size='lg' onClick={() => setConfirm(true)}>
+              Áp dụng
+            </Button>
+            <Button size='lg' variant='outline' onClick={() => setLater(true)}>
+              Để sau
+            </Button>
+          </div>
         ))}
       {adj.status === 'expired' && (
-        <p className='text-xs text-muted-foreground'>
-          Lịch trình đã đổi hoặc chuyến đi đã kết thúc sau khi gửi, nên đề xuất
-          này không áp dụng được nữa.
-        </p>
+        <div className='text-sm text-muted-foreground'>
+          <p>
+            Lịch trình đã đổi hoặc chuyến đi đã kết thúc sau khi gửi, nên đề
+            xuất này không áp dụng được nữa.
+          </p>
+          {onSendNew && (isLeader || isMine) && !error && (
+            <Button
+              size='lg'
+              variant='link'
+              onClick={onSendNew}
+              className='-mb-3 h-11'
+            >
+              Gửi đề xuất mới
+            </Button>
+          )}
+        </div>
       )}
-      {isMine && adj.status === 'pending' && adj.posted === false && (
-        <div className='flex flex-wrap items-center gap-2 text-xs text-warning-text'>
+      {isMine && pending && adj.posted === false && (
+        <div className='flex flex-wrap items-center justify-between gap-2 rounded-md bg-warning-tint px-3 py-2 text-sm text-warning-text'>
           Hội thoại chưa nhận được đề xuất này.
           <Button
-            size='xs'
+            size='lg'
             variant='outline'
             disabled={postAgain.isPending}
             onClick={() => {
@@ -153,8 +187,11 @@ export function AdjustmentCard({
       {error && (
         <FormAlert>
           {error.message}{' '}
-          {error.expired && (
-            <button onClick={onSendNew} className='font-bold underline'>
+          {error.expired && onSendNew && (
+            <button
+              onClick={onSendNew}
+              className='min-h-11 font-bold underline'
+            >
               Gửi đề xuất mới
             </button>
           )}
@@ -184,7 +221,9 @@ export function AdjustmentCard({
         }
       >
         <p>
-          {REASON[adj.reason]} · {adj.scope}
+          <strong className='text-foreground'>{title}</strong>
+          <br />
+          {adj.scope}
         </p>
         {changes}
         <p>

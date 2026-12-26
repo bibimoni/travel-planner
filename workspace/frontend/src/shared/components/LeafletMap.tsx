@@ -14,6 +14,7 @@ import {
 import { divIcon, latLngBounds, type Map as LMap } from 'leaflet';
 import { RouteIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 
+import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/components/ui/button';
 
 import 'leaflet/dist/leaflet.css';
@@ -26,11 +27,17 @@ export type LeafletPoint = {
   /** Dot colour of a place outside the plan. */
   color?: string;
   detail?: string;
+  /** A stop already behind the traveller: its pin goes grey. */
+  passed?: boolean;
 };
 
 type LeafletMapProps = {
+  /** Off where the page itself already shows the current stop. */
+  card?: boolean;
   /** Index of the highlighted stop. */
   current: number;
+  /** The page floats a bar over the top edge: keep clear of it. */
+  underBar?: boolean;
   /** Lodging: the route starts and ends here. */
   base?: LeafletPoint;
   /** Browsing: a card covers the lower half, so the picked dot sits higher. */
@@ -52,20 +59,25 @@ const TILE_URL =
   process.env.NEXT_PUBLIC_MAP_TILE_URL ||
   'https://tile.openstreetmap.de/{z}/{x}/{y}.png';
 
-const makePin = (order: number, active: boolean) =>
+const makePin = (order: number, tone: string) =>
   divIcon({
     className: '',
     iconSize: [28, 28],
     iconAnchor: [14, 14],
     popupAnchor: [0, -14],
-    html: `<span class="grid size-7 place-items-center rounded-full border-2 border-white text-xs font-bold text-white shadow-md ${active ? 'bg-kinetic-hover' : 'bg-primary'}">${order}</span>`,
+    html: `<span class="grid size-7 place-items-center rounded-full border-2 border-white text-xs font-bold text-white shadow-md ${tone}">${order}</span>`,
   });
 
 // Leaflet rebuilds a marker whenever it gets a new icon object, so reuse them.
 const pins = new Map<string, ReturnType<typeof makePin>>();
-const pin = (order: number, active: boolean) => {
-  const key = `${order}:${active}`;
-  const icon = pins.get(key) ?? makePin(order, active);
+const pin = (order: number, active: boolean, passed = false) => {
+  const tone = active
+    ? 'bg-kinetic-hover'
+    : passed
+      ? 'bg-[#6B7280]'
+      : 'bg-primary';
+  const key = `${order}:${tone}`;
+  const icon = pins.get(key) ?? makePin(order, tone);
   pins.set(key, icon);
   return icon;
 };
@@ -79,11 +91,11 @@ const home = divIcon({
 });
 
 // Room for the zoom buttons and for the card with the current stop.
-const ROUTE_PADDING = {
+const routePadding = (card: boolean, underBar: boolean) => ({
   maxZoom: 17,
-  paddingTopLeft: [48, 40] as [number, number],
-  paddingBottomRight: [48, 104] as [number, number],
-};
+  paddingTopLeft: [48, underBar ? 112 : 40] as [number, number],
+  paddingBottomRight: [48, card ? 104 : 40] as [number, number],
+});
 
 /** Glides to a point; jumps when the reader asked for less motion. */
 const goTo = (
@@ -120,24 +132,29 @@ function FollowSize() {
 /** Fits a new route, lodging included; afterwards glides to the picked stop. */
 function Viewport({
   base,
+  card,
   fits,
   stops,
   current,
+  underBar,
 }: Pick<LeafletMapProps, 'base' | 'stops' | 'current'> & {
   /** Goes up each time the reader asks for the whole route again. */
   fits: number;
+  card: boolean;
+  underBar: boolean;
 }) {
   const map = useMap();
   const route = stops.map(s => `${s.lat},${s.lon}`).join(';');
   const lodging = base ? `;${base.lat},${base.lon}` : '';
   const shown = useRef({ fits: 0, area: '', current: 0 });
+  const room = useRef(routePadding(card, underBar));
 
   useEffect(() => {
     if (!route) return;
     const area = route + lodging;
     const at = parse(route)[current];
     if (shown.current.area !== area || shown.current.fits !== fits)
-      map.fitBounds(latLngBounds(parse(area)), ROUTE_PADDING);
+      map.fitBounds(latLngBounds(parse(area)), room.current);
     else if (shown.current.current !== current && at) goTo(map, at, 15);
     shown.current = { fits, area, current };
   }, [map, fits, route, lodging, current]);
@@ -189,7 +206,9 @@ function LeafletMap({
   onPick,
   current,
   onSelect,
+  card = true,
   others = NONE,
+  underBar = false,
   wheelZoom = true,
   cardBelow = false,
 }: LeafletMapProps) {
@@ -205,7 +224,10 @@ function LeafletMap({
         zoom={15}
         scrollWheelZoom={wheelZoom}
         center={[21.0285, 105.8522]}
-        className='isolate size-full'
+        className={cn(
+          'isolate size-full',
+          underBar && '[&_.leaflet-top]:top-16!'
+        )}
       >
         <TileLayer
           maxZoom={19}
@@ -263,23 +285,33 @@ function LeafletMap({
             title={s.title}
             key={`${s.id}-${i}`}
             position={[s.lat, s.lon]}
-            icon={pin(i + 1, i === current)}
             zIndexOffset={i === current ? 1000 : 0}
+            icon={pin(i + 1, i === current, s.passed)}
             eventHandlers={{ click: () => onSelect(i) }}
           />
         ))}
-        <Viewport base={base} fits={fits} stops={stops} current={current} />
+        <Viewport
+          base={base}
+          card={card}
+          fits={fits}
+          stops={stops}
+          current={current}
+          underBar={underBar}
+        />
       </MapContainer>
       {stops.length > 1 && (
         <Button
           variant='outline'
           onClick={() => setFits(n => n + 1)}
-          className='absolute top-3 right-3 z-[1000] h-11 bg-card shadow-card'
+          className={cn(
+            'absolute right-3 z-[1000] h-11 bg-card shadow-card',
+            underBar ? 'top-18' : 'top-3'
+          )}
         >
           <RouteIcon /> Xem cả tuyến
         </Button>
       )}
-      {at && (
+      {card && at && (
         <div className='absolute inset-x-3 bottom-7 z-[1000] flex items-center gap-2 rounded-lg bg-card p-2.5 shadow-panel'>
           <span className='grid size-7 shrink-0 place-items-center rounded-full bg-kinetic-hover text-xs font-bold text-white'>
             {current + 1}

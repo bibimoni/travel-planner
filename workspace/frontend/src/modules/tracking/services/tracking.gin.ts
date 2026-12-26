@@ -91,6 +91,7 @@ export const toAlternatives = (wire: WireAlternatives): AlternativesResult => ({
       id: `${kind}:${placeId ?? ''}`,
       changes: toChanges(rest.changes),
       delta: costDelta(rest.costDeltaVnd),
+      stops: rest.stops.map(stop => toStop(stop, day)),
       choice: { day, seq, kind, placeId, revision, planId: wire.planId },
       detail:
         // From the stop before the change: the rest of the day stays the same.

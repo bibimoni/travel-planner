@@ -6,11 +6,11 @@ import { useMemo, useState, useEffect } from 'react';
 
 import Link from 'next/link';
 import Image from 'next/image';
-import dynamic from 'next/dynamic';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import {
   CheckIcon,
   PhoneIcon,
+  LocateOffIcon,
   ArrowLeftIcon,
   NavigationIcon,
   TriangleAlertIcon,
@@ -23,14 +23,19 @@ import { ROUTES } from '@/shared/constants/routes';
 import { isGinTripId } from '@/modules/trips/tripId';
 import { Button } from '@/shared/components/ui/button';
 import { RouteMap } from '@/shared/components/RouteMap';
+import { diffStops } from '@/modules/tracking/stopDiff';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { usePosition } from '@/modules/tracking/usePosition';
 import { useTrip } from '@/modules/trips/services/trips.query';
-import { distanceMetres } from '@/modules/assistant-mock/planView';
+import { LazyLeafletMap } from '@/shared/components/LazyLeafletMap';
 import { formatTime, formatWeekdayDate } from '@/shared/lib/format';
 import { useCurrentUser } from '@/modules/auth/services/auth.query';
+import {
+  distanceLabel,
+  distanceMetres,
+} from '@/modules/assistant-mock/planView';
 import {
   useLiveTrip,
   useMarkArrived,
@@ -51,12 +56,6 @@ const nowMin = () =>
     new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh' })
   );
 
-// Leaflet touches `window` on import.
-const LeafletMap = dynamic(() => import('@/shared/components/LeafletMap'), {
-  ssr: false,
-  loading: () => <Skeleton className='size-full' />,
-});
-
 /** Minutes since midnight, refreshed every 30 s (step 4: progress follows the clock). */
 function useClock() {
   const [now, setNow] = useState(nowMin);
@@ -69,6 +68,11 @@ function useClock() {
 
 const directions = (s: ItineraryStop) =>
   `https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${encodeURIComponent(s.lat === undefined ? `${s.placeName}, Hà Nội` : `${s.lat},${s.lon}`)}`;
+/** 65 → "1 giờ 5 phút". */
+const duration = (min: number) =>
+  [min >= 60 && `${Math.floor(min / 60)} giờ`, min % 60 && `${min % 60} phút`]
+    .filter(Boolean)
+    .join(' ');
 const telHref = (phone: string) => `tel:${phone.replace(/\s/g, '')}`;
 
 /**
@@ -128,7 +132,11 @@ export function LivePage({ tripId }: { tripId: string }) {
 
   // Done = I arrived, or (time-only mode) the stop's time is over.
   const done = useMemo(() => {
-    if (!day || !d || !isToday) return new Set<string>();
+    if (!day || !d) return new Set<string>();
+    // An earlier day of the trip is behind as a whole.
+    if (d.status === 'ongoing' && dayIndex < d.todayIndex)
+      return new Set(day.stops.map(s => s.id));
+    if (!isToday) return new Set<string>();
     // By position, reaching a stop puts the ones before it behind.
     const reached = byTime
       ? -1
@@ -146,7 +154,7 @@ export function LivePage({ tripId }: { tripId: string }) {
         )
         .map(s => s.id)
     );
-  }, [day, d, isToday, byTime, now]);
+  }, [day, d, dayIndex, isToday, byTime, now]);
 
   const radius = d?.settings.radiusM ?? 0;
   const here = fix && typeof fix === 'object' ? fix : null;
@@ -164,6 +172,34 @@ export function LivePage({ tripId }: { tripId: string }) {
   useEffect(() => {
     if (atStop) markArrived(atStop);
   }, [atStop, markArrived]);
+  // Steady lists: the map redraws only when the day, progress or position changes.
+  const mapStops = useMemo(
+    () =>
+      (day?.stops ?? []).map(s => ({
+        id: s.id,
+        lat: s.lat!,
+        lon: s.lon!,
+        title: s.placeName,
+        passed: done.has(s.id),
+        detail: `${s.time} – ${s.leaveTime}`,
+      })),
+    [day, done]
+  );
+  const myDot = useMemo(
+    () =>
+      here
+        ? [
+            {
+              id: 'me',
+              lat: here.lat,
+              lon: here.lon,
+              color: '#2563EB',
+              title: 'Vị trí của bạn',
+            },
+          ]
+        : undefined,
+    [here]
+  );
   // 3.1: a weak signal asks once per stop whether they are there.
   const [notThere, setNotThere] = useState<null | string>(null);
 
@@ -265,40 +301,57 @@ export function LivePage({ tripId }: { tripId: string }) {
                 }))
         );
   const phone = next?.phone;
+  // Where the leg to the next stop starts: here, or at the stop before.
+  const from = reliable ? here : stops[nextIdx - 1];
+  const leg =
+    next?.lat !== undefined && from?.lat !== undefined
+      ? `Cách ${reliable ? 'bạn' : 'điểm trước'} ${distanceLabel(
+          { lat: from.lat, lon: from.lon! },
+          { lat: next.lat, lon: next.lon! }
+        )} (đường chim bay)`
+      : null;
+  // Gin sends the whole day after a change, so it can be compared; the demo sends only the rest.
+  const dayOf = (a: { date: string }) =>
+    isGinTripId(tripId)
+      ? d.days.find(x => x.date === a.date)?.stops
+      : undefined;
+  const touched = new Set(
+    pending.flatMap(a => {
+      const whole = dayOf(a);
+      return whole ? diffStops(whole, a.stops).changes.map(c => c.stopId) : [];
+    })
+  );
+  const proposalsId = 'de-xuat-dieu-chinh';
   const points = stops.map(s => ({
+    passed: done.has(s.id),
     x: ((s.mapX ?? 50) / 100) * 320,
     y: ((s.mapY ?? 50) / 100) * 240,
   }));
 
   return (
-    <div className='grid min-h-[calc(100dvh-61px)] lg:h-[calc(100dvh-61px)] lg:grid-cols-[1fr_440px]'>
-      <div className='relative h-[46dvh] min-h-72 bg-secondary lg:h-auto'>
+    <div className='grid min-h-[calc(100dvh-61px)] grid-rows-[auto_1fr] lg:h-[calc(100dvh-61px)] lg:grid-cols-[1fr_440px] lg:grid-rows-1'>
+      <div className='relative h-[40dvh] min-h-72 bg-secondary lg:h-auto'>
         {isGinTripId(tripId) ? (
-          <div className='absolute inset-0 pt-16'>
-            <LeafletMap
-              onSelect={setMapPick}
-              current={mapPick ?? Math.max(0, nextIdx)}
-              stops={stops.map(s => ({
-                id: s.id,
-                lat: s.lat!,
-                lon: s.lon!,
-                title: s.placeName,
-                detail: `${s.time} – ${s.leaveTime}`,
-              }))}
-            />
-          </div>
+          <LazyLeafletMap
+            underBar
+            others={myDot}
+            stops={mapStops}
+            onSelect={setMapPick}
+            card={mapPick !== null}
+            current={mapPick ?? nextIdx}
+          />
         ) : (
           <RouteMap
             key={dayIndex}
             stops={points}
+            current={nextIdx}
             className='absolute inset-0'
-            current={Math.max(0, nextIdx)}
           />
         )}
-        <div className='absolute inset-x-3 top-3 flex items-center gap-2'>
+        <div className='absolute inset-x-3 top-3 z-10 flex items-center gap-2'>
           <Button
             asChild
-            size='icon'
+            size='icon-lg'
             variant='outline'
             className='rounded-full bg-card shadow-card'
           >
@@ -306,7 +359,7 @@ export function LivePage({ tripId }: { tripId: string }) {
               <ArrowLeftIcon />
             </Link>
           </Button>
-          <p className='flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-card px-4 text-sm font-semibold shadow-card'>
+          <h1 className='flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-card px-4 text-sm font-semibold shadow-card'>
             <span
               aria-hidden
               className={cn(
@@ -322,9 +375,9 @@ export function LivePage({ tripId }: { tripId: string }) {
                   : 'Chưa bắt đầu'}{' '}
               · {t.name}
             </span>
-          </p>
+          </h1>
           <Button
-            size='icon'
+            size='icon-lg'
             variant='outline'
             onClick={() => setDialog('settings')}
             className='rounded-full bg-card shadow-card'
@@ -333,364 +386,417 @@ export function LivePage({ tripId }: { tripId: string }) {
             <SlidersHorizontalIcon />
           </Button>
         </div>
-        {byTime && ongoing && (
-          <p className='absolute top-18 right-3 max-w-[80%] rounded-md bg-card px-3 py-1.5 text-xs shadow-card'>
-            {gps
-              ? 'Trình duyệt đang chặn vị trí · tiến độ chỉ tính theo thời gian. Cho phép vị trí trong cài đặt trình duyệt để bật lại.'
-              : 'GPS đang tắt · tiến độ chỉ tính theo thời gian'}
-            {!gps && (
-              <button
-                onClick={() => setDialog('settings')}
-                className='ml-2 font-bold text-primary underline'
-              >
-                Bật
-              </button>
-            )}
-          </p>
-        )}
       </div>
 
-      <aside className='space-y-4 overflow-y-auto border-l bg-background p-4 pb-28'>
-        {live.isError && (
-          <FormAlert>
-            Chưa cập nhật được. Đang hiện lịch trình lúc{' '}
-            {formatTime(new Date(live.dataUpdatedAt).toISOString())}.{' '}
-            <button
-              className='font-bold underline'
-              onClick={() => void live.refetch()}
-            >
-              Tải lại
-            </button>
-          </FormAlert>
-        )}
-        {ended && (
-          <p role='status' className='rounded-md bg-secondary p-3 text-sm'>
-            Chuyến đi đã kết thúc. Lịch trình chỉ còn xem lại được.
-          </p>
-        )}
-
-        {next &&
-          !byTime &&
-          (fix === 'lost' || (here && !reliable)) &&
-          notThere !== next.id && (
-            <div
-              role='status'
-              className='rounded-md bg-warning-tint p-3 text-sm text-warning-text'
-            >
-              <p>
-                Tín hiệu vị trí chưa đủ tin cậy. Bạn đã đến {next.placeName}{' '}
-                chưa?
-              </p>
-              <div className='mt-2 flex gap-2'>
-                <Button
-                  size='sm'
-                  disabled={arrive.isPending}
-                  onClick={() => markArrived(next.id)}
-                >
-                  Đã đến
-                </Button>
-                <Button
-                  size='sm'
-                  variant='outline'
-                  onClick={() => setNotThere(next.id)}
-                >
-                  Chưa đến
-                </Button>
-              </div>
-            </div>
+      <aside className='flex min-w-0 flex-col bg-background lg:min-h-0 lg:border-l'>
+        <div className='flex-1 space-y-5 p-4 lg:overflow-y-auto'>
+          {live.isError && (
+            <FormAlert>
+              Chưa cập nhật được. Đang hiện lịch trình lúc{' '}
+              {formatTime(new Date(live.dataUpdatedAt).toISOString())}.{' '}
+              <button
+                onClick={() => void live.refetch()}
+                className='min-h-11 font-bold underline'
+              >
+                Tải lại
+              </button>
+            </FormAlert>
+          )}
+          {ended && (
+            <p role='status' className='rounded-md bg-secondary p-3 text-sm'>
+              Chuyến đi đã kết thúc. Lịch trình chỉ còn xem lại được.
+            </p>
           )}
 
-        {next && !ended && (
-          <section
-            aria-label='Điểm tiếp theo'
-            className='overflow-hidden rounded-lg bg-card shadow-card'
-          >
-            <div className='flex gap-3 p-3'>
-              {next.imageUrl && (
-                <span className='relative size-20 shrink-0 overflow-hidden rounded-md'>
-                  <Image
-                    fill
-                    alt=''
-                    sizes='80px'
-                    src={next.imageUrl}
-                    className='object-cover'
-                  />
-                </span>
-              )}
-              <div className='min-w-0'>
-                <p className='text-xs font-bold tracking-wide text-kinetic-text uppercase'>
-                  Tiếp theo · {next.time}
-                </p>
-                <h2 className='text-xl leading-tight font-bold'>
-                  {next.placeName}
-                </h2>
-                <p className='text-sm text-muted-foreground'>{next.detail}</p>
-              </div>
-            </div>
-            <div className='flex items-center justify-between gap-3 border-t px-3 py-2.5'>
-              <div>
-                <p className='text-xs text-muted-foreground'>
-                  {startsIn > 0 ? 'Đến giờ dự kiến sau' : 'Giờ dự kiến'}
-                </p>
-                <p className='tnum text-2xl font-bold'>
-                  {startsIn > 0
-                    ? `${Math.floor(startsIn / 60)}:${String(startsIn % 60).padStart(2, '0')}`
-                    : next.time}
-                </p>
-              </div>
-              <span
-                className={cn(
-                  'rounded-full px-3 py-1 text-sm font-semibold',
-                  late > 5
-                    ? 'bg-warning-tint text-warning-text'
-                    : 'bg-primary-tint-soft text-primary'
-                )}
+          {next &&
+            !byTime &&
+            (fix === 'lost' || (here && !reliable)) &&
+            notThere !== next.id && (
+              <div
+                role='status'
+                className='rounded-lg bg-warning-tint p-4 text-sm text-warning-text'
               >
-                {late > 5
-                  ? `Bạn đang trễ ${late} phút`
-                  : late < -5
-                    ? `Bạn đang sớm ${-late} phút`
-                    : 'Đúng giờ'}
-              </span>
-            </div>
-            <div className='grid grid-cols-2 gap-2 p-3 pt-0'>
-              <Button asChild>
-                <a
-                  target='_blank'
-                  href={directions(next)}
-                  rel='noopener noreferrer'
+                <p>
+                  Tín hiệu vị trí chưa đủ tin cậy. Bạn đã đến {next.placeName}{' '}
+                  chưa?
+                </p>
+                <div className='mt-3 flex gap-2'>
+                  <Button
+                    size='lg'
+                    disabled={arrive.isPending}
+                    onClick={() => markArrived(next.id)}
+                  >
+                    Đã đến
+                  </Button>
+                  <Button
+                    size='lg'
+                    variant='outline'
+                    onClick={() => setNotThere(next.id)}
+                  >
+                    Chưa đến
+                  </Button>
+                </div>
+              </div>
+            )}
+
+          {next && !ended && (
+            <section
+              aria-label='Điểm tiếp theo'
+              className='overflow-hidden rounded-lg border bg-card shadow-card'
+            >
+              <div className='flex gap-3 p-4'>
+                {next.imageUrl && (
+                  <span className='relative size-20 shrink-0 overflow-hidden rounded-md'>
+                    <Image
+                      fill
+                      alt=''
+                      sizes='80px'
+                      src={next.imageUrl}
+                      className='object-cover'
+                    />
+                  </span>
+                )}
+                <div className='min-w-0 space-y-1'>
+                  <h2 className='text-xl leading-tight font-bold text-balance'>
+                    {next.placeName}
+                  </h2>
+                  <p className='text-sm text-muted-foreground'>
+                    Điểm tiếp theo · {next.detail}
+                  </p>
+                  {leg && (
+                    <p className='text-sm text-muted-foreground'>{leg}</p>
+                  )}
+                </div>
+              </div>
+              <div className='flex items-end justify-between gap-3 border-t bg-secondary/50 px-4 py-3'>
+                <div>
+                  <p className='text-sm text-muted-foreground'>
+                    {startsIn > 0 ? `Còn lại tới ${next.time}` : 'Giờ dự kiến'}
+                  </p>
+                  <p className='tnum text-2xl font-bold'>
+                    {startsIn > 0 ? duration(startsIn) : next.time}
+                  </p>
+                </div>
+                <span
+                  className={cn(
+                    'shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold',
+                    late > 5
+                      ? 'bg-warning-tint text-warning-text'
+                      : 'bg-primary-tint text-primary-hover'
+                  )}
                 >
-                  <NavigationIcon /> Chỉ đường
-                </a>
-              </Button>
-              {phone ? (
-                <Button asChild variant='outline'>
-                  <a href={telHref(phone)}>
-                    <PhoneIcon /> Gọi điện
+                  {late > 5
+                    ? `Đang trễ ${duration(late)}`
+                    : late < -5
+                      ? `Đang sớm ${duration(-late)}`
+                      : 'Đúng giờ'}
+                </span>
+              </div>
+              <div className='flex gap-2 border-t p-4'>
+                <Button asChild size='lg' className='flex-1 px-3'>
+                  <a
+                    target='_blank'
+                    href={directions(next)}
+                    rel='noopener noreferrer'
+                  >
+                    <NavigationIcon /> Chỉ đường
                   </a>
                 </Button>
-              ) : (
                 <Button
+                  size='lg'
                   variant='outline'
+                  className='flex-1 px-3'
                   disabled={arrive.isPending}
                   onClick={() => arrive.mutate(next.id)}
                 >
                   <CheckIcon /> Tôi đã đến
                 </Button>
+                {phone && (
+                  <Button asChild size='icon-lg' variant='outline'>
+                    <a
+                      title='Gọi điện'
+                      href={telHref(phone)}
+                      aria-label={`Gọi điện cho ${next.placeName}`}
+                    >
+                      <PhoneIcon />
+                    </a>
+                  </Button>
+                )}
+              </div>
+              {late > 20 && d.settings.hints && ongoing && (
+                <div className='flex items-center gap-3 border-t bg-warning-tint py-2 pr-2 pl-4 text-sm text-warning-text'>
+                  <p className='flex-1'>
+                    Bạn đang lệch lịch khá nhiều. Tìm phương án khác cho phần
+                    còn lại?
+                  </p>
+                  <Button
+                    size='lg'
+                    variant='outline'
+                    onClick={() => setDialog('report')}
+                  >
+                    Tìm
+                  </Button>
+                </div>
               )}
-              {phone && (
+            </section>
+          )}
+
+          {isToday && !next && !ended && stops.length > 0 && (
+            <p
+              role='status'
+              className='rounded-lg border bg-card p-4 text-sm shadow-card'
+            >
+              <strong className='block text-base'>Xong lịch hôm nay</strong>
+              Cả {stops.length} điểm của hôm nay đã qua. Nghỉ ngơi nhé!
+            </p>
+          )}
+
+          {byTime && ongoing && (
+            <p className='flex items-center gap-2 text-sm text-muted-foreground'>
+              <LocateOffIcon aria-hidden className='size-4 shrink-0' />
+              <span className='flex-1'>
+                {gps
+                  ? 'Trình duyệt đang chặn vị trí nên tiến độ chỉ tính theo giờ. Cho phép vị trí trong cài đặt trình duyệt để bật lại.'
+                  : 'GPS đang tắt, tiến độ chỉ tính theo giờ.'}
+              </span>
+              {!gps && (
                 <Button
-                  variant='ghost'
-                  className='col-span-2'
-                  disabled={arrive.isPending}
-                  onClick={() => arrive.mutate(next.id)}
+                  size='lg'
+                  variant='link'
+                  className='-my-3 h-11'
+                  onClick={() => setDialog('settings')}
                 >
-                  <CheckIcon /> Tôi đã đến {next.placeName}
+                  Bật GPS
                 </Button>
               )}
-            </div>
-          </section>
-        )}
-
-        {isToday && !next && !ended && stops.length > 0 && (
-          <p
-            role='status'
-            className='rounded-lg bg-card p-4 text-sm shadow-card'
-          >
-            <strong className='block text-base'>Xong lịch hôm nay</strong>
-            Cả {stops.length} điểm của hôm nay đã qua. Nghỉ ngơi nhé!
-          </p>
-        )}
-
-        {late > 20 && d.settings.hints && ongoing && next && (
-          <div className='flex items-start gap-2 rounded-md bg-warning-tint p-3 text-sm text-warning-text'>
-            <TriangleAlertIcon className='mt-0.5 size-4 shrink-0' />
-            <p className='flex-1'>
-              Bạn đang lệch lịch khá nhiều. Tìm phương án khác cho phần còn lại?
             </p>
-            <button
-              className='font-bold underline'
-              onClick={() => setDialog('report')}
+          )}
+
+          {lostLink && (
+            <FormAlert tone='info'>
+              Đề xuất trong liên kết này không còn chờ áp dụng. Ở đây chỉ có các
+              đề xuất đang chờ và vài đề xuất gần nhất.
+            </FormAlert>
+          )}
+
+          {shown.length > 0 && (
+            <section
+              tabIndex={-1}
+              id={proposalsId}
+              aria-label='Đề xuất điều chỉnh'
+              className='scroll-mt-4 space-y-3 outline-none'
             >
-              Tìm
-            </button>
-          </div>
-        )}
+              <h3 className='font-bold'>
+                Đề xuất điều chỉnh{' '}
+                {pending.length > 0 && (
+                  <span className='text-warning-text'>
+                    · {pending.length} đang chờ
+                  </span>
+                )}
+              </h3>
+              {/* What still needs a decision comes first. */}
+              {[...pending, ...shown.filter(a => a.status !== 'pending')].map(
+                a => (
+                  <AdjustmentCard
+                    adj={a}
+                    key={a.id}
+                    tripId={tripId}
+                    current={dayOf(a)}
+                    isMine={a.author.id === me.id}
+                    isLeader={isLeader && ongoing}
+                    highlighted={a.id === highlight}
+                    onSendNew={ongoing ? () => setDialog('report') : undefined}
+                  />
+                )
+              )}
+            </section>
+          )}
 
-        {lostLink && (
-          <FormAlert tone='info'>
-            Đề xuất trong liên kết này không còn chờ áp dụng. Ở đây chỉ có các
-            đề xuất đang chờ và vài đề xuất gần nhất.
-          </FormAlert>
-        )}
-
-        {shown.length > 0 ? (
-          <section className='space-y-2' aria-label='Đề xuất điều chỉnh'>
-            <h3 className='text-sm font-bold'>
-              Đề xuất điều chỉnh{' '}
-              {pending.length > 0 && (
-                <span className='text-warning-text'>
-                  · {pending.length} đang chờ
+          <section aria-label='Lịch trong ngày'>
+            <div className='mb-3 flex items-baseline justify-between gap-2'>
+              <h3 className='font-bold'>
+                {isToday ? 'Hôm nay' : `Ngày ${dayIndex + 1}`} ·{' '}
+                {day && formatWeekdayDate(day.date)}
+              </h3>
+              {isToday && (
+                <span className='tnum text-sm text-muted-foreground'>
+                  {done.size}/{stops.length} điểm · còn{' '}
+                  {stops.length - done.size}
                 </span>
               )}
-            </h3>
-            {shown.map(a => (
-              <AdjustmentCard
-                adj={a}
-                key={a.id}
-                tripId={tripId}
-                isMine={a.author.id === me.id}
-                isLeader={isLeader && ongoing}
-                highlighted={a.id === highlight}
-                onSendNew={() => setDialog('report')}
-              />
-            ))}
-          </section>
-        ) : null}
-
-        <section aria-label='Lịch trong ngày'>
-          <div className='mb-2 flex items-center justify-between gap-2'>
-            <h3 className='font-bold'>
-              {isToday ? 'Hôm nay' : `Ngày ${dayIndex + 1}`} ·{' '}
-              {day && formatWeekdayDate(day.date)}
-            </h3>
-            {isToday && (
-              <span className='tnum text-sm text-muted-foreground'>
-                {done.size}/{stops.length} điểm · còn {stops.length - done.size}
-              </span>
-            )}
-          </div>
-          {d.days.length > 1 && (
-            <div
-              role='tablist'
-              aria-label='Ngày'
-              className='mb-2 flex gap-1 rounded-md bg-secondary p-1'
-            >
-              {d.days.map((x, i) => (
-                <button
-                  role='tab'
-                  key={x.date}
-                  aria-selected={i === dayIndex}
-                  onClick={() => {
-                    setDayPick(i);
-                    setMapPick(null);
-                  }}
-                  className={cn(
-                    'flex-1 rounded py-1 text-sm font-semibold',
-                    i === dayIndex
-                      ? 'bg-card shadow-card'
-                      : 'text-muted-foreground'
-                  )}
-                >
-                  Ngày {i + 1}
-                  {i === d.todayIndex && ' · hôm nay'}
-                </button>
-              ))}
             </div>
-          )}
-          {isToday && (
-            <div aria-hidden className='mb-3 flex gap-1'>
-              {stops.map((s, i) => (
-                <span
-                  key={s.id}
-                  className={cn(
-                    'h-1.5 flex-1 rounded-full',
-                    done.has(s.id)
-                      ? 'bg-primary'
-                      : i === nextIdx
-                        ? 'bg-kinetic/60'
-                        : 'bg-border'
-                  )}
-                />
-              ))}
-            </div>
-          )}
-          {stops.length === 0 && (
-            <p className='text-sm text-muted-foreground'>
-              Ngày này không có điểm nào.
-            </p>
-          )}
-          <ol className='space-y-2'>
-            {stops.map((s, i) => {
-              const isDone = done.has(s.id);
-              const isNext = i === nextIdx;
-              return (
-                <li key={s.id} className='flex items-center gap-3'>
-                  <span className='tnum w-11 shrink-0 text-sm text-muted-foreground'>
-                    {s.time}
-                  </span>
-                  <span
+            {d.days.length > 1 && (
+              <div
+                role='tablist'
+                aria-label='Ngày'
+                className='mb-3 flex gap-1 overflow-x-auto rounded-lg bg-secondary p-1'
+              >
+                {d.days.map((x, i) => (
+                  <button
+                    role='tab'
+                    key={x.date}
+                    aria-selected={i === dayIndex}
+                    onClick={() => {
+                      setDayPick(i);
+                      setMapPick(null);
+                    }}
                     className={cn(
-                      'grid size-6 shrink-0 place-items-center rounded-full border-2 text-[11px] font-bold',
-                      isDone
-                        ? 'border-subtle-foreground bg-subtle-foreground text-white'
-                        : isNext
-                          ? 'border-kinetic bg-kinetic text-white'
-                          : 'border-primary text-primary'
+                      'min-h-11 flex-1 rounded-md px-3 text-sm font-semibold whitespace-nowrap transition-colors',
+                      i === dayIndex
+                        ? 'bg-card shadow-card'
+                        : 'text-muted-foreground hover:text-foreground'
                     )}
                   >
-                    {s.order}
-                  </span>
-                  {s.imageUrl && (
+                    Ngày {i + 1}
+                    {i === d.todayIndex && ' · hôm nay'}
+                  </button>
+                ))}
+              </div>
+            )}
+            {isToday && (
+              <div aria-hidden className='mb-4 flex gap-1'>
+                {stops.map((s, i) => (
+                  <span
+                    key={s.id}
+                    className={cn(
+                      'h-1.5 flex-1 rounded-full',
+                      done.has(s.id)
+                        ? 'bg-primary'
+                        : i === nextIdx
+                          ? 'bg-kinetic/60'
+                          : 'bg-border'
+                    )}
+                  />
+                ))}
+              </div>
+            )}
+            {stops.length === 0 && (
+              <p className='text-sm text-muted-foreground'>
+                Ngày này không có điểm nào.
+              </p>
+            )}
+            <ol>
+              {stops.map((s, i) => {
+                const isDone = done.has(s.id);
+                const isNext = i === nextIdx;
+                return (
+                  <li
+                    key={s.id}
+                    aria-current={isNext ? 'step' : undefined}
+                    className='relative flex gap-3 pb-5 last:pb-0'
+                  >
                     <span
                       className={cn(
-                        'relative size-11 shrink-0 overflow-hidden rounded-md',
-                        isDone && 'opacity-60'
+                        'tnum w-11 shrink-0 pt-0.5 text-sm',
+                        isNext ? 'font-bold' : 'text-muted-foreground'
                       )}
                     >
-                      <Image
-                        fill
-                        alt=''
-                        sizes='44px'
-                        src={s.imageUrl}
-                        className='object-cover'
+                      {s.time}
+                    </span>
+                    {i < stops.length - 1 && (
+                      <span
+                        aria-hidden
+                        className='absolute top-7 bottom-0 left-[67px] w-0.5 bg-border'
                       />
-                    </span>
-                  )}
-                  <span className='min-w-0'>
+                    )}
                     <span
                       className={cn(
-                        'block truncate font-semibold',
-                        isDone && 'text-muted-foreground line-through'
+                        'relative grid size-6 shrink-0 place-items-center rounded-full border-2 text-xs font-bold',
+                        isDone
+                          ? 'border-border bg-border text-muted-foreground'
+                          : isNext
+                            ? 'border-kinetic-hover bg-kinetic-hover text-white'
+                            : 'border-primary bg-card text-primary'
                       )}
                     >
-                      {s.placeName}
+                      {s.order}
                     </span>
-                    <span className='block truncate text-xs text-muted-foreground'>
-                      {isDone
-                        ? 'Đã đến'
-                        : isNext
-                          ? `Tiếp theo · ${s.detail}`
-                          : s.detail}
-                    </span>
-                  </span>
-                  {s.phone && (
-                    <a
-                      href={telHref(s.phone)}
-                      aria-label={`Gọi ${s.placeName}: ${s.phone}`}
-                      className='ml-auto inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold text-primary hover:bg-secondary'
-                    >
-                      <PhoneIcon aria-hidden className='size-3.5' />
-                      {s.phone}
-                    </a>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      </aside>
+                    {s.imageUrl && (
+                      <span
+                        className={cn(
+                          'relative size-11 shrink-0 overflow-hidden rounded-md',
+                          isDone && 'opacity-60 grayscale'
+                        )}
+                      >
+                        <Image
+                          fill
+                          alt=''
+                          sizes='44px'
+                          src={s.imageUrl}
+                          className='object-cover'
+                        />
+                      </span>
+                    )}
+                    <div className='min-w-0 flex-1'>
+                      {/* Passed stops go grey, never struck through: that reads as removed. */}
+                      <p
+                        className={cn(
+                          isDone
+                            ? 'font-medium text-muted-foreground'
+                            : 'font-semibold'
+                        )}
+                      >
+                        {s.placeName}
+                      </p>
+                      <p className='text-sm text-muted-foreground'>
+                        {isDone
+                          ? d.arrived.includes(s.id)
+                            ? 'Đã đến'
+                            : 'Đã qua'
+                          : isNext
+                            ? `Tiếp theo · ${s.detail}`
+                            : s.detail}
+                      </p>
+                      {touched.has(s.id) && (
+                        <p className='text-sm font-semibold text-warning-text'>
+                          Có đề xuất thay đổi
+                        </p>
+                      )}
+                      {s.phone && (
+                        <a
+                          href={telHref(s.phone)}
+                          aria-label={`Gọi ${s.placeName}: ${s.phone}`}
+                          className='-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-primary hover:bg-secondary'
+                        >
+                          <PhoneIcon aria-hidden className='size-4' />
+                          {s.phone}
+                        </a>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        </div>
 
-      {ongoing && (
-        <Button
-          size='lg'
-          variant='kinetic'
-          onClick={() => setDialog('report')}
-          className='fixed right-4 bottom-4 z-20 rounded-full shadow-panel'
-        >
-          <TriangleAlertIcon /> Báo trễ, đổi kế hoạch
-        </Button>
-      )}
+        {ongoing && (
+          <div className='sticky bottom-0 z-20 flex gap-2 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'>
+            {pending.length > 0 && (
+              <Button
+                size='lg'
+                variant='outline'
+                className='px-3 lg:hidden'
+                onClick={() => {
+                  const list = document.getElementById(proposalsId);
+                  list?.scrollIntoView({ block: 'start' });
+                  list?.focus({ preventScroll: true });
+                }}
+              >
+                Xem {pending.length} đề xuất
+              </Button>
+            )}
+            <Button
+              size='lg'
+              variant='kinetic'
+              onClick={() => setDialog('report')}
+              className='flex-1 bg-kinetic-hover px-3'
+            >
+              <TriangleAlertIcon /> Báo trễ, đổi kế hoạch
+            </Button>
+          </div>
+        )}
+      </aside>
 
       <TrackingSettingsDialog
         tripId={tripId}
@@ -705,8 +811,10 @@ export function LivePage({ tripId }: { tripId: string }) {
         stops={ahead}
         tripId={tripId}
         planId={d.planId}
+        isLeader={isLeader}
         currentStopId={next?.id}
         open={dialog === 'report'}
+        days={isGinTripId(tripId) ? d.days : undefined}
         onOpenChange={o => setDialog(o ? 'report' : null)}
         onAltsChange={showing =>
           router.replace(`${live$}/report${showing ? '/alternatives' : ''}`, {

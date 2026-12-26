@@ -1,6 +1,6 @@
 'use client';
 
-import type { ItineraryStop } from '@/modules/plans/types';
+import type { ItineraryDay, ItineraryStop } from '@/modules/plans/types';
 import type {
   TrackingSettings,
   AdjustmentReason,
@@ -10,7 +10,19 @@ import type {
 import { useRef, useState, useEffect, useSyncExternalStore } from 'react';
 
 import { toast } from 'sonner';
-import { LockIcon, Share2Icon, Loader2Icon, DownloadIcon } from 'lucide-react';
+import {
+  LockIcon,
+  ClockIcon,
+  CoffeeIcon,
+  Share2Icon,
+  Loader2Icon,
+  DownloadIcon,
+  CloudRainIcon,
+  DoorClosedIcon,
+  CircleCheckIcon,
+  MessageCircleIcon,
+  TriangleAlertIcon,
+} from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { ApiError } from '@/shared/lib/api';
@@ -21,6 +33,7 @@ import { FormAlert } from '@/shared/components/FormAlert';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { DEFAULT_TRACKING } from '@/modules/tracking/types';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
+import { diffStops, REASON_LABEL } from '@/modules/tracking/stopDiff';
 import {
   Dialog,
   DialogTitle,
@@ -35,6 +48,8 @@ import {
   useSaveTracking,
   useProposeAdjustment,
 } from '@/modules/tracking/services/tracking.query';
+
+import { ChangeList } from './ChangeList';
 
 /** Device location permission, as far as the browser tells (UC-08-0002 step 2). */
 type Permission = 'denied' | 'prompt' | 'granted' | 'unsupported';
@@ -283,13 +298,13 @@ export function TrackingSettingsDialog({
   );
 }
 
-const REASONS: [AdjustmentReason, string][] = [
-  ['late', 'Cả nhóm đang trễ'],
-  ['closed', 'Địa điểm đóng cửa'],
-  ['weather', 'Trời mưa'],
-  ['tired', 'Mệt, muốn nghỉ'],
-  ['other', 'Lý do khác'],
-];
+const REASONS = [
+  ['late', ClockIcon],
+  ['closed', DoorClosedIcon],
+  ['weather', CloudRainIcon],
+  ['tired', CoffeeIcon],
+  ['other', MessageCircleIcon],
+] as const;
 const STAGES = [
   'Xác định phần chặng còn lại',
   'Tìm địa điểm thay thế',
@@ -300,6 +315,10 @@ type ReportProps = {
   open: boolean;
   tripId: string;
   planId: string;
+  /** Trưởng nhóm can apply their own proposal right after sending it. */
+  isLeader?: boolean;
+  /** The lịch trình in force, to show what each alternative changes. */
+  days?: ItineraryDay[];
   /** Prefilled: the event happening now (step 2). */
   currentStopId?: string;
   onOpenChange: (o: boolean) => void;
@@ -315,10 +334,12 @@ type ReportProps = {
  * Trưởng nhóm applies the proposal.
  */
 export function ReportDialog({
+  days,
   open,
   stops,
   planId,
   tripId,
+  isLeader,
   onOpenChange,
   onAltsChange,
   currentStopId,
@@ -413,6 +434,15 @@ export function ReportDialog({
     );
   };
 
+  const chosen = result?.items.find(a => a.id === picked);
+  const day = chosen?.choice && days?.[chosen.choice.day - 1];
+  const diff =
+    day && chosen.stops ? diffStops(day.stops, chosen.stops) : undefined;
+  // Without a comparison, the title often already says it all.
+  const words = chosen?.changes.filter(c => c.text !== chosen.title) ?? [];
+  const preview =
+    diff || words.length ? <ChangeList diff={diff} changes={words} /> : null;
+
   return (
     <Dialog open={open} onOpenChange={close}>
       <DialogContent className='max-h-[92dvh] overflow-y-auto sm:max-w-lg'>
@@ -421,8 +451,8 @@ export function ReportDialog({
             <DialogHeader>
               <DialogTitle>Báo trễ, đổi kế hoạch</DialogTitle>
               <DialogDescription>
-                Hệ thống tìm phương án cho phần chặng còn lại. Chỉ bạn thấy các
-                lựa chọn cho tới khi gửi.
+                HarmoTrek tìm phương án cho phần còn lại của chuyến đi. Chỉ bạn
+                thấy các lựa chọn cho tới khi gửi.
               </DialogDescription>
             </DialogHeader>
             {alts.isPending ? (
@@ -450,28 +480,29 @@ export function ReportDialog({
                   <legend className='mb-2 text-sm font-bold'>
                     Chuyện gì xảy ra?
                   </legend>
-                  <div className='flex flex-wrap gap-2'>
-                    {REASONS.map(([v, l]) => (
+                  <div className='grid grid-cols-2 gap-2'>
+                    {REASONS.map(([v, Icon]) => (
                       <button
                         key={v}
                         type='button'
                         aria-pressed={reason === v}
                         onClick={() => setReason(v)}
                         className={cn(
-                          'h-10 rounded-full border px-4 text-sm font-semibold',
+                          'flex min-h-12 items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm font-semibold transition-colors last:col-span-2',
                           reason === v
-                            ? 'border-primary bg-primary-tint-soft text-primary'
-                            : 'border-input bg-card'
+                            ? 'border-primary bg-primary-tint-soft text-primary ring-1 ring-primary'
+                            : 'border-input bg-card hover:bg-secondary'
                         )}
                       >
-                        {l}
+                        <Icon aria-hidden className='size-5 shrink-0' />
+                        {REASON_LABEL[v]}
                       </button>
                     ))}
                   </div>
                 </fieldset>
                 <label className='block'>
                   <span className='mb-1.5 block text-sm font-bold'>
-                    Từ điểm
+                    Bạn muốn đổi từ điểm nào?
                   </span>
                   <select
                     value={stop?.id ?? ''}
@@ -537,6 +568,10 @@ export function ReportDialog({
                   .join(' · ')}
               </DialogDescription>
             </DialogHeader>
+            <p className='flex items-center gap-2 rounded-md bg-private-tint px-3 py-2 text-sm text-private'>
+              <LockIcon aria-hidden className='size-4 shrink-0' />
+              Chỉ mình bạn thấy các lựa chọn này.
+            </p>
             <div
               role='radiogroup'
               className='space-y-2'
@@ -567,13 +602,24 @@ export function ReportDialog({
                     <span className='block text-sm text-muted-foreground'>
                       {a.detail}
                     </span>
-                    <span className='block text-xs font-bold text-primary'>
+                    <span className='block text-sm font-bold text-primary'>
                       {a.delta}
                     </span>
                   </span>
                 </button>
               ))}
             </div>
+            {preview && (
+              <section
+                aria-live='polite'
+                className='rounded-lg bg-secondary p-3'
+              >
+                <h3 className='mb-2 text-sm font-bold'>
+                  Khác gì so với lịch hiện tại
+                </h3>
+                {preview}
+              </section>
+            )}
             {error && <FormAlert>{error}</FormAlert>}
             <Button
               size='lg'
@@ -583,15 +629,19 @@ export function ReportDialog({
             >
               {propose.isPending ? 'Đang gửi…' : 'Gửi đề xuất cho nhóm'}
             </Button>
-            <div className='flex items-center justify-between text-xs text-muted-foreground'>
-              <button
-                type='button'
+            <div className='flex items-center justify-between gap-3 text-sm text-muted-foreground'>
+              <Button
+                size='lg'
+                variant='ghost'
+                className='-ml-3 px-3'
+                disabled={propose.isPending}
                 onClick={() => setStep('form')}
-                className='font-semibold hover:underline'
               >
                 Quay lại
-              </button>
-              <span>Lịch trình chỉ đổi khi Trưởng nhóm bấm Áp dụng.</span>
+              </Button>
+              <span className='text-right'>
+                Lịch trình chỉ đổi khi Trưởng nhóm bấm Áp dụng.
+              </span>
             </div>
           </>
         )}
@@ -599,6 +649,17 @@ export function ReportDialog({
         {step === 'sent' && (
           <>
             <DialogHeader>
+              {propose.data?.posted === false ? (
+                <TriangleAlertIcon
+                  aria-hidden
+                  className='mx-auto size-10 text-warning-text sm:mx-0'
+                />
+              ) : (
+                <CircleCheckIcon
+                  aria-hidden
+                  className='mx-auto size-10 text-primary sm:mx-0'
+                />
+              )}
               <DialogTitle>
                 {propose.data?.posted === false
                   ? 'Đã lưu đề xuất, hội thoại chưa nhận được'
@@ -608,10 +669,14 @@ export function ReportDialog({
                 {propose.data?.posted === false
                   ? 'Chưa đăng được tin nhắn hệ thống. Bấm “Đăng lại” ở đề xuất trên màn hình theo dõi.'
                   : 'Tin nhắn hệ thống tóm tắt đề xuất đã được đăng vào hội thoại.'}{' '}
-                Lịch trình giữ nguyên cho tới khi Trưởng nhóm áp dụng.
+                {isLeader
+                  ? 'Lịch trình giữ nguyên cho tới khi bạn áp dụng đề xuất ở màn hình theo dõi.'
+                  : 'Lịch trình giữ nguyên cho tới khi Trưởng nhóm áp dụng.'}
               </DialogDescription>
             </DialogHeader>
-            <Button onClick={() => close(false)}>Xong</Button>
+            <Button size='lg' onClick={() => close(false)}>
+              Xong
+            </Button>
           </>
         )}
       </DialogContent>

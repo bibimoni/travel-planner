@@ -106,6 +106,7 @@ const cachedLive: LiveTrip = {
 
 const previousAdapter = http.defaults.adapter;
 afterEach(() => {
+  vi.useRealTimers();
   http.defaults.adapter = previousAdapter;
   nav.search = '';
 });
@@ -305,4 +306,109 @@ it('marks a stop as reached when the device gets there', async () => {
   expect(await screen.findByText('Xong lịch hôm nay')).toBeVisible();
   vi.unstubAllGlobals();
   localStorage.clear();
+});
+
+/** Day 1 at 09:30: the first stop is over, the second is still ahead. */
+const halfway = (adjustments: object[] = []) =>
+  wireLive(adjustments, [
+    wireDay(1, [
+      wireStop(1, 1, 'gallery', "Gallery d'art"),
+      {
+        ...wireStop(1, 2, 'bat-dan', 'Phố Bát Đàn'),
+        arrive_at: '2030-05-10T10:00:00+07:00',
+        depart_at: '2030-05-10T11:00:00+07:00',
+      },
+    ]),
+  ]);
+
+const showHalfway = (role: Trip['myRole'], adjustments: object[] = []) => {
+  vi.useFakeTimers({
+    toFake: ['Date'],
+    now: new Date('2030-05-10T09:30:00+07:00'),
+  });
+  serveGin({
+    [`GET ${base}/live`]: () => ({ data: halfway(adjustments) }),
+  });
+  const client = makeQueryClient();
+  client.setQueryData(['auth', 'me'], testUser);
+  client.setQueryData(['trips', tripId], { ...trip, myRole: role });
+  showLive(client);
+};
+
+const swapped = {
+  ...adjustment('adj-1'),
+  day: 1,
+  reason: 'weather',
+  date: '2030-05-10',
+  stops: [
+    wireStop(1, 1, 'gallery', "Gallery d'art"),
+    {
+      ...wireStop(1, 2, 'bao-tang', 'Bảo tàng Phụ nữ'),
+      est_cost_vnd: 40_000,
+      arrive_at: '2030-05-10T10:15:00+07:00',
+    },
+  ],
+};
+
+it('greys a passed stop without striking it through', async () => {
+  showHalfway('member');
+  const day = await screen.findByRole('region', { name: 'Lịch trong ngày' });
+  const passed = within(day).getByText("Gallery d'art");
+  expect(passed).toHaveClass('text-muted-foreground');
+  expect(passed).not.toHaveClass('line-through');
+  expect(within(day).getByText('Đã qua')).toBeVisible();
+});
+
+it('shows Trưởng nhóm what a proposal changes, with no way to refuse it', async () => {
+  showHalfway('leader', [swapped]);
+  const card = await screen.findByRole('article');
+  expect(
+    within(card).getByRole('heading', {
+      name: 'Trời mưa: đổi Phố Bát Đàn sang Bảo tàng Phụ nữ',
+    })
+  ).toBeVisible();
+  expect(within(card).getByText('Phố Bát Đàn')).toHaveClass('line-through');
+  expect(within(card).getByText('Bảo tàng Phụ nữ')).toBeVisible();
+  expect(within(card).getByText(/\+40.000đ/)).toBeVisible();
+  expect(screen.getByText('Có đề xuất thay đổi')).toBeVisible();
+
+  await userEvent
+    .setup()
+    .click(within(card).getByRole('button', { name: 'Để sau' }));
+  // Put aside, not refused: it is still waiting.
+  expect(within(card).getByText('Chờ áp dụng')).toBeVisible();
+  expect(
+    within(card).getByRole('button', { name: 'Xem lại đề xuất' })
+  ).toBeVisible();
+});
+
+it('lets only Trưởng nhóm apply a proposal', async () => {
+  showHalfway('member', [swapped]);
+  const card = await screen.findByRole('article');
+  expect(within(card).getByText(/Đang chờ Trưởng nhóm áp dụng/)).toBeVisible();
+  expect(within(card).queryByRole('button')).not.toBeInTheDocument();
+});
+
+it('greys every stop of a day that is already behind', async () => {
+  serveGin({
+    [`GET ${base}/live`]: () => ({
+      data: wireLive(
+        [],
+        [
+          wireDay(1, [wireStop(1, 1, 'gallery', "Gallery d'art")]),
+          wireDay(2, [wireStop(2, 1, 'ngoc-son', 'Đền Ngọc Sơn')]),
+        ],
+        { today: 2 }
+      ),
+    }),
+  });
+  showLive(seedClient());
+  await userEvent
+    .setup()
+    .click(await screen.findByRole('tab', { name: 'Ngày 1' }));
+  const day = screen.getByRole('region', { name: 'Lịch trong ngày' });
+  expect(within(day).getByText("Gallery d'art")).toHaveClass(
+    'text-muted-foreground'
+  );
+  expect(within(day).getByText('Đã qua')).toBeVisible();
 });
