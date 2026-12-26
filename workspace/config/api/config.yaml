@@ -207,6 +207,12 @@ plans:
           "nhẹ": [45.0, 120.0]
           "vừa": [20.0, 45.0]
           "nặng": [5.0, 20.0]
+      day_start: # the hour nobody leaves the hotel before, 9.5 is 09:30
+        absolute: [8.0, 12.0]
+        levels:
+          "nhẹ": [8.0, 9.0]
+          "vừa": [9.0, 10.0]
+          "nặng": [10.0, 12.0]
     min_fatigue_factor: 0.25
     max_excluded_share: 0.25
   queue:

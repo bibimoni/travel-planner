@@ -369,6 +369,7 @@ func testConditionLimits() service.ConditionLimits {
 			"fatigue_scale":   {Absolute: [2]float64{0.05, 1}, Levels: levels([2]float64{0.85, 1}, [2]float64{0.55, 0.85}, [2]float64{0.05, 0.55})},
 			"value_factor":    {Absolute: [2]float64{0, 1}, Levels: levels([2]float64{0.75, 1}, [2]float64{0.4, 0.75}, [2]float64{0, 0.4})},
 			"max_leg_minutes": {Absolute: [2]float64{5, 120}, Levels: levels([2]float64{45, 120}, [2]float64{20, 45}, [2]float64{5, 20})},
+			"day_start":       {Absolute: [2]float64{8, 12}, Levels: levels([2]float64{8, 9}, [2]float64{9, 10}, [2]float64{10, 12})},
 		},
 		MinFatigueFactor: 0.25,
 		MaxExcludedShare: 0.25,
@@ -430,6 +431,20 @@ func TestBuildInstanceCombinesConditionEffects(t *testing.T) {
 	assert.InDelta(t, 0.125, values["poi_art"]["u1"], 1e-9)
 	assert.InDelta(t, 1, values["poi_art"]["u2"], 1e-9)
 	assert.NotContains(t, values, "poi_history")
+}
+
+// The nhóm goes out together, so the latest start anybody asks for counts on every day; the evening stays as it is.
+func TestBuildInstanceStartsTheDayWhenConditionsAllow(t *testing.T) {
+	wish := func(member string, effect service.ConditionEffect) service.ConditionMember {
+		return service.ConditionMember{Member: member, Conditions: []service.MemberCondition{{Quote: "không dậy sớm", Effects: []service.ConditionEffect{effect}}}}
+	}
+	instance := buildConditionInstance(t, seedTestPlaces(), &service.ConditionSet{Members: []service.ConditionMember{
+		wish("u1", service.ConditionEffect{Kind: "day_start", Level: "vừa"}),
+		wish("u2", service.ConditionEffect{Kind: "day_start", Level: "nhẹ", Value: conditionNumber(8.25)}),
+	}})
+	config := instance["config"].(map[string]any)
+	assert.Equal(t, []any{570.0, 2010.0}, config["day_start_abs"])
+	assert.Equal(t, []any{630.0, 630.0}, config["day_budget"], "20:00 is still the end of the day")
 }
 
 // Only matching condition factors are clamped; a preferred place keeps its own multiplier.

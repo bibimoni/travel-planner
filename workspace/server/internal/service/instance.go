@@ -245,6 +245,8 @@ type InstanceInput struct {
 	Defaults      InstanceDefaults
 	// Kept are the other days when only a part of a phương án is planned.
 	Kept *KeptDays
+	// earliestMinute is when the members' conditions let the day start, as a minute of the clock.
+	earliestMinute float64
 }
 
 // PlanMember is one person the plan serves, with the preferences the builder resolved
@@ -305,6 +307,7 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	if len(conditions.conflicts) > 0 {
 		return nil, noFeasible("địa điểm bắt buộc đang bị loại do tình trạng")
 	}
+	in.earliestMinute = conditions.earliestMinute
 	// Request avoid ids and capped condition exclusions combine for the whole nhóm.
 	excluded := map[string]bool{}
 	for place := range conditions.excluded {
@@ -686,7 +689,7 @@ type selectedPlace struct {
 // but in time for the required stops, and never before the running day goes on.
 func (in InstanceInput) dayStart(day int, ways []string) float64 {
 	normal := float64(in.Defaults.DayStartMinute)
-	open := max(normal, float64(limitedStart(in.Request.Limits)))
+	open := max(normal, float64(limitedStart(in.Request.Limits)), in.earliestMinute)
 	if in.Kept == nil {
 		return open
 	}

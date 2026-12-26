@@ -175,7 +175,7 @@ test("suggest_itinerary knows the ways of travelling Gin accepts", () => {
   assert.equal(own_vehicle_days.items.type, "integer");
 });
 
-test("suggest_itinerary accepts exactly five typed condition effects", () => {
+test("suggest_itinerary accepts exactly six typed condition effects", () => {
   const tools = new Map<string, any>();
   ginTools({ on: () => {}, registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
   const schema = tools.get("suggest_itinerary").parameters;
@@ -185,13 +185,13 @@ test("suggest_itinerary accepts exactly five typed condition effects", () => {
   const effect = schema.properties.inferred.properties.members.items.properties.conditions.items.properties.effects.items;
   const variants = new Map(effect.anyOf.map((variant: any) => [variant.properties.kind.const, variant]));
   assert.deepEqual(new Set(variants.keys()), new Set([
-    "fatigue_scale", "value_factor", "exclude", "avoid_hours", "max_leg_minutes",
+    "fatigue_scale", "value_factor", "exclude", "avoid_hours", "max_leg_minutes", "day_start",
   ]));
   for (const [kind, variant] of variants as Map<string, any>) {
     assert.ok(variant.description, `${kind} explains what it does`);
     assert.equal(variant.required.includes("value"), false, `${kind}: value is optional so Gin can fill a midpoint`);
   }
-  for (const kind of ["fatigue_scale", "max_leg_minutes"]) {
+  for (const kind of ["fatigue_scale", "max_leg_minutes", "day_start"]) {
     assert.equal((variants.get(kind) as any).properties.match, undefined, `${kind} is member-wide and takes no place match`);
   }
   for (const kind of ["value_factor", "exclude", "avoid_hours"]) {

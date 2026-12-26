@@ -1611,6 +1611,7 @@ func TestUC_07_0001_Alternative_ConditionRangesValidateAndDefault(t *testing.T) 
 		"fatigue midpoint": {"fatigue_scale", "vừa", 0.7},
 		"value midpoint":   {"value_factor", "vừa", 0.575},
 		"leg midpoint":     {"max_leg_minutes", "vừa", 32.5},
+		"start midpoint":   {"day_start", "vừa", 9.5},
 	} {
 		t.Run(name, func(t *testing.T) {
 			app, poller, worker := newPlanApp(t)
