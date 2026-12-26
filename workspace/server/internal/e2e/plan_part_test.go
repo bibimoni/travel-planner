@@ -3,6 +3,7 @@ package e2e
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -415,6 +416,34 @@ func TestUC_07_0001_Exception_ShortlistAndPartAreChecked(t *testing.T) {
 	broke := callConfirmedSuggestDuringRun(t, app, poller, member, toolBody(t, part)).outcome(t)
 	assert.Equal(t, "BUDGET_TOO_LOW", broke.Reason)
 	assert.Contains(t, broke.Detail, "Các ngày giữ nguyên")
+}
+
+func TestUC_07_0001_Extra_NamedDestinationLeavesOutPlacesDeclaredElsewhere(t *testing.T) {
+	app, poller, worker := newPlanApp(t)
+	member := seedRequestUser(t, app, "plan-elsewhere", "Mai")
+	worker.answerFeasible()
+	bridge, temple := placeIDNamed(t, app, "Cầu Rồng"), placeIDNamed(t, app, "Đền Ngọc Sơn")
+	require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirements (user_id, trip_id, status) VALUES (?, ?, 'confirmed')`, member.id, member.tripID).Error)
+	for _, id := range []string{bridge, temple} {
+		require.NoError(t, app.DB.Exec(`INSERT INTO personal_requirement_places (user_id, trip_id, place_id, level) VALUES (?, ?, ?, 'required')`,
+			member.id, member.tripID, id).Error)
+	}
+	fields := map[string]any{"days": 1, "budget_vnd": 2000000, "start_date": tripDate(10), "destination": "Đà Nẵng",
+		"inferred": map[string]any{"members": []any{}, "unapplied": []any{}}}
+
+	checking := map[string]any{"check": true}
+	maps.Copy(checking, fields)
+	checked := callSuggestDuringRun(t, app, poller, member, toolBody(t, checking)).outcome(t)
+	require.NotNil(t, checked.Form)
+	assert.Contains(t, fmt.Sprint(checked.Form.Warnings), "“Đền Ngọc Sơn” trong khai báo nằm ở nơi khác")
+	assert.NotContains(t, fmt.Sprint(checked.Form.Warnings), "Cầu Rồng")
+
+	solved := callConfirmedSuggestDuringRun(t, app, poller, member, toolBody(t, fields))
+	require.Equal(t, "ok", solved.outcome(t).Status, solved.toolReply)
+	pool := placePool(t, worker.lastJob(t))
+	assert.Contains(t, pool, bridge)
+	assert.NotContains(t, pool, temple)
+	assert.Contains(t, strings.Join(solved.outcome(t).Notes, " "), "1 địa điểm trong khai báo không nằm ở Đà Nẵng")
 }
 
 func TestUC_07_0001_Extra_AssistantPlansTheNamedDestination(t *testing.T) {

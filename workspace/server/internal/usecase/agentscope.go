@@ -47,9 +47,11 @@ type (
 // suggestScope is what a suggestion is narrowed to: the shortlist, and the days of a phương án that change.
 type suggestScope struct {
 	destination string
-	placeIDs    []string
-	base        *model.Plan
-	from, to    int
+	// onlyID is the điểm đến the sender named for this suggestion of a chuyến đi that has none.
+	onlyID   string
+	placeIDs []string
+	base     *model.Plan
+	from, to int
 	// rest is set for what is still ahead of a running chuyến đi, which keeps to limits.
 	rest   *service.PlanPart
 	limits model.PlanLimits
@@ -227,6 +229,9 @@ func (u *agentToolUsecase) suggestScope(ctx context.Context, trip *model.Trip, i
 				return scope, nil, err
 			}
 			return scope, []AgentFieldError{fieldError(u.field("destination"), "OTHER_DESTINATION", in.Destination, own.Name, destination.Name)}, nil
+		}
+		if trip.DestinationID == "" {
+			scope.onlyID = destination.ID
 		}
 		trip.DestinationID, scope.destination = destination.ID, destination.Name
 	}

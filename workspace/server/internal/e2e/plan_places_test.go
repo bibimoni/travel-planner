@@ -126,7 +126,7 @@ func TestUC_07_0001_Extra_MemberCanChooseTheHotel(t *testing.T) {
 	assert.Equal(t, http.StatusUnprocessableEntity, wrongCity.code(), "a chosen hotel must belong to the trip's destination")
 }
 
-// Roads are computed inside one điểm đến only, so no road leads there; it is named, never dropped in silence.
+// A required place in another điểm đến is named with the reason, never dropped in silence.
 func TestUC_07_0001_Extra_RequiredPlaceOutsideDestinationIsRefused(t *testing.T) {
 	app, _, worker := newPlanApp(t)
 	member := seedRequestUser(t, app, "plan-required-outside", "Ngọc")
@@ -137,7 +137,7 @@ func TestUC_07_0001_Extra_RequiredPlaceOutsideDestinationIsRefused(t *testing.T)
 		"days": 2, "budget_vnd": 1500000, "start_date": "2026-12-20", "must_visit": []string{required},
 	})
 	assert.Equal(t, http.StatusConflict, refused.code(), refused.body())
-	assert.Contains(t, refused.body(), "Địa điểm bắt buộc 'Dinh Độc Lập' không có đường đi từ khách sạn")
+	assert.Contains(t, refused.body(), "Địa điểm bắt buộc 'Dinh Độc Lập' không nằm ở Hà Nội")
 	assert.Zero(t, worker.tookJobs())
 }
 

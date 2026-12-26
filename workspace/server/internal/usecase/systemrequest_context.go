@@ -3,6 +3,7 @@ package usecase
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf16"
@@ -282,6 +283,8 @@ type tripBlockClock struct {
 	now          time.Time
 	destination  string
 	destinations []string
+	// fallback is the điểm đến of a suggestion when neither the chuyến đi nor the sender names one.
+	fallback string
 	// outline is the khung of a long chuyến đi; nil without one.
 	outline *model.TripOutline
 }
@@ -303,6 +306,9 @@ func buildTripBlock(trip model.Trip, memberCount int, kept []model.Plan, previou
 	destination := clock.destination
 	if destination == "" {
 		destination = "chưa chọn"
+		if slices.Contains(clock.destinations, clock.fallback) {
+			destination += "; khi thành viên không nêu nơi nào, hệ thống lập cho " + clock.fallback
+		}
 	}
 	destinations := strings.Join(clock.destinations, ", ")
 	if destinations == "" {

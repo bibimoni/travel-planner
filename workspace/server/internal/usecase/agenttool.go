@@ -322,7 +322,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		Days: in.Days, PlanCount: in.PlanCount, BudgetVND: in.BudgetVND,
 		MaxLegMinutes: in.MaxLegMinutes, StartDate: strings.TrimSpace(in.StartDate),
 		TravelModes: in.TravelModes, OwnVehicle: in.OwnVehicle, OwnVehicleDays: in.OwnVehicleDays,
-		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
+		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors, OnlyDestinationID: scope.onlyID,
 	}
 	if scope.base != nil {
 		// A part keeps the days and dates of its phương án, whatever the model or the declarations say.
@@ -634,6 +634,12 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, trip model.Trip, 
 			conflicts[i].Text = "Một địa điểm bắt buộc chưa được chia sẻ bị loại do tình trạng của thành viên."
 		}
 	}
+	warnings := slices.Clone(parameters.Warnings)
+	for i, warning := range warnings {
+		if warning.PlaceID != "" && !slices.Contains(visible.Warnings, warning) {
+			warnings[i].Text = "Một địa điểm chưa được chia sẻ nằm ở nơi khác nên không được đưa vào lần gợi ý này."
+		}
+	}
 	choices, err := u.places.Choices(ctx)
 	if err != nil {
 		return nil, err
@@ -644,7 +650,7 @@ func (u *agentToolUsecase) planReviewForm(ctx context.Context, trip model.Trip, 
 	}
 	form := &model.AskUserCall{Kind: "plan_parameters", Reason: "Kiểm tra và chỉnh sửa tham số trước khi hệ thống lập phương án.",
 		Questions: []model.AskUserQuestion{}, Places: []model.AskUserPlace{},
-		Warnings: reviewNotices(parameters.Warnings, hidden), Unapplied: reviewNotices(parameters.Unapplied, hidden),
+		Warnings: reviewNotices(warnings, hidden), Unapplied: reviewNotices(parameters.Unapplied, hidden),
 		Conflicts: reviewNotices(conflicts, hidden)}
 	for _, definition := range []struct {
 		id, prompt, valueType string

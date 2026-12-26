@@ -97,6 +97,8 @@ type PlanParameterInput struct {
 	Inferred          *ConditionSet
 	ConfirmedInferred *ConditionSet
 	ExternalFactors   map[string]any
+	// OnlyDestinationID is the điểm đến the sender named for this suggestion; declared places elsewhere are left out.
+	OnlyDestinationID string
 }
 
 // PlanParameterService builds the same read model for the member view and the planning tool.
@@ -392,6 +394,20 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 			names[row.PlaceID] = row.Name
 		}
 	}
+	elsewhere := []PlanParameterMessage{}
+	if input.OnlyDestinationID != "" {
+		for _, row := range rows {
+			_, isRequired := required[row.PlaceID]
+			_, isPreferred := preferred[row.PlaceID]
+			if !isRequired && !isPreferred || !inOtherDestination(row, input.OnlyDestinationID) || slices.Contains(input.MustVisit, row.PlaceID) {
+				continue
+			}
+			delete(required, row.PlaceID)
+			delete(preferred, row.PlaceID)
+			elsewhere = append(elsewhere, PlanParameterMessage{PlaceID: row.PlaceID,
+				Text: "“" + row.Name + "” trong khai báo nằm ở nơi khác nên không được đưa vào lần gợi ý này."})
+		}
+	}
 	parameters.RequiredPlaces = sourcedPlaces(required, names)
 	parameters.PreferredPlaces = sourcedPlaces(preferred, names)
 	memberNames := make(map[string]string, len(parameters.Members))
@@ -417,7 +433,7 @@ func (s *planParameterService) Build(ctx context.Context, trip model.Trip, input
 	if err != nil {
 		return PlanParameters{}, err
 	}
-	parameters.Conditions, parameters.Warnings = resolved.conditions, resolved.warnings
+	parameters.Conditions, parameters.Warnings = resolved.conditions, append(resolved.warnings, elsewhere...)
 	parameters.Unapplied, parameters.Conflicts = resolved.unapplied, resolved.conflicts
 	if inferred != nil {
 		parameters.Inferred = &resolved.normalized

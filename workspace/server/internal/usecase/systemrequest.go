@@ -990,13 +990,6 @@ func (u *systemRequestUsecase) tripBlock(ctx context.Context, trip model.Trip, s
 			return "", err
 		}
 		destinationName = destination.Name
-	} else {
-		for _, name := range names {
-			if name == u.config.DefaultDestination {
-				destinationName = name
-				break
-			}
-		}
 	}
 	var outline *model.TripOutline
 	stored, err := u.outlines.Get(ctx, trip)
@@ -1007,7 +1000,7 @@ func (u *systemRequestUsecase) tripBlock(ctx context.Context, trip model.Trip, s
 		return "", err
 	}
 	return buildTripBlock(trip, len(members), kept, previous, senderID,
-		tripBlockClock{now: time.Now(), destination: destinationName, destinations: names, outline: outline}), nil
+		tripBlockClock{now: time.Now(), destination: destinationName, fallback: u.config.DefaultDestination, destinations: names, outline: outline}), nil
 }
 
 func (u *systemRequestUsecase) member(ctx context.Context, tripID, userID string) (model.Trip, error) {

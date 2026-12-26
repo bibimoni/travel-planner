@@ -160,6 +160,8 @@ func TestTripBlockStatesTodayAndDestination(t *testing.T) {
 	assert.Contains(t, block, "Điểm đến của chuyến đi: Hà Nội")
 	assert.Contains(t, block, "Các điểm đến hiện có: Hà Nội, Đà Nẵng")
 	empty := buildTripBlock(trip, 1, nil, nil, "me", tripBlockClock{now: now})
-	assert.Contains(t, empty, "Điểm đến của chuyến đi: chưa chọn")
+	assert.Contains(t, empty, "Điểm đến của chuyến đi: chưa chọn.")
+	unset := buildTripBlock(trip, 1, nil, nil, "me", tripBlockClock{now: now, fallback: "Hà Nội", destinations: []string{"Hà Nội", "Đà Nẵng"}})
+	assert.Contains(t, unset, "Điểm đến của chuyến đi: chưa chọn; khi thành viên không nêu nơi nào, hệ thống lập cho Hà Nội.")
 	assert.Contains(t, empty, "Các điểm đến hiện có: chưa có")
 }

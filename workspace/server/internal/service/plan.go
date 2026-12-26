@@ -228,6 +228,11 @@ func (s *planService) solve(ctx context.Context, in SuggestParams) ([]model.Plan
 	if err != nil {
 		return nil, err
 	}
+	leftElsewhere := 0
+	if trip.DestinationID == "" && in.DestinationID != "" && in.Part == nil {
+		// The sender named this điểm đến for one suggestion: what members declared for another place waits for its own.
+		leftElsewhere = leaveOutElsewhere(rows, members, in.DestinationID)
+	}
 	if trip.DestinationID == "" || (in.Part != nil && in.Part.Plan.Outline != nil) {
 		trip.DestinationID = in.DestinationID
 	}
@@ -275,6 +280,9 @@ func (s *planService) solve(ctx context.Context, in SuggestParams) ([]model.Plan
 		if row, ok := activeByID[id]; ok {
 			if row.VisitMinutes <= 0 {
 				return nil, requiredPlaceInfeasible(row.Name, "chưa có thời lượng tham quan")
+			}
+			if inOtherDestination(row, destination.ID) {
+				return nil, requiredPlaceInfeasible(row.Name, "không nằm ở "+destination.Name)
 			}
 			continue
 		}
@@ -380,6 +388,9 @@ func (s *planService) solve(ctx context.Context, in SuggestParams) ([]model.Plan
 	notes, err := s.suggestionNotes(destination, candidates, activeByID, lookupByID, preferredIDs, noRoad, instance, in.StartDate, in.Request, kept)
 	if err != nil {
 		return nil, err
+	}
+	if leftElsewhere > 0 {
+		notes = append(notes, fmt.Sprintf("%d địa điểm trong khai báo không nằm ở %s nên không có trong phương án này.", leftElsewhere, destination.Name))
 	}
 	for _, mode := range withoutFare {
 		notes = append(notes, noFareNote(mode, destination.Name))
@@ -903,6 +914,30 @@ func requiredPlaceInfeasible(name, reason string) *model.InfeasiblePlan {
 		Detail: "Địa điểm bắt buộc '" + name + "' " + reason + "; " + mustVisitAdvice(name) + ".",
 		Relax:  []model.PlanRelaxation{{Field: "must_visit", Drop: name}},
 	}
+}
+
+func inOtherDestination(row repository.PlaceRow, destinationID string) bool {
+	return row.DestinationID != "" && row.DestinationID != destinationID
+}
+
+// leaveOutElsewhere drops the declared places outside a điểm đến and says how many there were.
+func leaveOutElsewhere(rows []repository.PlaceRow, members []model.PlanMember, destinationID string) int {
+	outside, left := map[string]bool{}, map[string]bool{}
+	for _, row := range rows {
+		outside[row.PlaceID] = inOtherDestination(row, destinationID)
+	}
+	here := func(ids []string) []string {
+		return slices.DeleteFunc(slices.Clone(ids), func(id string) bool {
+			if outside[id] {
+				left[id] = true
+			}
+			return outside[id]
+		})
+	}
+	for index := range members {
+		members[index].MustVisit, members[index].Preferred = here(members[index].MustVisit), here(members[index].Preferred)
+	}
+	return len(left)
 }
 
 const noRoadReason = "không có đường đi từ khách sạn bằng cách di chuyển của chuyến đi"
