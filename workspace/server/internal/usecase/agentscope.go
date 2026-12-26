@@ -341,6 +341,10 @@ func (u *agentToolUsecase) readPart(ctx context.Context, scope *suggestScope, in
 	if err != nil {
 		return nil, err
 	}
+	// Its other days would keep what was planned with the member who left.
+	if found.Plan.Invalidated {
+		return nil, model.ErrPlanInvalid
+	}
 	scope.base, scope.from, scope.to = &found.Plan, *in.FromDay, *in.FromDay
 	if in.ToDay != nil {
 		scope.to = *in.ToDay

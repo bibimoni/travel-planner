@@ -130,15 +130,20 @@ func (s *fareService) For(ctx context.Context, destinationID string, people int)
 	fares := map[string]Fare{}
 	for _, known := range []map[string]Fare{s.config.Everywhere, s.config.Rides[destination.Name]} {
 		for mode, fare := range known {
-			fare.Vehicles = 1
-			if seats := s.config.Travel.Modes[mode].Seats; seats > 0 {
-				fare.Vehicles = (people + seats - 1) / seats
-			}
+			fare.Vehicles = vehiclesFor(people, s.config.Travel.Modes[mode].Seats)
 			fare.Hourly = s.realFactors(mode, fare, prices)
 			fares[mode] = fare
 		}
 	}
 	return fares, nil
+}
+
+// vehiclesFor is how many vehicles so many people need; a way without seats counts as one.
+func vehiclesFor(people, seats int) int {
+	if seats <= 0 {
+		return 1
+	}
+	return max((people+seats-1)/seats, 1)
 }
 
 // realFactors puts the middle real price in the place of the assumed range, for every hour with enough of them.

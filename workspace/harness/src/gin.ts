@@ -74,7 +74,7 @@ export class GinTransport {
 export async function callGinTool(
   apiUrl: string,
   runToken: string,
-  name: "faq" | "search_places" | "suggest_itinerary" | "draft_trip",
+  name: "faq" | "search_places" | "suggest_itinerary" | "draft_trip" | "adjust_itinerary",
   args: Record<string, unknown>,
   timeoutMs: number,
   parentSignal?: AbortSignal,
@@ -84,7 +84,7 @@ export async function callGinTool(
   const path = reads
     ? `/api/v1/agent/${name === "faq" ? "faq" : "places"}?${new URLSearchParams(
       Object.entries(args).filter((entry): entry is [string, string] => typeof entry[1] === "string"))}`
-    : `/api/v1/agent/${name === "draft_trip" ? "draft-trip" : "suggest-itinerary"}`;
+    : `/api/v1/agent/${name.replace("_", "-")}`;
   const signals = [AbortSignal.timeout(timeoutMs)];
   if (parentSignal) signals.push(parentSignal);
   const response = await fetch(new URL(path, apiUrl), {

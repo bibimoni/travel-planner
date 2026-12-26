@@ -37,7 +37,7 @@ func TestARestIsNeverPlannedByHalves(t *testing.T) {
 	stays := staysOf(whole)
 	stays[0].plans, stays[1].err = []model.Plan{{}}, context.DeadlineExceeded
 	s := &planService{config: PlanConfig{Defaults: InstanceDefaults{DayStartMinute: 480, DayEndMinute: 1200}}}
-	_, err := s.joinStays(context.Background(), SuggestParams{}, whole, stays, 2)
+	_, err := s.joinStays(context.Background(), SuggestParams{}, whole, stays, make([]model.PlanMember, 2))
 	var late *model.SolverNotFoundInTime
 	require.ErrorAs(t, err, &late)
 	assert.Contains(t, late.Detail, "Đà Nẵng")
@@ -48,7 +48,7 @@ func TestARestIsNeverPlannedByHalves(t *testing.T) {
 	whole.Plan.Days = []model.PlanDay{{Day: 1, Items: []model.ItineraryItem{stop}}}
 	stays = staysOf(whole)
 	stays[0].plans, stays[1].plans = []model.Plan{{}}, []model.Plan{{Days: []model.PlanDay{{Day: 3, Items: []model.ItineraryItem{stop}}}}}
-	_, err = s.joinStays(context.Background(), SuggestParams{}, whole, stays, 2)
+	_, err = s.joinStays(context.Background(), SuggestParams{}, whole, stays, make([]model.PlanMember, 2))
 	require.ErrorIs(t, err, model.ErrNoFeasiblePlan)
 	assert.ErrorContains(t, err, "đã có ở một ngày khác")
 }

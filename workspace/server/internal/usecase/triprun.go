@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
@@ -74,12 +75,17 @@ type (
 		Seq    int
 		// Travel asks for the other ways to get to the stop, or back to the hotel for one past the last stop.
 		Travel bool
+		// Refit asks instead for the smallest change that fits the members there are now, for the Trưởng nhóm.
+		Refit bool
 	}
 
 	// AlternativesOutput holds one of three answers: the alternatives, the conflicts when none fits, or, for a member
 	// who is unsure, the stops to choose from.
 	AlternativesOutput struct {
-		Plan         model.Plan
+		Plan model.Plan
+		Now  time.Time
+		// SendLink is where the member sends one; nothing is sent for them.
+		SendLink     string
 		Alternatives []model.Alternative
 		Conflicts    []string
 		Unsure       bool
@@ -141,12 +147,16 @@ type tripRunUsecase struct {
 	changes service.AdjustmentService
 	alerts  service.WarningService
 	chat    service.MatrixService
-	now     func() time.Time
+	// parameters knows what the members declared.
+	parameters service.PlanParameterService
+	now        func() time.Time
 }
 
 func NewTripRunUsecase(trips service.TripService, members service.MemberService, plans service.PlanService, users service.UserService,
-	places service.PlaceService, changes service.AdjustmentService, alerts service.WarningService, chat service.MatrixService, now func() time.Time) TripRunUsecase {
-	return &tripRunUsecase{trips: trips, members: members, plans: plans, users: users, places: places, changes: changes, alerts: alerts, chat: chat, now: now}
+	places service.PlaceService, changes service.AdjustmentService, alerts service.WarningService, chat service.MatrixService,
+	parameters service.PlanParameterService, now func() time.Time) TripRunUsecase {
+	return &tripRunUsecase{trips: trips, members: members, plans: plans, users: users, places: places, changes: changes, alerts: alerts,
+		chat: chat, parameters: parameters, now: now}
 }
 
 // Live supports UC-08-0001: what the device needs to work out the progress by itself.
@@ -207,15 +217,17 @@ func (u *tripRunUsecase) itinerary(ctx context.Context, in *TripRunInput) (model
 	return trip, role, plan, err
 }
 
-// running is the lịch trình in force of a chuyến đi that is đang diễn ra, still the one with this id. The places
+// running is the lịch trình in force of a chuyến đi whose lịch trình this person may adjust now, still the one with this id. The places
 // are the ones it may use.
 func (u *tripRunUsecase) running(ctx context.Context, userID, tripID, planID string) (model.Trip, model.Plan, []service.Place, error) {
-	trip, _, err := memberTrip(ctx, u.trips, u.members, tripID, userID)
+	trip, role, err := memberTrip(ctx, u.trips, u.members, tripID, userID)
+	// UC-08-0003 1.2: after a member left, the Trưởng nhóm may also adjust a lịch trình that has not started.
+	adjustable := trip.Status == model.TripInProgress || trip.Status == model.TripNotStarted && role == model.MemberLeader
 	switch {
 	case err != nil:
 	case trip.Status == model.TripEnded:
 		err = model.ErrTripEnded
-	case trip.Status != model.TripInProgress:
+	case !adjustable:
 		err = model.ErrTripNotRunning
 	case trip.ScheduleID == "":
 		err = model.ErrNoItinerary
@@ -235,11 +247,18 @@ func (u *tripRunUsecase) running(ctx context.Context, userID, tripID, planID str
 
 // Alternatives supports UC-08-0003 steps 4 and 5, and 3.1: nothing it answers is stored or told to anyone else.
 func (u *tripRunUsecase) Alternatives(ctx context.Context, in *AlternativesInput) (*AlternativesOutput, error) {
-	_, plan, places, err := u.running(ctx, in.UserID, in.TripID, in.PlanID)
+	trip, plan, places, err := u.running(ctx, in.UserID, in.TripID, in.PlanID)
 	if err != nil {
 		return nil, err
 	}
-	out := &AlternativesOutput{Plan: plan}
+	out := &AlternativesOutput{Plan: plan, Now: u.now(), SendLink: tripLink(trip.ID) + "/live/report"}
+	if in.Refit {
+		var chosen model.Alternative
+		if chosen, out.Conflicts, err = u.refit(ctx, trip, in.UserID, plan, places); err == nil && len(out.Conflicts) == 0 {
+			out.Alternatives = []model.Alternative{chosen}
+		}
+		return out, err
+	}
 	if in.Day == 0 && in.Seq == 0 {
 		out.Unsure, out.Stops = true, service.AheadStops(plan, u.now())
 		return out, nil
@@ -252,6 +271,23 @@ func (u *tripRunUsecase) Alternatives(ctx context.Context, in *AlternativesInput
 	return out, err
 }
 
+// refit is UC-08-0003 1.2, for the Trưởng nhóm who does not keep the lịch trình after a member left.
+func (u *tripRunUsecase) refit(ctx context.Context, trip model.Trip, userID string, plan model.Plan, places []service.Place) (model.Alternative, []string, error) {
+	members, err := u.members.List(ctx, trip.GroupID)
+	if err != nil {
+		return model.Alternative{}, nil, err
+	}
+	if !slices.ContainsFunc(members, func(member model.Member) bool { return member.UserID == userID && member.Role == model.MemberLeader }) {
+		return model.Alternative{}, nil, model.ErrForbidden
+	}
+	needs, err := u.parameters.Needs(ctx, trip, members)
+	if err != nil {
+		return model.Alternative{}, nil, err
+	}
+	needs.Cost = func(changed model.Plan) int64 { return u.plans.CostPerPerson(changed, len(members)) }
+	return u.changes.Refit(ctx, plan, places, needs, u.now())
+}
+
 // Propose supports UC-08-0003 step 6: the chosen alternative is worked out and checked again, then stored and posted.
 func (u *tripRunUsecase) Propose(ctx context.Context, in *ProposeInput) (*AdjustmentOutput, error) {
 	note, err := service.NewAdjustmentNote(in.Note)
@@ -262,7 +298,15 @@ func (u *tripRunUsecase) Propose(ctx context.Context, in *ProposeInput) (*Adjust
 	if err != nil {
 		return nil, err
 	}
-	chosen, err := u.changes.Alternative(ctx, plan, places, in.Choice, u.now())
+	var chosen model.Alternative
+	if in.Choice.Kind == model.AdjustRefit {
+		var conflicts []string
+		if chosen, conflicts, err = u.refit(ctx, trip, in.UserID, plan, places); err == nil && len(conflicts) > 0 {
+			err = model.AdjustmentInvalid(conflicts[0])
+		}
+	} else {
+		chosen, err = u.changes.Alternative(ctx, plan, places, in.Choice, u.now())
+	}
 	if err != nil {
 		return nil, err
 	}

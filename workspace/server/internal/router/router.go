@@ -173,12 +173,14 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 				if c.Group != nil {
 					deputy.PATCH("", c.Group.EditTrip())
 					deputy.DELETE(common.PathMembers+common.PathUserID, c.Group.RemoveMember())
+					deputy.POST(common.PathDeputy, c.Group.HandOverDeputy())
 				}
 				if c.Invites != nil {
 					deputy.Handle(common.MethodQuery, common.PathInviteCandidates, c.Invites.Candidates())
 					deputy.POST(common.PathInvitations, c.Invites.Invite())
 					deputy.GET(common.PathInvitations, c.Invites.ListTripInvitations())
 					deputy.POST(common.PathInviteLink, c.Invites.CreateLink())
+					deputy.PATCH(common.PathInviteLink, c.Invites.ChangeLinkExpiry())
 				}
 			}
 			leader := memberTrips.Group("")
@@ -199,6 +201,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 				memberTrips.POST(common.PathMatrix+common.PathJoin, c.Matrix.JoinRoom())
 			}
 			if c.Requirements != nil {
+				memberTrips.GET(common.PathRequirements, c.Requirements.DeclarationStatuses())
 				memberTrips.PUT(common.PathRequirements+common.PathMe, c.Requirements.SaveDeclaration())
 			}
 			memberTrips.GET(common.PathSystemRequests, c.Requests.ListRequests())
@@ -208,6 +211,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			memberTrips.POST(common.PathPlans+common.PathSuggest, c.Plans.SuggestPlan())
 			memberTrips.GET(common.PathPlanParameters, c.Plans.PlanParameters())
 			memberTrips.GET(common.PathPlans, c.Plans.ListKeptPlans())
+			memberTrips.GET(common.PathPlans+common.PathHistory, c.Plans.ListSuggestionHistory())
 			memberTrips.GET(common.PathPlans+common.PathPlanID, c.Plans.GetPlan())
 			memberTrips.POST(common.PathPlans+common.PathPlanID+common.PathKeep, c.Plans.KeepPlan())
 			memberTrips.POST(common.PathPlans+common.PathPlanID+common.PathTravel, c.Plans.ChangeTravel())
@@ -231,6 +235,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			{
 				invitations.GET(common.PathByToken+common.PathToken, c.Invites.Preview())
 				invitations.POST(common.PathByToken+common.PathToken+common.PathAccept, c.Invites.AcceptByToken())
+				invitations.POST(common.PathByToken+common.PathToken+common.PathDecline, c.Invites.DeclineByToken())
 				invitations.POST(common.PathInviteID+common.PathAccept, c.Invites.Accept())
 				invitations.POST(common.PathInviteID+common.PathDecline, c.Invites.Decline())
 				invitations.POST(common.PathInviteID+common.PathRevoke, c.Invites.Revoke())
@@ -245,6 +250,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			agent.POST(common.PathSuggestItinerary, mw.RequireRunTool(middleware.AgentToolSuggestItinerary), c.Agent.SuggestItinerary())
 			agent.POST(common.PathDraftTrip, mw.RequireRunTool(middleware.AgentToolDraftTrip), c.Agent.DraftTrip())
 			agent.GET(common.PathPlaces, mw.RequireRunTool(middleware.AgentToolSearchPlaces), c.Agent.SearchPlaces())
+			agent.POST(common.PathAdjustItinerary, mw.RequireRunTool(middleware.AgentToolAdjustItinerary), c.TripRun.AgentAlternatives())
 		}
 		notifications := protected.Group(common.PathNotifications)
 		{

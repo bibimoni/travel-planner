@@ -15,6 +15,103 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/api/v1/agent/adjust-itinerary": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "agent"
+                ],
+                "summary": "Preview what can be done with one stop, for this run's sender (run token only)",
+                "parameters": [
+                    {
+                        "description": "Empty for the stops that can still change; then plan_id, day and seq",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/controller.alternativesRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.alternativesResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "RUN_TOKEN_INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "FORBIDDEN",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "410": {
+                        "description": "RUN_GONE",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.plan_id, errors.day, errors.seq: REQUIRED, INVALID_TYPE; errors.seq: INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/agent/draft-trip": {
             "post": {
                 "security": [
@@ -334,7 +431,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_ENDED; with rest: TRIP_NOT_RUNNING, NO_ITINERARY, ITINERARY_CHANGED, NOTHING_AHEAD, ADJUSTMENT_INVALID, TOO_MANY_PENDING_ADJUSTMENTS",
+                        "description": "TRIP_ENDED; GROUP_CHANGED; with rest: TRIP_NOT_RUNNING, NO_ITINERARY, ITINERARY_CHANGED, NOTHING_AHEAD, ADJUSTMENT_INVALID, TOO_MANY_PENDING_ADJUSTMENTS",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -1576,6 +1673,93 @@ const docTemplate = `{
                     },
                     "409": {
                         "description": "ALREADY_MEMBER; INVITE_ANSWERED; GROUP_FULL; TRIP_ENDED; TRIP_ARCHIVED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "410": {
+                        "description": "INVITE_EXPIRED; INVITE_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/invitations/by-token/{token}/decline": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "invitations"
+                ],
+                "summary": "Turn down an invite opened by link or QR code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "INVITE_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "ALREADY_MEMBER; INVITE_ANSWERED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3271,7 +3455,6 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "200 with existing=true when the text matches the name of one of the caller's trips; send create_anyway to create regardless. The client then sends the text as the first system request.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3294,24 +3477,6 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/response.OKBody"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/controller.quickTripResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
                     "201": {
                         "description": "Created",
                         "schema": {
@@ -3323,7 +3488,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/controller.quickTripResponse"
+                                            "$ref": "#/definitions/controller.tripResponse"
                                         }
                                     }
                                 }
@@ -3458,7 +3623,7 @@ const docTemplate = `{
                 "tags": [
                     "trips"
                 ],
-                "summary": "Edit name and description (Phó nhóm and up)",
+                "summary": "Edit name, description, cover and days (Phó nhóm and up)",
                 "parameters": [
                     {
                         "type": "string",
@@ -3521,13 +3686,13 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_EDIT_CONFLICT; TRIP_ENDED; TRIP_ARCHIVED; TRIP_DATES_LOCKED",
+                        "description": "TRIP_EDIT_CONFLICT; TRIP_ARCHIVED; TRIP_DATES_LOCKED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
                     },
                     "422": {
-                        "description": "INVALID_INPUT; errors.name: REQUIRED, TOO_LONG; errors.destination_id: INVALID",
+                        "description": "INVALID_INPUT; errors.name: REQUIRED, TOO_LONG; errors.start_date, errors.end_date: REQUIRED, INVALID_FORMAT; errors.end_date, errors.destination_id: INVALID",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3609,7 +3774,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "ACCOUNT_LOCKED",
+                        "description": "FORBIDDEN; ACCOUNT_LOCKED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -3648,7 +3813,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. Saves nothing and tells nobody. With a stop: the alternatives (kind travel: the other ways to get there), or conflicts saying why none fits. Without one, for a member who is unsure: a question and the stops that can still change.",
+                "description": "The wire method is QUERY (RFC 10008); GET is only a documentation stand-in because Swagger 2.0 has no QUERY method. Saves nothing and tells nobody. With a stop: the alternatives (kind travel: the other ways to get there), or conflicts saying why none fits. Without one, for a member who is unsure: a question and the stops that can still change. With refit, for the Trưởng nhóm after a member left: the one alternative that drops the fewest stops to fit the remaining members, or conflicts.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3708,7 +3873,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "ACCOUNT_LOCKED",
+                        "description": "FORBIDDEN; ACCOUNT_LOCKED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -4109,13 +4274,115 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_NOT_ENDED; LEDGER_NOT_SETTLED; TRIP_ARCHIVED",
+                        "description": "TRIP_NOT_ENDED; TRIP_ARCHIVED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
                     },
                     "422": {
                         "description": "INVALID_INPUT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/deputy": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "trips"
+                ],
+                "summary": "Pass the caller's Phó nhóm role to an ordinary member",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "trip_id",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.handOverRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/controller.memberResponse"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "FORBIDDEN; ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; MEMBER_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_ENDED; TRIP_ARCHIVED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.user_id: REQUIRED, INVALID_FORMAT, NOT_ALLOWED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -4302,7 +4569,7 @@ const docTemplate = `{
                 "tags": [
                     "trips"
                 ],
-                "summary": "Send one lời mời to many people",
+                "summary": "Invite people, each with their own lời mời",
                 "parameters": [
                     {
                         "type": "string",
@@ -4371,7 +4638,7 @@ const docTemplate = `{
                         }
                     },
                     "422": {
-                        "description": "INVALID_INPUT; errors.user_ids: REQUIRED, INVALID_FORMAT, INVALID",
+                        "description": "INVALID_INPUT; errors.user_ids: REQUIRED, INVALID_FORMAT, INVALID; errors.expires_at: INVALID",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -4557,6 +4824,109 @@ const docTemplate = `{
                         }
                     }
                 }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "trips"
+                ],
+                "summary": "Change when the invite link and its QR code stop working",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "trip_id",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/controller.linkExpiryRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.invitationResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "MALFORMED_REQUEST",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "FORBIDDEN; ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; INVITE_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "409": {
+                        "description": "TRIP_ENDED; TRIP_ARCHIVED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "410": {
+                        "description": "INVITE_EXPIRED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.expires_at: REQUIRED, INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
             }
         },
         "/api/v1/trips/{trip_id}/itinerary.ics": {
@@ -4645,7 +5015,7 @@ const docTemplate = `{
                 "tags": [
                     "trips"
                 ],
-                "summary": "Hand the Trưởng nhóm role to another member",
+                "summary": "Swap roles with another member, making them Trưởng nhóm",
                 "parameters": [
                     {
                         "type": "string",
@@ -5774,6 +6144,82 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/trips/{trip_id}/plans/history": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Only the caller's own, the latest 20; deleted phương án are left out.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "plans"
+                ],
+                "summary": "List the caller's earlier suggestions, newest first",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.planHistoryResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.trip_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/trips/{trip_id}/plans/suggest": {
             "post": {
                 "security": [
@@ -5853,7 +6299,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "TRIP_ENDED; NO_FEASIBLE_PLAN; NOT_FOUND_IN_TIME; OUTLINE_CHANGED; OUTLINE_NOT_CONFIRMED; OUTLINE_INVALID",
+                        "description": "TRIP_ENDED; NO_FEASIBLE_PLAN; NOT_FOUND_IN_TIME; OUTLINE_CHANGED; OUTLINE_NOT_CONFIRMED; OUTLINE_INVALID; GROUP_CHANGED",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -5892,7 +6338,7 @@ const docTemplate = `{
                 "tags": [
                     "plans"
                 ],
-                "summary": "Read one itinerary option",
+                "summary": "Read one itinerary option, with its cost per person and how far it meets each member's declaration",
                 "parameters": [
                     {
                         "type": "string",
@@ -6320,6 +6766,81 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "INVALID_INPUT; errors.plan_id: INVALID_FORMAT; errors.day, errors.seq, errors.travel_mode: REQUIRED, INVALID_TYPE; errors.travel_mode: NOT_ALLOWED; errors.seq: INVALID",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/trips/{trip_id}/requirements": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "requirements"
+                ],
+                "summary": "List the members' declaration statuses",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.declarationStatusesResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT",
                         "schema": {
                             "$ref": "#/definitions/response.ErrorBody"
                         }
@@ -8063,7 +8584,8 @@ const docTemplate = `{
                         "later",
                         "drop",
                         "replace",
-                        "travel"
+                        "travel",
+                        "refit"
                     ]
                 },
                 "place_id": {
@@ -8108,6 +8630,9 @@ const docTemplate = `{
                 "plan_id": {
                     "type": "string"
                 },
+                "refit": {
+                    "type": "boolean"
+                },
                 "seq": {
                     "type": "integer"
                 }
@@ -8134,6 +8659,13 @@ const docTemplate = `{
                 },
                 "question": {
                     "description": "Question and Stops answer a member who named no stop.",
+                    "type": "string"
+                },
+                "send_link": {
+                    "description": "SendLink is the screen where the member sends a proposal.",
+                    "type": "string"
+                },
+                "server_time": {
                     "type": "string"
                 },
                 "stops": {
@@ -8464,6 +8996,23 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.declarationStatusesResponse": {
+            "type": "object",
+            "properties": {
+                "confirmed_count": {
+                    "type": "integer"
+                },
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.memberDeclarationResponse"
+                    }
+                },
+                "my_status": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.destinationHotelResponse": {
             "type": "object",
             "properties": {
@@ -8511,10 +9060,17 @@ const docTemplate = `{
                 "destination_id": {
                     "type": "string"
                 },
+                "end_date": {
+                    "type": "string"
+                },
                 "name": {
                     "type": "string"
                 },
                 "revision": {
+                    "type": "string"
+                },
+                "start_date": {
+                    "description": "StartDate and EndDate are YYYY-MM-DD; send both empty to remove the days.",
                     "type": "string"
                 }
             }
@@ -8805,6 +9361,10 @@ const docTemplate = `{
                 "user_ids"
             ],
             "properties": {
+                "expires_at": {
+                    "description": "ExpiresAt replaces the default deadline.",
+                    "type": "string"
+                },
                 "user_ids": {
                     "type": "array",
                     "items": {
@@ -8816,8 +9376,12 @@ const docTemplate = `{
         "controller.inviteResultResponse": {
             "type": "object",
             "properties": {
-                "invite_id": {
-                    "type": "string"
+                "invite_ids": {
+                    "description": "InviteIDs is in the order of Invited.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "invited": {
                     "type": "array",
@@ -8841,9 +9405,24 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.linkExpiryRequest": {
+            "type": "object",
+            "required": [
+                "expires_at"
+            ],
+            "properties": {
+                "expires_at": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.listTripsRequest": {
             "type": "object",
             "properties": {
+                "include_left": {
+                    "description": "IncludeLeft adds the trips the caller left, each with only its id, name and left, to invite from.",
+                    "type": "boolean"
+                },
                 "q": {
                     "type": "string"
                 },
@@ -9097,6 +9676,58 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "token": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.memberDeclarationResponse": {
+            "type": "object",
+            "properties": {
+                "avatar_url": {
+                    "type": "string"
+                },
+                "declaration": {
+                    "description": "Declaration carries only the fields the caller may read.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/controller.declarationResponse"
+                        }
+                    ]
+                },
+                "display_name": {
+                    "type": "string"
+                },
+                "status": {
+                    "description": "Status is none, draft or confirmed.",
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.memberFitResponse": {
+            "type": "object",
+            "properties": {
+                "avatar_url": {
+                    "type": "string"
+                },
+                "display_name": {
+                    "type": "string"
+                },
+                "met": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                },
+                "unmet": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.unmetWishResponse"
+                    }
+                },
+                "user_id": {
                     "type": "string"
                 }
             }
@@ -9456,6 +10087,17 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.planHistoryResponse": {
+            "type": "object",
+            "properties": {
+                "runs": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.suggestionRunResponse"
+                    }
+                }
+            }
+        },
         "controller.planItemResponse": {
             "type": "object",
             "properties": {
@@ -9685,6 +10327,10 @@ const docTemplate = `{
         "controller.planResponse": {
             "type": "object",
             "properties": {
+                "cost_per_person_vnd": {
+                    "description": "CostPerPersonVND and Fits are worked out for the group as it is now; only the plan detail has them.",
+                    "type": "integer"
+                },
                 "days": {
                     "type": "array",
                     "items": {
@@ -9711,6 +10357,12 @@ const docTemplate = `{
                 "fare_low_vnd": {
                     "type": "integer"
                 },
+                "fits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.memberFitResponse"
+                    }
+                },
                 "found": {
                     "type": "integer"
                 },
@@ -9727,6 +10379,10 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/controller.planPlaceResponse"
                     }
+                },
+                "invalidated": {
+                    "description": "Invalidated is mất hiệu lực: the nhóm lost a member who had declared after this was made.",
+                    "type": "boolean"
                 },
                 "kept_at": {
                     "type": "string"
@@ -9961,7 +10617,8 @@ const docTemplate = `{
                         "later",
                         "drop",
                         "replace",
-                        "travel"
+                        "travel",
+                        "refit"
                     ]
                 },
                 "note": {
@@ -10006,66 +10663,11 @@ const docTemplate = `{
         "controller.quickCreateRequest": {
             "type": "object",
             "properties": {
-                "create_anyway": {
-                    "type": "boolean"
-                },
                 "idea": {
                     "description": "Idea is the name the web app's home input already sends.",
                     "type": "string"
                 },
                 "prompt": {
-                    "type": "string"
-                }
-            }
-        },
-        "controller.quickTripResponse": {
-            "type": "object",
-            "properties": {
-                "archived": {
-                    "type": "boolean"
-                },
-                "conversation_id": {
-                    "type": "string"
-                },
-                "cover_url": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "destination_id": {
-                    "type": "string"
-                },
-                "end_date": {
-                    "type": "string"
-                },
-                "existing": {
-                    "type": "boolean"
-                },
-                "group_id": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "revision": {
-                    "description": "Revision is sent back with an edit so a newer change is not overwritten.",
-                    "type": "string"
-                },
-                "schedule_id": {
-                    "description": "ScheduleID is the phương án the trip follows, absent until one is chốt.",
-                    "type": "string"
-                },
-                "start_date": {
-                    "type": "string"
-                },
-                "status": {
                     "type": "string"
                 }
             }
@@ -10500,6 +11102,27 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.suggestionRunResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "for_group": {
+                    "description": "ForGroup is a gợi ý the system made again for everyone, not one the reader asked for.",
+                    "type": "boolean"
+                },
+                "plans": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.planResponse"
+                    }
+                },
+                "request_id": {
+                    "type": "string"
+                }
+            }
+        },
         "controller.systemRequestListResponse": {
             "type": "object",
             "properties": {
@@ -10884,6 +11507,9 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "left": {
+                    "type": "boolean"
+                },
                 "member_count": {
                     "type": "integer"
                 },
@@ -10905,6 +11531,23 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.unmetWishResponse": {
+            "type": "object",
+            "properties": {
+                "field": {
+                    "type": "string",
+                    "enum": [
+                        "dates",
+                        "budget_max",
+                        "required_place_ids",
+                        "preferred_place_ids"
+                    ]
+                },
+                "place_id": {
                     "type": "string"
                 }
             }
@@ -11022,7 +11665,8 @@ const docTemplate = `{
                 "replace",
                 "travel",
                 "replan",
-                "warning"
+                "warning",
+                "refit"
             ],
             "x-enum-varnames": [
                 "AdjustLater",
@@ -11030,7 +11674,8 @@ const docTemplate = `{
                 "AdjustReplace",
                 "AdjustTravel",
                 "AdjustReplan",
-                "AdjustWarning"
+                "AdjustWarning",
+                "AdjustRefit"
             ]
         },
         "model.AskUserCall": {

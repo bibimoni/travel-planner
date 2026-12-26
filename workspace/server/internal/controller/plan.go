@@ -36,7 +36,7 @@ func NewPlanController(uc usecase.PlanUsecase) *PlanController {
 //	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND; OUTLINE_NOT_FOUND"
-//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; NO_FEASIBLE_PLAN; NOT_FOUND_IN_TIME; OUTLINE_CHANGED; OUTLINE_NOT_CONFIRMED; OUTLINE_INVALID"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; NO_FEASIBLE_PLAN; NOT_FOUND_IN_TIME; OUTLINE_CHANGED; OUTLINE_NOT_CONFIRMED; OUTLINE_INVALID; GROUP_CHANGED"
 //	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.days: REQUIRED, INVALID; errors.budget_vnd: REQUIRED; errors.start_date: INVALID_FORMAT; errors.plan_count: INVALID"
 //	@Failure	503		{object}	response.ErrorBody	"ASSISTANT_UNAVAILABLE"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
@@ -108,9 +108,28 @@ func (pc *PlanController) ListKeptPlans() gin.HandlerFunc {
 	return Invoke(toListPlansInput, pc.uc.ListKept, writePlanList)
 }
 
-// GetPlan implements UC-07-0004: one option in full, day by day.
+// ListSuggestionHistory implements UC-07-0001 10.2: the caller's own earlier suggestions of a trip.
 //
-//	@Summary	Read one itinerary option
+//	@Summary		List the caller's earlier suggestions, newest first
+//	@Description	Only the caller's own, the latest 20; deleted phương án are left out.
+//	@Tags			plans
+//	@Produce		json
+//	@Param			trip_id	path		string	true	"Trip id (UUID)"
+//	@Success		200		{object}	response.OKBody{data=planHistoryResponse}
+//	@Failure		401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure		403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure		404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
+//	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.trip_id: INVALID_FORMAT"
+//	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security		BearerAuth
+//	@Router			/api/v1/trips/{trip_id}/plans/history [get]
+func (pc *PlanController) ListSuggestionHistory() gin.HandlerFunc {
+	return Invoke(toListPlansInput, pc.uc.History, writePlanHistory)
+}
+
+// GetPlan implements UC-07-0004: one option in full, day by day. UC-07-0005 reads two of them.
+//
+//	@Summary	Read one itinerary option, with its cost per person and how far it meets each member's declaration
 //	@Tags		plans
 //	@Produce	json
 //	@Param		trip_id	path		string	true	"Trip id (UUID)"
@@ -682,9 +701,11 @@ type planResponse struct {
 	Days          []planDayResponse `json:"days"`
 	planOutlineResponse
 	// Served compares, for each member, the places of a plan over several điểm đến with their own favourites there.
-	Served    []memberServedResponse `json:"served,omitempty"`
-	Requested int                    `json:"requested,omitempty"`
-	Found     int                    `json:"found,omitempty"`
+	Served []memberServedResponse `json:"served,omitempty"`
+	// Invalidated is mất hiệu lực: the nhóm lost a member who had declared after this was made.
+	Invalidated bool `json:"invalidated,omitempty"`
+	Requested   int  `json:"requested,omitempty"`
+	Found       int  `json:"found,omitempty"`
 	// A pointer keeps the shortfall's false visible while non-suggest responses omit it.
 	DiversitySatisfied *bool `json:"diversity_satisfied,omitempty"`
 	// FoundNote is the sentence a member reads when fewer plans than requested exist.
@@ -692,6 +713,23 @@ type planResponse struct {
 	Plans     []planResponse `json:"plans,omitempty"`
 	// InvalidPlaces stop this plan from being chốt; only the plan detail lists them.
 	InvalidPlaces []planPlaceResponse `json:"invalid_places,omitempty"`
+	// CostPerPersonVND and Fits are worked out for the group as it is now; only the plan detail has them.
+	CostPerPersonVND int64               `json:"cost_per_person_vnd,omitempty"`
+	Fits             []memberFitResponse `json:"fits,omitempty"`
+}
+
+// memberFitResponse counts the declared wishes the plan meets, of another member only the shared ones.
+// total is 0 when there is nothing to compare.
+type memberFitResponse struct {
+	personResponse
+	Met   int                 `json:"met"`
+	Total int                 `json:"total"`
+	Unmet []unmetWishResponse `json:"unmet"`
+}
+
+type unmetWishResponse struct {
+	Field   string `json:"field" enums:"dates,budget_max,required_place_ids,preferred_place_ids"`
+	PlaceID string `json:"place_id,omitempty"`
 }
 
 type memberServedResponse struct {
@@ -710,6 +748,18 @@ type planListResponse struct {
 	Plans []planResponse `json:"plans"`
 }
 
+type suggestionRunResponse struct {
+	RequestID string         `json:"request_id"`
+	CreatedAt time.Time      `json:"created_at"`
+	Plans     []planResponse `json:"plans"`
+	// ForGroup is a gợi ý the system made again for everyone, not one the reader asked for.
+	ForGroup bool `json:"for_group,omitempty"`
+}
+
+type planHistoryResponse struct {
+	Runs []suggestionRunResponse `json:"runs"`
+}
+
 // tripClock shows stored instants on the trip's clock: Postgres hands them back in UTC,
 // and a member (or the assistant) reading "01:00Z" would misread an 08:00 visit.
 var tripClock = func() *time.Location {
@@ -725,7 +775,7 @@ func presentPlan(plan model.Plan) planResponse {
 		ID: plan.ID, TripID: plan.TripID, RequestID: plan.RequestID, Title: plan.Title,
 		Status: string(plan.Status), KeptBy: plan.KeptBy, KeptByName: plan.KeptByName, KeptAt: plan.KeptAt,
 		TotalCostVND: plan.TotalCostVND, TotalCostNote: planTotalCostNote(plan), Notes: plan.Notes,
-		People: plan.People, LodgingVND: plan.LodgingVND,
+		People: plan.People, LodgingVND: plan.LodgingVND, Invalidated: plan.Invalidated,
 		Days: make([]planDayResponse, 0, len(plan.Days)),
 	}
 	presented.FareLowVND, presented.FareHighVND = plan.Fares()
@@ -793,6 +843,14 @@ func writePlan(c *gin.Context, out *usecase.PlanOutput) {
 	for _, place := range out.ClosedPlaces {
 		presented.InvalidPlaces = append(presented.InvalidPlaces, planPlaceResponse{PlaceID: place.ID, Name: place.Name})
 	}
+	presented.CostPerPersonVND = out.CostPerPerson
+	for _, fit := range out.Fits {
+		unmet := make([]unmetWishResponse, 0, len(fit.Unmet))
+		for _, wish := range fit.Unmet {
+			unmet = append(unmet, unmetWishResponse{Field: wish.Field, PlaceID: wish.PlaceID})
+		}
+		presented.Fits = append(presented.Fits, memberFitResponse{personResponse: presentPerson(fit.Person), Met: fit.Met, Total: fit.Total, Unmet: unmet})
+	}
 	if len(out.Plans) > 0 {
 		presented.Requested, presented.Found = out.Requested, out.Found
 		presented.DiversitySatisfied = &out.DiversitySatisfied
@@ -814,4 +872,18 @@ func writePlanList(c *gin.Context, out *usecase.ListPlansOutput) {
 		plans = append(plans, presentPlan(plan))
 	}
 	response.OK(c, planListResponse{Plans: plans})
+}
+
+func writePlanHistory(c *gin.Context, out *usecase.PlanHistoryOutput) {
+	runs := make([]suggestionRunResponse, 0, len(out.Runs))
+	for _, run := range out.Runs {
+		presented := suggestionRunResponse{RequestID: run.RequestID, CreatedAt: run.CreatedAt.In(tripClock),
+			ForGroup: run.ForGroup,
+			Plans:    make([]planResponse, 0, len(run.Plans))}
+		for _, plan := range run.Plans {
+			presented.Plans = append(presented.Plans, presentPlan(plan))
+		}
+		runs = append(runs, presented)
+	}
+	response.OK(c, planHistoryResponse{Runs: runs})
 }

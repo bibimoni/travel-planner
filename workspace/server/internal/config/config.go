@@ -106,6 +106,7 @@ type Groups struct {
 type Invites struct {
 	DirectTTL time.Duration `koanf:"direct_ttl"`
 	LinkTTL   time.Duration `koanf:"link_ttl"`
+	MaxTTL    time.Duration `koanf:"max_ttl"`
 }
 
 type Users struct {
@@ -187,6 +188,8 @@ type Notifications struct {
 	DefaultPageSize   int               `koanf:"default_page_size"`
 	MaxPageSize       int               `koanf:"max_page_size"`
 	HeartbeatInterval time.Duration     `koanf:"heartbeat_interval"`
+	SendAttempts      int               `koanf:"send_attempts"`
+	ResendWait        time.Duration     `koanf:"resend_wait"`
 	Email             NotificationEmail `koanf:"email"`
 }
 
@@ -348,13 +351,17 @@ type LighterDays struct {
 // Plans holds the phương án settings: the solve queue, the collection loop and the
 // defaults the instance builder fills in from the solver's research instance.
 type Plans struct {
-	MaxDays        int            `koanf:"max_days"`
-	MaxPlanCount   int            `koanf:"max_plan_count"`
-	SuggestTimeout time.Duration  `koanf:"suggest_timeout"`
-	Queue          PlanQueue      `koanf:"queue"`
-	Defaults       PlanDefaults   `koanf:"defaults"`
-	Conditions     PlanConditions `koanf:"conditions"`
-	Fares          PlanFares      `koanf:"fares"`
+	MaxDays        int           `koanf:"max_days"`
+	MaxPlanCount   int           `koanf:"max_plan_count"`
+	SuggestTimeout time.Duration `koanf:"suggest_timeout"`
+	// HistoryRuns is how many of their latest gợi ý a member can look back at.
+	HistoryRuns int `koanf:"history_runs"`
+	// ResuggestTimeout bounds the whole gợi ý made again after a member left, messages included.
+	ResuggestTimeout time.Duration  `koanf:"resuggest_timeout"`
+	Queue            PlanQueue      `koanf:"queue"`
+	Defaults         PlanDefaults   `koanf:"defaults"`
+	Conditions       PlanConditions `koanf:"conditions"`
+	Fares            PlanFares      `koanf:"fares"`
 	// WorkerConfigPath is the Rust worker's config.yaml. Its solver.money_unit_vnd is the
 	// only money unit in the system; this service reads it instead of keeping a copy.
 	WorkerConfigPath string `koanf:"worker_config_path"`
@@ -708,6 +715,8 @@ func (c Config) validate() error {
 		"notifications.default_page_size":             c.Notifications.DefaultPageSize,
 		"notifications.stream_buffer_size":            c.Notifications.StreamBufferSize,
 		"notifications.max_page_size":                 c.Notifications.MaxPageSize,
+		"notifications.send_attempts":                 c.Notifications.SendAttempts,
+		"plans.history_runs":                          c.Plans.HistoryRuns,
 		"notifications.email.max_attempts":            c.Notifications.Email.MaxAttempts,
 		"requests.default_page_size":                  c.Requests.DefaultPageSize,
 		"requests.max_page_size":                      c.Requests.MaxPageSize,
@@ -772,8 +781,10 @@ func (c Config) validate() error {
 		"smtp.dial_timeout":                            c.SMTP.DialTimeout,
 		"invites.direct_ttl":                           c.Invites.DirectTTL,
 		"invites.link_ttl":                             c.Invites.LinkTTL,
+		"invites.max_ttl":                              c.Invites.MaxTTL,
 		"smtp.io_timeout":                              c.SMTP.IOTimeout,
 		"notifications.heartbeat_interval":             c.Notifications.HeartbeatInterval,
+		"notifications.resend_wait":                    c.Notifications.ResendWait,
 		"notifications.email.poll_interval":            c.Notifications.Email.PollInterval,
 		"notifications.email.visibility_timeout":       c.Notifications.Email.VisibilityTimeout,
 		"cors.max_age":                                 c.CORS.MaxAge,
@@ -790,6 +801,7 @@ func (c Config) validate() error {
 		"trips.adjustments.replan_lead":                c.Trips.Adjustments.ReplanLead,
 		"plans.suggest_timeout":                        c.Plans.SuggestTimeout,
 		"roads.request_timeout":                        c.Roads.RequestTimeout,
+		"plans.resuggest_timeout":                      c.Plans.ResuggestTimeout,
 		"plans.queue.visibility_timeout":               c.Plans.Queue.VisibilityTimeout,
 		"plans.queue.poll_interval":                    c.Plans.Queue.PollInterval,
 		"plans.queue.block_wait":                       c.Plans.Queue.BlockWait,

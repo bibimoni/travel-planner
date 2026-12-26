@@ -1,6 +1,7 @@
 package model
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -56,6 +57,8 @@ type PlanRequest struct {
 	OwnVehicleDays []int
 	// Limits make the days lighter than the nhóm's own preferences do.
 	Limits PlanLimits
+	// AskedBy is whose choice MaxLegMinutes, MustVisit and Avoid were.
+	AskedBy string
 }
 
 // PlanLimits are what a member who wants lighter days asks for; a zero field limits nothing.
@@ -173,6 +176,38 @@ type Plan struct {
 	Outline *Outline
 	// Served tells how well each member is served over the whole chuyến đi; only for a plan with a khung.
 	Served []MemberServed
+	// Invalidated is a phương án made before the nhóm lost a member who had declared: mất hiệu lực.
+	Invalidated bool
+	// ForGroup is one the system suggested again for the whole nhóm, not for one member.
+	ForGroup bool
+}
+
+// SuggestionRun is the phương án one gợi ý of a member produced (UC-07-0001 10.2).
+type SuggestionRun struct {
+	RequestID string
+	CreatedAt time.Time
+	ForGroup  bool
+	Plans     []Plan
+}
+
+// SuggestionRuns groups phương án by the yêu cầu that produced them, newest first.
+func SuggestionRuns(plans []Plan) []SuggestionRun {
+	byRequest := make(map[string]int, len(plans))
+	var runs []SuggestionRun
+	for _, plan := range plans {
+		at, seen := byRequest[plan.RequestID]
+		if !seen {
+			at = len(runs)
+			byRequest[plan.RequestID] = at
+			runs = append(runs, SuggestionRun{RequestID: plan.RequestID, CreatedAt: plan.CreatedAt, ForGroup: plan.ForGroup})
+		}
+		runs[at].Plans = append(runs[at].Plans, plan)
+		if plan.CreatedAt.Before(runs[at].CreatedAt) {
+			runs[at].CreatedAt = plan.CreatedAt
+		}
+	}
+	slices.SortStableFunc(runs, func(a, b SuggestionRun) int { return b.CreatedAt.Compare(a.CreatedAt) })
+	return runs
 }
 
 // EveryDay are the days of the plan from the first to the last, those without a stop included.
@@ -285,6 +320,21 @@ func NewPlanRequest(raw PlanRequest, maxDays, maxPlanCount int) (PlanRequest, er
 	return PlanRequest{
 		TravelModes: raw.TravelModes, OwnVehicle: raw.OwnVehicle, OwnVehicleDays: raw.OwnVehicleDays,
 		Days: raw.Days, PlanCount: raw.PlanCount, BudgetVND: raw.BudgetVND, MaxLegMinutes: raw.MaxLegMinutes,
-		Limits: raw.Limits, HotelPlaceID: raw.HotelPlaceID, MustVisit: raw.MustVisit, Avoid: raw.Avoid, PlaceIDs: raw.PlaceIDs,
+		Limits: raw.Limits, HotelPlaceID: raw.HotelPlaceID, MustVisit: raw.MustVisit, Avoid: raw.Avoid, AskedBy: raw.AskedBy, PlaceIDs: raw.PlaceIDs,
 	}, nil
+}
+
+// MemberFit is MỨC ĐÁP ỨNG: how many wishes of a member's confirmed declaration a phương án meets, counting only
+// what the reader may see. A member with none is in the list with Total 0.
+type MemberFit struct {
+	Person
+	Met   int
+	Total int
+	Unmet []UnmetWish
+}
+
+// UnmetWish names the declaration field a phương án does not meet, and the place it leaves out if it is about one.
+type UnmetWish struct {
+	Field   string
+	PlaceID string
 }

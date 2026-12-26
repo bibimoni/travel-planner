@@ -1,7 +1,10 @@
 package e2e
 
 import (
+	"encoding/json"
+	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -350,6 +353,16 @@ func TestUC_08_0003_Extra_OnlyWhileTheTripIsRunning(t *testing.T) {
 	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM adjustments"))
 }
 
+func TestUC_08_0003_Alternative_TheLeaderAdjustsBeforeTheTripStarts(t *testing.T) {
+	app, trip := startRunning(t)
+	require.NoError(t, app.DB.Exec("UPDATE trips SET status = 'not_started' WHERE trip_id = ?", trip.leader.tripID).Error)
+
+	option := offered(t, app, trip.leader, trip.planID, 2)["drop"]
+
+	expect(t, send(t, app, trip.leader, trip.planID, option, ""), http.StatusCreated, "")
+	expect(t, send(t, app, trip.leader, trip.member.id, option, ""), http.StatusConflict, "ITINERARY_CHANGED")
+}
+
 func TestUC_08_0003_Extra_WhatIsAsked(t *testing.T) {
 	app, trip := startRunning(t)
 	option := offered(t, app, trip.member, trip.planID, 2)["drop"]
@@ -436,4 +449,86 @@ func TestUC_08_0003_Extra_TheCopyIsNoPlanOfTheList(t *testing.T) {
 	var title string
 	require.NoError(t, app.DB.Raw("SELECT title FROM itinerary_plans WHERE itinerary_id = ?", suggested.ID).Scan(&title).Error)
 	assert.Equal(t, "Phương án 2", title)
+}
+
+// TestUC_08_0003_Alternative_AskingThroughTheAssistant is flow 1.1: the trợ lý previews, the sender sends.
+func TestUC_08_0003_Alternative_AskingThroughTheAssistant(t *testing.T) {
+	app, poller, trip := startRunningWithPoller(t)
+	setClock(t, app, "09:35")
+	ask := func(token, body string) *httptest.ResponseRecorder {
+		return authorizedJSON(t, app, token, http.MethodPost, "/api/v1/agent/adjust-itinerary", json.RawMessage(body))
+	}
+	type answer struct {
+		alternatives
+		ServerTime string `json:"server_time"`
+		SendLink   string `json:"send_link"`
+	}
+	read := func(recorder *httptest.ResponseRecorder) answer {
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		var envelope struct{ Data answer }
+		decodeTestJSON(t, recorder, &envelope)
+		return envelope.Data
+	}
+
+	sendRequest(t, app, trip.member.token, trip.member.tripID, runAgentInput("", "Cả nhóm đang trễ, đổi lịch giúp mình"), func() {
+		call := poller.next(t)
+		stops := read(ask(call.Token, `{}`))
+		assert.Equal(t, today("09:35"), stops.ServerTime)
+		require.Len(t, stops.Stops, 2, "the current stop and the one after it")
+		assert.Equal(t, trip.planID, stops.PlanID)
+		found := read(ask(call.Token, fmt.Sprintf(`{"plan_id":%q,"day":1,"seq":3}`, trip.planID)))
+		assert.NotEmpty(t, found.Alternatives)
+		assert.Equal(t, "/trips/"+trip.member.tripID+"/live/report", found.SendLink)
+		assert.Equal(t, http.StatusForbidden, ask(call.Token, `{"refit":true}`).Code, "only the Trưởng nhóm")
+		require.Equal(t, http.StatusOK, answerWith(t, poller, call, "{}"))
+	})
+	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM adjustments"), "the trợ lý never sends one")
+	assert.Equal(t, http.StatusUnauthorized, ask(trip.member.token, `{}`).Code, "a run token only")
+}
+
+// TestUC_08_0003_Alternative_TheSmallestChangeAfterAMemberLeft is flow 1.2: the Trưởng nhóm does not keep the lịch trình.
+func TestUC_08_0003_Alternative_TheSmallestChangeAfterAMemberLeft(t *testing.T) {
+	app, trip := startRunning(t)
+	third := addTripMember(t, app, trip.leader, "adjust-third", "Minh")
+	for name, cost := range map[string]int{"Hồ": 50000, "Chùa": 90000, "Đền": 40000} {
+		require.NoError(t, app.DB.Exec("UPDATE itinerary_items SET est_cost = ? WHERE itinerary_id = ? AND place_id = ?",
+			cost, trip.planID, trip.place[name]).Error)
+	}
+	putDeclaration(t, app, third, map[string]any{"budget_max": 9000000, "status": "confirmed"})
+	expect(t, leave(t, app, third.asFriend(), third.tripID), http.StatusOK, "")
+	ask := func(who planUser) groupReply {
+		return call(t, app, who.asFriend(), "QUERY", "/trips/"+who.tripID+"/adjustments/alternatives", map[string]any{"refit": true})
+	}
+	cost := func() int64 {
+		return planDetail(t, app, trip.leader, scheduleOf(t, app, trip.leader.tripID)).CostPerPersonVND
+	}
+
+	fits := read[alternatives](t, expect(t, ask(trip.leader), http.StatusOK, ""))
+	assert.Empty(t, fits.Alternatives, "nobody declared a budget the lịch trình breaks")
+	require.Len(t, fits.Conflicts, 1)
+	expect(t, ask(trip.member), http.StatusForbidden, "FORBIDDEN")
+
+	// Chùa costs the most, but a member who stays requires it.
+	budget := cost() - 1
+	putDeclaration(t, app, trip.member, map[string]any{"budget_max": budget, "required_place_ids": []string{trip.place["Chùa"]}, "status": "confirmed"})
+	found := read[alternatives](t, expect(t, ask(trip.leader), http.StatusOK, "")).Alternatives
+	require.Len(t, found, 1)
+	assert.Equal(t, "refit", found[0].Kind)
+	require.Len(t, found[0].Changes, 1, "no more than needed")
+	assert.Contains(t, found[0].Changes[0].Text, "Bỏ Đền", "the cheapest stop that is enough")
+	putDeclaration(t, app, trip.member, map[string]any{"preferred_place_ids": []string{trip.place["Đền"]}, "status": "confirmed"})
+	found = read[alternatives](t, expect(t, ask(trip.leader), http.StatusOK, "")).Alternatives
+	require.Len(t, found, 1)
+	assert.Contains(t, found[0].Changes[0].Text, "Bỏ Hồ", "nobody prefers it")
+	expect(t, send(t, app, trip.member, trip.planID, found[0], ""), http.StatusForbidden, "FORBIDDEN")
+	sent := read[adjustment](t, expect(t, send(t, app, trip.leader, trip.planID, found[0], ""), http.StatusCreated, ""))
+	assert.Greater(t, cost(), budget, "sending changes nothing yet")
+	expect(t, apply(t, app, trip.leader, sent.ID), http.StatusOK, "")
+	assert.LessOrEqual(t, cost(), budget)
+
+	// A budget no change can meet is explained.
+	putDeclaration(t, app, trip.member, map[string]any{"budget_max": 1, "status": "confirmed"})
+	hopeless := read[alternatives](t, expect(t, ask(trip.leader), http.StatusOK, ""))
+	assert.Empty(t, hopeless.Alternatives)
+	assert.Len(t, hopeless.Conflicts, 1)
 }

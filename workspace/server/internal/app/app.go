@@ -137,7 +137,8 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	memberSvc := service.NewMemberService(memberRepo, tripRepo)
 	matrixUC := usecase.NewMatrixUsecase(chatSvc, tripSvc, userSvc, memberSvc, cfg.Matrix.RequestTimeout)
 	inviteSvc := service.NewInviteService(repository.NewInviteRepository(db), service.InviteConfig{
-		DirectTTL: cfg.Invites.DirectTTL, LinkTTL: cfg.Invites.LinkTTL, MaxMembers: cfg.Groups.MaxMembers,
+		DirectTTL: cfg.Invites.DirectTTL, LinkTTL: cfg.Invites.LinkTTL, MaxTTL: cfg.Invites.MaxTTL,
+		MaxMembers: cfg.Groups.MaxMembers,
 	})
 
 	requestRepo := repository.NewSystemRequestRepository(db)
@@ -178,7 +179,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	planSvc := service.NewPlanService(planRepo, requestRepo, placeRepo, preferenceRepo, preferenceScoreRepo, tripRepo, roadSvc, fareSvc, solveQueue,
 		service.PlanConfig{
 			Defaults: builderDefaults, EmbeddingModel: cfg.Embedding.Model, SuggestTimeout: cfg.Plans.SuggestTimeout,
-			PollInterval: cfg.Plans.Queue.PollInterval,
+			PollInterval: cfg.Plans.Queue.PollInterval, HistoryRuns: cfg.Plans.HistoryRuns,
 		})
 	outlineSvc := service.NewOutlineService(repository.NewOutlineRepository(db), placeRepo, builderDefaults)
 	requestUC := usecase.NewSystemRequestUsecase(requestSvc, tripSvc, memberSvc, planSvc, placeSvc, outlineSvc, harnessSvc, eventJournal, runTokenSvc,
@@ -198,7 +199,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Batch: cfg.Plans.Queue.CollectBatch, PollInterval: cfg.Plans.Queue.PollInterval,
 		})
 	requirementUC := usecase.NewRequirementUsecase(tripSvc,
-		service.NewRequirementService(requirementRepo, embeddingQueue), preferenceSvc, placeSvc)
+		service.NewRequirementService(requirementRepo, embeddingQueue), preferenceSvc, placeSvc, memberSvc)
 
 	notificationRepo := repository.NewNotificationRepository(db)
 	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts, cfg.Notifications.Email.VisibilityTimeout)
@@ -209,6 +210,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			EmailBatchSize:    cfg.Notifications.Email.BatchSize,
 			EmailRatePerSec:   cfg.Notifications.Email.RatePerSec,
 			EmailPollInterval: cfg.Notifications.Email.PollInterval,
+			SendAttempts:      cfg.Notifications.SendAttempts, RetryWait: cfg.Notifications.ResendWait,
 		})
 	adjustmentSvc := service.NewAdjustmentService(repository.NewAdjustmentRepository(db), roadSvc, fareSvc, planSvc, service.AdjustmentConfig{
 		Travel: builderDefaults, LaterBy: cfg.Trips.Adjustments.LaterBy,
@@ -217,7 +219,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		Outlook: service.OutlookRules{LateAfter: cfg.Trips.Warnings.LateAfter, IgnoreDelay: cfg.Trips.Warnings.IgnoreDelay, OutdoorTag: cfg.Trips.Warnings.OutdoorTag},
 	})
 	outlineUC := usecase.NewOutlineUsecase(outlineSvc, tripSvc, memberSvc)
-	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, adjustmentSvc, fareSvc, outlineSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount)
+	planUC := usecase.NewPlanUsecase(planSvc, planParameterSvc, tripSvc, memberSvc, placeSvc, notificationSvc, chatSvc, adjustmentSvc, fareSvc, outlineSvc, cfg.Plans.MaxDays, cfg.Plans.MaxPlanCount, cfg.Plans.ResuggestTimeout)
 	clock := options.Clock
 	if clock == nil {
 		clock = time.Now
@@ -228,7 +230,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		platform.NewOpenMeteo(platform.OpenMeteoConfig{LiveSource: liveSource(cfg.Live.Weather.LiveSource),
 			CellDegrees: cfg.Live.Weather.CellDegrees, CacheTTL: cfg.Live.Weather.CacheTTL, RetryAfter: cfg.Live.Weather.RetryAfter}, redisClient, rateLimiter),
 		rateLimiter, warningConfig(cfg, builderDefaults))
-	tripRunUC := usecase.NewTripRunUsecase(tripSvc, memberSvc, planSvc, userSvc, placeSvc, adjustmentSvc, warningSvc, chatSvc, clock)
+	tripRunUC := usecase.NewTripRunUsecase(tripSvc, memberSvc, planSvc, userSvc, placeSvc, adjustmentSvc, warningSvc, chatSvc, planParameterSvc, clock)
 	replan := usecase.ReplanConfig{
 		Lighter:        model.PlanLimits(cfg.Trips.Adjustments.Lighter),
 		DayStartMinute: cfg.Plans.Defaults.DayStartMinute, DayEndMinute: cfg.Plans.Defaults.DayEndMinute,
@@ -246,7 +248,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 	})
 
 	tripUC := usecase.NewTripUsecase(tripSvc, memberSvc, chatSvc, inviteSvc, notificationSvc, coverSvc, placeSvc, cfg.Matrix.RequestTimeout)
-	groupUC := usecase.NewGroupUsecase(tripSvc, memberSvc, chatSvc, notificationSvc, coverSvc, placeSvc)
+	groupUC := usecase.NewGroupUsecase(tripSvc, memberSvc, chatSvc, notificationSvc, coverSvc, placeSvc, planUC)
 	inviteUC := usecase.NewInviteUsecase(tripSvc, inviteSvc, memberSvc, friendSvc, userSvc, chatSvc, notificationSvc,
 		usecase.InviteUsecaseConfig{SearchQueryMaxLength: cfg.Users.SearchQueryMaxLength, SettleTimeout: cfg.Matrix.RequestTimeout})
 

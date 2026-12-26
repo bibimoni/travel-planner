@@ -41,6 +41,7 @@ groups:
 invites:
   direct_ttl: 168h
   link_ttl: 168h
+  max_ttl: 720h
 
 users:
   search_result_limit: 50
@@ -99,6 +100,8 @@ notifications:
   default_page_size: 20
   max_page_size: 50
   heartbeat_interval: 25s
+  send_attempts: 3 # a thông báo that could not be saved is sent again
+  resend_wait: 500ms
   email:
     batch_size: 50
     rate_per_sec: 10
@@ -118,6 +121,7 @@ requests:
     - search_places
     - suggest_itinerary
     - draft_trip
+    - adjust_itinerary
     - ask_user
 
 trips:
@@ -179,6 +183,8 @@ plans:
   max_days: 7                  # also the tool's days upper bound; never a default for a missing value
   max_plan_count: 3            # plan_count above this is invalid with this value as the suggestion
   suggest_timeout: 60s        # a silent solver ends as ASSISTANT_UNAVAILABLE (lỗi), never NO_FEASIBLE_PLAN
+  resuggest_timeout: 5m       # the whole gợi ý made again after a declared member left, messages included
+  history_runs: 20            # how many of their latest gợi ý a member can look back at
   conditions:
     # Quantified effect values: absolute bounds plus inclusive ranges for each level.
     # exclude is boolean; avoid_hours is a validated clock interval rather than a scalar effect.

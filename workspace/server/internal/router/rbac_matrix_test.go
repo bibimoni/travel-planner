@@ -54,6 +54,7 @@ func TestTripRoleMatrix(t *testing.T) {
 		{http.MethodGet, "/outline", 1},
 		{http.MethodPut, "/outline", 1},
 		{http.MethodPost, "/outline/confirm", 1},
+		{http.MethodGet, "/plans/history", 1},
 		{http.MethodGet, "/itinerary.ics", 1},
 		{http.MethodPost, "/adjustments/a/post", 1},
 		{http.MethodPost, "/plans/p/travel", 1},
@@ -66,12 +67,14 @@ func TestTripRoleMatrix(t *testing.T) {
 		{http.MethodPost, "/invitations", 2},
 		{http.MethodGet, "/invitations", 2},
 		{http.MethodPost, "/invite-link", 2},
+		{http.MethodPatch, "/invite-link", 2},
 		{http.MethodPost, "/end", 3},
 		{http.MethodPost, "/plans/p/finalize", 3},
 		{http.MethodPost, "/adjustments/a/apply", 3},
 		{http.MethodPost, "/archive", 3},
 		{http.MethodPost, "/members/u/role", 3},
 		{http.MethodPost, "/leader", 3},
+		{http.MethodPost, "/deputy", 2},
 	}
 	for _, route := range routes {
 		for user, have := range rank {
@@ -99,12 +102,12 @@ func matrixControllers() router.Controllers {
 		Friends: controller.NewFriendController(stubFriends{}), Trip: controller.NewTripController(stubTrips{}),
 		Uploads: controller.NewUploadController(usecase.NewUploadUsecase(nil), 0, 0),
 		// Never called: the request stops at the guard under test.
-		Group:    controller.NewGroupController(usecase.NewGroupUsecase(nil, nil, nil, nil, nil, nil)),
+		Group:    controller.NewGroupController(usecase.NewGroupUsecase(nil, nil, nil, nil, nil, nil, nil)),
 		Invites:  controller.NewInviteController(usecase.NewInviteUsecase(nil, nil, nil, nil, nil, nil, nil, usecase.InviteUsecaseConfig{})),
 		Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{Usecase: stubRequests{}}),
 		Plans:    controller.NewPlanController(stubPlans{}), Agent: controller.NewAgentController(stubAgent{}),
 		Replans:       controller.NewReplanController(usecase.NewReplanUsecase(stubPlans{}, nil, usecase.ReplanConfig{})),
-		TripRun:       controller.NewTripRunController(usecase.NewTripRunUsecase(nil, nil, nil, nil, nil, nil, nil, nil, nil)),
+		TripRun:       controller.NewTripRunController(usecase.NewTripRunUsecase(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)),
 		Outlines:      controller.NewOutlineController(usecase.NewOutlineUsecase(nil, nil, nil)),
 		Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{Usecase: usecase.NewNotificationUsecase(nil, usecase.NotificationConfig{})}),
 	}

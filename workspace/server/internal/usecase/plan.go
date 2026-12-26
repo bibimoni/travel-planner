@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"time"
 
@@ -18,9 +19,12 @@ import (
 // (UC-07-0002), Xem chi tiết phương án (UC-07-0004, the view part) and Chốt phương án (UC-07-0006).
 type PlanUsecase interface {
 	Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanOutput, error)
+	// MemberDeparted reacts to someone who has left or been removed.
+	MemberDeparted(ctx context.Context, trip model.Trip, userID string)
 	Parameters(ctx context.Context, in *PlanParametersInput) (*PlanParametersOutput, error)
 	Keep(ctx context.Context, in *KeepPlanInput) (*PlanOutput, error)
 	ListKept(ctx context.Context, in *ListPlansInput) (*ListPlansOutput, error)
+	History(ctx context.Context, in *ListPlansInput) (*PlanHistoryOutput, error)
 	Get(ctx context.Context, in *GetPlanInput) (*PlanOutput, error)
 	Delete(ctx context.Context, in *GetPlanInput) error
 	Finalize(ctx context.Context, in *GetPlanInput) (*TripOutput, error)
@@ -134,10 +138,17 @@ type (
 		DiversitySatisfied bool
 		// ClosedPlaces make the plan invalid for chốt; only Get fills it.
 		ClosedPlaces []service.PlaceChoice
+		// CostPerPerson and Fits are for the nhóm as it is now; only the plan detail has them (UC-07-0004, UC-07-0005).
+		CostPerPerson int64
+		Fits          []model.MemberFit
 	}
 
 	ListPlansOutput struct {
 		Plans []model.Plan
+	}
+
+	PlanHistoryOutput struct {
+		Runs []model.SuggestionRun
 	}
 )
 
@@ -154,12 +165,15 @@ type planUsecase struct {
 	outlines      service.OutlineService
 	maxDays       int
 	maxPlanCount  int
+	// resuggestTimeout bounds a gợi ý made again after the request that caused it has been answered.
+	resuggestTimeout time.Duration
 }
 
 func NewPlanUsecase(plans service.PlanService, parameters service.PlanParameterService, trips service.TripService, members service.MemberService, places service.PlaceService, notifications service.NotificationService, matrix service.MatrixService,
-	changes service.AdjustmentService, fares service.FareService, outlines service.OutlineService, maxDays, maxPlanCount int) PlanUsecase {
+	changes service.AdjustmentService, fares service.FareService, outlines service.OutlineService, maxDays, maxPlanCount int, resuggestTimeout time.Duration) PlanUsecase {
 	return &planUsecase{plans: plans, parameters: parameters, trips: trips, members: members, places: places, notifications: notifications,
-		matrix: matrix, changes: changes, fares: fares, outlines: outlines, maxDays: maxDays, maxPlanCount: maxPlanCount}
+		matrix: matrix, changes: changes, fares: fares, outlines: outlines, maxDays: maxDays, maxPlanCount: maxPlanCount,
+		resuggestTimeout: resuggestTimeout}
 }
 
 // Parameters is UC-05-0010's declaration-status view and UC-07-0001's parameter review.
@@ -168,7 +182,9 @@ func (u *planUsecase) Parameters(ctx context.Context, in *PlanParametersInput) (
 	if err != nil {
 		return nil, err
 	}
-	parameters, err := u.parameters.Build(ctx, trip, in.Sender)
+	sender := in.Sender
+	sender.ViewerID = in.UserID
+	parameters, err := u.parameters.Build(ctx, trip, sender)
 	if err != nil {
 		return nil, err
 	}
@@ -219,7 +235,7 @@ func (u *planUsecase) Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanO
 		Days: days, PlanCount: planCount, BudgetVND: budget, MaxLegMinutes: in.MaxLegMinutes,
 		HotelPlaceID: hotelID, MustVisit: in.MustVisit, Avoid: in.Avoid, PlaceIDs: in.PlaceIDs,
 		TravelModes: in.TravelModes, OwnVehicle: ownVehicle, OwnVehicleDays: ownVehicleDays,
-		Limits: in.Limits,
+		Limits: in.Limits, AskedBy: in.UserID,
 	}, maxDays, u.maxPlanCount)
 	if err != nil {
 		return nil, err
@@ -234,16 +250,24 @@ func (u *planUsecase) Suggest(ctx context.Context, in *SuggestPlanInput) (*PlanO
 			}
 		}
 	}
+	declared, err := u.parameters.Declared(ctx, trip)
+	if err != nil {
+		return nil, err
+	}
 	plans, err := u.plans.Suggest(ctx, service.SuggestParams{
 		TripID: trip.ID, RequestID: in.RequestID, Request: request, StartDate: startDate,
 		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors, HotelPlaceID: hotelID,
-		DestinationID: in.DestinationID, Part: in.Part,
+		DestinationID: in.DestinationID, Part: in.Part, Declared: declared,
 	})
 	if err != nil {
 		return nil, err
 	}
 	if len(plans) == 0 {
 		return nil, model.ErrNoFeasiblePlan
+	}
+	// A gợi ý from the trợ lý already has its yêu cầu; one from the button gets one here (UC-07-0001 10.2).
+	if in.RequestID == "" {
+		logSideEffect(ctx, u.plans.RecordSuggestion(ctx, in.UserID, plans, false), "record the suggestion history of trip "+trip.ID)
 	}
 	found := len(plans)
 	return &PlanOutput{Plan: plans[0], Plans: plans, Requested: request.PlanCount, Found: found,
@@ -258,6 +282,164 @@ func partHotel(plan model.Plan) string {
 		}
 	}
 	return ""
+}
+
+// MemberDeparted is what losing a member who had declared does. While the trip is đang lên kế hoạch the earlier
+// phương án turn mất hiệu lực and new ones are suggested (UC-07-0001 1.2); a chốt lịch trình is reckoned again.
+// shortcut: this runs in the API process and is not retried if the API stops before it ends.
+func (u *planUsecase) MemberDeparted(ctx context.Context, trip model.Trip, userID string) {
+	// The departure is already saved, so this goes on when the caller has gone.
+	run, cancel := settling(ctx, u.resuggestTimeout)
+	earlier, err := u.plans.Invalidate(run, trip.ID, userID)
+	if err != nil {
+		cancel()
+		logSideEffect(ctx, err, "invalidate the plans of trip "+trip.ID)
+		return
+	}
+	go func() {
+		defer cancel()
+		if earlier != nil {
+			u.suggestAgain(run, trip, *earlier)
+			return
+		}
+		logSideEffect(run, u.reckonAgain(run, trip.ID, userID), "reckon the itinerary of trip "+trip.ID+" again")
+	}()
+}
+
+// reckonAgain is UC-03-0003 4.2 and UC-03-0004 3.2. The lịch trình itself stays: the Trưởng nhóm keeps it or
+// sends a đề xuất điều chỉnh. Only the cost depends on who else goes, so a budget is all a declaration may have to change.
+func (u *planUsecase) reckonAgain(ctx context.Context, tripID, departed string) error {
+	// Read again: a chốt may have been saved just before the departure.
+	trip, err := u.trips.Get(ctx, tripID)
+	if err != nil || trip.ScheduleID == "" || trip.Status == model.TripEnded {
+		return err
+	}
+	declared, err := u.parameters.DeclaredMemberLeft(ctx, trip, []model.Member{{UserID: departed}})
+	if err != nil || !declared {
+		return err
+	}
+	plan, err := u.plans.Get(ctx, trip.ScheduleID, trip.ID)
+	if err != nil {
+		return err
+	}
+	members, err := u.members.List(ctx, trip.GroupID)
+	if err != nil {
+		return err
+	}
+	before, cost := u.plans.CostPerPerson(plan, len(members)+1), u.plans.CostPerPerson(plan, len(members))
+	below, err := u.parameters.BudgetsBelow(ctx, trip, members, cost)
+	if err != nil {
+		return err
+	}
+	change := "Chi phí dự kiến mỗi người thay đổi từ " + model.FormatVND(before) + " thành " + model.FormatVND(cost) + " đồng"
+	for _, member := range members {
+		if member.Role == model.MemberLeader {
+			notify(ctx, u.notifications, []string{member.UserID}, model.NotificationEventPlanRecalculated,
+				"Lịch trình “"+trip.Name+"” đã được tính lại", fmt.Sprintf("%s. Nếu giữ nguyên lịch trình, %d thành viên phải đổi khai báo. "+
+					"Bạn có thể giữ nguyên hoặc gửi đề xuất điều chỉnh.", change, len(below)), tripLink(trip.ID)+"/itinerary")
+		}
+		if budget, ok := below[member.UserID]; ok {
+			notify(ctx, u.notifications, []string{member.UserID}, model.NotificationEventBudgetTooLow,
+				"Ngân sách của bạn thấp hơn chi phí của “"+trip.Name+"”", change+", cao hơn ngân sách "+model.FormatVND(budget)+
+					" đồng bạn đã khai. Nếu nhóm giữ nguyên lịch trình, bạn cần nâng ngân sách.", tripLink(trip.ID))
+		}
+	}
+	u.tellRoom(ctx, trip, uuid.NewString(), "Nhóm vừa thay đổi nên hệ thống đã tính lại chi phí của lịch trình đã chốt. "+
+		"Lịch trình không thay đổi. Xem ở tab Lịch trình: "+tripLink(trip.ID)+"/itinerary")
+	return nil
+}
+
+func (u *planUsecase) suggestAgain(ctx context.Context, trip model.Trip, earlier service.SuggestParams) {
+	leader, plans, err := u.solveAgain(ctx, trip, earlier)
+	if errors.Is(err, errReplaced) {
+		return
+	}
+	// The web app turns this ending into a button to the tab.
+	where := " Xem ở tab Lịch trình: " + tripLink(trip.ID) + "/itinerary"
+	if err != nil {
+		reason := "Hệ thống gặp lỗi khi lập phương án. Bạn có thể gợi ý lại."
+		var refused *model.Error
+		if errors.Is(err, model.ErrNoFeasiblePlan) || errors.As(err, &refused) && refused.Code == model.ErrNoFeasiblePlan.Code {
+			reason = err.Error()
+		} else {
+			logSideEffect(ctx, err, "suggest again for trip "+trip.ID)
+		}
+		if leader != "" {
+			// Which conditions conflict is for the Trưởng nhóm only (UC-07-0001, exception of 1.2).
+			notify(ctx, u.notifications, []string{leader}, model.NotificationEventPlanResuggestFailed,
+				"Chưa gợi ý lại được phương án cho “"+trip.Name+"”", reason, tripLink(trip.ID)+"/itinerary")
+		}
+		u.tellRoom(ctx, trip, uuid.NewString(), "Nhóm vừa thay đổi nên các phương án cũ đã mất hiệu lực, "+
+			"nhưng hệ thống chưa lập được phương án mới. Bạn có thể gợi ý lại."+where)
+		return
+	}
+	u.tellRoom(ctx, trip, plans[0].ID+":resuggested", "Nhóm vừa thay đổi nên các phương án cũ đã mất hiệu lực. "+
+		"Hệ thống đã gợi ý lại phương án cho những người còn lại."+where)
+}
+
+// errReplaced ends a gợi ý quietly: another declared member left meanwhile, and that departure suggests again itself.
+var errReplaced = errors.New("replaced by the suggestion of a later departure")
+
+// solveAgain returns the Trưởng nhóm too: the yêu cầu needs a sender, and they are told when it fails.
+func (u *planUsecase) solveAgain(ctx context.Context, trip model.Trip, earlier service.SuggestParams) (string, []model.Plan, error) {
+	for {
+		members, err := u.members.List(ctx, trip.GroupID)
+		if err != nil {
+			return "", nil, err
+		}
+		leader := ""
+		for _, member := range members {
+			if member.Role == model.MemberLeader {
+				leader = member.UserID
+			}
+		}
+		plans, err := u.solveFor(ctx, trip, earlier)
+		replaced, checkErr := u.parameters.DeclaredMemberLeft(ctx, trip, members)
+		switch {
+		case replaced || err == nil && plans[0].Invalidated:
+			return leader, nil, errReplaced
+		case errors.Is(err, model.ErrGroupChanged) && checkErr == nil:
+			// Whoever left had declared nothing, so no other gợi ý is coming: build this one again.
+			continue
+		case err != nil:
+			return leader, nil, err
+		}
+		logSideEffect(ctx, checkErr, "check for a later departure from trip "+trip.ID)
+		return leader, plans, u.plans.RecordSuggestion(ctx, leader, plans, true)
+	}
+}
+
+func (u *planUsecase) solveFor(ctx context.Context, trip model.Trip, earlier service.SuggestParams) ([]model.Plan, error) {
+	again, err := u.parameters.WithoutDeparted(ctx, trip, earlier)
+	if err != nil {
+		return nil, err
+	}
+	// Those who remain may be free for longer than one phương án can be.
+	if again.Part == nil {
+		again.Request.Days = min(again.Request.Days, u.maxDays)
+	}
+	plans, err := u.plans.Suggest(ctx, again)
+	if err == nil && len(plans) == 0 {
+		err = model.ErrNoFeasiblePlan
+	}
+	return plans, err
+}
+
+func (u *planUsecase) tellRoom(ctx context.Context, trip model.Trip, eventID, text string) {
+	logSideEffect(ctx, u.matrix.SendNotice(ctx, chatRoom(trip), eventID, text), "tell chat room about trip "+trip.ID)
+}
+
+// History is UC-07-0001 10.2: a member looks back at their own earlier gợi ý of this chuyến đi.
+func (u *planUsecase) History(ctx context.Context, in *ListPlansInput) (*PlanHistoryOutput, error) {
+	trip, err := u.member(ctx, in.TripID, in.UserID)
+	if err != nil {
+		return nil, err
+	}
+	runs, err := u.plans.History(ctx, trip.ID, in.UserID)
+	if err != nil {
+		return nil, err
+	}
+	return &PlanHistoryOutput{Runs: runs}, nil
 }
 
 // Keep is UC-07-0002: a member of an active chuyến đi keeps a plan, optionally named.
@@ -277,7 +459,9 @@ func (u *planUsecase) Keep(ctx context.Context, in *KeepPlanInput) (*PlanOutput,
 	if err != nil {
 		return nil, err
 	}
-	logSideEffect(ctx, u.matrix.SendNotice(ctx, chatRoom(trip), plan.ID+":kept", "Một phương án đã được giữ: "+plan.Title+"."),
+	// The link is the reference to the phương án; the web app turns it into a button.
+	logSideEffect(ctx, u.matrix.SendNotice(ctx, chatRoom(trip), plan.ID+":kept",
+		plan.KeptByName+" đã lưu phương án “"+plan.Title+"”. Xem phương án tại "+tripLink(trip.ID)+"/plans/"+plan.ID),
 		"tell chat room about kept plan "+plan.ID)
 	return &PlanOutput{Plan: plan}, nil
 }
@@ -299,6 +483,9 @@ func (u *planUsecase) ChangeTravel(ctx context.Context, in *ChangeTravelInput) (
 	plan, err := u.plans.Get(ctx, planID, trip.ID)
 	if err != nil {
 		return nil, err
+	}
+	if plan.Invalidated {
+		return nil, model.ErrPlanInvalid
 	}
 	places, err := u.places.Operating(ctx)
 	if err != nil {
@@ -396,7 +583,16 @@ func (u *planUsecase) Get(ctx context.Context, in *GetPlanInput) (*PlanOutput, e
 	if err != nil {
 		return nil, err
 	}
-	return &PlanOutput{Plan: plan, ClosedPlaces: closed}, nil
+	members, err := u.members.List(ctx, trip.GroupID)
+	if err != nil {
+		return nil, err
+	}
+	cost := u.plans.CostPerPerson(plan, len(members))
+	fits, err := u.parameters.Fit(ctx, trip, members, plan, cost, in.UserID)
+	if err != nil {
+		return nil, err
+	}
+	return &PlanOutput{Plan: plan, ClosedPlaces: closed, CostPerPerson: cost, Fits: fits}, nil
 }
 
 // Finalize is UC-07-0006: the Trưởng nhóm makes one kept phương án the lịch trình of the chuyến đi.
@@ -426,6 +622,9 @@ func (u *planUsecase) Finalize(ctx context.Context, in *GetPlanInput) (*TripOutp
 	closed, err := u.places.ClosedIn(ctx, plan)
 	if err != nil {
 		return nil, err
+	}
+	if plan.Invalidated {
+		return nil, model.ErrPlanInvalid
 	}
 	if len(closed) > 0 {
 		names := make([]string, 0, len(closed))

@@ -61,9 +61,8 @@ var (
 	ErrTripNotEnded       = &Error{KindConflict, "TRIP_NOT_ENDED", "Chuyến đi chưa kết thúc."}
 	ErrTripArchived       = &Error{KindConflict, "TRIP_ARCHIVED", "Chuyến đi đã được lưu trữ, chỉ có thể xem."}
 	ErrTripEditConflict   = &Error{KindConflict, "TRIP_EDIT_CONFLICT", "Thông tin vừa được người khác sửa. Hãy xem bản mới nhất."}
-	ErrLedgerNotSettled   = &Error{KindConflict, "LEDGER_NOT_SETTLED", "Sổ chi tiêu chưa thanh toán xong."}
 	ErrLeaderMustHandOver = &Error{KindConflict, "LEADER_MUST_HAND_OVER", "Hãy chuyển vai trò Trưởng nhóm trước khi rời."}
-	ErrLastMember         = &Error{KindConflict, "LAST_MEMBER_MUST_ARCHIVE", "Bạn là thành viên duy nhất. Hãy lưu trữ chuyến đi thay vì rời."}
+	ErrLastMember         = &Error{KindConflict, "LAST_MEMBER_MUST_ARCHIVE", "Bạn là thành viên duy nhất. Hãy kết thúc chuyến đi rồi lưu trữ thay vì rời."}
 	ErrCannotRemovePeer   = &Error{KindForbidden, "CANNOT_REMOVE_PEER", "Phó nhóm không loại được Trưởng nhóm hoặc Phó nhóm khác."}
 	ErrMemberNotFound     = &Error{KindNotFound, "MEMBER_NOT_FOUND", "Người này không còn trong nhóm."}
 	ErrAlreadyMember      = &Error{KindConflict, "ALREADY_MEMBER", "Người này đã là thành viên của chuyến đi."}
@@ -112,8 +111,10 @@ var (
 	ErrPlanNotFound    = &Error{KindNotFound, "PLAN_NOT_FOUND", "Phương án không còn."}
 	ErrPlanAlreadyKept = &Error{KindConflict, "PLAN_ALREADY_KEPT", "Phương án này đã có trong danh sách đã giữ."}
 	ErrPlanScheduled   = &Error{KindConflict, "PLAN_SCHEDULED", "Không thể xóa phương án đã chốt làm lịch trình."}
-	ErrPlanInvalid     = &Error{KindConflict, "PLAN_INVALID", "Phương án không còn hợp lệ. Hãy yêu cầu phương án mới."}
-	ErrPlanPast        = &Error{KindConflict, "PLAN_PAST", "Ngày cuối của phương án đã qua. Hãy yêu cầu phương án mới."}
+	// ErrGroupChanged refuses a gợi ý built for somebody who left meanwhile.
+	ErrGroupChanged = &Error{KindConflict, "GROUP_CHANGED", "Nhóm vừa thay đổi. Hãy xem lại tham số rồi gợi ý lại."}
+	ErrPlanInvalid  = &Error{KindConflict, "PLAN_INVALID", "Phương án không còn hợp lệ. Hãy yêu cầu phương án mới."}
+	ErrPlanPast     = &Error{KindConflict, "PLAN_PAST", "Ngày cuối của phương án đã qua. Hãy yêu cầu phương án mới."}
 	// ErrNoFeasiblePlan is the solver's verdict that no plan fits; the reason is per case.
 	ErrNoFeasiblePlan = &Error{KindConflict, "NO_FEASIBLE_PLAN", "Không lập được phương án khả thi."}
 	// NotFoundInTimeFallback is the member-facing sentence when the solver gave no localized detail.
@@ -261,9 +262,9 @@ func Errors() []*Error {
 		ErrRequestNotFound, ErrRequestNotCancellable, ErrRequestNotRetryable,
 		ErrQuestionClosed, ErrAssistantBusy, ErrAssistantUnavailable, ErrAgentRunTokenInvalid, ErrPlanNotFound,
 		ErrPlanAlreadyKept, ErrNoFeasiblePlan, ErrNotFoundInTime, ErrEmailNotRegistered, ErrPasswordNotSet,
-		ErrPlanInvalid, ErrPlanPast, ErrNoItinerary, ErrTripFinalized, ErrTripDatesLocked,
+		ErrPlanInvalid, ErrGroupChanged, ErrPlanPast, ErrNoItinerary, ErrTripFinalized, ErrTripDatesLocked,
 		ErrTripNotRunning, ErrNothingAhead, ErrAdjustmentNotFound, ErrAdjustmentExpired, ErrAdjustmentApplied, ErrAdjustmentInvalid, ErrItineraryChanged,
-		ErrTripNotEnded, ErrTripArchived, ErrTripEditConflict, ErrLedgerNotSettled, ErrLeaderMustHandOver,
+		ErrTripNotEnded, ErrTripArchived, ErrTripEditConflict, ErrLeaderMustHandOver,
 		ErrLastMember, ErrCannotRemovePeer, ErrMemberNotFound, ErrAlreadyMember, ErrInvitePending,
 		ErrInviteNotFound, ErrInviteExpired, ErrInviteRevoked, ErrInviteAnswered, ErrNoPendingRecipient, ErrGroupFull,
 		ErrOutlineNotFound, ErrOutlineChanged, ErrOutlineNotConfirmed, ErrOutlineInvalid, ErrPlanIncomplete, ErrStayNotAhead,

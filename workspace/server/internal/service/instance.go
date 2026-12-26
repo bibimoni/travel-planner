@@ -237,9 +237,12 @@ type InstanceInput struct {
 	ActivityMETs    map[string]float64
 	Inferred        *ConditionSet
 	ExternalFactors map[string]any
-	StartBase       string
-	EndBaseFixed    string
-	Defaults        InstanceDefaults
+	Declared        DeclaredValues
+	// DestinationID is the điểm đến that was asked for when the chuyến đi has none itself.
+	DestinationID string
+	StartBase     string
+	EndBaseFixed  string
+	Defaults      InstanceDefaults
 	// Kept are the other days when only a part of a phương án is planned.
 	Kept *KeptDays
 }
@@ -414,6 +417,10 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 			// What planning the rest of the running trip again has to respect as well.
 			"must_visit": slices.Sorted(maps.Keys(mustVisit)),
 			"avoid":      in.Request.Avoid,
+			// Kept apart from the members' own choices, so that a gợi ý made again can ask for the same.
+			"asked":          in.Request,
+			"destination_id": in.DestinationID,
+			"declared":       in.Declared,
 		},
 		Config: solverConfig{
 			Days:            days,
@@ -431,6 +438,9 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 		StartBase:    in.StartBase,
 		LodgingCost:  map[string]float64{},
 		EndBaseFixed: in.EndBaseFixed,
+	}
+	if len(conditions.normalized.Members) > 0 {
+		instance.Provenance["conditions"] = conditions.normalized.effectsOnly()
 	}
 	// Day d's absolute start is (d-1)·1440 + the trip's own day start, so the solver's
 	// minutes are a whole-trip epoch and every window below is shifted onto it.

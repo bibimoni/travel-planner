@@ -32,6 +32,15 @@ type PlanService interface {
 	DayEnergy(ctx context.Context, plan model.Plan) (DayEnergy, error)
 	Get(ctx context.Context, planID, tripID string) (model.Plan, error)
 	ListKept(ctx context.Context, tripID string) ([]model.Plan, error)
+	// History is UC-07-0001 10.2: the member's earlier gợi ý of this trip, newest first.
+	History(ctx context.Context, tripID, userID string) ([]model.SuggestionRun, error)
+	// RecordSuggestion keeps a gợi ý asked from the button findable by its sender.
+	RecordSuggestion(ctx context.Context, senderID string, plans []model.Plan, forGroup bool) error
+	// Invalidate is UC-07-0001 1.2: the nhóm lost a member, so phương án built on their declaration are
+	// marked mất hiệu lực. It returns what the latest gợi ý asked for, or nil when there is nothing to suggest again.
+	Invalidate(ctx context.Context, tripID, userID string) (*SuggestParams, error)
+	// CostPerPerson is what the phương án, or a copy of it with other stops, costs each person of a nhóm of this size.
+	CostPerPerson(plan model.Plan, people int) int64
 	// Keep is UC-07-0002: the plan joins the trip's kept list, owned by this member.
 	Keep(ctx context.Context, in KeepParams) (model.Plan, error)
 	Delete(ctx context.Context, in DeletePlanParams) (DeletePlanResult, error)
@@ -56,6 +65,8 @@ type SuggestParams struct {
 	DestinationID string
 	// Part keeps the other days of a phương án; the request and StartDate then speak of the part alone.
 	Part *PlanPart
+	// Declared is what the form took from the members' declarations at that moment.
+	Declared DeclaredValues
 }
 
 // SolvedOutput is one collected result with how many times Gin already tried it.
@@ -108,6 +119,8 @@ type PlanConfig struct {
 	EmbeddingModel string
 	SuggestTimeout time.Duration
 	PollInterval   time.Duration
+	// HistoryRuns is how many gợi ý History goes back.
+	HistoryRuns int
 }
 
 type planService struct {
@@ -139,6 +152,51 @@ func NewPlanService(
 		plans: plans, requests: requests, places: places, preferences: preferences, scores: scores,
 		trips: trips, roads: roads, fares: fares, queue: queue, config: config,
 	}
+}
+
+func (s *planService) History(ctx context.Context, tripID, userID string) ([]model.SuggestionRun, error) {
+	plans, err := s.plans.ListSuggestedTo(ctx, tripID, userID, s.config.HistoryRuns)
+	if err != nil {
+		return nil, err
+	}
+	return model.SuggestionRuns(plans), nil
+}
+
+func (s *planService) RecordSuggestion(ctx context.Context, senderID string, plans []model.Plan, forGroup bool) error {
+	ids := make([]string, 0, len(plans))
+	for _, plan := range plans {
+		ids = append(ids, plan.ID)
+	}
+	return s.plans.RecordSuggestion(ctx, senderID, ids, forGroup)
+}
+
+func (s *planService) Invalidate(ctx context.Context, tripID, userID string) (*SuggestParams, error) {
+	latest, err := s.plans.Invalidate(ctx, tripID, userID)
+	if err != nil || latest == nil {
+		return nil, err
+	}
+	return askedFor(tripID, *latest)
+}
+
+// CostPerPerson shares the total as model.Plan.Cost counts it. A nhóm of another size needs another number of vehicles.
+func (s *planService) CostPerPerson(plan model.Plan, people int) int64 {
+	each, together := int64(0), float64(plan.LodgingVND+plan.Outline.TransferCost())
+	for _, stop := range allStops(plan) {
+		each += stop.EstCostVND
+	}
+	for _, leg := range allLegs(plan) {
+		seats := s.config.Defaults.Modes[leg.Mode].Seats
+		together += float64(leg.FareHighVND) * float64(vehiclesFor(people, seats)) / float64(vehiclesFor(plan.People, seats))
+	}
+	return each + int64(math.Ceil(together/float64(people)))
+}
+
+func memberIDs(members []model.PlanMember) []string {
+	ids := make([]string, 0, len(members))
+	for _, member := range members {
+		ids = append(ids, member.UserID)
+	}
+	return ids
 }
 
 func (s *planService) Suggest(ctx context.Context, in SuggestParams) ([]model.Plan, error) {
@@ -313,7 +371,7 @@ func (s *planService) solve(ctx context.Context, in SuggestParams) ([]model.Plan
 	instance, err := BuildInstance(InstanceInput{
 		InstanceID: planID, StartDate: in.StartDate, Members: asPlanMembers(members),
 		Request: in.Request, Places: selected, Roads: roads, Fares: fares, Scores: scores, ActivityMETs: mets,
-		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors,
+		Inferred: in.Inferred, ExternalFactors: in.ExternalFactors, Declared: in.Declared, DestinationID: in.DestinationID,
 		StartBase: startBase, EndBaseFixed: baseID, Defaults: s.config.Defaults, Kept: kept,
 	})
 	if err != nil {
@@ -327,10 +385,11 @@ func (s *planService) solve(ctx context.Context, in SuggestParams) ([]model.Plan
 		notes = append(notes, noFareNote(mode, destination.Name))
 	}
 	// The plan and its solve land together, so a queued job always has a row.
-	if err := s.plans.StoreSolve(ctx, repository.StoreSolveParams{
-		PlanID: planID, TripID: in.TripID, RequestID: in.RequestID,
+	err = s.plans.StoreSolve(ctx, repository.StoreSolveParams{
+		PlanID: planID, TripID: in.TripID, RequestID: in.RequestID, MemberIDs: memberIDs(members),
 		Instance: instance, Notes: notes, DeadlineAt: time.Now().Add(s.config.SuggestTimeout),
-	}); err != nil {
+	})
+	if err != nil {
 		return nil, err
 	}
 	if in.RequestID != "" {

@@ -557,6 +557,7 @@ definitions:
         - drop
         - replace
         - travel
+        - refit
         type: string
       place_id:
         type: string
@@ -587,6 +588,8 @@ definitions:
         type: string
       plan_id:
         type: string
+      refit:
+        type: boolean
       seq:
         type: integer
     type: object
@@ -605,6 +608,11 @@ definitions:
         type: string
       question:
         description: Question and Stops answer a member who named no stop.
+        type: string
+      send_link:
+        description: SendLink is the screen where the member sends a proposal.
+        type: string
+      server_time:
         type: string
       stops:
         items:
@@ -824,6 +832,17 @@ definitions:
       user_id:
         type: string
     type: object
+  controller.declarationStatusesResponse:
+    properties:
+      confirmed_count:
+        type: integer
+      members:
+        items:
+          $ref: '#/definitions/controller.memberDeclarationResponse'
+        type: array
+      my_status:
+        type: string
+    type: object
   controller.destinationHotelResponse:
     properties:
       id:
@@ -855,9 +874,15 @@ definitions:
         type: string
       destination_id:
         type: string
+      end_date:
+        type: string
       name:
         type: string
       revision:
+        type: string
+      start_date:
+        description: StartDate and EndDate are YYYY-MM-DD; send both empty to remove
+          the days.
         type: string
     type: object
   controller.faqResponse:
@@ -1048,6 +1073,9 @@ definitions:
     type: object
   controller.inviteRequest:
     properties:
+      expires_at:
+        description: ExpiresAt replaces the default deadline.
+        type: string
       user_ids:
         items:
           type: string
@@ -1057,8 +1085,11 @@ definitions:
     type: object
   controller.inviteResultResponse:
     properties:
-      invite_id:
-        type: string
+      invite_ids:
+        description: InviteIDs is in the order of Invited.
+        items:
+          type: string
+        type: array
       invited:
         items:
           type: string
@@ -1073,8 +1104,19 @@ definitions:
       name:
         type: string
     type: object
+  controller.linkExpiryRequest:
+    properties:
+      expires_at:
+        type: string
+    required:
+    - expires_at
+    type: object
   controller.listTripsRequest:
     properties:
+      include_left:
+        description: IncludeLeft adds the trips the caller left, each with only its
+          id, name and left, to invite from.
+        type: boolean
       q:
         type: string
       state:
@@ -1253,6 +1295,39 @@ definitions:
   controller.matrixTokenResponse:
     properties:
       token:
+        type: string
+    type: object
+  controller.memberDeclarationResponse:
+    properties:
+      avatar_url:
+        type: string
+      declaration:
+        allOf:
+        - $ref: '#/definitions/controller.declarationResponse'
+        description: Declaration carries only the fields the caller may read.
+      display_name:
+        type: string
+      status:
+        description: Status is none, draft or confirmed.
+        type: string
+      user_id:
+        type: string
+    type: object
+  controller.memberFitResponse:
+    properties:
+      avatar_url:
+        type: string
+      display_name:
+        type: string
+      met:
+        type: integer
+      total:
+        type: integer
+      unmet:
+        items:
+          $ref: '#/definitions/controller.unmetWishResponse'
+        type: array
+      user_id:
         type: string
     type: object
   controller.memberResponse:
@@ -1491,6 +1566,13 @@ definitions:
       start_base:
         type: string
     type: object
+  controller.planHistoryResponse:
+    properties:
+      runs:
+        items:
+          $ref: '#/definitions/controller.suggestionRunResponse'
+        type: array
+    type: object
   controller.planItemResponse:
     properties:
       arrive_at:
@@ -1641,6 +1723,10 @@ definitions:
     type: object
   controller.planResponse:
     properties:
+      cost_per_person_vnd:
+        description: CostPerPersonVND and Fits are worked out for the group as it
+          is now; only the plan detail has them.
+        type: integer
       days:
         items:
           $ref: '#/definitions/controller.planDayResponse'
@@ -1661,6 +1747,10 @@ definitions:
         type: integer
       fare_low_vnd:
         type: integer
+      fits:
+        items:
+          $ref: '#/definitions/controller.memberFitResponse'
+        type: array
       found:
         type: integer
       found_note:
@@ -1675,6 +1765,10 @@ definitions:
         items:
           $ref: '#/definitions/controller.planPlaceResponse'
         type: array
+      invalidated:
+        description: 'Invalidated is mất hiệu lực: the nhóm lost a member who had
+          declared after this was made.'
+        type: boolean
       kept_at:
         type: string
       kept_by:
@@ -1831,6 +1925,7 @@ definitions:
         - drop
         - replace
         - travel
+        - refit
         type: string
       note:
         type: string
@@ -1870,48 +1965,10 @@ definitions:
     type: object
   controller.quickCreateRequest:
     properties:
-      create_anyway:
-        type: boolean
       idea:
         description: Idea is the name the web app's home input already sends.
         type: string
       prompt:
-        type: string
-    type: object
-  controller.quickTripResponse:
-    properties:
-      archived:
-        type: boolean
-      conversation_id:
-        type: string
-      cover_url:
-        type: string
-      created_at:
-        type: string
-      description:
-        type: string
-      destination_id:
-        type: string
-      end_date:
-        type: string
-      existing:
-        type: boolean
-      group_id:
-        type: string
-      id:
-        type: string
-      name:
-        type: string
-      revision:
-        description: Revision is sent back with an edit so a newer change is not overwritten.
-        type: string
-      schedule_id:
-        description: ScheduleID is the phương án the trip follows, absent until one
-          is chốt.
-        type: string
-      start_date:
-        type: string
-      status:
         type: string
     type: object
   controller.recipientResponse:
@@ -2216,6 +2273,21 @@ definitions:
           type: string
         type: array
     type: object
+  controller.suggestionRunResponse:
+    properties:
+      created_at:
+        type: string
+      for_group:
+        description: ForGroup is a gợi ý the system made again for everyone, not one
+          the reader asked for.
+        type: boolean
+      plans:
+        items:
+          $ref: '#/definitions/controller.planResponse'
+        type: array
+      request_id:
+        type: string
+    type: object
   controller.systemRequestListResponse:
     properties:
       page:
@@ -2483,6 +2555,8 @@ definitions:
         type: string
       id:
         type: string
+      left:
+        type: boolean
       member_count:
         type: integer
       name:
@@ -2499,6 +2573,18 @@ definitions:
       start_date:
         type: string
       status:
+        type: string
+    type: object
+  controller.unmetWishResponse:
+    properties:
+      field:
+        enum:
+        - dates
+        - budget_max
+        - required_place_ids
+        - preferred_place_ids
+        type: string
+      place_id:
         type: string
     type: object
   controller.uploadResponse:
@@ -2584,6 +2670,7 @@ definitions:
     - travel
     - replan
     - warning
+    - refit
     type: string
     x-enum-varnames:
     - AdjustLater
@@ -2592,6 +2679,7 @@ definitions:
     - AdjustTravel
     - AdjustReplan
     - AdjustWarning
+    - AdjustRefit
   model.AskUserCall:
     properties:
       conflicts:
@@ -2966,6 +3054,68 @@ info:
   title: HarmoTrek API
   version: "1.0"
 paths:
+  /api/v1/agent/adjust-itinerary:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Empty for the stops that can still change; then plan_id, day
+          and seq
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/controller.alternativesRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.alternativesResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: RUN_TOKEN_INVALID
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: FORBIDDEN
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_NOT_RUNNING; TRIP_ENDED; NO_ITINERARY; ITINERARY_CHANGED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "410":
+          description: RUN_GONE
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.plan_id, errors.day, errors.seq: REQUIRED,
+            INVALID_TYPE; errors.seq: INVALID'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Preview what can be done with one stop, for this run's sender (run
+        token only)
+      tags:
+      - agent
   /api/v1/agent/draft-trip:
     post:
       consumes:
@@ -3160,8 +3310,8 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "409":
-          description: 'TRIP_ENDED; with rest: TRIP_NOT_RUNNING, NO_ITINERARY, ITINERARY_CHANGED,
-            NOTHING_AHEAD, ADJUSTMENT_INVALID, TOO_MANY_PENDING_ADJUSTMENTS'
+          description: 'TRIP_ENDED; GROUP_CHANGED; with rest: TRIP_NOT_RUNNING, NO_ITINERARY,
+            ITINERARY_CHANGED, NOTHING_AHEAD, ADJUSTMENT_INVALID, TOO_MANY_PENDING_ADJUSTMENTS'
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "410":
@@ -4109,6 +4259,59 @@ paths:
       summary: Join through the link or QR code
       tags:
       - invitations
+  /api/v1/invitations/by-token/{token}/decline:
+    post:
+      parameters:
+      - description: token
+        in: path
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  type: object
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: INVITE_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: ALREADY_MEMBER; INVITE_ANSWERED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "410":
+          description: INVITE_EXPIRED; INVITE_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Turn down an invite opened by link or QR code
+      tags:
+      - invitations
   /api/v1/matrix/login-token:
     post:
       produces:
@@ -5044,11 +5247,12 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "409":
-          description: TRIP_EDIT_CONFLICT; TRIP_ENDED; TRIP_ARCHIVED; TRIP_DATES_LOCKED
+          description: TRIP_EDIT_CONFLICT; TRIP_ARCHIVED; TRIP_DATES_LOCKED
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "422":
-          description: 'INVALID_INPUT; errors.name: REQUIRED, TOO_LONG; errors.destination_id:
+          description: 'INVALID_INPUT; errors.name: REQUIRED, TOO_LONG; errors.start_date,
+            errors.end_date: REQUIRED, INVALID_FORMAT; errors.end_date, errors.destination_id:
             INVALID'
           schema:
             $ref: '#/definitions/response.ErrorBody'
@@ -5058,7 +5262,7 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Edit name and description (Phó nhóm and up)
+      summary: Edit name, description, cover and days (Phó nhóm and up)
       tags:
       - trips
   /api/v1/trips/{trip_id}/adjustments:
@@ -5102,7 +5306,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "403":
-          description: ACCOUNT_LOCKED
+          description: FORBIDDEN; ACCOUNT_LOCKED
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "404":
@@ -5255,7 +5459,9 @@ paths:
         stand-in because Swagger 2.0 has no QUERY method. Saves nothing and tells
         nobody. With a stop: the alternatives (kind travel: the other ways to get
         there), or conflicts saying why none fits. Without one, for a member who is
-        unsure: a question and the stops that can still change.'
+        unsure: a question and the stops that can still change. With refit, for the
+        Trưởng nhóm after a member left: the one alternative that drops the fewest
+        stops to fit the remaining members, or conflicts.'
       parameters:
       - description: Trip id (UUID)
         in: path
@@ -5288,7 +5494,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "403":
-          description: ACCOUNT_LOCKED
+          description: FORBIDDEN; ACCOUNT_LOCKED
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "404":
@@ -5428,7 +5634,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "409":
-          description: TRIP_NOT_ENDED; LEDGER_NOT_SETTLED; TRIP_ARCHIVED
+          description: TRIP_NOT_ENDED; TRIP_ARCHIVED
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "422":
@@ -5442,6 +5648,69 @@ paths:
       security:
       - BearerAuth: []
       summary: Archive an ended trip
+      tags:
+      - trips
+  /api/v1/trips/{trip_id}/deputy:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: trip_id
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.handOverRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/controller.memberResponse'
+                  type: array
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: FORBIDDEN; ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND; MEMBER_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_ENDED; TRIP_ARCHIVED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.user_id: REQUIRED, INVALID_FORMAT, NOT_ALLOWED'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Pass the caller's Phó nhóm role to an ordinary member
       tags:
       - trips
   /api/v1/trips/{trip_id}/end:
@@ -5589,7 +5858,7 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
         "422":
           description: 'INVALID_INPUT; errors.user_ids: REQUIRED, INVALID_FORMAT,
-            INVALID'
+            INVALID; errors.expires_at: INVALID'
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "500":
@@ -5598,7 +5867,7 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Send one lời mời to many people
+      summary: Invite people, each with their own lời mời
       tags:
       - trips
   /api/v1/trips/{trip_id}/invite-candidates:
@@ -5660,6 +5929,70 @@ paths:
       tags:
       - trips
   /api/v1/trips/{trip_id}/invite-link:
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: trip_id
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/controller.linkExpiryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.invitationResponse'
+              type: object
+        "400":
+          description: MALFORMED_REQUEST
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: FORBIDDEN; ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND; INVITE_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "409":
+          description: TRIP_ENDED; TRIP_ARCHIVED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "410":
+          description: INVITE_EXPIRED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.expires_at: REQUIRED, INVALID'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Change when the invite link and its QR code stop working
+      tags:
+      - trips
     post:
       parameters:
       - description: trip_id
@@ -5815,7 +6148,7 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Hand the Trưởng nhóm role to another member
+      summary: Swap roles with another member, making them Trưởng nhóm
       tags:
       - trips
   /api/v1/trips/{trip_id}/leave:
@@ -6564,7 +6897,8 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
       security:
       - BearerAuth: []
-      summary: Read one itinerary option
+      summary: Read one itinerary option, with its cost per person and how far it
+        meets each member's declaration
       tags:
       - plans
   /api/v1/trips/{trip_id}/plans/{plan_id}/finalize:
@@ -6762,6 +7096,53 @@ paths:
       summary: Copy an itinerary option with another way to travel one leg
       tags:
       - plans
+  /api/v1/trips/{trip_id}/plans/history:
+    get:
+      description: Only the caller's own, the latest 20; deleted phương án are left
+        out.
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.planHistoryResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: List the caller's earlier suggestions, newest first
+      tags:
+      - plans
   /api/v1/trips/{trip_id}/plans/suggest:
     post:
       consumes:
@@ -6808,7 +7189,7 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
         "409":
           description: TRIP_ENDED; NO_FEASIBLE_PLAN; NOT_FOUND_IN_TIME; OUTLINE_CHANGED;
-            OUTLINE_NOT_CONFIRMED; OUTLINE_INVALID
+            OUTLINE_NOT_CONFIRMED; OUTLINE_INVALID; GROUP_CHANGED
           schema:
             $ref: '#/definitions/response.ErrorBody'
         "422":
@@ -6829,6 +7210,51 @@ paths:
       summary: Ask the solver for itinerary options for the trip
       tags:
       - plans
+  /api/v1/trips/{trip_id}/requirements:
+    get:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.declarationStatusesResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: INVALID_INPUT
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: List the members' declaration statuses
+      tags:
+      - requirements
   /api/v1/trips/{trip_id}/requirements/me:
     put:
       consumes:
@@ -7180,9 +7606,6 @@ paths:
     post:
       consumes:
       - application/json
-      description: 200 with existing=true when the text matches the name of one of
-        the caller's trips; send create_anyway to create regardless. The client then
-        sends the text as the first system request.
       parameters:
       - description: What was typed; idea is accepted for prompt
         in: body
@@ -7193,15 +7616,6 @@ paths:
       produces:
       - application/json
       responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/response.OKBody'
-            - properties:
-                data:
-                  $ref: '#/definitions/controller.quickTripResponse'
-              type: object
         "201":
           description: Created
           schema:
@@ -7209,7 +7623,7 @@ paths:
             - $ref: '#/definitions/response.OKBody'
             - properties:
                 data:
-                  $ref: '#/definitions/controller.quickTripResponse'
+                  $ref: '#/definitions/controller.tripResponse'
               type: object
         "400":
           description: MALFORMED_REQUEST

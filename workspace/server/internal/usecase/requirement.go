@@ -14,6 +14,20 @@ import (
 // RequirementUsecase implements UC-05-0008 and UC-05-0009 through the same declaration.
 type RequirementUsecase interface {
 	SaveDeclaration(ctx context.Context, in *SaveDeclarationInput) (*DeclarationOutput, error)
+	DeclarationStatuses(ctx context.Context, in *GetTripInput) (*DeclarationStatusOutput, error)
+}
+
+type MemberDeclarationStatus struct {
+	Member model.Member
+	// Status is empty when the member has not declared anything.
+	Status model.RequirementStatus
+	// Requirement holds only what the caller may read.
+	Requirement *model.PersonalRequirement
+}
+
+type DeclarationStatusOutput struct {
+	UserID  string
+	Members []MemberDeclarationStatus
 }
 
 type DeclarationDateInput struct {
@@ -42,11 +56,12 @@ type requirementUsecase struct {
 	requirements service.RequirementService
 	preferences  service.PreferenceService
 	places       service.PlaceService
+	members      service.MemberService
 }
 
 func NewRequirementUsecase(trips service.TripService, requirements service.RequirementService,
-	preferences service.PreferenceService, places service.PlaceService) RequirementUsecase {
-	return &requirementUsecase{trips: trips, requirements: requirements, preferences: preferences, places: places}
+	preferences service.PreferenceService, places service.PlaceService, members service.MemberService) RequirementUsecase {
+	return &requirementUsecase{trips: trips, requirements: requirements, preferences: preferences, places: places, members: members}
 }
 
 func (u *requirementUsecase) SaveDeclaration(ctx context.Context, in *SaveDeclarationInput) (*DeclarationOutput, error) {
@@ -119,6 +134,71 @@ func (u *requirementUsecase) SaveDeclaration(ctx context.Context, in *SaveDeclar
 		return nil, err
 	}
 	return &DeclarationOutput{Requirement: saved}, nil
+}
+
+// DeclarationStatuses is UC-05-0010, the extension of UC-03-0002 2.1.
+func (u *requirementUsecase) DeclarationStatuses(ctx context.Context, in *GetTripInput) (*DeclarationStatusOutput, error) {
+	trip, err := u.trips.Get(ctx, in.TripID)
+	if err != nil {
+		return nil, err
+	}
+	members, err := u.members.List(ctx, trip.GroupID)
+	if err != nil {
+		return nil, err
+	}
+	out := &DeclarationStatusOutput{UserID: in.UserID}
+	for _, member := range members {
+		requirement, err := u.requirements.Get(ctx, member.UserID, trip.ID)
+		if err != nil && !errors.Is(err, model.ErrNotFound) {
+			return nil, err
+		}
+		entry := MemberDeclarationStatus{Member: member, Status: requirement.Status}
+		switch {
+		case requirement.Status == "":
+		case member.UserID == in.UserID:
+			entry.Requirement = &requirement
+		case requirement.Status == model.RequirementConfirmed:
+			shared := sharedOnly(requirement)
+			entry.Requirement = &shared
+		}
+		out.Members = append(out.Members, entry)
+	}
+	return out, nil
+}
+
+// sharedOnly keeps the fields their owner chose to show the group.
+func sharedOnly(r model.PersonalRequirement) model.PersonalRequirement {
+	out := model.PersonalRequirement{
+		UserID: r.UserID, TripID: r.TripID, Status: r.Status, ConfirmedAt: r.ConfirmedAt,
+		SharedFields: r.SharedFields, Dates: []model.DateRange{},
+		RequiredPlaceIDs: []string{}, PreferredPlaceIDs: []string{},
+		PlaceTypes: []string{}, Activities: []string{}, Avoid: []string{},
+	}
+	for _, field := range r.SharedFields {
+		switch field {
+		case "dates":
+			out.Dates = r.Dates
+		case "budget_max":
+			out.BudgetMax = r.BudgetMax
+		case "constraints":
+			out.Constraints = r.Constraints
+		case "condition":
+			out.Condition = r.Condition
+		case "required_place_ids":
+			out.RequiredPlaceIDs = r.RequiredPlaceIDs
+		case "preferred_place_ids":
+			out.PreferredPlaceIDs = r.PreferredPlaceIDs
+		case "place_types":
+			out.PlaceTypes = r.PlaceTypes
+		case "activities":
+			out.Activities = r.Activities
+		case "avoid":
+			out.Avoid = r.Avoid
+		case "travel_pace":
+			out.TravelPace = r.TravelPace
+		}
+	}
+	return out
 }
 
 func declarationDates(input []DeclarationDateInput) ([]model.DateRange, error) {

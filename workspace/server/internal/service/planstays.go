@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -39,11 +40,24 @@ func (s *planService) suggestStays(ctx context.Context, in SuggestParams) ([]mod
 	if err != nil {
 		return nil, err
 	}
+	before := outline.Asked
 	outline.BudgetVND, outline.Asked = in.Request.BudgetVND, &model.OutlineAsked{MaxLegMinutes: in.Request.MaxLegMinutes,
 		MustVisit: uniqueIDs(in.Request.MustVisit, members, true), Avoid: in.Request.Avoid, TravelModes: in.Request.TravelModes,
 		OwnVehicle: in.Request.OwnVehicle}
 	for _, day := range in.Request.OwnVehicleDays {
 		outline.Asked.OwnVehicleDays = append(outline.Asked.OwnVehicleDays, day+whole.From-1)
+	}
+	if whole.fresh() {
+		asked := askedSuggestion{Request: &in.Request, StartDate: dateString(in.StartDate), DestinationID: in.DestinationID, Declared: in.Declared}
+		if in.Inferred != nil {
+			effects := in.Inferred.effectsOnly()
+			asked.Conditions = &effects
+		}
+		if outline.Asked.Suggestion, err = json.Marshal(asked); err != nil {
+			return nil, fmt.Errorf("encode what the khung is planned with: %w", err)
+		}
+	} else if before != nil {
+		outline.Asked.Suggestion = before.Suggestion
 	}
 	whole.Plan.Outline = &outline
 	stays := staysOf(whole)
@@ -97,7 +111,7 @@ func (s *planService) suggestStays(ctx context.Context, in SuggestParams) ([]mod
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	return s.joinStays(ctx, in, whole, stays, len(members))
+	return s.joinStays(ctx, in, whole, stays, members)
 }
 
 // staysOf cuts a part where one stay ends and the next begins.
@@ -233,7 +247,7 @@ func (p PlanPart) withoutElsewhere(rows []repository.PlaceRow, members []model.P
 }
 
 // joinStays stores one phương án for each answer, with the days of every stay that has one.
-func (s *planService) joinStays(ctx context.Context, in SuggestParams, whole PlanPart, stays []*stayPart, people int) ([]model.Plan, error) {
+func (s *planService) joinStays(ctx context.Context, in SuggestParams, whole PlanPart, stays []*stayPart, members []model.PlanMember) ([]model.Plan, error) {
 	most, failed := 0, 0
 	for _, stay := range stays {
 		if stay.err == nil && len(stay.plans) == 0 {
@@ -252,7 +266,7 @@ func (s *planService) joinStays(ctx context.Context, in SuggestParams, whole Pla
 	}
 	copies := make([]repository.SavePlanParams, 0, most)
 	for answer := range most {
-		plan := s.joined(whole, stays, answer, people)
+		plan := s.joined(whole, stays, answer, len(members))
 		if !whole.fresh() {
 			for _, stay := range stays {
 				if stay.err != nil {
@@ -265,7 +279,7 @@ func (s *planService) joinStays(ctx context.Context, in SuggestParams, whole Pla
 			Itinerary: plan.Days, Notes: plan.Notes, Outline: plan.Outline})
 	}
 	primary := copies[0]
-	primary.Alternatives = copies[1:]
+	primary.Alternatives, primary.MemberIDs = copies[1:], memberIDs(members)
 	if err := s.plans.SaveCopy(ctx, primary); err != nil {
 		return nil, err
 	}

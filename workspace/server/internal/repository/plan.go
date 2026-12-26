@@ -112,6 +112,14 @@ type StoreSolveParams struct {
 	Instance   json.RawMessage
 	Notes      []string
 	DeadlineAt time.Time
+	// MemberIDs are the people the instance was built for.
+	MemberIDs []string
+}
+
+// LatestSuggestion is the newest gợi ý for the whole chuyến đi: its khung when it had one, else its instance.
+type LatestSuggestion struct {
+	Instance json.RawMessage
+	Outline  *model.Outline
 }
 
 // Solve is one plan's solver state, as the collector and the waiting suggestion read it.
@@ -145,6 +153,8 @@ type SavePlanParams struct {
 	SolveStatus SolveStatus
 	// Outline is the khung the plan was made from; nil without one.
 	Outline *model.Outline
+	// MemberIDs are the people a new gợi ý was made for; empty for a copy of a phương án there already is.
+	MemberIDs []string
 	// Alternatives are new plan rows written with the primary row in the same transaction.
 	Alternatives []SavePlanParams
 }
@@ -182,7 +192,7 @@ type KeepEventParams struct {
 
 // PlanRepository owns the phương án aggregate: plans, their days, and each solve's state.
 type PlanRepository interface {
-	// StoreSolve creates the plan row and its queued solve.
+	// StoreSolve creates the plan row and its queued solve; GROUP_CHANGED when one of its people has left.
 	StoreSolve(ctx context.Context, p StoreSolveParams) error
 	// Pending lists the queued solves of one trip, oldest first.
 	Pending(ctx context.Context, tripID string) ([]PendingSolve, error)
@@ -205,6 +215,11 @@ type PlanRepository interface {
 	Get(ctx context.Context, planID, tripID string) (model.Plan, error)
 	// ListKept returns the trip's kept plans, oldest kept first.
 	ListKept(ctx context.Context, tripID string) ([]model.Plan, error)
+	// ListSuggestedTo returns the phương án of one person's latest yêu cầu in this trip.
+	ListSuggestedTo(ctx context.Context, tripID, userID string, requests int) ([]model.Plan, error)
+	// RecordSuggestion files phương án asked for outside a hội thoại under a finished yêu cầu of their sender.
+	RecordSuggestion(ctx context.Context, senderID string, planIDs []string, forGroup bool) error
+	Invalidate(ctx context.Context, tripID, userID string) (*LatestSuggestion, error)
 	// ListByRequest returns the plans one request produced.
 	ListByRequest(ctx context.Context, requestID string) ([]model.Plan, error)
 	// ListByInstance returns only the alternatives produced by one solve instance.
@@ -226,8 +241,29 @@ func NewPlanRepository(db *gorm.DB) PlanRepository {
 	return &planRepository{db: db}
 }
 
+// lockWithMembers refuses with model.ErrGroupChanged once one of these people left. Leaving takes the same lock: either
+// Invalidate sees the row written next, or this sees who left.
+func lockWithMembers(tx *gorm.DB, tripID string, memberIDs []string) error {
+	trip, err := lockTripByID(tx, tripID)
+	if err != nil {
+		return err
+	}
+	var present int64
+	if err := tx.Table("group_members").Where("group_id = ? AND left_at IS NULL AND user_id IN ?", trip.GroupID, memberIDs).
+		Count(&present).Error; err != nil {
+		return fmt.Errorf("check plan members: %w", err)
+	}
+	if int(present) < len(memberIDs) {
+		return model.ErrGroupChanged
+	}
+	return nil
+}
+
 func (r *planRepository) StoreSolve(ctx context.Context, p StoreSolveParams) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockWithMembers(tx, p.TripID, p.MemberIDs); err != nil {
+			return err
+		}
 		// itinerary_plans.ref_id is a member of the ĐỐI TƯỢNG THAM CHIẾU union.
 		var refID string
 		if err := tx.Raw(`INSERT INTO reference_objects DEFAULT VALUES RETURNING ref_id`).Scan(&refID).Error; err != nil {
@@ -347,6 +383,10 @@ func (r *planRepository) Pending(ctx context.Context, tripID string) ([]PendingS
 
 func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Invalidate takes the same lock, so it never misses an alternative that is being written.
+		if _, err := lockTripByID(tx, p.TripID); err != nil {
+			return err
+		}
 		if err := tx.Model(&itineraryRow{}).Where("itinerary_id = ?", p.PlanID).Updates(map[string]any{
 			"start_date": p.StartDate, "end_date": p.EndDate, "title": nullable(p.Title),
 		}).Error; err != nil {
@@ -391,6 +431,12 @@ func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
 			if err := insertAlternative(tx, alternative); err != nil {
 				return err
 			}
+			// An answer of a solve that was invalidated while queued is as old as its base row.
+			if err := tx.Exec(`UPDATE itinerary_plans SET feasibility =
+				(SELECT feasibility FROM itinerary_plans WHERE itinerary_id = ?) WHERE itinerary_id = ?`,
+				p.PlanID, alternative.PlanID).Error; err != nil {
+				return fmt.Errorf("copy plan feasibility: %w", err)
+			}
 		}
 		return nil
 	})
@@ -398,6 +444,11 @@ func (r *planRepository) SavePlan(ctx context.Context, p SavePlanParams) error {
 
 func (r *planRepository) SaveCopy(ctx context.Context, p SavePlanParams) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if len(p.MemberIDs) > 0 {
+			if err := lockWithMembers(tx, p.TripID, p.MemberIDs); err != nil {
+				return err
+			}
+		}
 		for _, plan := range append([]SavePlanParams{p}, p.Alternatives...) {
 			if err := insertAlternative(tx, plan); err != nil {
 				return err
@@ -527,7 +578,9 @@ const notFromProposal = `NOT EXISTS (SELECT 1 FROM adjustments WHERE adjustments
 const planColumns = `itinerary_plans.itinerary_id, itinerary_plans.trip_id, itinerary_plans.request_id,
 	itinerary_plans.kept_by, itinerary_plans.kept_at, itinerary_plans.status::text AS status,
 	itinerary_plans.title, itinerary_plans.notes, itinerary_plans.party_size, itinerary_plans.lodging_cost, itinerary_plans.outline, itineraries.start_date, itineraries.end_date, itineraries.created_at,
-	travelers.display_name AS kept_by_name`
+	travelers.display_name AS kept_by_name, itinerary_plans.feasibility = 'invalidated' AS invalidated,
+	EXISTS (SELECT 1 FROM system_requests WHERE system_requests.request_id = itinerary_plans.request_id
+		AND system_requests.kind = 'plan_resuggestion') AS for_group`
 
 func (r *planRepository) findPlans(ctx context.Context, condition string, args ...any) ([]model.Plan, error) {
 	plans, err := r.findWithoutDays(ctx, condition, args...)
@@ -554,6 +607,8 @@ func (r *planRepository) findWithoutDays(ctx context.Context, condition string, 
 		PartySize   int        `gorm:"column:party_size"`
 		LodgingCost int64      `gorm:"column:lodging_cost"`
 		Outline     []byte     `gorm:"column:outline"`
+		Invalidated bool       `gorm:"column:invalidated"`
+		ForGroup    bool       `gorm:"column:for_group"`
 	}
 	err := r.db.WithContext(ctx).Table("itinerary_plans").
 		Select(planColumns).
@@ -569,6 +624,7 @@ func (r *planRepository) findWithoutDays(ctx context.Context, condition string, 
 		plan := model.Plan{
 			ID: row.ItineraryID, TripID: row.TripID, Status: model.PlanStatus(row.Status),
 			CreatedAt: row.CreatedAt, People: row.PartySize, LodgingVND: row.LodgingCost,
+			Invalidated: row.Invalidated, ForGroup: row.ForGroup,
 		}
 		if row.RequestID != nil {
 			plan.RequestID = *row.RequestID
@@ -721,6 +777,85 @@ func (r *planRepository) ListKept(ctx context.Context, tripID string) ([]model.P
 	return r.findPlans(ctx, "itinerary_plans.trip_id = ? AND itinerary_plans.kept_by IS NOT NULL AND "+visiblePlan, tripID)
 }
 
+// ownRecentRequests limits to the latest yêu cầu of a trip that one person may look back at: their own and
+// those the system made for the whole nhóm.
+const ownRecentRequests = `itinerary_plans.request_id IN (SELECT request_id FROM system_requests
+	WHERE (sender_id = ? OR kind = 'plan_resuggestion') AND request_id IN (SELECT request_id FROM itinerary_plans
+		WHERE trip_id = ? AND ` + visiblePlan + ` AND ` + notFromProposal + `) ORDER BY created_at DESC LIMIT ?)`
+
+func (r *planRepository) ListSuggestedTo(ctx context.Context, tripID, userID string, requests int) ([]model.Plan, error) {
+	return r.findPlans(ctx, "itinerary_plans.trip_id = ? AND "+ownRecentRequests+" AND "+visiblePlan+" AND "+notFromProposal,
+		tripID, userID, tripID, requests)
+}
+
+func (r *planRepository) RecordSuggestion(ctx context.Context, senderID string, planIDs []string, forGroup bool) error {
+	visibility, kind := model.RequestVisibilityPrivate, model.RequestKindSuggestion
+	if forGroup {
+		visibility, kind = model.RequestVisibilityPublic, model.RequestKindResuggestion
+	}
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var requestID string
+		if err := tx.Raw(`INSERT INTO system_requests (sender_id, visibility, kind, status, itinerary_id, finished_at)
+			VALUES (?, ?, ?, ?, ?, now()) RETURNING request_id`, senderID, visibility,
+			kind, model.RequestCompleted, planIDs[0]).Scan(&requestID).Error; err != nil {
+			return fmt.Errorf("insert suggestion request: %w", err)
+		}
+		if err := tx.Table("itinerary_plans").Where("itinerary_id IN ?", planIDs).Update("request_id", requestID).Error; err != nil {
+			return fmt.Errorf("file plans under their request: %w", err)
+		}
+		return nil
+	})
+}
+
+// Invalidate marks the trip's phương án mất hiệu lực when this person had declared a yêu cầu cá nhân, and
+// returns the instance of the latest one, or nothing when there is no earlier gợi ý to ask again.
+func (r *planRepository) Invalidate(ctx context.Context, tripID, userID string) (*LatestSuggestion, error) {
+	var latest *LatestSuggestion
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Chốt takes the same lock, so a plan is never made mất hiệu lực after it became the lịch trình.
+		trip, err := lockTripByID(tx, tripID)
+		if err != nil || trip.Status != model.TripPlanning {
+			return err
+		}
+		var declared bool
+		if err := tx.Raw(`SELECT EXISTS (SELECT 1 FROM personal_requirements
+			WHERE user_id = ? AND trip_id = ? AND status = 'confirmed')`, userID, tripID).Scan(&declared).Error; err != nil {
+			return fmt.Errorf("read declaration of departed member: %w", err)
+		}
+		if !declared {
+			return nil
+		}
+		// The answer to a part of a phương án does not say what the whole chuyến đi was asked with.
+		var rows []struct {
+			Outline  []byte `gorm:"column:outline"`
+			Instance []byte `gorm:"column:input_snapshot"`
+		}
+		if err := tx.Raw(`SELECT itinerary_plans.outline, itinerary_plans.input_snapshot FROM itinerary_plans
+			JOIN itineraries ON itineraries.itinerary_id = itinerary_plans.itinerary_id
+			WHERE itinerary_plans.trip_id = ? AND `+visiblePlan+` AND (itinerary_plans.outline->'asked'->'suggestion' IS NOT NULL
+				OR (itinerary_plans.outline IS NULL AND jsonb_typeof(itinerary_plans.input_snapshot) = 'object'
+					AND coalesce(jsonb_typeof(itinerary_plans.input_snapshot->'provenance'->'kept'), 'null') = 'null'))
+			ORDER BY itineraries.created_at DESC LIMIT 1`, tripID).Scan(&rows).Error; err != nil {
+			return fmt.Errorf("read latest suggestion: %w", err)
+		}
+		if len(rows) > 0 {
+			latest = &LatestSuggestion{Instance: rows[0].Instance}
+			if len(rows[0].Outline) > 0 {
+				if err := json.Unmarshal(rows[0].Outline, &latest.Outline); err != nil {
+					return fmt.Errorf("decode outline of the latest suggestion: %w", err)
+				}
+			}
+		}
+		// A solve still queued was asked with this person in it, so it goes too.
+		if err := tx.Table("itinerary_plans").Where("trip_id = ? AND deleted_at IS NULL AND "+notFromProposal, tripID).
+			Update("feasibility", "invalidated").Error; err != nil {
+			return fmt.Errorf("invalidate plans: %w", err)
+		}
+		return nil
+	})
+	return latest, err
+}
+
 func (r *planRepository) ListByRequest(ctx context.Context, requestID string) ([]model.Plan, error) {
 	return r.findPlans(ctx, "itinerary_plans.request_id = ? AND "+visiblePlan, requestID)
 }
@@ -746,7 +881,7 @@ func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) (string, er
 			title = model.DefaultPlanName(number)
 		}
 		result := tx.Table("itinerary_plans").
-			Where("itinerary_id = ? AND trip_id = ? AND kept_by IS NULL AND solve_status = ? AND deleted_at IS NULL AND "+notFromProposal,
+			Where("itinerary_id = ? AND trip_id = ? AND kept_by IS NULL AND solve_status = ? AND deleted_at IS NULL AND feasibility = 'feasible' AND "+notFromProposal,
 				p.PlanID, p.TripID, SolveSolved).
 			Updates(map[string]any{
 				"kept_by": p.KeptBy, "kept_at": time.Now(), "status": model.PlanKept,
@@ -758,12 +893,13 @@ func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) (string, er
 		if result.RowsAffected == 1 {
 			return nil
 		}
-		// Nothing moved: either the plan is not this trip's, or it is already kept.
+		// Nothing moved: the plan is not this trip's, is already kept, or is mất hiệu lực.
 		var existing struct {
-			TripID string  `gorm:"column:trip_id"`
-			KeptBy *string `gorm:"column:kept_by"`
+			TripID      string  `gorm:"column:trip_id"`
+			KeptBy      *string `gorm:"column:kept_by"`
+			Feasibility string  `gorm:"column:feasibility"`
 		}
-		if err := tx.Table("itinerary_plans").Select("trip_id, kept_by").
+		if err := tx.Table("itinerary_plans").Select("trip_id, kept_by, feasibility::text AS feasibility").
 			Where("itinerary_id = ? AND deleted_at IS NULL AND "+notFromProposal, p.PlanID).Take(&existing).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return model.ErrPlanNotFound
@@ -772,6 +908,9 @@ func (r *planRepository) Keep(ctx context.Context, p KeepPlanParams) (string, er
 		}
 		if existing.TripID != p.TripID {
 			return model.ErrPlanNotFound
+		}
+		if existing.KeptBy == nil && existing.Feasibility == "invalidated" {
+			return model.ErrPlanInvalid
 		}
 		return model.ErrPlanAlreadyKept
 	})

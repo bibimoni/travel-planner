@@ -19,7 +19,7 @@ database: {slow_query_threshold: 200ms, max_open_conns: 25, max_idle_conns: 10, 
 users: {search_result_limit: 50, search_query_max_length: 200}
 matrix: {login_token_ttl: 55s, request_timeout: 11s, max_attempts: 4, retry_wait: 500ms}
 groups: {max_members: 20}
-invites: {direct_ttl: 168h, link_ttl: 168h}
+invites: {direct_ttl: 168h, link_ttl: 168h, max_ttl: 720h}
 trips: {start_interval: 1m, adjustments: {later_by: 30m, replace_radius_m: 1000, max_alternatives: 5, max_pending: 5, recent: 10, replan_lead: 30m, lighter: {max_stops_per_day: 3, day_start: "09:30", pace: relaxed}}, outline: {max_days: 21, transfers: {flight: {ride_minutes: 45, early_minutes: 90, leave_minutes: 30}, train: {}, coach: {}}, typical: [{between: [A, B], mode: flight, minutes: 90, source: x}], rest_day: {day_start: "10:00", max_stops: 2, radius_m: 2000, max_visit_kcal: 150}}, warnings: {check_interval: 30m, traffic_interval: 5m, traffic_lead: 20m, evening_before: "18:00", late_after: 30m, ignore_delay: 10m, max_minor_per_day: 2, delivery_lease: 1m, retell_after: 30m, outdoor_tag: outdoor, rain: {probability: 60, mm_per_hour: 2.5}, storm: {codes: [95], gust_kmh: 62}, holidays: [{name: "Tết", from: "2027-02-04", to: "2027-02-10", source: x}]}}
 auth:
   session_cleanup_interval: 1h
@@ -37,6 +37,8 @@ plans:
   max_days: 7
   max_plan_count: 3
   suggest_timeout: 60s
+  resuggest_timeout: 5m
+  history_runs: 20
   queue: {name: plan:solve:queue, results_name: plan:solve:results, processing_name: plan:solve:processing, dead_name: plan:solve:dead, visibility_timeout: 30s, max_attempts: 3, collect_batch: 20, poll_interval: 200ms, block_wait: 1s}
   defaults:
     candidate_size: 60
@@ -78,6 +80,8 @@ agent:
     system_prompt_path: ../../../config/harness/SYSTEM.md
     models_path: ../../../config/harness/models.json
 notifications:
+  send_attempts: 3
+  resend_wait: 500ms
   stream_buffer_size: 64
   default_page_size: 20
   max_page_size: 50
@@ -202,6 +206,8 @@ func TestTunableValidation(t *testing.T) {
 		{name: "storage.avatar_max_concurrent_decodes", setting: "avatar_max_concurrent_decodes: 2"},
 		{name: "storage.startup_timeout", setting: "startup_timeout: 15s"},
 		{name: "storage.retry_interval", setting: "retry_interval: 100ms"},
+		{name: "notifications.send_attempts", setting: "send_attempts: 3"},
+		{name: "notifications.resend_wait", setting: "resend_wait: 500ms"},
 		{name: "notifications.stream_buffer_size", setting: "stream_buffer_size: 64"},
 		{name: "notifications.default_page_size", setting: "default_page_size: 20"},
 		{name: "notifications.max_page_size", setting: "max_page_size: 50"},

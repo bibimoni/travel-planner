@@ -271,7 +271,11 @@ func TestUC_08_0003_Alternative_SkippingWhenTheCityHasNoOtherPlaces(t *testing.T
 		"stay_longer": {"Hà Nội", []int{1, 6}, 4},
 	} {
 		t.Run(answer, func(t *testing.T) {
-			app, trip := runLongTrip(t, threeCities(t))
+			app, trip := runLongTrip(t, func(app *testApp) map[string]any {
+				// Which day stays bare must not depend on who is closed on the weekday the test runs.
+				require.NoError(t, app.DB.Exec("UPDATE places SET hours_state = 'unknown'").Error)
+				return threeCities(t)(app)
+			})
 			before := planByID(t, app, trip.leader, trip.planID)
 			require.NoError(t, app.DB.Exec(`UPDATE places SET held_back = true WHERE destination_id = ? AND NOT is_base
 				AND place_id NOT IN (SELECT place_id FROM itinerary_items WHERE itinerary_id = ?)`, destinationID(t, app, tc.city), trip.planID).Error)

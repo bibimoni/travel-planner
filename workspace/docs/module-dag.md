@@ -113,6 +113,7 @@ graph LR
   TripService --> RequirementUC
   PreferenceService --> RequirementUC
   PlaceService --> RequirementUC
+  MemberService --> RequirementUC
   MessageService --> RequirementUC
   EmbeddingQueue --> PreferenceService
   EmbeddingQueue --> RequirementService
@@ -168,6 +169,7 @@ graph LR
   PlaceService --> TripRunUC
   UserService --> TripRunUC
   ChatService --> TripRunUC
+  PlanParameterService --> TripRunUC
 
   TripService --> TripStarter
 

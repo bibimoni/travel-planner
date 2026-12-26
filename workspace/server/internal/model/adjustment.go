@@ -27,6 +27,8 @@ const (
 	AdjustReplan AdjustmentKind = "replan"
 	// AdjustWarning is never a choice: it marks a change that says what no longer fits.
 	AdjustWarning AdjustmentKind = "warning"
+	// AdjustRefit drops the fewest stops that make the lịch trình fit the members there are now (UC-08-0003 1.2).
+	AdjustRefit AdjustmentKind = "refit"
 )
 
 // The reasons Gin itself gives a proposal the assistant made; members choose from the list the API accepts.

@@ -40,6 +40,9 @@ type AdjustmentService interface {
 	Skip(plan model.Plan, places []Place, destinationID, freeDays string, now time.Time) (part PlanPart, options []SkipOption, err error)
 	// Replan builds and checks the đề xuất for a rest that was solved again.
 	Replan(ctx context.Context, current, solved model.Plan, part PlanPart, limits model.PlanLimits, places []Place, now time.Time) (model.Alternative, error)
+	// Refit drops the closed places, then the fewest stops that bring the cost per person under the budget;
+	// conflicts say why there is nothing to drop or not enough.
+	Refit(ctx context.Context, plan model.Plan, places []Place, needs RefitNeeds, now time.Time) (chosen model.Alternative, conflicts []string, err error)
 	// Check judges changed against the lịch trình in force.
 	Check(ctx context.Context, current, changed model.Plan, places []Place, now time.Time) error
 	// NextLeg is the chặng of today that starts next, and whether it does within lead.
@@ -56,6 +59,17 @@ type AdjustmentService interface {
 	Replaced(ctx context.Context, tripID string) ([]model.Plan, error)
 	MarkPosted(ctx context.Context, id string) error
 	Apply(ctx context.Context, id, tripID, userID string) (model.Adjustment, error)
+}
+
+// RefitNeeds is what the members there are now need of the lịch trình.
+type RefitNeeds struct {
+	// Budget is the lowest one declared, nil when nobody did. Required places are never dropped, Preferred ones only
+	// when no other stop is enough.
+	Budget    *int64
+	Required  []string
+	Preferred []string
+	// Cost is what a lịch trình costs each of them.
+	Cost func(plan model.Plan) int64
 }
 
 type AdjustmentConfig struct {
@@ -275,6 +289,105 @@ func (w tripWays) place(id string) (Place, bool) {
 		return Place{}, false
 	}
 	return w.places[index], true
+}
+
+func (s *adjustmentService) Refit(ctx context.Context, plan model.Plan, places []Place, needs RefitNeeds, now time.Time) (model.Alternative, []string, error) {
+	ways := make(map[int]tripWays, len(plan.Days))
+	for _, day := range plan.Days {
+		found, err := s.waysOf(ctx, plan, places, day.Day)
+		if err != nil {
+			return model.Alternative{}, nil, err
+		}
+		ways[day.Day] = found
+	}
+	changed := plan
+	var dropped []model.ItineraryItem
+	without := func(stop model.ItineraryItem) (model.Plan, error) {
+		built, _, err := s.build(changed, ways[stop.DayNo], model.AdjustmentChoice{Kind: model.AdjustDrop, Day: stop.DayNo, Seq: stop.SeqNo}, now)
+		return built.Plan, err
+	}
+	// ahead are the stops that have not begun; the others have been paid for.
+	ahead := func() []model.ItineraryItem {
+		return slices.DeleteFunc(allStops(changed), func(stop model.ItineraryItem) bool { return !stop.ArriveAt.After(now) })
+	}
+	for {
+		stops := ahead()
+		closed := slices.IndexFunc(stops, func(stop model.ItineraryItem) bool {
+			return !slices.ContainsFunc(places, func(place Place) bool { return place.PlaceID == stop.PlaceID })
+		})
+		if closed < 0 {
+			break
+		}
+		next, err := without(stops[closed])
+		if err != nil {
+			return model.Alternative{}, nil, err
+		}
+		changed, dropped = next, append(dropped, stops[closed])
+	}
+	// Dropping the stop that saves the most each time needs the fewest of them. The last one saves only what is still
+	// needed, and is one nobody prefers if there is such a stop.
+	type candidate struct {
+		stop model.ItineraryItem
+		plan model.Plan
+		cost int64
+	}
+	for needs.Budget != nil && needs.Cost(changed) > *needs.Budget {
+		var candidates []candidate
+		for _, stop := range ahead() {
+			if slices.Contains(needs.Required, stop.PlaceID) {
+				continue
+			}
+			next, err := without(stop)
+			if err != nil {
+				return model.Alternative{}, nil, err
+			}
+			if cost := needs.Cost(next); cost < needs.Cost(changed) {
+				candidates = append(candidates, candidate{stop: stop, plan: next, cost: cost})
+			}
+		}
+		if len(candidates) == 0 {
+			return model.Alternative{}, []string{"Chi phí mỗi người vẫn cao hơn ngân sách đã khai, dù đã bỏ mọi điểm có thể bỏ"}, nil
+		}
+		slices.SortStableFunc(candidates, func(a, b candidate) int { return cmp.Compare(a.cost, b.cost) })
+		best := candidates[0]
+		for _, other := range candidates {
+			if other.cost <= *needs.Budget && (!slices.Contains(needs.Preferred, other.stop.PlaceID) || slices.Contains(needs.Preferred, best.stop.PlaceID)) {
+				best = other
+			}
+		}
+		changed, dropped = best.plan, append(dropped, best.stop)
+	}
+	if len(dropped) == 0 {
+		return model.Alternative{}, []string{"Không có điểm nào cần bỏ: chi phí mỗi người nằm trong ngân sách đã khai và các địa điểm vẫn hoạt động"}, nil
+	}
+	slices.SortFunc(dropped, func(a, b model.ItineraryItem) int { return a.ArriveAt.Compare(b.ArriveAt) })
+	first := dropped[0]
+	for _, stop := range dayNumber(plan, first.DayNo).Items {
+		// Its number moved if a stop before it was dropped first.
+		if stop.PlaceID == first.PlaceID && stop.ArriveAt.Equal(first.ArriveAt) {
+			first.SeqNo = stop.SeqNo
+		}
+	}
+	chosen := model.Alternative{AdjustmentChoice: model.AdjustmentChoice{Kind: model.AdjustRefit, Day: first.DayNo, Seq: first.SeqNo}, Plan: changed}
+	var labels, warnings []string
+	for index, stop := range dropped {
+		labels = append(labels, stopLabel(stop))
+		chosen.Changes = append(chosen.Changes, model.AdjustmentChange{Kind: model.AdjustDrop, Text: "Bỏ " + stopLabel(stop)})
+		if index == 0 || dropped[index-1].DayNo != stop.DayNo {
+			after := dayNumber(changed, stop.DayNo)
+			warnings = append(warnings, s.dayWarnings(after)...)
+			warnings = append(warnings, s.energyWarnings(plan, dayNumber(plan, stop.DayNo), after, ways[stop.DayNo].energy)...)
+		}
+	}
+	for _, warning := range append(warnings, vehicleWarnings(changed.Days)...) {
+		chosen.Changes = append(chosen.Changes, model.AdjustmentChange{Kind: model.AdjustWarning, Text: warning})
+	}
+	chosen.Summary = "Bỏ " + strings.Join(labels, ", ")
+	chosen.Revision = revision(chosen)
+	if conflicts := s.conflicts(plan, changed, ways[first.DayNo], now); len(conflicts) > 0 {
+		return model.Alternative{}, conflicts[:1], nil
+	}
+	return chosen, nil, nil
 }
 
 // mayReplace tells whether a place is near enough to a stop and not yet in the lịch trình.

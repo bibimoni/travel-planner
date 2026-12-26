@@ -197,6 +197,23 @@ export default function ginTools(pi: ExtensionAPI) {
       return { content: [{ type: "text", text: JSON.stringify(data) }], details: data };
     },
   });
+
+  pi.registerTool({
+    name: "adjust_itinerary",
+    label: "Preview changes to the itinerary in force",
+    description: "Use when a member wants to change the itinerary the trip is following: running late, a place is closed, people are tired, bad weather. Call it with no arguments for the current time and the stops that can still change, then with one stop for the checked alternatives. It only previews: the member sends the proposal to the group at send_link.",
+    parameters: Type.Object({
+      plan_id: Type.Optional(Type.String({ description: "plan_id of the previous result" })),
+      day: Type.Optional(Type.Integer({ description: "day of the chosen stop" })),
+      seq: Type.Optional(Type.Integer({ description: "seq of the chosen stop" })),
+    }),
+    async execute(_toolCallId, params, signal) {
+      const config = runConfig();
+      reserveCall(config.maxToolCalls);
+      const data = await callGinTool(config.apiUrl, config.token, "adjust_itinerary", params, config.timeoutMs, signal);
+      return { content: [{ type: "text", text: JSON.stringify(data) }], details: data };
+    },
+  });
 }
 
 /** A suggest_itinerary or draft_trip result carrying a form pauses the run until the sender answers it. */

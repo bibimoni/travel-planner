@@ -61,22 +61,20 @@ func (tc *TripController) GetTrip() gin.HandlerFunc {
 
 // QuickCreateTrip implements UC-05-0001.
 //
-//	@Summary		Create a trip from the home input
-//	@Description	200 with existing=true when the text matches the name of one of the caller's trips; send create_anyway to create regardless. The client then sends the text as the first system request.
-//	@Tags			trips
-//	@Accept			json
-//	@Produce		json
-//	@Param			body	body		quickCreateRequest	true	"What was typed; idea is accepted for prompt"
-//	@Success		200		{object}	response.OKBody{data=quickTripResponse}
-//	@Success		201		{object}	response.OKBody{data=quickTripResponse}
-//	@Failure		400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
-//	@Failure		401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
-//	@Failure		403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
-//	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.prompt: REQUIRED"
-//	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
-//	@Failure		503		{object}	response.ErrorBody	"UNAVAILABLE"
-//	@Security		BearerAuth
-//	@Router			/api/v1/trips/quick [post]
+//	@Summary	Create a trip from the home input
+//	@Tags		trips
+//	@Accept		json
+//	@Produce	json
+//	@Param		body	body		quickCreateRequest	true	"What was typed; idea is accepted for prompt"
+//	@Success	201		{object}	response.OKBody{data=tripResponse}
+//	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
+//	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.prompt: REQUIRED"
+//	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Failure	503		{object}	response.ErrorBody	"UNAVAILABLE"
+//	@Security	BearerAuth
+//	@Router		/api/v1/trips/quick [post]
 func (tc *TripController) QuickCreateTrip() gin.HandlerFunc {
 	return Invoke(toQuickCreateInput, tc.uc.QuickCreateTrip, writeQuickTrip)
 }
@@ -157,24 +155,21 @@ func (tc *TripController) EndTrip() gin.HandlerFunc {
 type quickCreateRequest struct {
 	Prompt string `json:"prompt"`
 	// Idea is the name the web app's home input already sends.
-	Idea         string `json:"idea"`
-	CreateAnyway bool   `json:"create_anyway"`
+	Idea string `json:"idea"`
 }
 
 type listTripsRequest struct {
 	State string `json:"state"`
 	Q     string `json:"q"`
-}
-
-type quickTripResponse struct {
-	tripResponse
-	Existing bool `json:"existing"`
+	// IncludeLeft adds the trips the caller left, each with only its id, name and left, to invite from.
+	IncludeLeft bool `json:"include_left"`
 }
 
 type tripSummaryResponse struct {
 	tripResponse
 	Role        string `json:"role"`
 	MemberCount int    `json:"member_count"`
+	Left        bool   `json:"left,omitempty"`
 }
 
 func toQuickCreateInput(c *gin.Context) (*usecase.QuickCreateTripInput, error) {
@@ -189,7 +184,7 @@ func toQuickCreateInput(c *gin.Context) (*usecase.QuickCreateTripInput, error) {
 	if req.Prompt == "" {
 		req.Prompt = req.Idea
 	}
-	return &usecase.QuickCreateTripInput{CreatorID: principal.UserID, Prompt: req.Prompt, CreateAnyway: req.CreateAnyway}, nil
+	return &usecase.QuickCreateTripInput{CreatorID: principal.UserID, Prompt: req.Prompt}, nil
 }
 
 func toListTripsInput(c *gin.Context) (*usecase.ListTripsInput, error) {
@@ -201,7 +196,7 @@ func toListTripsInput(c *gin.Context) (*usecase.ListTripsInput, error) {
 	if err := c.ShouldBindJSON(&req); err != nil && !errors.Is(err, io.EOF) {
 		return nil, err
 	}
-	return &usecase.ListTripsInput{UserID: principal.UserID, State: req.State, Keyword: req.Q}, nil
+	return &usecase.ListTripsInput{UserID: principal.UserID, State: req.State, Keyword: req.Q, IncludeLeft: req.IncludeLeft}, nil
 }
 
 func toTripActionInput(c *gin.Context) (*usecase.TripActionInput, error) {
@@ -213,17 +208,17 @@ func toTripActionInput(c *gin.Context) (*usecase.TripActionInput, error) {
 }
 
 func writeQuickTrip(c *gin.Context, out *usecase.QuickCreateTripOutput) {
-	body := quickTripResponse{tripResponse: presentTrip(out.Trip), Existing: out.Existing}
-	if out.Existing {
-		response.OK(c, body)
-		return
-	}
-	response.Created(c, body)
+	response.Created(c, presentTrip(out.Trip))
 }
 
 func writeTripList(c *gin.Context, out *usecase.ListTripsOutput) {
 	trips := make([]tripSummaryResponse, 0, len(out.Trips))
 	for _, t := range out.Trips {
+		if t.Left {
+			// What the nhóm did since is no longer theirs to read.
+			trips = append(trips, tripSummaryResponse{tripResponse: tripResponse{ID: t.ID, Name: t.Name}, Left: true})
+			continue
+		}
 		trips = append(trips, tripSummaryResponse{tripResponse: presentTrip(t.Trip), Role: string(t.Role), MemberCount: t.MemberCount})
 	}
 	response.OK(c, trips)

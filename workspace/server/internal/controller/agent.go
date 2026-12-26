@@ -180,7 +180,7 @@ func presentFoundPlaces(places []usecase.FoundPlace) []foundPlaceResponse {
 //	@Failure	400		{object}	response.ErrorBody	"MALFORMED_REQUEST"
 //	@Failure	401		{object}	response.ErrorBody	"RUN_TOKEN_INVALID"
 //	@Failure	403		{object}	response.ErrorBody	"FORBIDDEN"
-//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; with rest: TRIP_NOT_RUNNING, NO_ITINERARY, ITINERARY_CHANGED, NOTHING_AHEAD, ADJUSTMENT_INVALID, TOO_MANY_PENDING_ADJUSTMENTS"
+//	@Failure	409		{object}	response.ErrorBody	"TRIP_ENDED; GROUP_CHANGED; with rest: TRIP_NOT_RUNNING, NO_ITINERARY, ITINERARY_CHANGED, NOTHING_AHEAD, ADJUSTMENT_INVALID, TOO_MANY_PENDING_ADJUSTMENTS"
 //	@Failure	410		{object}	response.ErrorBody	"RUN_GONE"
 //	@Failure	503		{object}	response.ErrorBody	"ASSISTANT_UNAVAILABLE"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"

@@ -3,6 +3,7 @@ package e2e
 import (
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -37,11 +38,36 @@ func TestUC_04_0001_Basic_InviteByEmail(t *testing.T) {
 	sent := read[groupInvite](t, expect(t, inviteTo(t, app, leader, trip.ID, a, b), http.StatusCreated, ""))
 
 	assert.ElementsMatch(t, []string{a.id, b.id}, sent.Invited)
-	assert.Equal(t, int64(1), countRows(t, app, "SELECT count(*) FROM invitations"))
+	assert.Len(t, sent.InviteIDs, 2, "each person has a lời mời of their own")
+	assert.Equal(t, int64(2), countRows(t, app, "SELECT count(*) FROM invitations"))
 	assert.Equal(t, int64(1), notificationCountOfType(t, app, b.id, "trip_invite.received"))
 	emails, err := app.EmailQueue.Dequeue(app.ctx, 10)
 	require.NoError(t, err)
 	assert.Len(t, emails, 2)
+}
+
+// 4.1: the inviter picks another deadline; a passed or too distant one sends nothing.
+func TestUC_04_0001_Alternative_ChosenExpiry(t *testing.T) {
+	app := newGroupApp(t)
+	leader, trip := ownTrip(t, app)
+	guest := seedFriendUser(t, app, "guest", "Bình")
+	send := func(expiresAt time.Time) groupReply {
+		return call(t, app, leader, http.MethodPost, "/trips/"+trip.ID+"/invitations",
+			map[string]any{"user_ids": []string{guest.id}, "expires_at": expiresAt})
+	}
+
+	for _, refused := range []time.Time{time.Now().Add(-time.Minute), time.Now().Add(31 * 24 * time.Hour)} {
+		reply := expect(t, send(refused), http.StatusUnprocessableEntity, "INVALID_INPUT")
+		assert.Equal(t, "INVALID", reply.Errors["expires_at"])
+	}
+	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM invitations"))
+
+	chosen := time.Now().Add(48 * time.Hour).Truncate(time.Second)
+	expect(t, send(chosen), http.StatusCreated, "")
+
+	open := openInvitations(t, app, leader, trip.ID)
+	require.Len(t, open, 1)
+	assert.WithinDuration(t, chosen, open[0].ExpiresAt, time.Second)
 }
 
 func TestUC_04_0001_Alternative_FromAPreviousTrip(t *testing.T) {
@@ -136,4 +162,27 @@ func TestUC_04_0001_Extra_NoDirectAdd(t *testing.T) {
 	authorizedJSON(t, app, leader.token, http.MethodPost, "/api/v1/trips/"+trip.ID+"/members", map[string]any{"user_id": guest.id})
 
 	assert.Len(t, listMembers(t, app, leader, trip.ID), 1)
+}
+
+func TestUC_04_0001_Alternative_FromATripTheInviterLeft(t *testing.T) {
+	app := newGroupApp(t)
+	_, _, member, previous := trio(t, app)
+	expect(t, leave(t, app, member, previous.ID), http.StatusOK, "")
+	next := createGroupTrip(t, app, member, "Huế")
+	type listed struct {
+		ID             string `json:"id"`
+		Name           string `json:"name"`
+		ConversationID string `json:"conversation_id"`
+		Left           bool   `json:"left"`
+	}
+	list := func(body map[string]any) []listed {
+		return read[[]listed](t, expect(t, call(t, app, member, "QUERY", "/trips", body), http.StatusOK, ""))
+	}
+
+	assert.Len(t, list(nil), 1, "the trip list itself does not change")
+	trips := list(map[string]any{"include_left": true})
+
+	require.Len(t, trips, 2)
+	assert.Equal(t, listed{ID: previous.ID, Name: "Đà Lạt", Left: true}, trips[1], "nothing else of a trip they left")
+	assert.Len(t, candidates(t, app, member, next.ID, map[string]any{"source": "previous_trip", "trip_id": previous.ID}).Candidates, 2)
 }

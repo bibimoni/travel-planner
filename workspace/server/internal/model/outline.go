@@ -2,6 +2,7 @@ package model
 
 import (
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -111,6 +112,8 @@ type OutlineAsked struct {
 	TravelModes    []string `json:"travel_modes,omitempty"`
 	OwnVehicle     string   `json:"own_vehicle,omitempty"`
 	OwnVehicleDays []int    `json:"own_vehicle_days,omitempty"`
+	// Suggestion is what the first gợi ý from the khung asked for, for making it again after a member left.
+	Suggestion json.RawMessage `json:"suggestion,omitempty" swaggerignore:"true"`
 }
 
 // OutlineProblem is one reason a khung cannot be confirmed yet.
