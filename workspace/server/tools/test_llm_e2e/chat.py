@@ -136,6 +136,8 @@ def fill(form, interactive):
     tool_call, args = form
     questions = [q for q in args.get("questions", []) if not q.get("read_only")]
     print("\n\033[1m── The agent asks you to check ──\033[0m")
+    if args.get("reason"):
+        print(f"  Why: {args['reason']}")
     answers = {}
     for q in questions:
         value = q.get("value")
@@ -143,7 +145,7 @@ def fill(form, interactive):
             answers[q["id"]] = value
         options = {o["value"]: o["label"] for o in q.get("options") or []}
         shown = [options.get(v, v) for v in value] if isinstance(value, list) else options.get(value, value) if isinstance(value, str) else value
-        print(f"  {q['id']}: {q['prompt']} = {shown}" + (f"   ({' / '.join(options)})" if 0 < len(options) <= 6 else ""))
+        print(f"  {q['id']}: {q['prompt']} = {'(not answered)' if shown is None else shown}" + (f"   ({' / '.join(options)})" if 0 < len(options) <= 6 else ""))
     for key in ("warnings", "conflicts", "unapplied"):
         for notice in args.get(key) or []:
             print(f"  ! {notice.get('text', notice) if isinstance(notice, dict) else notice}")
