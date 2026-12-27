@@ -1,6 +1,6 @@
 import type { OpenAt, SortBy, ExploreFilter } from '../exploreFilter';
 
-import { LayoutGridIcon, BookmarkCheckIcon } from 'lucide-react';
+import { MapPinIcon, LayoutGridIcon, BookmarkCheckIcon } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { categoryLabel } from '@/modules/assistant-mock/planView';
@@ -21,12 +21,12 @@ const OPEN_AT: [OpenAt, string][] = [
   ['evening', 'Mở buổi tối'],
 ];
 const SORT_BY: [SortBy, string][] = [
-  ['near', 'Gần Hồ Gươm'],
-  ['short', 'Tham quan nhanh'],
   ['name', 'Tên A – Z'],
+  ['short', 'Tham quan nhanh'],
 ];
 
 function Choice<T extends string>({
+  icon,
   label,
   value,
   options,
@@ -34,6 +34,7 @@ function Choice<T extends string>({
 }: {
   value: T;
   label: string;
+  icon?: React.ReactNode;
   options: [T, string][];
   onChange: (value: T) => void;
 }) {
@@ -43,7 +44,10 @@ function Choice<T extends string>({
         aria-label={label}
         className='w-full min-w-0 bg-card data-[size=default]:h-11'
       >
-        <SelectValue />
+        <span className='flex min-w-0 items-center gap-2'>
+          {icon}
+          <SelectValue />
+        </span>
       </SelectTrigger>
       <SelectContent position='popper'>
         {options.map(([v, text]) => (
@@ -56,18 +60,24 @@ function Choice<T extends string>({
   );
 }
 
-/** Kind of place first, then when it is open and in which order to read. */
+/** Radix takes no empty value, so the whole country has a name of its own. */
+const ANYWHERE = 'all';
+
+/** Where first, then the kind of place, when it is open and in which order. */
 export function ExploreFilters({
   counts,
   filter,
   chosen,
   onChange,
+  provinces,
 }: {
   /** Places I chose for the trip; left out when no trip is open. */
   chosen?: number;
   filter: ExploreFilter;
   /** How many places each kind has under the other conditions. */
   counts: [category: string, count: number][];
+  /** How many places each province has under the other conditions. */
+  provinces: [province: string, count: number][];
   onChange: (change: Partial<ExploreFilter>) => void;
 }) {
   const total = counts.reduce((sum, [, n]) => sum + n, 0);
@@ -103,6 +113,24 @@ export function ExploreFilters({
 
   return (
     <div className='space-y-2 border-b p-3'>
+      {provinces.length > 0 && (
+        <Choice
+          label='Tỉnh, thành phố'
+          value={filter.province ?? ANYWHERE}
+          icon={<MapPinIcon aria-hidden className='size-4 text-primary' />}
+          onChange={v => onChange({ province: v === ANYWHERE ? null : v })}
+          options={[
+            [
+              ANYWHERE,
+              `Toàn quốc (${provinces.reduce((sum, [, n]) => sum + n, 0)})`,
+            ],
+            ...provinces.map(([name, n]): [string, string] => [
+              name,
+              `${name} (${n})`,
+            ]),
+          ]}
+        />
+      )}
       <div
         role='group'
         aria-label='Loại địa điểm'

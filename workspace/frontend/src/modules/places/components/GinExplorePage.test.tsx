@@ -21,6 +21,7 @@ const PLACES = [
   {
     ...at,
     id: '1',
+    province: 'Hà Nội',
     category: 'leisure',
     name: 'Cầu Thê Húc',
     windows: [{ openMinute: 600, closeMinute: 1260 }],
@@ -29,6 +30,7 @@ const PLACES = [
     ...at,
     id: '2',
     category: 'culture',
+    province: 'Đà Nẵng',
     name: 'Bảo tàng Phụ nữ',
     windows: [{ openMinute: 510, closeMinute: 1020 }],
   },
@@ -71,6 +73,19 @@ describe('GinExplorePage', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Văn hoá/ }));
     await waitFor(() => screen.getByText('1 địa điểm'));
     expect(screen.queryByText('Cầu Thê Húc')).toBeNull();
+  });
+
+  it('filters by province and never measures from Hồ Gươm', async () => {
+    open();
+    await screen.findByText('Cầu Thê Húc');
+    expect(screen.queryByText(/Hồ Gươm/)).toBeNull();
+    const where = screen.getByRole('combobox', { name: 'Tỉnh, thành phố' });
+    expect(where.textContent).toBe('Toàn quốc (2)');
+    fireEvent.keyDown(where, { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByText('Đà Nẵng (1)'));
+    await waitFor(() => screen.getByText('1 chấm'));
+    expect(screen.queryByText('Cầu Thê Húc')).toBeNull();
+    expect(screen.getByText('Bảo tàng Phụ nữ')).toBeTruthy();
   });
 
   it('returns to the row when the detail is closed', async () => {

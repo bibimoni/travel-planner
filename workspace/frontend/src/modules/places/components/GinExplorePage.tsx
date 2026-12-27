@@ -29,12 +29,12 @@ import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { useTrip } from '@/modules/trips/services/trips.query';
 import { LazyLeafletMap } from '@/shared/components/LazyLeafletMap';
 import { useMapPlaces } from '@/modules/assistant-mock/useMapPlaces';
-import { ginDeclarationsApi } from '@/modules/declarations/services/declarations.gin';
+import { destinationPhoto } from '@/modules/trips/components/coverFallback';
 import {
   categoryLabel,
-  distanceLabel,
   durationLabel,
 } from '@/modules/assistant-mock/planView';
+import { ginDeclarationsApi } from '@/modules/declarations/services/declarations.gin';
 import {
   declarationKeys,
   useMyDeclaration,
@@ -43,7 +43,14 @@ import {
 import { CategoryMark } from './CategoryMark';
 import { categoryStyle } from '../categoryStyle';
 import { ExploreFilters } from './ExploreFilters';
-import { HO_GUOM, matching, NO_FILTER, isFiltering } from '../exploreFilter';
+import {
+  matching,
+  NO_FILTER,
+  inCategory,
+  inProvince,
+  isFiltering,
+  provincesOf,
+} from '../exploreFilter';
 
 const PRIORITY_LABEL = { preferred: 'Ưu tiên', required: 'Bắt buộc' };
 type Priority = keyof typeof PRIORITY_LABEL;
@@ -101,15 +108,30 @@ export function GinExplorePage({ tripId }: { tripId?: string }) {
     const by = new Map<string, number>();
     for (const p of places.data ?? []) if (!p.base) by.set(p.category ?? '', 0);
     for (const p of found)
-      by.set(p.category ?? '', by.get(p.category ?? '')! + 1);
+      if (inProvince(p, applied.province))
+        by.set(p.category ?? '', by.get(p.category ?? '')! + 1);
     return [...by].sort(([a], [b]) => a.localeCompare(b));
-  }, [found, places.data]);
+  }, [found, places.data, applied.province]);
+  const allProvinces = useMemo(
+    () => provincesOf(places.data ?? []),
+    [places.data]
+  );
+  const provinces = useMemo(
+    () =>
+      allProvinces.map((name): [string, number] => [
+        name,
+        found.filter(
+          p => inProvince(p, name) && inCategory(p, applied.category)
+        ).length,
+      ]),
+    [found, allProvinces, applied.category]
+  );
   const list = useMemo(
     () =>
-      applied.category === null
-        ? found
-        : found.filter(p => (p.category ?? '') === applied.category),
-    [found, applied.category]
+      found.filter(
+        p => inCategory(p, applied.category) && inProvince(p, applied.province)
+      ),
+    [found, applied.category, applied.province]
   );
   const dots = useMemo(
     () =>
@@ -124,7 +146,11 @@ export function GinExplorePage({ tripId }: { tripId?: string }) {
   );
   // A place the filters hide is no longer on the map, so its card closes too.
   const place = list.find(p => p.id === selected);
-  const lodging = places.data?.find(p => p.base);
+  // No photo of that province: the plain dark header, never another city's.
+  const photo =
+    filter.province === null
+      ? '/images/places/ho-hoan-kiem.jpg'
+      : destinationPhoto(filter.province);
   const cardBeside = useMediaQuery('(min-width: 1280px)');
   const readOnly =
     !!trip.data && (trip.data.archived || trip.data.status === 'ended');
@@ -209,11 +235,8 @@ export function GinExplorePage({ tripId }: { tripId?: string }) {
             {durationLabel(place.visitMinutes)}
           </Fact>
         ) : null}
-        <Fact label='Cách Hồ Gươm'>{distanceLabel(HO_GUOM, place)}</Fact>
-        {lodging && (
-          <Fact label={`Cách ${lodging.name}`}>
-            {distanceLabel(lodging, place)}
-          </Fact>
+        {place.province && (
+          <Fact label='Tỉnh, thành phố'>{place.province}</Fact>
         )}
       </dl>
       <a
@@ -286,15 +309,17 @@ export function GinExplorePage({ tripId }: { tripId?: string }) {
           )}
         >
           <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain'>
-            <header className='relative isolate space-y-3 overflow-hidden p-4 text-white'>
-              <Image
-                fill
-                alt=''
-                priority
-                className='-z-20 object-cover'
-                src='/images/places/ho-hoan-kiem.jpg'
-                sizes='(min-width: 768px) 400px, 100vw'
-              />
+            <header className='relative isolate space-y-3 overflow-hidden bg-[#08223C] p-4 text-white'>
+              {photo && (
+                <Image
+                  fill
+                  alt=''
+                  priority
+                  src={photo}
+                  className='-z-20 object-cover'
+                  sizes='(min-width: 768px) 400px, 100vw'
+                />
+              )}
               <div className='absolute inset-0 -z-10 bg-[#08223C]/70' />
               <div className='flex items-start justify-between gap-3'>
                 <div>
@@ -302,7 +327,8 @@ export function GinExplorePage({ tripId }: { tripId?: string }) {
                     Khám phá
                   </h1>
                   <p className='text-sm text-white/90'>
-                    Khu Hồ Hoàn Kiếm, dữ liệu từ OpenStreetMap
+                    {filter.province ?? 'Khắp Việt Nam'}, dữ liệu từ
+                    OpenStreetMap
                   </p>
                 </div>
                 <Link
@@ -342,6 +368,7 @@ export function GinExplorePage({ tripId }: { tripId?: string }) {
                   counts={counts}
                   filter={filter}
                   onChange={change}
+                  provinces={provinces}
                   chosen={tripId ? chosen.size : undefined}
                 />
                 <div className='flex min-h-11 items-center justify-between gap-3 px-4'>
@@ -415,7 +442,7 @@ export function GinExplorePage({ tripId }: { tripId?: string }) {
                           </span>
                           <span className='tnum block text-[13px] text-muted-foreground'>
                             {[
-                              `Cách Hồ Gươm ${distanceLabel(HO_GUOM, p)}`,
+                              p.province,
                               p.visitMinutes &&
                                 `khoảng ${durationLabel(p.visitMinutes)}`,
                             ]

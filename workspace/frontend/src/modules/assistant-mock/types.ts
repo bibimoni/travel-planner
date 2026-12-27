@@ -205,6 +205,8 @@ export type MapPlace = {
   /** The lodging every plan day starts from and returns to. */
   base?: boolean;
   category?: string;
+  /** Tỉnh, thành phố the place is in. */
+  province?: string;
   visitMinutes?: number;
   windows?: { openMinute: number; closeMinute: number }[];
 };
