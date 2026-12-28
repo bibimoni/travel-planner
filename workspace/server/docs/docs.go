@@ -10120,6 +10120,10 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
+                "province": {
+                    "description": "Province is the tỉnh, thành phố the place is in.",
+                    "type": "string"
+                },
                 "visit_minutes": {
                     "type": "integer"
                 },
