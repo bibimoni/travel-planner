@@ -17,9 +17,10 @@ func TestUC_06_0001_Extra_PlacesCarryCoordinates(t *testing.T) {
 	require.Equal(t, http.StatusOK, res.Code, res.Body.String())
 	var envelope struct {
 		Data []struct {
-			ID  string  `json:"id"`
-			Lat float64 `json:"lat"`
-			Lon float64 `json:"lon"`
+			ID       string  `json:"id"`
+			Lat      float64 `json:"lat"`
+			Lon      float64 `json:"lon"`
+			Province string  `json:"province"`
 		} `json:"data"`
 	}
 	decodeTestJSON(t, res, &envelope)
@@ -27,6 +28,7 @@ func TestUC_06_0001_Extra_PlacesCarryCoordinates(t *testing.T) {
 	for _, place := range envelope.Data {
 		assert.NotZero(t, place.Lat)
 		assert.NotZero(t, place.Lon)
+		assert.NotEmpty(t, place.Province)
 	}
 }
 

@@ -47,6 +47,7 @@ type PlaceMarker struct {
 	ID           string
 	Name         string
 	Category     string
+	Province     string
 	Lat          float64
 	Lon          float64
 	Base         bool
@@ -171,7 +172,7 @@ func (s *placeService) Markers(ctx context.Context) ([]PlaceMarker, error) {
 		if row.HoursState != model.PlaceFactUnknown {
 			windows = row.WeekdayWindows[today]
 		}
-		markers = append(markers, PlaceMarker{ID: row.PlaceID, Name: row.Name, Category: row.Category, Lat: row.Lat, Lon: row.Lon, Base: row.IsBase,
+		markers = append(markers, PlaceMarker{ID: row.PlaceID, Name: row.Name, Category: row.Category, Province: row.Province, Lat: row.Lat, Lon: row.Lon, Base: row.IsBase,
 			VisitMinutes: row.VisitMinutes, Windows: windows})
 	}
 	return markers, nil

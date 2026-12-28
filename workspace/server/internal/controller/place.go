@@ -29,9 +29,11 @@ func (pc *PlaceController) ListPlaces() gin.HandlerFunc {
 }
 
 type placeResponse struct {
-	ID       string  `json:"id"`
-	Name     string  `json:"name"`
-	Category string  `json:"category,omitempty"`
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Category string `json:"category,omitempty"`
+	// Province is the tỉnh, thành phố the place is in.
+	Province string  `json:"province,omitempty"`
 	Lat      float64 `json:"lat"`
 	Lon      float64 `json:"lon"`
 	// Base marks the lodging every plan day starts from and returns to.
@@ -57,7 +59,7 @@ func writePlaces(c *gin.Context, out *usecase.ListPlacesOutput) {
 		for _, w := range p.Windows {
 			windows = append(windows, placeWindow{OpenMinute: w.OpenMinute, CloseMinute: w.CloseMinute})
 		}
-		places = append(places, placeResponse{ID: p.ID, Name: p.Name, Category: p.Category, Lat: p.Lat, Lon: p.Lon, Base: p.Base,
+		places = append(places, placeResponse{ID: p.ID, Name: p.Name, Category: p.Category, Province: p.Province, Lat: p.Lat, Lon: p.Lon, Base: p.Base,
 			VisitMinutes: p.VisitMinutes, Windows: windows})
 	}
 	response.OK(c, places)
