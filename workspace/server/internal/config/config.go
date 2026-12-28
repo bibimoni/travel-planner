@@ -398,6 +398,7 @@ type PlanDefaults struct {
 	HourlyFactors          map[string][][3]float64   `koanf:"hourly_factors"`
 	PaceFatigueLimit       map[string]float64        `koanf:"pace_fatigue_limit"`
 	NeutralFatigueLimit    float64                   `koanf:"neutral_fatigue_limit"`
+	PaceMaxStops           map[string]int            `koanf:"pace_max_stops"`
 	ValueWeights           PlanValueWeights          `koanf:"value_weights"`
 	PlaceTags              []PlanPlaceTagRule        `koanf:"place_tags"`
 	DefaultDestination     string                    `koanf:"default_destination"`
@@ -875,6 +876,11 @@ func (c Config) validate() error {
 	if start, err := time.Parse("15:04", lighter.DayStart); err != nil ||
 		start.Hour()*60+start.Minute() < c.Plans.Defaults.DayStartMinute || start.Hour()*60+start.Minute() >= c.Plans.Defaults.DayEndMinute {
 		errs = append(errs, errors.New("trips.adjustments.lighter.day_start must be a time HH:MM inside the day of plans.defaults"))
+	}
+	for pace, most := range c.Plans.Defaults.PaceMaxStops {
+		if _, ok := c.Plans.Defaults.PaceFatigueLimit[pace]; !ok || most < 1 {
+			errs = append(errs, fmt.Errorf("plans.defaults.pace_max_stops.%s must be at least 1 and a pace of pace_fatigue_limit", pace))
+		}
 	}
 	if _, ok := c.Plans.Defaults.PaceFatigueLimit[lighter.Pace]; !ok {
 		errs = append(errs, errors.New("trips.adjustments.lighter.pace must be in plans.defaults.pace_fatigue_limit"))

@@ -17,6 +17,8 @@ const conditionEffect = Type.Union([
     { description: "Giảm sức chịu đựng chung của thành viên trong cả ngày; không gắn với địa điểm nên không có match." }),
   Type.Object({ kind: Type.Literal("max_leg_minutes"), level, value: Type.Optional(Type.Number()), ...effectCommon },
     { description: "Giới hạn thời gian mỗi chặng di chuyển cho cả nhóm; không có match." }),
+  Type.Object({ kind: Type.Literal("day_start"), level, value: Type.Optional(Type.Number({ description: "Giờ sớm nhất, 9.5 là 09:30; chỉ điền khi ghi chú nêu giờ." })), ...effectCommon },
+    { description: "Cả nhóm không rời khách sạn trước một giờ mỗi ngày, khi thành viên không muốn dậy sớm hoặc cần nghỉ buổi sáng. “Không dậy sớm” là vừa; nhẹ chỉ khi họ nói hơi muộn một chút, nặng khi họ cần cả buổi sáng. Không có match." }),
   Type.Object({ kind: Type.Literal("value_factor"), match: placeMatch, level, value: Type.Optional(Type.Number()), ...effectCommon },
     { description: "Giảm mức phù hợp của các địa điểm có đặc điểm trong match với thành viên này." }),
   Type.Object({ kind: Type.Literal("exclude"), match: placeMatch, ...effectCommon },

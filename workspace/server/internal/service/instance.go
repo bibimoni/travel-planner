@@ -201,10 +201,12 @@ type InstanceDefaults struct {
 	CostWeightTime  float64
 	TravelMode      string
 	// Ways are the modes the solver mixes when the nhóm names none; empty means TravelMode only.
-	Ways                    []string
-	Modes                   map[string]TravelMode
-	ModeActivityCodes       map[string]string
-	PaceFatigueLimit        map[string]float64
+	Ways              []string
+	Modes             map[string]TravelMode
+	ModeActivityCodes map[string]string
+	PaceFatigueLimit  map[string]float64
+	// PaceMaxStops is the most stops of a day for a pace; a pace without one has no limit.
+	PaceMaxStops            map[string]int
 	NeutralFatigueLimit     float64
 	ValueWeights            ValueWeights
 	PlaceTagRules           []PlaceTagRule
@@ -245,6 +247,10 @@ type InstanceInput struct {
 	Defaults      InstanceDefaults
 	// Kept are the other days when only a part of a phương án is planned.
 	Kept *KeptDays
+	// earliestMinute is when the members' conditions let the day start, as a minute of the clock.
+	earliestMinute float64
+	// paceMaxStops is the most stops of a day the members' paces allow, 0 without a limit.
+	paceMaxStops int
 }
 
 // PlanMember is one person the plan serves, with the preferences the builder resolved
@@ -305,6 +311,8 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	if len(conditions.conflicts) > 0 {
 		return nil, noFeasible("địa điểm bắt buộc đang bị loại do tình trạng")
 	}
+	in.earliestMinute = conditions.earliestMinute
+	in.paceMaxStops = in.slowestPaceStops(len(mustVisit))
 	// Request avoid ids and capped condition exclusions combine for the whole nhóm.
 	excluded := map[string]bool{}
 	for place := range conditions.excluded {
@@ -449,7 +457,7 @@ func BuildInstance(in InstanceInput) (json.RawMessage, error) {
 	if len(ways) > 1 {
 		instance.Config.LegModes = ways
 	}
-	limited := in.Request.Limits.MaxStopsPerDay > 0
+	limited := in.maxStops() > 0
 	for day := 1; day <= days; day++ {
 		if in.restDay(day) {
 			limited, instance.Config.RestDays = true, append(instance.Config.RestDays, day)
@@ -686,7 +694,7 @@ type selectedPlace struct {
 // but in time for the required stops, and never before the running day goes on.
 func (in InstanceInput) dayStart(day int, ways []string) float64 {
 	normal := float64(in.Defaults.DayStartMinute)
-	open := max(normal, float64(limitedStart(in.Request.Limits)))
+	open := max(normal, float64(limitedStart(in.Request.Limits)), in.earliestMinute)
 	if in.Kept == nil {
 		return open
 	}
@@ -722,9 +730,32 @@ func limitedStart(limits model.PlanLimits) int {
 	return at.Hour()*60 + at.Minute()
 }
 
+// maxStops is what somebody asked for, else what the pace of the nhóm allows; 0 without a limit.
+func (in InstanceInput) maxStops() int {
+	return cmp.Or(in.Request.Limits.MaxStopsPerDay, in.paceMaxStops)
+}
+
+// slowestPaceStops is the lowest limit of any member's pace, raised so that every required place still fits.
+func (in InstanceInput) slowestPaceStops(required int) int {
+	paces := []string{in.Request.Limits.Pace}
+	for _, member := range in.Members {
+		paces = append(paces, member.Pace)
+	}
+	slowest := 0
+	for _, pace := range paces {
+		if most := in.Defaults.PaceMaxStops[strings.ToLower(strings.TrimSpace(pace))]; most > 0 && (slowest == 0 || most < slowest) {
+			slowest = most
+		}
+	}
+	if slowest == 0 {
+		return 0
+	}
+	return max(slowest, (required+in.Request.Days-1)/in.Request.Days)
+}
+
 // dayMaxStops counts the stops the running day already had, and never forbids a required one.
 func (in InstanceInput) dayMaxStops(day, places int) int {
-	most, required := in.Request.Limits.MaxStopsPerDay, 0
+	most, required := in.maxStops(), 0
 	if in.Kept == nil {
 		return most
 	}

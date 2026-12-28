@@ -131,7 +131,7 @@ function inferenceErrors(inferred: any): Array<{ field: string; rule: string; me
     if (bounds && effect.value !== undefined && (effect.value < bounds.absolute[0] || effect.value > bounds.absolute[1])) {
       errors.push({ field: "inferred", rule: "OUT_OF_RANGE", got: effect.value, message: "Mức tác động vượt giới hạn cho phép; hãy chọn một mức nhẹ, vừa hoặc nặng hợp lý hơn." });
     }
-    if (["fatigue_scale", "max_leg_minutes"].includes(effect.kind) && effect.match !== undefined) {
+    if (["fatigue_scale", "max_leg_minutes", "day_start"].includes(effect.kind) && effect.match !== undefined) {
       errors.push({ field: "inferred", rule: "MATCH_NOT_SUPPORTED", got: effect.match, message: "Tác động này áp dụng cho cả chuyến đi, không theo đặc điểm địa điểm; hãy bỏ match hoặc dùng value_factor, exclude hay avoid_hours cho địa điểm." });
     }
   }
@@ -219,7 +219,7 @@ test("real LLM turns đau gối, chịu nóng kém into bounded effects before s
       } else {
         assert.equal(effect.match, undefined, `member-wide effect has no place match: ${JSON.stringify(effect)}`);
       }
-      if (!["fatigue_scale", "value_factor", "max_leg_minutes"].includes(effect.kind)) continue;
+      if (!["fatigue_scale", "value_factor", "max_leg_minutes", "day_start"].includes(effect.kind)) continue;
       const range = bounds[effect.kind]?.levels?.[effect.level];
       assert.ok(range, `known kind and level: ${JSON.stringify(effect)}`);
       // value is optional (Gin fills the midpoint); its absolute bounds are checked by inferenceErrors.
