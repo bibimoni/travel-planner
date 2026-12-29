@@ -74,6 +74,24 @@ export const usePlanDetail = (
     queryKey: ['trips', tripId, 'plans', planId, 'detail'] as const,
   });
 
+/** The chặng of each day along the streets; only Gin knows them. */
+export const usePlanLegs = (tripId: string, planId?: string) => {
+  const { data } = useQuery({
+    enabled: !!planId && isGinTripId(tripId),
+    queryFn: () => assistantApi.planPaths(tripId, planId!),
+    queryKey: ['trips', tripId, 'plans', planId, 'paths'] as const,
+  });
+  return (day?: number) => data?.days.find(d => d.day === day)?.legs;
+};
+
+/** Without legs the maps draw straight lines, so that counts too. */
+export const hasStraightLine = (legs?: { straight: boolean }[]) =>
+  !legs || legs.some(leg => leg.straight);
+
+/** For the maps that dash what is straight. */
+export const STRAIGHT_LINE_NOTE =
+  'Đoạn nét đứt chỉ minh hoạ thứ tự đi, không phải đường phố.';
+
 export const useSuggestionParams = (tripId: string, enabled: boolean) =>
   useQuery({
     enabled,

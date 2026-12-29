@@ -26,12 +26,20 @@ export type LeafletPoint = {
   detail?: string;
 };
 
+/** One chặng as Gin draws it: `[lat, lon]` points, `straight` when no road is known. */
+export type LeafletLeg = {
+  straight: boolean;
+  path: [number, number][];
+};
+
 type LeafletMapProps = {
   /** Index of the highlighted stop. */
   current: number;
   /** Lodging: the route starts and ends here. */
   base?: LeafletPoint;
-  /** Plan stops in visit order, joined by a straight line. */
+  /** The chặng along the streets; missing while they load or when they fail. */
+  legs?: LeafletLeg[];
+  /** Plan stops in visit order, joined by a straight line unless there are `legs`. */
   stops: LeafletPoint[];
   /** Browsing: the highlighted dot, and what clicking a dot does. */
   picked?: null | string;
@@ -54,6 +62,12 @@ const pin = (order: number, active: boolean) =>
     popupAnchor: [0, -14],
     html: `<span class="grid size-7 place-items-center rounded-full border-2 border-white text-xs font-bold text-white shadow-md ${active ? 'bg-kinetic' : 'bg-primary'}">${order}</span>`,
   });
+
+const line = (dashed: boolean) => ({
+  weight: 3,
+  color: '#0B72B9',
+  dashArray: dashed ? '8 6' : undefined,
+});
 
 const home = divIcon({
   className: '',
@@ -103,6 +117,7 @@ function FlyTo({ point }: { point?: LeafletPoint }) {
 
 export default function LeafletMap({
   base,
+  legs,
   stops,
   picked,
   onPick,
@@ -146,13 +161,23 @@ export default function LeafletMap({
           </CircleMarker>
         ))}
         <FlyTo point={others.find(p => p.id === picked)} />
-        <Polyline
-          pathOptions={{ weight: 3, color: '#0B72B9', dashArray: '8 6' }}
-          positions={(base ? [base, ...stops, base] : stops).map(s => [
-            s.lat,
-            s.lon,
-          ])}
-        />
+        {legs ? (
+          legs.map((leg, i) => (
+            <Polyline
+              key={i}
+              positions={leg.path}
+              pathOptions={line(leg.straight)}
+            />
+          ))
+        ) : (
+          <Polyline
+            pathOptions={line(true)}
+            positions={(base ? [base, ...stops, base] : stops).map(s => [
+              s.lat,
+              s.lon,
+            ])}
+          />
+        )}
         {base && (
           <Marker
             icon={home}

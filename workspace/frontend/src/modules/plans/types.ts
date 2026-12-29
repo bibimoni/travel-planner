@@ -1,3 +1,4 @@
+import type { LeafletLeg } from '@/shared/components/LeafletMap';
 import type { Vnd, IsoDate, UserBrief } from '@/shared/types/domain';
 
 /** A phương án kept in the trip (UC-07-0002). */
@@ -93,4 +94,17 @@ export type SuggestionResult = {
   /** Why nothing could be planned, when `suggestions` is empty. */
   explanation?: null | string;
   suggestions: PlanSuggestion[];
+};
+
+/** The roads of a phương án, one list of chặng per day. */
+export type PlanPaths = {
+  planId: string;
+  days: {
+    day: number;
+    legs: (LeafletLeg & {
+      mode?: string;
+      toPlaceId: string;
+      fromPlaceId: string;
+    })[];
+  }[];
 };

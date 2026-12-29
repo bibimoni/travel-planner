@@ -27,6 +27,11 @@ import { useTrip } from '@/modules/trips/services/trips.query';
 import { toMemberFit } from '@/modules/plans/services/plans.gin';
 import { MemberFitList } from '@/modules/plans/components/MemberFitList';
 import { formatVnd, formatTime, formatWeekdayDate } from '@/shared/lib/format';
+import {
+  usePlanLegs,
+  hasStraightLine,
+  STRAIGHT_LINE_NOTE,
+} from '@/modules/plans/services/plans.query';
 
 import { useMapPlaces } from '../useMapPlaces';
 import { RemovePlanButton } from './RemovePlanButton';
@@ -79,6 +84,7 @@ export function GinPlanDetail({
   const plan = usePlan(tripId, planId);
   const keepPlan = useKeepAssistantPlan(tripId);
   const places = useMapPlaces();
+  const legsOf = usePlanLegs(tripId, planId);
   const number = useSearchParams().get('n') ?? '';
   const router = useRouter();
   const [day, setDay] = useState(0);
@@ -119,6 +125,7 @@ export function GinPlanDetail({
   const inForce = p.id === trip?.scheduleId;
   const current = p.days[Math.min(day, p.days.length - 1)];
   const items = current?.items ?? [];
+  const legs = legsOf(current?.day);
   const hotel = (id?: string) => places.data?.find(x => x.id === id);
   const lodging = hotel(current?.startBase);
   const travel = items.reduce((sum, _, i) => sum + legMinutes(items, i), 0);
@@ -306,6 +313,7 @@ export function GinPlanDetail({
           <div className='relative h-[360px] overflow-hidden rounded-lg border bg-card shadow-card lg:h-[calc(100dvh-10rem)]'>
             {items.length > 0 && (
               <LeafletMap
+                legs={legs}
                 onSelect={setPick}
                 current={Math.min(pick, items.length - 1)}
                 base={lodging && { ...lodging, title: lodging.name }}
@@ -320,8 +328,8 @@ export function GinPlanDetail({
             )}
           </div>
           <p className='text-xs text-muted-foreground'>
-            Đường nối và khoảng cách tính theo đường chim bay, không theo đường
-            phố.
+            Khoảng cách tính theo đường chim bay.{' '}
+            {items.length > 0 && hasStraightLine(legs) && STRAIGHT_LINE_NOTE}
           </p>
         </div>
       </div>

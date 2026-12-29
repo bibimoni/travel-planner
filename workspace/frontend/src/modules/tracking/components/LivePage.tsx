@@ -35,6 +35,11 @@ import {
   useLiveTrip,
   useMarkArrived,
 } from '@/modules/tracking/services/tracking.query';
+import {
+  usePlanLegs,
+  hasStraightLine,
+  STRAIGHT_LINE_NOTE,
+} from '@/modules/plans/services/plans.query';
 
 import { AdjustmentCard } from './AdjustmentCard';
 import {
@@ -120,6 +125,8 @@ export function LivePage({ tripId }: { tripId: string }) {
   const d = live.data;
   const dayIndex = dayPick ?? (d && d.todayIndex >= 0 ? d.todayIndex : 0);
   const day = d?.days[dayIndex];
+  // The live days carry no number of their own, their stops do.
+  const legs = usePlanLegs(tripId, d?.planId)(day?.stops[0]?.day);
   const isToday = !!d && dayIndex === d.todayIndex;
   const gps = d?.settings.gps ?? false;
   const fix = usePosition(gps && isToday && d?.status === 'ongoing');
@@ -278,6 +285,7 @@ export function LivePage({ tripId }: { tripId: string }) {
         {isGinTripId(tripId) ? (
           <div className='absolute inset-0 pt-16'>
             <LeafletMap
+              legs={legs}
               onSelect={setMapPick}
               current={mapPick ?? Math.max(0, nextIdx)}
               stops={stops.map(s => ({
@@ -364,6 +372,9 @@ export function LivePage({ tripId }: { tripId: string }) {
               Tải lại
             </button>
           </FormAlert>
+        )}
+        {isGinTripId(tripId) && stops.length > 0 && hasStraightLine(legs) && (
+          <p className='text-xs text-muted-foreground'>{STRAIGHT_LINE_NOTE}</p>
         )}
         {ended && (
           <p role='status' className='rounded-md bg-secondary p-3 text-sm'>
