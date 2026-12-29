@@ -21,6 +21,9 @@ type CreateTripParams struct {
 	Description    string
 	ConversationID string // Matrix room_id
 	CreatorID      string // becomes the nhóm's Trưởng nhóm
+	StartDate      time.Time
+	EndDate        time.Time
+	CoverURL       string
 }
 
 // TripRepository reads and writes the chuyến đi and its planned dates.
@@ -32,6 +35,14 @@ type TripRepository interface {
 	Create(ctx context.Context, p CreateTripParams) (model.Trip, error)
 	// GetByID returns model.ErrNotFound when no trip has this id.
 	GetByID(ctx context.Context, id string) (model.Trip, error)
+	// List returns the chuyến đi the person is an active member of, newest first.
+	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
+	// Update writes the draft only if old is still stored and the trip is not archived, else model.ErrTripEditConflict.
+	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
+	// End moves a non-ended trip to ended.
+	End(ctx context.Context, tripID string) error
+	// Archive freezes an ended trip.
+	Archive(ctx context.Context, tripID string) error
 }
 
 type tripRepository struct {
@@ -53,7 +64,11 @@ func (r *tripRepository) Create(ctx context.Context, p CreateTripParams) (model.
 		if err := tx.Create(&conv).Error; err != nil {
 			return fmt.Errorf("insert conversation: %w", mapErr(err))
 		}
-		trip := tripRow{GroupID: group.GroupID, Name: p.Name, Description: nullable(p.Description)}
+		trip := tripRow{GroupID: group.GroupID, Name: p.Name, Description: nullable(p.Description),
+			CoverURL: nullable(p.CoverURL)}
+		if !p.StartDate.IsZero() {
+			trip.StartDate, trip.EndDate = &p.StartDate, &p.EndDate
+		}
 		if err := tx.Omit("Conversation").Create(&trip).Error; err != nil {
 			return fmt.Errorf("insert trip: %w", err)
 		}
@@ -96,4 +111,116 @@ func mapErr(err error) error {
 		return fmt.Errorf("%w: %v", model.ErrConflict, err)
 	}
 	return err
+}
+
+func (r *tripRepository) List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error) {
+	var rows []struct {
+		Trip           tripRow `gorm:"embedded"`
+		ConversationID string
+		Role           model.MemberRole
+		MemberCount    int
+	}
+	query := r.db.WithContext(ctx).Table("trips").
+		Select(`trips.*, conversations.conversation_id, me.role,
+			(SELECT count(*) FROM group_members m WHERE m.group_id = trips.group_id AND m.left_at IS NULL) AS member_count`).
+		Joins("JOIN group_members me ON me.group_id = trips.group_id AND me.user_id = ? AND me.left_at IS NULL", userID).
+		Joins("JOIN conversations ON conversations.group_id = trips.group_id")
+	if state != "" {
+		// An archived trip has left everyone's active list; it shows under "ended" or no filter.
+		query = query.Where("trips.status = ?", state)
+	}
+	if keyword != "" {
+		query = query.Where("strpos(lower(trips.name), lower(?)) > 0", keyword)
+	}
+	if err := query.Order("trips.created_at DESC").Order("trips.trip_id").Scan(&rows).Error; err != nil {
+		return nil, fmt.Errorf("list trips: %w", err)
+	}
+	trips := make([]model.TripSummary, 0, len(rows))
+	for _, row := range rows {
+		row.Trip.Conversation.ConversationID = row.ConversationID
+		trips = append(trips, model.TripSummary{Trip: row.Trip.toModel(), Role: row.Role, MemberCount: row.MemberCount})
+	}
+	return trips, nil
+}
+
+func (r *tripRepository) Update(ctx context.Context, old model.Trip, draft model.TripDraft) error {
+	result := r.db.WithContext(ctx).Table("trips").
+		Where("trip_id = ? AND archived_at IS NULL", old.ID).
+		Where("name = ? AND coalesce(description, '') = ? AND coalesce(cover_url, '') = ?", old.Name, old.Description, old.CoverURL).
+		Where("start_date IS NOT DISTINCT FROM ? AND end_date IS NOT DISTINCT FROM ?", nullableDay(old.StartDate), nullableDay(old.EndDate)).
+		Updates(map[string]any{
+			"name": draft.Name, "description": nullable(draft.Description), "cover_url": nullable(draft.CoverURL),
+			"start_date": nullableDay(draft.StartDate), "end_date": nullableDay(draft.EndDate),
+		})
+	if result.Error != nil {
+		return fmt.Errorf("update trip: %w", result.Error)
+	}
+	if result.RowsAffected == 0 {
+		return model.ErrTripEditConflict
+	}
+	return nil
+}
+
+func nullableDay(day time.Time) *time.Time {
+	if day.IsZero() {
+		return nil
+	}
+	return &day
+}
+
+func (r *tripRepository) End(ctx context.Context, tripID string) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		trip, err := lockTripByID(tx, tripID)
+		if err != nil {
+			return err
+		}
+		if trip.Status == model.TripEnded {
+			return model.ErrTripEnded
+		}
+		err = tx.Table("trips").Where("trip_id = ?", tripID).
+			Updates(map[string]any{"status": model.TripEnded, "ended_at": time.Now()}).Error
+		if err != nil {
+			return fmt.Errorf("end trip: %w", err)
+		}
+		return nil
+	})
+}
+
+func (r *tripRepository) Archive(ctx context.Context, tripID string) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		trip, err := lockTripByID(tx, tripID)
+		if err != nil {
+			return err
+		}
+		if trip.ArchivedAt != nil {
+			return model.ErrTripArchived
+		}
+		if trip.Status != model.TripEnded {
+			return model.ErrTripNotEnded
+		}
+		if err := tx.Table("trips").Where("trip_id = ?", tripID).Update("archived_at", time.Now()).Error; err != nil {
+			return fmt.Errorf("archive trip: %w", err)
+		}
+		return nil
+	})
+}
+
+// lockGroup serialises membership, lời mời and state changes of one nhóm, and returns its trip.
+func lockGroup(tx *gorm.DB, groupID string) (tripRow, error) {
+	if err := tx.Exec("SELECT 1 FROM groups WHERE group_id = ? FOR UPDATE", groupID).Error; err != nil {
+		return tripRow{}, fmt.Errorf("lock group: %w", err)
+	}
+	var trip tripRow
+	if err := tx.First(&trip, "group_id = ?", groupID).Error; err != nil {
+		return tripRow{}, fmt.Errorf("read group trip: %w", err)
+	}
+	return trip, nil
+}
+
+func lockTripByID(tx *gorm.DB, tripID string) (tripRow, error) {
+	var trip tripRow
+	if err := tx.First(&trip, "trip_id = ?", tripID).Error; err != nil {
+		return tripRow{}, fmt.Errorf("read trip %s: %w", tripID, err)
+	}
+	return lockGroup(tx, trip.GroupID)
 }

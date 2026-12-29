@@ -14,7 +14,10 @@ import (
 	"github.com/bibimoni/travel-planner/workspace/server/internal/service"
 )
 
-type mockTripRepo struct{ mock.Mock }
+type mockTripRepo struct {
+	mock.Mock
+	repository.TripRepository
+}
 
 func (m *mockTripRepo) Create(ctx context.Context, p repository.CreateTripParams) (model.Trip, error) {
 	args := m.Called(ctx, p)

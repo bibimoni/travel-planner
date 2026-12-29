@@ -75,11 +75,17 @@ graph LR
   FriendService --> InviteUC
   UserService --> InviteUC
   NotificationService --> InviteUC
+  TripService --> InviteUC
+  ChatService --> InviteUC
 
   TripService --> TripUC
   MemberService --> TripUC
   ChatService --> TripUC
-  UserService --> TripUC
+  InviteService --> TripUC
+  NotificationService --> TripUC
+  CoverService --> TripUC
+  CoverService --> GroupUC
+  CoverService --> UploadUC
 
   MessageService --> MessageUC
   ChatService --> MessageUC
@@ -88,6 +94,7 @@ graph LR
   TripService --> RequirementUC
   PreferenceService --> RequirementUC
   PlaceService --> RequirementUC
+  MemberService --> RequirementUC
   MessageService --> RequirementUC
   EmbeddingQueue --> PreferenceService
   EmbeddingQueue --> RequirementService

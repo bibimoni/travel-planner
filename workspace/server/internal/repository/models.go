@@ -30,6 +30,7 @@ type tripRow struct {
 	Name        string           `gorm:"column:name"`
 	Description *string          `gorm:"column:description"`
 	Status      model.TripStatus `gorm:"column:status;default:planning"`
+	CoverURL    *string          `gorm:"column:cover_url"`
 	StartDate   *time.Time       `gorm:"column:start_date;type:date"`
 	EndDate     *time.Time       `gorm:"column:end_date;type:date"`
 	CreatedAt   time.Time        `gorm:"column:created_at;default:now()"`
@@ -52,6 +53,9 @@ func (r tripRow) toModel() model.Trip {
 	}
 	if r.Description != nil {
 		t.Description = *r.Description
+	}
+	if r.CoverURL != nil {
+		t.CoverURL = *r.CoverURL
 	}
 	if r.StartDate != nil {
 		t.StartDate = *r.StartDate

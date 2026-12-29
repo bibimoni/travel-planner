@@ -473,38 +473,6 @@ func TestUC_05_0007_Extra_ClientDisconnectDoesNotCancelTheRun(t *testing.T) {
 	assert.Equal(t, "Kết quả sau khi rời trang", answer)
 }
 
-// TestUC_05_0007_Basic_AddMemberTemporarily checks the temporary member endpoint the
-// partial group needs until slice 2's lời mời lands.
-func TestUC_05_0007_Basic_AddMemberTemporarily(t *testing.T) {
-	app, _ := newRequestApp(t)
-	leader := seedRequestUser(t, app, "requests-add", "Sơn")
-	guest := seedFriendUser(t, app, "requests-add-guest", "Tâm")
-
-	added := authorizedJSON(t, app, leader.token, http.MethodPost, "/api/v1/trips/"+leader.tripID+"/members",
-		map[string]any{"email": guest.email})
-	require.Equal(t, http.StatusCreated, added.Code, added.Body.String())
-	var envelope requestEnvelope
-	decodeTestJSON(t, added, &envelope)
-	assert.Equal(t, guest.id, envelope.Data.UserID)
-	assert.Equal(t, "member", envelope.Data.Role)
-
-	trip := authorizedJSON(t, app, guest.token, http.MethodGet, "/api/v1/trips/"+leader.tripID, nil)
-	require.Equal(t, http.StatusOK, trip.Code, trip.Body.String())
-	var detail requestEnvelope
-	decodeTestJSON(t, trip, &detail)
-	assert.Equal(t, "member", detail.Data.Role, "the new member sees the trip and their own role")
-	assert.Len(t, detail.Data.Members, 2)
-
-	twice := authorizedJSON(t, app, leader.token, http.MethodPost, "/api/v1/trips/"+leader.tripID+"/members",
-		map[string]any{"email": guest.email})
-	assert.Equal(t, http.StatusConflict, twice.Code, "adding the same person twice is refused")
-	assert.Equal(t, "CANNOT_ADD_MEMBER", decodeAuthResponse(t, twice).Code)
-
-	byMember := authorizedJSON(t, app, guest.token, http.MethodPost, "/api/v1/trips/"+leader.tripID+"/members",
-		map[string]any{"user_id": guest.id})
-	assert.Equal(t, http.StatusForbidden, byMember.Code, "only the Trưởng nhóm adds members")
-}
-
 // TestUC_05_0007_Extra_ClientDisconnectDrainsAMuchLargerStream covers the case the first
 // disconnect test could not: an answer written as far more events than the relay's buffer
 // holds. Once the browser is gone nothing drains the relay, so it must not park forever on

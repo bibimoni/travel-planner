@@ -23,6 +23,11 @@ type TripService interface {
 	Get(ctx context.Context, id string) (model.Trip, error)
 	// SetDates stores the days the trip was planned for.
 	SetDates(ctx context.Context, tripID string, start, end time.Time) error
+	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
+	// Update replaces the editable fields if the trip still reads as old.
+	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
+	End(ctx context.Context, tripID string) error
+	Archive(ctx context.Context, tripID string) error
 }
 
 type tripService struct {
@@ -44,8 +49,11 @@ func (s *tripService) Create(ctx context.Context, draft model.TripDraft, creator
 	return s.trips.Create(ctx, repository.CreateTripParams{
 		Name:           draft.Name,
 		Description:    draft.Description,
+		CoverURL:       draft.CoverURL,
 		ConversationID: conversationID,
 		CreatorID:      creatorID,
+		StartDate:      draft.StartDate,
+		EndDate:        draft.EndDate,
 	})
 }
 
@@ -61,4 +69,18 @@ func (s *tripService) Get(ctx context.Context, id string) (model.Trip, error) {
 		return model.Trip{}, model.InvalidFields{"trip_id": model.RuleFormat}
 	}
 	return s.trips.GetByID(ctx, id)
+}
+
+func (s *tripService) List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error) {
+	return s.trips.List(ctx, userID, state, keyword)
+}
+
+func (s *tripService) Update(ctx context.Context, old model.Trip, draft model.TripDraft) error {
+	return s.trips.Update(ctx, old, draft)
+}
+
+func (s *tripService) End(ctx context.Context, tripID string) error { return s.trips.End(ctx, tripID) }
+
+func (s *tripService) Archive(ctx context.Context, tripID string) error {
+	return s.trips.Archive(ctx, tripID)
 }
