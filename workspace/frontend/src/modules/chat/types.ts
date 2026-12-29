@@ -7,6 +7,10 @@ export type MatrixLoginTokenResponse = {
   token: string;
 };
 
+export type ChatPlanReference = Pick<KeptPlan, 'id' | 'title'> & {
+  label?: string;
+};
+
 /**
  * UI model of the hội thoại. The source will be Matrix room events
  * (src/shared/lib/matrix.ts); until then the mock API returns this shape.

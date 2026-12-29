@@ -79,6 +79,40 @@ func (tc *TripController) QuickCreateTrip() gin.HandlerFunc {
 	return Invoke(toQuickCreateInput, tc.uc.QuickCreateTrip, writeQuickTrip)
 }
 
+// ListDestinations lists the điểm đến and their hotels so a member can choose one.
+//
+//	@Summary	List the destinations and their hotels
+//	@Tags		trips
+//	@Produce	json
+//	@Success	200	{object}	response.OKBody{data=[]destinationResponse}
+//	@Failure	401	{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	403	{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure	500	{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security	BearerAuth
+//	@Router		/api/v1/destinations [get]
+func (tc *TripController) ListDestinations() gin.HandlerFunc {
+	return Invoke(toListDestinationsInput, tc.uc.ListDestinations, writeDestinations)
+}
+
+func toListDestinationsInput(c *gin.Context) (*usecase.ListDestinationsInput, error) {
+	return &usecase.ListDestinationsInput{}, nil
+}
+
+func writeDestinations(c *gin.Context, out *usecase.ListDestinationsOutput) {
+	presented := make([]destinationResponse, 0, len(out.Choices))
+	for _, choice := range out.Choices {
+		hotels := make([]destinationHotelResponse, 0, len(choice.Hotels))
+		for _, hotel := range choice.Hotels {
+			hotels = append(hotels, destinationHotelResponse{ID: hotel.ID, Name: hotel.Name})
+		}
+		presented = append(presented, destinationResponse{
+			ID: choice.Destination.ID, Name: choice.Destination.Name, Province: choice.Destination.Province,
+			HotelPlaceID: choice.Destination.HotelPlaceID, Hotels: hotels,
+		})
+	}
+	response.OK(c, presented)
+}
+
 // ListTrips implements UC-05-0003.
 //
 //	@Summary		List the caller's trips
@@ -127,12 +161,15 @@ type quickCreateRequest struct {
 type listTripsRequest struct {
 	State string `json:"state"`
 	Q     string `json:"q"`
+	// IncludeLeft adds the trips the caller left, each with only its id, name and left, to invite from.
+	IncludeLeft bool `json:"include_left"`
 }
 
 type tripSummaryResponse struct {
 	tripResponse
 	Role        string `json:"role"`
 	MemberCount int    `json:"member_count"`
+	Left        bool   `json:"left,omitempty"`
 }
 
 func toQuickCreateInput(c *gin.Context) (*usecase.QuickCreateTripInput, error) {
@@ -159,7 +196,7 @@ func toListTripsInput(c *gin.Context) (*usecase.ListTripsInput, error) {
 	if err := c.ShouldBindJSON(&req); err != nil && !errors.Is(err, io.EOF) {
 		return nil, err
 	}
-	return &usecase.ListTripsInput{UserID: principal.UserID, State: req.State, Keyword: req.Q}, nil
+	return &usecase.ListTripsInput{UserID: principal.UserID, State: req.State, Keyword: req.Q, IncludeLeft: req.IncludeLeft}, nil
 }
 
 func toTripActionInput(c *gin.Context) (*usecase.TripActionInput, error) {
@@ -177,6 +214,11 @@ func writeQuickTrip(c *gin.Context, out *usecase.QuickCreateTripOutput) {
 func writeTripList(c *gin.Context, out *usecase.ListTripsOutput) {
 	trips := make([]tripSummaryResponse, 0, len(out.Trips))
 	for _, t := range out.Trips {
+		if t.Left {
+			// What the nhóm did since is no longer theirs to read.
+			trips = append(trips, tripSummaryResponse{tripResponse: tripResponse{ID: t.ID, Name: t.Name}, Left: true})
+			continue
+		}
 		trips = append(trips, tripSummaryResponse{tripResponse: presentTrip(t.Trip), Role: string(t.Role), MemberCount: t.MemberCount})
 	}
 	response.OK(c, trips)
@@ -193,6 +235,8 @@ type createTripRequest struct {
 	// StartDate and EndDate are YYYY-MM-DD; send both or neither.
 	StartDate *string `json:"start_date"`
 	EndDate   *string `json:"end_date"`
+	// DestinationID optionally names the điểm đến the trip stays in.
+	DestinationID string `json:"destination_id"`
 }
 
 func toCreateTripInput(c *gin.Context) (*usecase.CreateTripInput, error) {
@@ -206,7 +250,7 @@ func toCreateTripInput(c *gin.Context) (*usecase.CreateTripInput, error) {
 	}
 	return &usecase.CreateTripInput{CreatorID: principal.UserID, Name: req.Name, Description: req.Description,
 		InviteeIDs: req.InviteeIDs, CoverURL: req.CoverURL,
-		StartDate: deref(req.StartDate), EndDate: deref(req.EndDate)}, nil
+		StartDate: deref(req.StartDate), EndDate: deref(req.EndDate), DestinationID: req.DestinationID}, nil
 }
 
 func toGetTripInput(c *gin.Context) (*usecase.GetTripInput, error) {
@@ -232,7 +276,8 @@ type tripResponse struct {
 	StartDate      string    `json:"start_date,omitempty"`
 	EndDate        string    `json:"end_date,omitempty"`
 	// ScheduleID is the phương án the trip follows, absent until one is chốt.
-	ScheduleID string `json:"schedule_id,omitempty"`
+	ScheduleID    string `json:"schedule_id,omitempty"`
+	DestinationID string `json:"destination_id,omitempty"`
 	// Revision is sent back with an edit so a newer change is not overwritten.
 	Revision string `json:"revision"`
 }
@@ -256,12 +301,26 @@ type tripDetailResponse struct {
 	Members []memberResponse `json:"members"`
 }
 
+type destinationHotelResponse struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type destinationResponse struct {
+	ID           string                     `json:"id"`
+	Name         string                     `json:"name"`
+	Province     string                     `json:"province"`
+	HotelPlaceID string                     `json:"hotel_place_id,omitempty"`
+	Hotels       []destinationHotelResponse `json:"hotels"`
+}
+
 func presentTrip(t model.Trip) tripResponse {
 	return tripResponse{
 		ID: t.ID, GroupID: t.GroupID, ConversationID: t.ConversationID,
 		Name: t.Name, Description: t.Description, CoverURL: t.CoverURL, Status: string(t.Status), CreatedAt: t.CreatedAt,
 		Archived: t.ArchivedAt != nil, Revision: t.Revision(),
 		StartDate: day(t.StartDate), EndDate: day(t.EndDate), ScheduleID: t.ScheduleID,
+		DestinationID: t.DestinationID,
 	}
 }
 

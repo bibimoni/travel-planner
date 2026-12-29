@@ -22,3 +22,26 @@ func TestPresentPlanShowsVisitTimesOnTheTripClock(t *testing.T) {
 		t.Fatalf("depart_at = %s, want 2026-12-20T09:00:00+07:00", got)
 	}
 }
+
+func TestPresentPlanTotalSaysWhenItLeavesOutUnknownFees(t *testing.T) {
+	known := model.Plan{
+		TotalCostVND: 120000,
+		Days: []model.PlanDay{{Day: 1, Items: []model.ItineraryItem{
+			{SeqNo: 1, EstCostVND: 120000, FeeUnknown: false},
+		}}},
+	}
+	if note := presentPlan(known).TotalCostNote; note != "" {
+		t.Fatalf("known fees total note = %q, want empty", note)
+	}
+
+	unknown := model.Plan{
+		TotalCostVND: 120000,
+		Days: []model.PlanDay{{Day: 1, Items: []model.ItineraryItem{
+			{SeqNo: 1, EstCostVND: 120000},
+			{SeqNo: 2, EstCostVND: 0, FeeUnknown: true},
+		}}},
+	}
+	if note := presentPlan(unknown).TotalCostNote; note != model.PlanTotalUnknownFeeNote {
+		t.Fatalf("unknown fee total note = %q, want %q", note, model.PlanTotalUnknownFeeNote)
+	}
+}

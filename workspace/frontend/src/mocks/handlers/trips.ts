@@ -530,7 +530,7 @@ export const tripHandlers = [
     }
   ),
 
-  // UC-04-0002: one active link per trip; creating a new one revokes the old.
+  // UC-04-0002: one link per trip; the leader moves its expiry, the code stays.
   http.get(api(ENDPOINTS.TRIPS.INVITE_LINK(':tripId')), async ({ params }) => {
     const link = db.inviteLinkByTrip[params.tripId as string];
     if (!link || new Date(link.expiresAt) < new Date()) return ok(null);
@@ -540,44 +540,55 @@ export const tripHandlers = [
     });
   }),
 
-  http.post(api(ENDPOINTS.TRIPS.INVITE_LINK(':tripId')), async ({ params }) => {
-    const user = me();
-    if (!user) return unauthorized();
-    const tripId = params.tripId as string;
-    const trip = tripFor(user.id, tripId);
-    if (!trip) return notFound();
-    if (trip.myRole === 'member')
-      return fail(
-        403,
-        'Chỉ Trưởng nhóm và Phó nhóm tạo được liên kết mời.',
-        'FORBIDDEN'
-      );
-    const old = db.inviteLinkByTrip[tripId];
-    if (old) delete db.inviteLinks[old.code];
-    const code = Math.random().toString(36).slice(2, 7).toUpperCase();
-    const expiresAt = new Date(Date.now() + 7 * 86_400_000).toISOString();
-    db.inviteLinkByTrip[tripId] = { code, expiresAt };
-    db.inviteLinks[code] = {
-      code,
-      expired: false,
-      inviter: toBrief(user),
-      joinedMembers: trip.members.slice(0, 3),
-      trip: {
-        id: trip.id,
-        name: trip.name,
-        endDate: trip.endDate,
-        location: trip.location,
-        coverUrl: trip.coverUrl,
-        startDate: trip.startDate,
-      },
-    };
-    persist();
-    return ok({
-      code,
-      expiresAt,
-      url: `${window.location.origin}/invite/${code}`,
-    });
-  }),
+  http.post(
+    api(ENDPOINTS.TRIPS.INVITE_LINK(':tripId')),
+    async ({ params, request }) => {
+      const user = me();
+      if (!user) return unauthorized();
+      const tripId = params.tripId as string;
+      const trip = tripFor(user.id, tripId);
+      if (!trip) return notFound();
+      const { expiresInDays } = (await request.json().catch(() => ({}))) as {
+        expiresInDays?: number;
+      };
+      if (
+        trip.myRole === 'member' ||
+        (expiresInDays && trip.myRole !== 'leader')
+      )
+        return fail(
+          403,
+          'Chỉ Trưởng nhóm đặt được thời hạn liên kết mời.',
+          'FORBIDDEN'
+        );
+      const old = db.inviteLinkByTrip[tripId];
+      const code =
+        old?.code ?? Math.random().toString(36).slice(2, 7).toUpperCase();
+      const expiresAt = new Date(
+        Date.now() + (expiresInDays ?? 7) * 86_400_000
+      ).toISOString();
+      db.inviteLinkByTrip[tripId] = { code, expiresAt };
+      db.inviteLinks[code] = {
+        code,
+        expired: false,
+        inviter: toBrief(user),
+        joinedMembers: trip.members.slice(0, 3),
+        trip: {
+          id: trip.id,
+          name: trip.name,
+          endDate: trip.endDate,
+          location: trip.location,
+          coverUrl: trip.coverUrl,
+          startDate: trip.startDate,
+        },
+      };
+      persist();
+      return ok({
+        code,
+        expiresAt,
+        url: `${window.location.origin}/invite/${code}`,
+      });
+    }
+  ),
 
   http.get(api(ENDPOINTS.TRIPS.LEDGER_SUMMARY(':tripId')), async ({ params }) =>
     ok(

@@ -44,9 +44,24 @@ pub struct Solver {
     pub seed: u64,
     pub k: usize,
     pub min_diversity: f64,
-    pub diversity_max_attempts: usize,
     pub diversity_top_jitter: usize,
+    /// Node budget for retrying required-place insertion when one pass fails.
+    pub mandatory_max_nodes: usize,
+    /// ALNS iteration budget: clamp(iterations_per_poi_day * n_pois * days, min_iterations, max_iterations).
+    pub min_iterations: usize,
+    pub max_iterations: usize,
+    pub iterations_per_poi_day: usize,
+    /// Hill-climbing rounds for the local-search baseline.
+    pub local_iterations: usize,
     pub time_limit_s: f64,
+    /// Wall-clock cap for the no-plan relaxation diagnosis inside the total budget.
+    pub diagnosis_time_limit_s: f64,
+    /// Part of the total budget kept for finding missing different plans (only when k > 1).
+    pub different_plan_time_limit_s: f64,
+    /// Part of the total budget kept for a search with longer walks (only when a day would stay empty).
+    pub long_walk_time_limit_s: f64,
+    /// Stop restarting after this many attempts in a row without improving the plan set.
+    pub restarts_without_improvement: usize,
     pub max_days: usize,
     pub money_unit_vnd: u64,
 }
@@ -98,9 +113,17 @@ impl Default for Solver {
             seed: 1,
             k: 1,
             min_diversity: 0.0,
-            diversity_max_attempts: 8,
             diversity_top_jitter: 3,
+            mandatory_max_nodes: 2000,
+            min_iterations: 1500,
+            max_iterations: 5000,
+            iterations_per_poi_day: 40,
+            local_iterations: 200,
             time_limit_s: 10.0,
+            diagnosis_time_limit_s: 2.0,
+            different_plan_time_limit_s: 1.0,
+            long_walk_time_limit_s: 5.0,
+            restarts_without_improvement: 5,
             max_days: 7,
             money_unit_vnd: 1000,
         }
@@ -134,14 +157,54 @@ impl Config {
         {
             return Err("solver.min_diversity must be between 0 and 1".into());
         }
-        if self.solver.diversity_max_attempts == 0 || self.solver.diversity_top_jitter == 0 {
+        if self.solver.diversity_top_jitter == 0 {
+            return Err("solver.diversity_top_jitter must be positive".into());
+        }
+        if !self.solver.time_limit_s.is_finite() || self.solver.time_limit_s <= 0.0 {
+            return Err("solver.time_limit_s must be a positive finite number".into());
+        }
+        if !self.solver.diagnosis_time_limit_s.is_finite()
+            || self.solver.diagnosis_time_limit_s <= 0.0
+            || self.solver.diagnosis_time_limit_s >= self.solver.time_limit_s
+        {
             return Err(
-                "solver.diversity_max_attempts and solver.diversity_top_jitter must be positive"
+                "solver.diagnosis_time_limit_s must be positive, finite and smaller than solver.time_limit_s"
                     .into(),
             );
         }
-        if self.solver.time_limit_s <= 0.0 || self.solver.max_days == 0 {
-            return Err("solver.time_limit_s and solver.max_days must be positive".into());
+        if !self.solver.long_walk_time_limit_s.is_finite()
+            || self.solver.long_walk_time_limit_s <= 0.0
+            || self.solver.long_walk_time_limit_s >= self.solver.time_limit_s
+        {
+            return Err(
+                "solver.long_walk_time_limit_s must be positive, finite and smaller than solver.time_limit_s"
+                    .into(),
+            );
+        }
+        if !self.solver.different_plan_time_limit_s.is_finite()
+            || self.solver.different_plan_time_limit_s <= 0.0
+            || self.solver.different_plan_time_limit_s >= self.solver.time_limit_s
+        {
+            return Err(
+                "solver.different_plan_time_limit_s must be positive, finite and smaller than solver.time_limit_s"
+                    .into(),
+            );
+        }
+        if self.solver.restarts_without_improvement == 0 {
+            return Err("solver.restarts_without_improvement must be positive".into());
+        }
+        if self.solver.max_days == 0
+            || self.solver.mandatory_max_nodes == 0
+            || self.solver.min_iterations == 0
+            || self.solver.max_iterations == 0
+            || self.solver.iterations_per_poi_day == 0
+            || self.solver.local_iterations == 0
+            || self.solver.min_iterations > self.solver.max_iterations
+        {
+            return Err(
+                "solver.max_days, mandatory_max_nodes, local_iterations and iteration bounds must be positive with min_iterations <= max_iterations"
+                    .into(),
+            );
         }
         if self.solver.money_unit_vnd == 0 {
             return Err("solver.money_unit_vnd must be positive".into());
@@ -173,6 +236,73 @@ mod tests {
     }
 
     #[test]
+    fn iteration_and_diagnosis_bounds_are_validated() {
+        let mut config = Config::default();
+        config.solver.min_iterations = 0;
+        assert!(config.validate().unwrap_err().contains("iteration"));
+        config.solver.min_iterations = 3000;
+        config.solver.max_iterations = 2000;
+        assert!(config.validate().unwrap_err().contains("min_iterations"));
+        config.solver.min_iterations = 1500;
+        config.solver.diagnosis_time_limit_s = 0.0;
+        assert!(
+            config
+                .validate()
+                .unwrap_err()
+                .contains("diagnosis_time_limit_s")
+        );
+        config.solver.diagnosis_time_limit_s = f64::NAN;
+        assert!(
+            config
+                .validate()
+                .unwrap_err()
+                .contains("diagnosis_time_limit_s")
+        );
+        config.solver.diagnosis_time_limit_s = 10.0;
+        assert!(config.validate().unwrap_err().contains("smaller than"));
+        config.solver.diagnosis_time_limit_s = 2.0;
+        for bad in [0.0, f64::NAN, 10.0] {
+            config.solver.different_plan_time_limit_s = bad;
+            assert!(
+                config
+                    .validate()
+                    .unwrap_err()
+                    .contains("different_plan_time_limit_s")
+            );
+        }
+        config.solver.different_plan_time_limit_s = 1.0;
+        for bad in [0.0, f64::NAN, 10.0] {
+            config.solver.long_walk_time_limit_s = bad;
+            assert!(
+                config
+                    .validate()
+                    .unwrap_err()
+                    .contains("long_walk_time_limit_s")
+            );
+        }
+        config.solver.long_walk_time_limit_s = 5.0;
+        config.solver.time_limit_s = f64::INFINITY;
+        assert!(config.validate().unwrap_err().contains("time_limit_s"));
+        config.solver.time_limit_s = 10.0;
+        config.solver.max_iterations = 0;
+        assert!(config.validate().unwrap_err().contains("iteration bounds"));
+        config.solver.max_iterations = 2000;
+        config.solver.iterations_per_poi_day = 0;
+        assert!(config.validate().unwrap_err().contains("iteration bounds"));
+        config.solver.iterations_per_poi_day = 40;
+        config.solver.local_iterations = 0;
+        assert!(config.validate().unwrap_err().contains("local_iterations"));
+        config.solver.local_iterations = 200;
+        config.solver.restarts_without_improvement = 0;
+        assert!(
+            config
+                .validate()
+                .unwrap_err()
+                .contains("restarts_without_improvement")
+        );
+    }
+
+    #[test]
     fn diversity_settings_are_bounded() {
         let mut config = Config::default();
         config.solver.min_diversity = 1.1;
@@ -183,12 +313,12 @@ mod tests {
                 .contains("solver.min_diversity")
         );
         config.solver.min_diversity = 0.5;
-        config.solver.diversity_max_attempts = 0;
+        config.solver.diversity_top_jitter = 0;
         assert!(
             config
                 .validate()
                 .unwrap_err()
-                .contains("solver.diversity_max_attempts")
+                .contains("solver.diversity_top_jitter")
         );
     }
 }

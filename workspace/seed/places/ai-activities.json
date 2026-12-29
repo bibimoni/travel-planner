@@ -1,0 +1,327 @@
+{
+ "provenance": "AI chose existing 2024 Adult Compendium codes and minutes for kind=attraction; reviewer/team confirms later.",
+ "places": {
+  "way/696389268": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "way/704153616": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "way/9566542": [
+   {
+    "code": "17151",
+    "minutes": 30,
+    "nearest_match": true
+   }
+  ],
+  "way/37933050": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "way/37629570": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "way/697326496": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "way/1219991538": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "way/698018249": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "way/1247135450": [
+   {
+    "code": "17151",
+    "minutes": 30,
+    "nearest_match": true
+   }
+  ],
+  "way/37625751": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "way/292907018": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "way/704153620": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "way/228075195": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "way/286297477": [
+   {
+    "code": "17151",
+    "minutes": 30,
+    "nearest_match": true
+   }
+  ],
+  "way/39598493": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "way/39514795": [
+   {
+    "code": "17151",
+    "minutes": 30,
+    "nearest_match": true
+   }
+  ],
+  "way/801710792": [
+   {
+    "code": "17151",
+    "minutes": 30,
+    "nearest_match": true
+   }
+  ],
+  "way/801950766": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "way/39514793": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "way/341504305": [
+   {
+    "code": "17151",
+    "minutes": 30,
+    "nearest_match": true
+   }
+  ],
+  "node/6045634869": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "node/12505622803": [
+   {
+    "code": "17151",
+    "minutes": 30,
+    "nearest_match": true
+   }
+  ],
+  "node/12505622901": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "node/6045633961": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "node/12505625301": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "node/13437582047": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "node/5118605121": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "node/6788701449": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "way/694831926": [
+   {
+    "code": "17151",
+    "minutes": 30,
+    "nearest_match": true
+   }
+  ],
+  "node/11161070775": [
+   {
+    "code": "17151",
+    "minutes": 30,
+    "nearest_match": true
+   }
+  ],
+  "way/204790989": [
+   {
+    "code": "17151",
+    "minutes": 30,
+    "nearest_match": true
+   }
+  ],
+  "node/1758586662": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "node/10603622205": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "node/12815941401": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "node/5072875821": [
+   {
+    "code": "17151",
+    "minutes": 30,
+    "nearest_match": true
+   }
+  ],
+  "node/8041992686": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "node/11934169470": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "node/5273998822": [
+   {
+    "code": "17151",
+    "minutes": 30,
+    "nearest_match": true
+   }
+  ],
+  "node/5281444722": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "node/6528451001": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "node/7276380289": [
+   {
+    "code": "17151",
+    "minutes": 30,
+    "nearest_match": true
+   }
+  ],
+  "node/11359603957": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "node/7301996085": [
+   {
+    "code": "17151",
+    "minutes": 30,
+    "nearest_match": true
+   }
+  ],
+  "node/11161070774": [
+   {
+    "code": "17151",
+    "minutes": 30,
+    "nearest_match": true
+   }
+  ],
+  "node/11628670169": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ],
+  "node/11628679569": [
+   {
+    "code": "09106",
+    "minutes": 45,
+    "nearest_match": true
+   }
+  ]
+ }
+}

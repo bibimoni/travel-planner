@@ -163,3 +163,42 @@ func TestUC_08_0001_Extra_MembersOnly(t *testing.T) {
 
 	assertOnlyForMembers(t, app, leader, member, "/live")
 }
+
+func TestUC_08_0001_Extra_WhatNobodyKnowsIsSaid(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "live-unknown", "Hà")
+	worker.answerFeasible()
+	plan := finalizedPlan(t, app, leader, 0).Data
+	first, second := plan.Days[0].Items[0].PlaceID, plan.Days[0].Items[1].PlaceID
+	require.NoError(t, app.DB.Exec(`UPDATE itinerary_items SET hours_unknown = (place_id = ?), fee_unknown = (place_id = ?)`, first, first).Error)
+	require.NoError(t, app.DB.Exec(`UPDATE places SET hours_state = 'confirmed', hours_source = 'https://example.org/gio', hours_checked_on = '2026-12-20'
+		WHERE place_id IN ?`, []string{first, second}).Error)
+
+	type stop struct {
+		HoursUnknown bool   `json:"hours_unknown"`
+		HoursNote    string `json:"hours_note"`
+		FeeUnknown   bool   `json:"fee_unknown"`
+		FeeNote      string `json:"fee_note"`
+		Hours        *struct {
+			State     string `json:"state"`
+			Source    string `json:"source"`
+			CheckedOn string `json:"checked_on"`
+		} `json:"hours_source"`
+	}
+	type days struct {
+		Days []struct {
+			Items []stop `json:"items"`
+		} `json:"days"`
+	}
+	for _, path := range []string{"/live", "/plans/" + plan.ID} {
+		items := read[days](t, expect(t, call(t, app, leader.asFriend(), http.MethodGet, "/trips/"+leader.tripID+path, nil), http.StatusOK, "")).Days[0].Items
+		assert.Equal(t, stop{HoursUnknown: true, HoursNote: "chưa rõ giờ mở cửa", FeeUnknown: true, FeeNote: "chưa rõ"}, items[0], path)
+		assert.False(t, items[1].HoursUnknown, path)
+		require.NotNil(t, items[1].Hours, path)
+		assert.Equal(t, []string{"confirmed", "https://example.org/gio", "2026-12-20"}, []string{items[1].Hours.State, items[1].Hours.Source, items[1].Hours.CheckedOn}, path)
+	}
+	events := download(t, app, leader).events
+	assert.Contains(t, events[0]["DESCRIPTION"], "Giờ mở cửa: chưa rõ")
+	assert.Contains(t, events[0]["DESCRIPTION"], "Phí vào cửa: chưa rõ")
+	assert.NotContains(t, events[1]["DESCRIPTION"], "chưa rõ")
+}

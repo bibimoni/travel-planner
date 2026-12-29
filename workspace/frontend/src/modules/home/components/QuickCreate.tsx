@@ -2,16 +2,11 @@
 
 import { useState } from 'react';
 
-import Link from 'next/link';
 import { ArrowRightIcon } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
-import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
-import {
-  useTrips,
-  useQuickCreateTrip,
-} from '@/modules/trips/services/trips.query';
+import { useQuickCreateTrip } from '@/modules/trips/services/trips.query';
 
 type QuickCreateProps = {
   /** One-line version under the next-task card. */
@@ -22,9 +17,8 @@ type QuickCreateProps = {
 };
 
 /**
- * UC-05-0001: type an idea, get a trip. The text becomes the first private
- * request in the new trip's conversation. If it matches the name of a trip
- * the user is already in, offer to open that trip instead (alt flow 1.1).
+ * UC-05-0001: type where to go, get a new trip of that name, even if another
+ * trip is already called so.
  */
 export function QuickCreate({
   compact,
@@ -32,21 +26,12 @@ export function QuickCreate({
   suggestions,
 }: QuickCreateProps) {
   const [idea, setIdea] = useState('');
-  const [ignoreMatch, setIgnoreMatch] = useState(false);
   const create = useQuickCreateTrip();
-  const trips = useTrips({});
 
   const text = idea.trim();
-  const match =
-    !ignoreMatch && text
-      ? trips.data?.items.find(
-          t => t.name.trim().toLowerCase() === text.toLowerCase()
-        )
-      : undefined;
-
   const submit = () => {
     // Blank content creates nothing (exception flow at step 1).
-    if (!text || match) return;
+    if (!text) return;
     create.mutate(text);
   };
 
@@ -55,11 +40,8 @@ export function QuickCreate({
       value={idea}
       maxLength={200}
       aria-label='Ý tưởng chuyến đi'
+      onChange={e => setIdea(e.target.value)}
       onKeyDown={e => e.key === 'Enter' && submit()}
-      onChange={e => {
-        setIdea(e.target.value);
-        setIgnoreMatch(false);
-      }}
       placeholder={
         compact
           ? 'tạo chuyến đi mới, ví dụ: Đà Lạt 3 ngày 2 đêm'
@@ -74,25 +56,6 @@ export function QuickCreate({
     />
   );
 
-  const matchNotice = match && (
-    <p className='mt-3 rounded-md border border-primary-tint bg-primary-tint-soft px-3 py-2 text-sm'>
-      Bạn đã có chuyến đi tên <strong>{match.name}</strong>.{' '}
-      <Link
-        href={ROUTES.TRIPS.DETAIL(match.id)}
-        className='font-bold text-primary underline'
-      >
-        Mở chuyến đi đó
-      </Link>
-      {' · '}
-      <button
-        onClick={() => setIgnoreMatch(true)}
-        className='font-bold text-primary underline'
-      >
-        Vẫn tạo chuyến đi mới
-      </button>
-    </p>
-  );
-
   if (compact) {
     return (
       <div>
@@ -103,7 +66,7 @@ export function QuickCreate({
             <Button
               size='sm'
               onClick={submit}
-              disabled={!text || !!match || create.isPending}
+              disabled={!text || create.isPending}
             >
               Tạo
             </Button>
@@ -115,7 +78,6 @@ export function QuickCreate({
             Đặt tên và mời bạn
           </button>
         </div>
-        {matchNotice}
       </div>
     );
   }
@@ -138,13 +100,8 @@ export function QuickCreate({
           </button>
         ))}
       </div>
-      {matchNotice}
       <div className='mt-6 flex flex-wrap items-center gap-x-5 gap-y-3'>
-        <Button
-          size='xl'
-          onClick={submit}
-          disabled={!text || !!match || create.isPending}
-        >
+        <Button size='xl' onClick={submit} disabled={!text || create.isPending}>
           {create.isPending ? (
             'Đang tạo…'
           ) : (

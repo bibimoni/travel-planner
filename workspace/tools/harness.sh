@@ -95,6 +95,7 @@ up)
     --env-from HARNESS_SERVICE_TOKEN \
     --env HARNESS_CONFIG=/config/harness/config.yaml \
     --env LLM_BASE_URL="$(env_value LLM_BASE_URL)" \
+    --env LLM_MODEL="$(env_value LLM_MODEL)" \
     -- /usr/local/bin/node /sandbox/dist/src/index.js >/dev/null
   echo "sandbox $sandbox created (it reaches Gin at $(api_host):8080)"
   ;;

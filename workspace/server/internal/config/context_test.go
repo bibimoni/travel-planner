@@ -27,7 +27,6 @@ func loadContextConfig(t *testing.T, mutate func(*config.Config)) config.Config 
 	cfg, err := config.Load(writeYAML(t, validTestConfig), "missing.env")
 	require.NoError(t, err)
 	cfg.Agent.Context.ModelsPath = models
-	cfg.Agent.Context.ServiceArea = "khu vực thử"
 	cfg.Agent.Context.SystemPromptPath = prompt
 	cfg.Harness.ConfigPath = harness
 	if mutate != nil {

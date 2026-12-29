@@ -76,7 +76,7 @@ func TestUC_08_0004_Exception_NoLongerValid(t *testing.T) {
 	t.Run("its opening hours changed", func(t *testing.T) {
 		app, trip := startRunning(t)
 		proposal := propose(t, app, trip.member, 2, "later")
-		require.NoError(t, app.DB.Exec(`UPDATE places SET opening_hours = '[{"open_minute":420,"close_minute":700}]' WHERE place_id = ?`, trip.place["Đền"]).Error)
+		setPlaceHours(t, app, trip.place["Đền"], [2]int{420, 700})
 		refused(t, app, trip, proposal, "Đền không mở cửa")
 	})
 	t.Run("the moment has passed", func(t *testing.T) {
@@ -254,4 +254,19 @@ func TestUC_08_0004_Extra_AgainstHandingOverAndDeleting(t *testing.T) {
 		assert.Equal(t, http.StatusOK, applied.Status, applied.Code)
 		assert.Equal(t, "PLAN_SCHEDULED", deleted.Code)
 	})
+}
+
+func TestUC_08_0004_Extra_ReplaceKeepsUnknownFeeFlag(t *testing.T) {
+	app, trip := startRunning(t)
+	setClock(t, app, "07:00")
+	require.NoError(t, app.DB.Exec(`UPDATE places SET fee_state = 'unknown', fee_source = NULL,
+		fee_checked_on = NULL WHERE place_id = ?`, trip.place["Quán"]).Error)
+	chosen := propose(t, app, trip.member, 2, "replace")
+	expect(t, apply(t, app, trip.leader, chosen.ID), http.StatusOK, "")
+	live := openLive(t, app, trip.leader)
+	var feeUnknown, hoursUnknown bool
+	require.NoError(t, app.DB.Raw(`SELECT fee_unknown, hours_unknown FROM itinerary_items
+		WHERE itinerary_id = ? AND place_id = ?`, live.PlanID, trip.place["Quán"]).Row().Scan(&feeUnknown, &hoursUnknown))
+	assert.True(t, feeUnknown, "the replacement stop keeps the unknown fee it was made with")
+	assert.False(t, hoursUnknown)
 }

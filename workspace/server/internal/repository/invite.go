@@ -379,6 +379,9 @@ func (r *inviteRepository) Revoke(ctx context.Context, inviteID string) ([]strin
 		if err != nil {
 			return err
 		}
+		if row.Type == model.InviteLink {
+			return model.ErrLinkNotRevocable
+		}
 		if err := liveInvite(row); err != nil {
 			return err
 		}
@@ -387,8 +390,7 @@ func (r *inviteRepository) Revoke(ctx context.Context, inviteID string) ([]strin
 		if err != nil {
 			return fmt.Errorf("list pending recipients: %w", err)
 		}
-		// A link has no recipients to wait for; it can always be taken back while it works.
-		if row.Type == model.InviteDirect && len(pending) == 0 {
+		if len(pending) == 0 {
 			return model.ErrNoPendingRecipient
 		}
 		return tx.Table("invitations").Where("invite_id = ?", inviteID).Update("status", inviteRevoked).Error

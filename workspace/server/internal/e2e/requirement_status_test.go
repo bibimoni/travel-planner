@@ -54,6 +54,42 @@ func TestUC_05_0010_Basic_StatusesAndSharedFields(t *testing.T) {
 	assert.Nil(t, draft.Declaration)
 }
 
+func TestUC_05_0010_Basic_EveryFieldThatCanBeSharedIsShown(t *testing.T) {
+	app := newGroupApp(t)
+	leader, deputy, _, trip := trio(t, app)
+	require.Equal(t, http.StatusOK, authorizedJSON(t, app, deputy.token, http.MethodPut, "/api/v1/me/preferences", map[string]any{
+		"place_types": []string{"museum"}, "activities": []string{"hiking"}, "avoid": []string{"bar"}, "travel_pace": "relaxed",
+	}).Code)
+	expect(t, call(t, app, deputy, http.MethodPut, "/trips/"+trip.ID+"/requirements/me", map[string]any{
+		"shared_fields": []string{"place_types", "activities", "avoid", "travel_pace"}, "status": "confirmed",
+	}), http.StatusOK, "")
+
+	seen := authorizedJSON(t, app, leader.token, http.MethodGet, "/api/v1/trips/"+trip.ID+"/requirements", nil)
+
+	for _, value := range []string{`"museum"`, `"hiking"`, `"bar"`, `"relaxed"`} {
+		assert.Contains(t, seen.Body.String(), value)
+	}
+}
+
+// UC-05-0009 step 6: the nhóm hears that a declaration changed, not what changed.
+func TestUC_05_0009_Extra_TheNhomIsToldAboutAnUpdate(t *testing.T) {
+	app := newGroupApp(t)
+	leader, trip := ownTrip(t, app)
+	declare := func(budget int) {
+		expect(t, call(t, app, leader, http.MethodPut, "/trips/"+trip.ID+"/requirements/me",
+			map[string]any{"budget_max": budget, "status": "confirmed"}), http.StatusOK, "")
+	}
+
+	declare(2000000)
+	declare(3000000)
+
+	notices := app.Matrix.Notices(conversationOf(t, app, trip.ID))
+	require.Len(t, notices, 2)
+	assert.Contains(t, notices[0], "đã xác nhận khai báo (1/1).")
+	assert.Contains(t, notices[1], "đã cập nhật khai báo.")
+	assert.NotContains(t, notices[1], "3000000")
+}
+
 func TestUC_05_0010_Exception_JustRemoved(t *testing.T) {
 	app := newGroupApp(t)
 	leader, _, member, trip := trio(t, app)

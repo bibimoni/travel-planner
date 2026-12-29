@@ -43,8 +43,11 @@ type Controllers struct {
 	Matrix        *controller.MatrixController
 	Requirements  *controller.RequirementController
 	Requests      *controller.SystemRequestController
+	Places        *controller.PlaceController
 	Plans         *controller.PlanController
+	Outlines      *controller.OutlineController
 	TripRun       *controller.TripRunController
+	Replans       *controller.ReplanController
 	Agent         *controller.AgentController
 	Notifications *controller.NotificationController
 	Harness       *controller.HarnessController
@@ -146,6 +149,10 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			}
 		}
 		protected.POST(common.PathUploadImages, c.Uploads.UploadImage())
+		protected.GET(common.PathDestinations, c.Trip.ListDestinations())
+		if c.Places != nil {
+			protected.GET(common.PathMapPlaces, c.Places.ListPlaces())
+		}
 		trips := protected.Group(common.PathTrips)
 		{
 			trips.POST("", c.Trip.CreateTrip())
@@ -200,6 +207,7 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			if c.Requirements != nil {
 				memberTrips.GET(common.PathRequirements, c.Requirements.DeclarationStatuses())
 				memberTrips.PUT(common.PathRequirements+common.PathMe, c.Requirements.SaveDeclaration())
+				memberTrips.GET(common.PathRequirements+common.PathMe, c.Requirements.GetDeclaration())
 			}
 			memberTrips.GET(common.PathSystemRequests, c.Requests.ListRequests())
 			memberTrips.POST(common.PathSystemRequests, c.Requests.SendRequest())
@@ -210,12 +218,20 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 			memberTrips.GET(common.PathPlans, c.Plans.ListKeptPlans())
 			memberTrips.GET(common.PathPlans+common.PathHistory, c.Plans.ListSuggestionHistory())
 			memberTrips.GET(common.PathPlans+common.PathPlanID, c.Plans.GetPlan())
+			memberTrips.GET(common.PathPlans+common.PathPlanID+common.PathPaths, c.Plans.GetPlanPaths())
 			memberTrips.POST(common.PathPlans+common.PathPlanID+common.PathKeep, c.Plans.KeepPlan())
+			memberTrips.POST(common.PathPlans+common.PathPlanID+common.PathTravel, c.Plans.ChangeTravel())
+			memberTrips.POST(common.PathRidePrices, c.Plans.ReportRidePrice())
+			memberTrips.Handle(common.MethodQuery, common.PathPlaces, c.Plans.SearchPlaces())
 			memberTrips.DELETE(common.PathPlans+common.PathPlanID, c.Plans.DeletePlan())
+			memberTrips.GET(common.PathOutline, c.Outlines.GetOutline())
+			memberTrips.PUT(common.PathOutline, c.Outlines.SaveOutline())
+			memberTrips.POST(common.PathOutline+common.PathConfirm, c.Outlines.ConfirmOutline())
 			memberTrips.GET(common.PathLive, c.TripRun.Live())
 			memberTrips.GET(common.PathItineraryICS, c.TripRun.ExportItinerary())
 			memberTrips.Handle(common.MethodQuery, common.PathAdjustments+common.PathAlternatives, c.TripRun.Alternatives())
 			memberTrips.POST(common.PathAdjustments, c.TripRun.Propose())
+			memberTrips.POST(common.PathAdjustments+common.PathRest, c.Replans.ProposeRest())
 			memberTrips.POST(common.PathAdjustments+common.PathAdjustmentID+common.PathPost, c.TripRun.PostAdjustment())
 		}
 
@@ -238,6 +254,9 @@ func New(mw Middlewares, c Controllers, docs Docs) *gin.Engine {
 		if mw.RequireRunTool != nil {
 			agent.GET(common.PathFAQ, mw.RequireRunTool(middleware.AgentToolFAQ), c.Agent.FAQ())
 			agent.POST(common.PathSuggestItinerary, mw.RequireRunTool(middleware.AgentToolSuggestItinerary), c.Agent.SuggestItinerary())
+			agent.POST(common.PathDraftTrip, mw.RequireRunTool(middleware.AgentToolDraftTrip), c.Agent.DraftTrip())
+			agent.GET(common.PathPlaces, mw.RequireRunTool(middleware.AgentToolSearchPlaces), c.Agent.SearchPlaces())
+			agent.POST(common.PathAdjustItinerary, mw.RequireRunTool(middleware.AgentToolAdjustItinerary), c.TripRun.AgentAlternatives())
 		}
 		notifications := protected.Group(common.PathNotifications)
 		{

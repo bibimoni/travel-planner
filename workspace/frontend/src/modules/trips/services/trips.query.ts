@@ -30,14 +30,18 @@ export const useTrips = (filter: TripListFilter = {}) =>
     queryFn: () => tripsApi.list(filter),
   });
 
+export const useLeftTrips = () =>
+  useQuery({ queryFn: tripsApi.left, queryKey: ['trips', 'left'] });
+
 export const useTrip = (tripId: string) =>
   useQuery({
     queryKey: tripKeys.detail(tripId),
     queryFn: () => tripsApi.get(tripId),
   });
 
-export const useTripMembers = (tripId: string) =>
+export const useTripMembers = (tripId: string, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: tripKeys.members(tripId),
     queryFn: () => tripsApi.members(tripId),
   });
@@ -54,11 +58,11 @@ export const useTripInvitations = (tripId: string) =>
     queryFn: () => tripsApi.invitations(tripId),
   });
 
-export const useContacts = (q: string) =>
+export const useContacts = (q: string, tripId?: string) =>
   useQuery({
-    queryKey: tripKeys.contacts(q),
     placeholderData: keepPreviousData,
-    queryFn: () => tripsApi.contacts(q),
+    queryFn: () => tripsApi.contacts(q, tripId),
+    queryKey: [...tripKeys.contacts(q), tripId ?? null],
   });
 
 /** Everything trip-related is cheap to refetch; invalidate broadly. */
@@ -97,15 +101,17 @@ export const useQuickCreateTrip = () => {
 export const useUpdateTrip = (tripId: string) => {
   const invalidate = useInvalidateTrips();
   return useMutation({
-    onSuccess: invalidate,
-    mutationFn: (input: TripInfoInput) => tripsApi.update(tripId, input),
+    // A refused edit reloads too, so the form shows what someone else saved.
+    onSettled: invalidate,
+    mutationFn: (input: TripInfoInput & { revision?: string }) =>
+      tripsApi.update(tripId, input),
   });
 };
 
 export const useRemoveMember = (tripId: string) => {
   const invalidate = useInvalidateTrips();
   return useMutation({
-    onSuccess: invalidate,
+    onSettled: invalidate,
     meta: { skipErrorToast: true },
     mutationFn: (userId: string) => tripsApi.removeMember(tripId, userId),
   });
@@ -114,10 +120,19 @@ export const useRemoveMember = (tripId: string) => {
 export const useChangeRole = (tripId: string) => {
   const invalidate = useInvalidateTrips();
   return useMutation({
-    onSuccess: invalidate,
+    onSettled: invalidate,
     meta: { skipErrorToast: true },
     mutationFn: ({ role, userId }: { userId: string; role: GroupRole }) =>
       tripsApi.changeRole(tripId, userId, role),
+  });
+};
+
+export const useHandOverDeputy = (tripId: string) => {
+  const invalidate = useInvalidateTrips();
+  return useMutation({
+    onSettled: invalidate,
+    meta: { skipErrorToast: true },
+    mutationFn: (userId: string) => tripsApi.handOverDeputy(tripId, userId),
   });
 };
 
@@ -129,7 +144,7 @@ export const useLeaveTrip = (tripId: string) => {
     mutationFn: () => tripsApi.leave(tripId),
     onSuccess: () => {
       invalidate();
-      router.replace(ROUTES.DASHBOARD);
+      router.replace(ROUTES.TRIPS.LIST);
     },
   });
 };
@@ -148,14 +163,21 @@ export const useInvite = (tripId: string) => {
   return useMutation({
     onSuccess: invalidate,
     meta: { skipErrorToast: true },
-    mutationFn: (userIds: string[]) => tripsApi.invite(tripId, userIds),
+    mutationFn: ({
+      userIds,
+      expiresAt,
+    }: {
+      userIds: string[];
+      expiresAt?: string;
+    }) => tripsApi.invite(tripId, userIds, expiresAt),
   });
 };
 
 export const useRevokeInvitation = (tripId: string) => {
   const invalidate = useInvalidateTrips();
   return useMutation({
-    onSuccess: invalidate,
+    // An invitation answered a moment ago also has to leave the list.
+    onSettled: invalidate,
     mutationFn: (invitationId: string) =>
       tripsApi.revokeInvitation(tripId, invitationId),
   });
@@ -164,11 +186,13 @@ export const useRevokeInvitation = (tripId: string) => {
 export const useInviteLink = (tripId: string, enabled = true) =>
   useQuery({
     enabled,
+    // A stale "no link" would replace a link someone else has just made.
+    refetchOnMount: 'always',
     queryFn: () => tripsApi.inviteLink(tripId),
     queryKey: ['trips', tripId, 'invite-link'] as const,
   });
 
-/** Creating a new link revokes the old one (UC-04-0002 2.2). */
+/** A new link; the old one stops working (UC-04-0002 1.1, 2.2). */
 export const useCreateInviteLink = (tripId: string) => {
   const qc = useQueryClient();
   return useMutation({
@@ -176,3 +200,21 @@ export const useCreateInviteLink = (tripId: string) => {
     onSuccess: link => qc.setQueryData(['trips', tripId, 'invite-link'], link),
   });
 };
+
+/** Changes when the link stops working; the link stays (UC-04-0002 1.2). */
+export const useMoveInviteLink = (tripId: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    meta: { skipErrorToast: true },
+    onSuccess: link => qc.setQueryData(['trips', tripId, 'invite-link'], link),
+    mutationFn: (expiresAt: string) =>
+      tripsApi.moveInviteLink(tripId, expiresAt),
+  });
+};
+
+export const usePreviousTripPeople = (tripId: string, fromTripId: string) =>
+  useQuery({
+    enabled: !!fromTripId,
+    queryFn: () => tripsApi.previousTripPeople(tripId, fromTripId),
+    queryKey: ['trips', tripId, 'previous-people', fromTripId] as const,
+  });

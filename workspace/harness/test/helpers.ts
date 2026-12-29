@@ -69,6 +69,14 @@ export async function fakeGin(jobs: TestJob[], options: {
       tools.push({ name: "faq", token, query: url.searchParams.get("q") ?? "", body });
       return reply(response, 200, { success: true, data: { sections: "FAQ with link" } });
     }
+    if (url.pathname === "/api/v1/agent/places") {
+      tools.push({ name: "search_places", token, query: url.search, body });
+      return reply(response, 200, { success: true, data: { status: "ok", places: [] } });
+    }
+    if (url.pathname === "/api/v1/agent/draft-trip") {
+      tools.push({ name: "draft_trip", token, query: "", body });
+      return reply(response, 200, { success: true, data: { status: "needs_review", form: { kind: "trip_outline", questions: [] } } });
+    }
     if (url.pathname === "/api/v1/agent/suggest-itinerary") {
       tools.push({ name: "suggest_itinerary", token, query: "", body });
       if (options.suggestOutcome) {
@@ -103,7 +111,7 @@ export async function testConfig(apiUrl: string, overrides: Partial<HarnessConfi
     model: "fake", provider: "fake", runTimeoutMs: 2_000,
     flushIntervalMs: 10, cancelPollIntervalMs: 25, retryIntervalMs: 10,
     compactPromptPath, maxRunTokens: 100_000,
-    httpTimeoutMs: 1_000, maxConcurrentRuns: 2, maxToolCalls: 8, askUserMaxQuestions: 3,
+    httpTimeoutMs: 1_000, maxConcurrentRuns: 2, maxToolCalls: 8, askUserMaxQuestions: 3, debug: false,
     ...overrides,
   };
 }

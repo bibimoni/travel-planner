@@ -4,14 +4,12 @@ import type {
   Adjustment,
   Alternative,
   AdjustmentReason,
-  TrackingSettings,
   AlternativesResult,
 } from '@/modules/tracking/types';
 
 import { http, HttpResponse } from 'msw';
 
 import { ENDPOINTS } from '@/shared/constants/endpoints';
-import { DEFAULT_TRACKING } from '@/modules/tracking/types';
 
 import { PLACES } from '../fixtures/places';
 import { db, persist, toBrief, findUser } from '../db';
@@ -29,7 +27,7 @@ const fromMin = (m: number) =>
   `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 const trackingOf = (userId: string) =>
-  (db.tracking[userId] ??= { arrived: {}, settings: { ...DEFAULT_TRACKING } });
+  (db.tracking[userId] ??= { arrived: {} });
 
 const finalizedPlan = (tripId: string) =>
   db.plans[tripId]?.find(p => p.finalized && !p.deleted);
@@ -82,10 +80,11 @@ export const trackingHandlers = [
       );
     const days = db.itineraries[plan.id] ?? [];
     const t = trackingOf(user.id);
-    const live: LiveTrip = {
+    // The person's settings come from Gin, also for a demo trip.
+    const live: Omit<LiveTrip, 'settings'> = {
       days,
       planId: plan.id,
-      settings: t.settings,
+      status: trip.status,
       planLabel: plan.label,
       planTitle: plan.title,
       arrived: t.arrived[trip.id] ?? [],
@@ -93,33 +92,6 @@ export const trackingHandlers = [
       adjustments: [...(db.adjustments[trip.id] ?? [])].reverse(),
     };
     return ok(live);
-  }),
-
-  http.get(api(ENDPOINTS.USERS.TRACKING_SETTINGS), async () => {
-    const user = me();
-    if (!user) return unauthorized();
-    return ok(trackingOf(user.id).settings);
-  }),
-
-  // UC-08-0002 step 4: validate and save for this user only.
-  http.put(api(ENDPOINTS.USERS.TRACKING_SETTINGS), async ({ request }) => {
-    const user = me();
-    if (!user) return unauthorized();
-    const input = await body<TrackingSettings>(request);
-    if (
-      ![50, 100, 300].includes(input.radiusM) ||
-      ![10, 15, 30].includes(input.remindMinutes)
-    ) {
-      return fail(400, 'Giá trị không hợp lệ.', 'VALIDATION');
-    }
-    trackingOf(user.id).settings = {
-      gps: !!input.gps,
-      hints: !!input.hints,
-      radiusM: input.radiusM,
-      remindMinutes: input.remindMinutes,
-    };
-    persist();
-    return ok(trackingOf(user.id).settings);
   }),
 
   // UC-08-0001 3.1: "Tôi đã đến" when the location signal is not reliable.

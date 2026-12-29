@@ -7,6 +7,7 @@ import type { ChatMessage, TextMessage } from '@/modules/chat/types';
 import { useState } from 'react';
 
 import Link from 'next/link';
+import { toast } from 'sonner';
 import {
   FlagIcon,
   InfoIcon,
@@ -14,7 +15,6 @@ import {
   RouteIcon,
   UsersIcon,
   ReplyIcon,
-  PencilIcon,
   Trash2Icon,
   SparklesIcon,
   PaperclipIcon,
@@ -22,21 +22,22 @@ import {
 } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
-import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { Button } from '@/shared/components/ui/button';
 import { RichText } from '@/shared/components/RichText';
+import { downloadMatrixAttachment } from '@/shared/lib/matrix';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
+import { useDeleteMessage } from '@/modules/chat/services/chat.query';
 import { nameColor, UserAvatar } from '@/shared/components/UserAvatar';
 import { formatVnd, formatTime, formatBytes } from '@/shared/lib/format';
 import { DeclarationReview } from '@/modules/declarations/components/DeclarationReview';
+import { AssistantMarkdown } from '@/modules/assistant-mock/components/AssistantMarkdown';
 import { useConfirmDeclaration } from '@/modules/declarations/services/declarations.query';
-import {
-  useEditMessage,
-  useDeleteMessage,
-} from '@/modules/chat/services/chat.query';
+import { useAssistantKeptPlans } from '@/modules/assistant-mock/components/AssistantPlanResults';
 
 import { PollCard } from './PollCard';
+import { KeptPlanCard } from './KeptPlanCard';
 
 type MessageItemProps = {
   me: UserBrief;
@@ -48,6 +49,25 @@ type MessageItemProps = {
   onOpenPlan: (planId: string) => void;
   onReply: (m: TextMessage | Extract<ChatMessage, { kind: 'event' }>) => void;
 };
+
+/** Set by Gin on the assistant's public answers; only the server can post notices. */
+const AI_PREFIX = 'HarmoTrek AI: ';
+
+/** A kept-plan notice of the server: who kept it, its name and its id (UC-07-0002). */
+export const keptOf = (text: string) =>
+  /^([\s\S]+?) đã lưu phương án “([\s\S]+)”\. Xem phương án tại \S*\/plans\/([\w-]+)$/.exec(
+    text
+  );
+
+/** The server ends a proposal's notice with where to read and apply it. */
+export const proposalOf = (text: string) =>
+  /^([\s\S]+) Trưởng nhóm xem và áp dụng tại \S*\/live\?adjustment=([\w-]+)$/.exec(
+    text
+  );
+
+/** The server says it suggested again after the nhóm changed (UC-07-0001 1.2). */
+export const resuggestedOf = (text: string) =>
+  /^([\s\S]+) Xem ở tab Lịch trình: \S*\/trips\/[\w-]+\/itinerary$/.exec(text);
 
 /** Icon for a system update, from what it is about. */
 function EventIcon({ text }: { text: string }) {
@@ -69,23 +89,77 @@ export function MessageItem(props: MessageItemProps) {
     case 'text':
       return <TextBubble {...props} message={m} />;
     case 'event':
-      return (
-        <div className='group/msg flex items-center justify-center gap-1.5'>
-          <p className='inline-flex max-w-[92%] items-start gap-2 rounded-2xl border border-border/70 bg-card/80 px-3 py-1.5 text-left text-xs text-muted-foreground'>
-            <EventIcon text={m.text} />
-            <span>{m.text}</span>
-          </p>
-          {!props.readOnly && (
-            <button
-              onClick={() => props.onReply(m)}
-              aria-label='Trả lời tin nhắn hệ thống'
-              className='text-muted-foreground opacity-0 transition-opacity group-hover/msg:opacity-100 focus-visible:opacity-100'
-            >
-              <ReplyIcon className='size-3.5' />
-            </button>
-          )}
-        </div>
-      );
+      if (m.text.startsWith(AI_PREFIX))
+        return (
+          <div className='max-w-xl space-y-1'>
+            <p className='flex items-center gap-1.5 text-xs font-semibold text-primary'>
+              <span className='grid size-6 place-items-center rounded-full bg-primary/10'>
+                <SparklesIcon aria-hidden className='size-3.5' />
+              </span>
+              HarmoTrek AI
+            </p>
+            <div className='rounded-xl border bg-card px-3 py-2 text-sm'>
+              <AssistantMarkdown text={m.text.slice(AI_PREFIX.length)} />
+            </div>
+          </div>
+        );
+      {
+        const proposal = proposalOf(m.text);
+        const kept = keptOf(m.text);
+        const resuggested = resuggestedOf(m.text);
+        const line = (
+          <div className='group/msg flex items-center justify-center gap-1.5'>
+            <p className='inline-flex max-w-[92%] items-start gap-2 rounded-2xl border border-border/70 bg-card/80 px-3 py-1.5 text-left text-xs text-muted-foreground'>
+              <EventIcon text={m.text} />
+              <span>
+                {proposal ? (
+                  <>
+                    {proposal[1]}{' '}
+                    <Link
+                      className='font-bold text-primary hover:underline'
+                      href={ROUTES.TRIPS.LIVE(props.tripId, proposal[2])}
+                    >
+                      Mở đề xuất
+                    </Link>
+                  </>
+                ) : resuggested ? (
+                  <>
+                    {resuggested[1]}{' '}
+                    <Link
+                      className='font-bold text-primary hover:underline'
+                      href={ROUTES.TRIPS.TAB(props.tripId, 'itinerary')}
+                    >
+                      Mở lịch trình
+                    </Link>
+                  </>
+                ) : kept ? (
+                  `${kept[1]} đã lưu phương án “${kept[2]}”.`
+                ) : (
+                  m.text
+                )}
+              </span>
+            </p>
+            {!props.readOnly && (
+              <button
+                onClick={() => props.onReply(m)}
+                aria-label='Trả lời tin nhắn hệ thống'
+                className='text-muted-foreground opacity-0 transition-opacity group-hover/msg:opacity-100 focus-visible:opacity-100'
+              >
+                <ReplyIcon className='size-3.5' />
+              </button>
+            )}
+          </div>
+        );
+        return kept ? (
+          <KeptPlanCard
+            fallback={line}
+            planId={kept[3]!}
+            tripId={props.tripId}
+          />
+        ) : (
+          line
+        );
+      }
     case 'poll':
       return (
         <div className='max-w-xl'>
@@ -207,31 +281,14 @@ function TextBubble({
   message: m,
 }: MessageItemProps & { message: TextMessage }) {
   const own = m.author.id === me.id;
-  const edit = useEditMessage(tripId);
   const del = useDeleteMessage(tripId);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(m.text);
-  const [error, setError] = useState<null | string>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-
-  const save = () => {
-    // Unchanged text keeps the message as it was, with no "edited" mark.
-    if (draft.trim() === m.text) return setEditing(false);
-    edit.mutate(
-      { id: m.id, text: draft },
-      {
-        onError: e => setError(ApiError.from(e).message),
-        onSuccess: () => {
-          setEditing(false);
-          setError(null);
-        },
-      }
-    );
-  };
+  const kept = useAssistantKeptPlans(tripId, isGinTripId(tripId)).data;
+  const gonePlan = kept && ((id: string) => !kept.some(p => p.id === id));
 
   return (
     <div className={cn('group/msg flex gap-2.5', own && 'flex-row-reverse')}>
-      {!own && <UserAvatar size='md' user={m.author} className='mt-5' />}
+      <UserAvatar size='md' user={m.author} className='mt-5' />
       <div
         className={cn(
           'flex min-w-0 flex-1 flex-col',
@@ -244,145 +301,127 @@ function TextBubble({
             own && 'flex-row-reverse'
           )}
         >
-          {!own && (
-            <strong className={cn('text-sm font-bold', nameColor(m.author.id))}>
-              {m.author.fullName}
-            </strong>
-          )}
+          <strong className={cn('text-sm font-bold', nameColor(m.author.id))}>
+            {own ? 'Bạn' : m.author.fullName}
+          </strong>
           {formatTime(m.sentAt)}
           {m.edited && !m.deleted && <span>· đã chỉnh sửa</span>}
         </p>
 
-        {m.deleted ? (
-          <p className='inline-block rounded-lg border border-dashed px-3 py-2 text-sm text-subtle-foreground italic'>
-            Tin nhắn đã bị xóa
-          </p>
-        ) : editing ? (
-          <div className='max-w-xl'>
-            <textarea
-              rows={2}
-              autoFocus
-              value={draft}
-              onChange={e => setDraft(e.target.value)}
-              className='w-full resize-none rounded-md border border-input bg-card p-2 text-sm outline-none focus-visible:border-brand focus-visible:ring-1 focus-visible:ring-brand'
-              onKeyDown={e => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  save();
-                }
-                if (e.key === 'Escape') setEditing(false);
-              }}
-            />
-            {error && (
-              <p role='alert' className='text-xs text-destructive-text'>
-                {error}
-              </p>
-            )}
-            <div className='mt-1 flex gap-2'>
-              <Button size='xs' onClick={save} disabled={edit.isPending}>
-                Lưu
-              </Button>
-              <Button
-                size='xs'
-                variant='ghost'
-                onClick={() => {
-                  setEditing(false);
-                  setDraft(m.text);
-                  setError(null);
-                }}
-              >
-                Hủy
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div
-            className={cn(
-              'inline-block max-w-[85%] px-3.5 py-2 text-[15px]',
-              own
-                ? 'rounded-2xl rounded-tr-md bg-primary text-white'
-                : 'rounded-2xl rounded-tl-md border border-border/60 bg-card shadow-card'
-            )}
-          >
-            {m.replyTo && (
-              <p
-                className={cn(
-                  'mb-1.5 rounded border-l-2 px-2 py-1 text-xs',
-                  own
-                    ? 'border-white/70 bg-white/15 text-white/90'
-                    : 'border-primary bg-secondary text-muted-foreground'
-                )}
-              >
-                <strong>{m.replyTo.authorName}</strong>:{' '}
-                <RichText onDark={own} text={m.replyTo.text} />
-              </p>
-            )}
-            {m.text && (
-              <RichText
-                onDark={own}
-                text={m.text}
-                className='break-words whitespace-pre-wrap'
-              />
-            )}
-            {!!m.attachments?.length && (
-              <ul className={cn('space-y-1', m.text && 'mt-2')}>
-                {m.attachments.map(f => (
-                  <li
-                    key={f.id}
-                    className={cn(
-                      'flex items-center gap-2 rounded px-2 py-1 text-sm',
-                      own ? 'bg-white/15' : 'bg-secondary'
-                    )}
-                  >
-                    <PaperclipIcon className='size-3.5 shrink-0' />
-                    <span className='min-w-0 flex-1 truncate font-medium'>
-                      {f.name}
-                    </span>
-                    <span
+        <div
+          className={cn(
+            'flex max-w-[85%] items-center gap-2',
+            own && 'flex-row-reverse'
+          )}
+        >
+          {m.deleted ? (
+            <p className='inline-block rounded-lg border border-dashed px-3 py-2 text-sm text-subtle-foreground italic'>
+              Tin nhắn đã bị xóa
+            </p>
+          ) : (
+            <div
+              className={cn(
+                'inline-block min-w-0 px-4 py-2.5 text-[15px]',
+                own
+                  ? 'rounded-2xl rounded-tr-md bg-primary text-white'
+                  : 'rounded-2xl rounded-tl-md border border-border/60 bg-card shadow-card'
+              )}
+            >
+              {m.replyTo && (
+                <p
+                  className={cn(
+                    'mb-1.5 rounded border-l-2 px-2 py-1 text-xs',
+                    own
+                      ? 'border-white/70 bg-white/15 text-white/90'
+                      : 'border-primary bg-secondary text-muted-foreground'
+                  )}
+                >
+                  <strong>{m.replyTo.authorName}</strong>:{' '}
+                  <RichText
+                    onDark={own}
+                    gonePlan={gonePlan}
+                    text={m.replyTo.text}
+                  />
+                </p>
+              )}
+              {m.text && (
+                <RichText
+                  onDark={own}
+                  text={m.text}
+                  gonePlan={gonePlan}
+                  className='break-words whitespace-pre-wrap'
+                />
+              )}
+              {!!m.attachments?.length && (
+                <ul className={cn('space-y-1', m.text && 'mt-2')}>
+                  {m.attachments.map(f => (
+                    <li
+                      key={f.id}
                       className={cn(
-                        'tnum shrink-0 text-xs',
-                        own ? 'text-white/75' : 'text-muted-foreground'
+                        'flex items-center gap-2 rounded px-2 py-1 text-sm',
+                        own ? 'bg-white/15' : 'bg-secondary'
                       )}
                     >
-                      {formatBytes(f.sizeBytes)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+                      <PaperclipIcon className='size-3.5 shrink-0' />
+                      {f.url.startsWith('mxc://') ? (
+                        <button
+                          type='button'
+                          title={`Tải ${f.name}`}
+                          className='min-w-0 flex-1 truncate text-left font-medium underline'
+                          onClick={() => {
+                            void downloadMatrixAttachment(f.url, f.name).catch(
+                              () => {
+                                toast.error('Chưa tải được tệp đính kèm.');
+                              }
+                            );
+                          }}
+                        >
+                          {f.name}
+                        </button>
+                      ) : (
+                        <span className='min-w-0 flex-1 truncate font-medium'>
+                          {f.name}
+                        </span>
+                      )}
+                      <span
+                        className={cn(
+                          'tnum shrink-0 text-xs',
+                          own ? 'text-white/75' : 'text-muted-foreground'
+                        )}
+                      >
+                        {formatBytes(f.sizeBytes)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
-        {!m.deleted && !editing && !readOnly && (
-          <div className='mt-1 flex gap-3 text-xs text-muted-foreground opacity-0 transition-opacity group-hover/msg:opacity-100 focus-within:opacity-100'>
-            <button
-              onClick={() => onReply(m)}
-              className='flex items-center gap-1 hover:text-foreground'
-            >
-              <ReplyIcon className='size-3.5' /> Trả lời
-            </button>
-            {/* Only the author edits or deletes; nobody else, not even the leader (FR-55, FR-56). */}
-            {own && (
-              <>
-                <button
-                  className='flex items-center gap-1 hover:text-foreground'
-                  onClick={() => {
-                    setDraft(m.text);
-                    setEditing(true);
-                  }}
-                >
-                  <PencilIcon className='size-3.5' /> Sửa
-                </button>
-                <button
-                  onClick={() => setConfirmDelete(true)}
-                  className='flex items-center gap-1 hover:text-destructive-text'
-                >
-                  <Trash2Icon className='size-3.5' /> Xóa
-                </button>
-              </>
-            )}
-          </div>
-        )}
+          {!m.deleted && !readOnly && (
+            <div className='flex shrink-0 gap-2 text-xs text-muted-foreground opacity-0 transition-opacity group-hover/msg:opacity-100 focus-within:opacity-100'>
+              <button
+                onClick={() => onReply(m)}
+                className='flex items-center gap-1 hover:text-foreground'
+              >
+                <ReplyIcon className='size-4' />
+                <span className='sr-only'>Trả lời</span>
+              </button>
+              {/* Only the author deletes; nobody else, not even the leader (FR-56). */}
+              {own && (
+                <>
+                  <button
+                    onClick={() => setConfirmDelete(true)}
+                    className='flex items-center gap-1 hover:text-destructive-text'
+                  >
+                    <Trash2Icon className='size-4' />
+                    <span className='sr-only'>Xóa</span>
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
       </div>
       <ConfirmDialog
         destructive

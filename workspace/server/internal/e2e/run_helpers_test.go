@@ -19,9 +19,48 @@ type liveTrip struct {
 		Day   int        `json:"day"`
 		Date  string     `json:"date"`
 		Items []liveStop `json:"items"`
+		Rest  bool       `json:"rest"`
+		// Sunrise, Sunset and Holiday are only there for a day with stops.
+		Sunrise string `json:"sunrise"`
+		Sunset  string `json:"sunset"`
+		Holiday string `json:"holiday"`
 	} `json:"days"`
-	Settings    trackingSettings `json:"settings"`
-	Adjustments []adjustment     `json:"adjustments"`
+	Stays       []outlineStay     `json:"stays"`
+	Transfers   []outlineTransfer `json:"transfers"`
+	Dropped     []outlineTransfer `json:"dropped_transfers"`
+	Settings    trackingSettings  `json:"settings"`
+	Adjustments []adjustment      `json:"adjustments"`
+	Warnings    []tripWarning     `json:"warnings"`
+	LiveData    struct {
+		Traffic   string     `json:"traffic"`
+		Weather   string     `json:"weather"`
+		CheckedAt *time.Time `json:"checked_at"`
+		Credits   []struct {
+			Source string `json:"source"`
+			URL    string `json:"url"`
+		} `json:"credits"`
+	} `json:"live_data"`
+}
+
+type tripWarning struct {
+	ID       string        `json:"id"`
+	PlanID   string        `json:"plan_id"`
+	Urgent   bool          `json:"urgent"`
+	Problems []liveProblem `json:"problems"`
+}
+
+type liveProblem struct {
+	Kind    string `json:"kind"`
+	Text    string `json:"text"`
+	Urgent  bool   `json:"urgent"`
+	Source  string `json:"source"`
+	Day     int    `json:"day"`
+	Seq     int    `json:"seq"`
+	PlaceID string `json:"place_id"`
+	Options []struct {
+		alternative
+		TravelMode string `json:"travel_mode"`
+	} `json:"options"`
 }
 
 type liveStop struct {

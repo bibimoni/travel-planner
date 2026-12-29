@@ -145,6 +145,21 @@ func presentDeclaration(requirement model.PersonalRequirement) declarationRespon
 	}
 }
 
+// GetDeclaration reads the caller's declaration of UC-05-0008.
+//
+//	@Summary	Get the caller's declaration for a trip
+//	@Tags		requirements
+//	@Produce	json
+//	@Param		trip_id	path		string	true	"Trip id (UUID)"
+//	@Success	200		{object}	response.OKBody{data=declarationResponse}
+//	@Failure	401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
+//	@Security	BearerAuth
+//	@Router		/api/v1/trips/{trip_id}/requirements/me [get]
+func (rc *RequirementController) GetDeclaration() gin.HandlerFunc {
+	return Invoke(toGetTripInput, rc.uc.GetDeclaration, writeDeclaration)
+}
+
 // DeclarationStatuses implements UC-05-0010.
 //
 //	@Summary	List the members' declaration statuses

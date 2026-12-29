@@ -1,19 +1,20 @@
+import type { LeafletLeg } from '@/shared/components/LeafletMap';
 import type { Vnd, IsoDate, UserBrief } from '@/shared/types/domain';
 
 /** A phương án kept in the trip (UC-07-0002). */
 export type KeptPlan = {
   id: string;
-  /** "A", "B"… */
+  /** "A", "B"…; empty for a plan from Gin, which goes by its title. */
   label: string;
   title: string;
-  /** 0–100, how well the plan fits the group's declarations. */
-  fitScore: number;
   dayCount: number;
+  /** 0–100, how well the plan fits the group's declarations; Gin does not compute it. */
+  fitScore?: number;
   keptBy: UserBrief;
   stopCount: number;
-  walkingKm: number;
   /** Soft-deleted (UC-07-0003): hidden from lists, references show "không còn". */
   deleted?: boolean;
+  walkingKm?: number;
   costPerPerson: Vnd;
   /** This plan is the trip's effective itinerary (UC-07-0006). */
   finalized?: boolean;
@@ -24,6 +25,10 @@ export type KeptPlan = {
 export type ItineraryStop = {
   id: string;
   cost?: Vnd;
+  /** Real position and day number, from Gin only. */
+  lat?: number;
+  lon?: number;
+  day?: number;
   time: string;
   order: number;
   /** Map position in percent of the static map, until a map lib is chosen. */
@@ -89,4 +94,17 @@ export type SuggestionResult = {
   /** Why nothing could be planned, when `suggestions` is empty. */
   explanation?: null | string;
   suggestions: PlanSuggestion[];
+};
+
+/** The roads of a phương án, one list of chặng per day. */
+export type PlanPaths = {
+  planId: string;
+  days: {
+    day: number;
+    legs: (LeafletLeg & {
+      mode?: string;
+      toPlaceId: string;
+      fromPlaceId: string;
+    })[];
+  }[];
 };

@@ -14,6 +14,24 @@ type ConditionSet struct {
 	Unapplied []ConditionNote   `json:"unapplied"`
 }
 
+// effectsOnly drops the words of the members' notes: what a condition does is enough to apply it again.
+func (c ConditionSet) effectsOnly() ConditionSet {
+	out := ConditionSet{Members: make([]ConditionMember, 0, len(c.Members)), Unapplied: []ConditionNote{}}
+	for _, member := range c.Members {
+		kept := ConditionMember{Member: member.Member}
+		for _, condition := range member.Conditions {
+			effects := make([]ConditionEffect, 0, len(condition.Effects))
+			for _, effect := range condition.Effects {
+				effect.Why = ""
+				effects = append(effects, effect)
+			}
+			kept.Conditions = append(kept.Conditions, MemberCondition{Effects: effects})
+		}
+		out.Members = append(out.Members, kept)
+	}
+	return out
+}
+
 type ConditionMember struct {
 	Member     string            `json:"member"`
 	Conditions []MemberCondition `json:"conditions"`
@@ -117,6 +135,8 @@ type conditionResolution struct {
 	excluded      map[string]bool
 	avoidHours    []conditionAvoidHours
 	maxLegMinutes map[string]float64
+	// earliestMinute is the minute of the clock the whole nhóm leaves at the earliest; the latest wish counts.
+	earliestMinute float64
 }
 
 type conditionInput struct {
@@ -129,7 +149,7 @@ type conditionInput struct {
 	tagRules        []PlaceTagRule
 }
 
-var quantifiedConditionKinds = []string{"fatigue_scale", "value_factor", "max_leg_minutes"}
+var quantifiedConditionKinds = []string{"fatigue_scale", "value_factor", "max_leg_minutes", "day_start"}
 
 func resolveConditions(in conditionInput) (conditionResolution, error) {
 	resolved := conditionResolution{
@@ -200,7 +220,7 @@ func resolveConditions(in conditionInput) (conditionResolution, error) {
 						Text: fmt.Sprintf("Tác động suy ra từ ghi chú của %s khác mức %s đã chọn nhưng vẫn nằm trong giới hạn an toàn.", name, effect.Level)})
 				}
 				normalizedCondition.Effects = append(normalizedCondition.Effects, normalized)
-				view.Effects = append(view.Effects, PlanConditionEffect{Kind: effect.Kind, Level: effect.Level, Text: conditionEffectSentence(effect.Kind)})
+				view.Effects = append(view.Effects, PlanConditionEffect{Kind: effect.Kind, Level: effect.Level, Text: conditionEffectSentence(normalized)})
 				applyConditionEffect(&resolved, requestedExclusions, member.Member, normalized)
 			}
 			if len(normalizedCondition.Effects) > 0 {
@@ -229,14 +249,14 @@ func conditionNotes(inferred *ConditionSet) []ConditionNote {
 
 func validateConditionEffect(effect ConditionEffect, limits ConditionLimits) *ConditionIssue {
 	switch effect.Kind {
-	case "fatigue_scale", "value_factor", "max_leg_minutes":
+	case "fatigue_scale", "value_factor", "max_leg_minutes", "day_start":
 		bounds, ok := limits.Effects[effect.Kind]
 		_, hasLevel := bounds.Levels[effect.Level]
 		if !ok || !hasLevel {
 			return &ConditionIssue{Field: "inferred", Rule: "INVALID_LEVEL", Got: effect.Level,
 				Message: "Mức tác động phải là nhẹ, vừa hoặc nặng."}
 		}
-		// fatigue_scale and max_leg_minutes act on the member/group as a whole; a place match
+		// fatigue_scale, max_leg_minutes and day_start act on the member/group as a whole; a place match
 		// would be silently dropped, so the model is asked to use a place effect instead.
 		if effect.Kind != "value_factor" && effect.Match != nil {
 			return &ConditionIssue{Field: "inferred", Rule: "MATCH_NOT_SUPPORTED", Got: effect.Match,
@@ -300,6 +320,8 @@ func applyConditionEffect(resolved *conditionResolution, exclusions map[string]b
 		if current, ok := resolved.maxLegMinutes[memberID]; !ok || value < current {
 			resolved.maxLegMinutes[memberID] = value
 		}
+	case "day_start":
+		resolved.earliestMinute = max(resolved.earliestMinute, math.Round(*effect.Value*60))
 	}
 }
 
@@ -354,8 +376,8 @@ func conditionCaps(resolved *conditionResolution, exclusionTags map[string]bool,
 	}
 }
 
-func conditionEffectSentence(kind string) string {
-	switch kind {
+func conditionEffectSentence(effect ConditionEffect) string {
+	switch effect.Kind {
 	case "fatigue_scale":
 		return "Nên đi lại và tham quan với cường độ nhẹ nhàng hơn."
 	case "value_factor":
@@ -366,6 +388,9 @@ func conditionEffectSentence(kind string) string {
 		return "Tránh những địa điểm không phù hợp trong khung giờ bất lợi."
 	case "max_leg_minutes":
 		return "Giữ mỗi chặng di chuyển đủ ngắn để nghỉ ngơi."
+	case "day_start":
+		minute := int(math.Round(*effect.Value * 60))
+		return fmt.Sprintf("Không rời khách sạn trước %02d:%02d mỗi ngày.", minute/60, minute%60)
 	default:
 		return "Điều chỉnh lịch trình theo tình trạng đã ghi nhận."
 	}

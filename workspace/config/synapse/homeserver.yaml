@@ -57,3 +57,14 @@ jwt_config:
   secret: "${MATRIX_JWT_SECRET}"
   algorithm: HS256
 refreshable_access_token_lifetime: 5m
+
+# The web logs in again on every page load, and a nhóm on one Wi-Fi shares an address. Only a token
+# signed by Gin API logs in, so the defaults (5, then one in 5 minutes) would only lock members out.
+# The limit on failed logins keeps its default.
+rc_login:
+  address:
+    per_second: 1
+    burst_count: 60
+  account:
+    per_second: 0.2
+    burst_count: 20

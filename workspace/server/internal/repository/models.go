@@ -25,17 +25,18 @@ type conversationRow struct {
 func (conversationRow) TableName() string { return "conversations" }
 
 type tripRow struct {
-	TripID      string           `gorm:"column:trip_id;type:uuid;primaryKey;default:gen_random_uuid()"`
-	GroupID     string           `gorm:"column:group_id;type:uuid"`
-	Name        string           `gorm:"column:name"`
-	Description *string          `gorm:"column:description"`
-	Status      model.TripStatus `gorm:"column:status;default:planning"`
-	CoverURL    *string          `gorm:"column:cover_url"`
-	StartDate   *time.Time       `gorm:"column:start_date;type:date"`
-	EndDate     *time.Time       `gorm:"column:end_date;type:date"`
-	CreatedAt   time.Time        `gorm:"column:created_at;default:now()"`
-	ArchivedAt  *time.Time       `gorm:"column:archived_at"`
-	ScheduleID  *string          `gorm:"column:schedule_id;type:uuid"`
+	TripID        string           `gorm:"column:trip_id;type:uuid;primaryKey;default:gen_random_uuid()"`
+	GroupID       string           `gorm:"column:group_id;type:uuid"`
+	Name          string           `gorm:"column:name"`
+	Description   *string          `gorm:"column:description"`
+	Status        model.TripStatus `gorm:"column:status;default:planning"`
+	CoverURL      *string          `gorm:"column:cover_url"`
+	StartDate     *time.Time       `gorm:"column:start_date;type:date"`
+	EndDate       *time.Time       `gorm:"column:end_date;type:date"`
+	CreatedAt     time.Time        `gorm:"column:created_at;default:now()"`
+	ArchivedAt    *time.Time       `gorm:"column:archived_at"`
+	ScheduleID    *string          `gorm:"column:schedule_id;type:uuid"`
+	DestinationID *string          `gorm:"column:destination_id;type:uuid"`
 
 	Conversation conversationRow `gorm:"foreignKey:GroupID;references:GroupID"`
 }
@@ -66,6 +67,9 @@ func (r tripRow) toModel() model.Trip {
 	}
 	if r.ScheduleID != nil {
 		t.ScheduleID = *r.ScheduleID
+	}
+	if r.DestinationID != nil {
+		t.DestinationID = *r.DestinationID
 	}
 	return t
 }

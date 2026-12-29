@@ -26,7 +26,7 @@ func NewGroupController(uc usecase.GroupUsecase) *GroupController { return &Grou
 //	@Failure	403		{object}	response.ErrorBody	"FORBIDDEN; ACCOUNT_LOCKED"
 //	@Failure	404		{object}	response.ErrorBody	"TRIP_NOT_FOUND"
 //	@Failure	409		{object}	response.ErrorBody	"TRIP_EDIT_CONFLICT; TRIP_ARCHIVED; TRIP_DATES_LOCKED"
-//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.name: REQUIRED, TOO_LONG; errors.start_date, errors.end_date: REQUIRED, INVALID_FORMAT; errors.end_date: INVALID"
+//	@Failure	422		{object}	response.ErrorBody	"INVALID_INPUT; errors.name: REQUIRED, TOO_LONG; errors.start_date, errors.end_date: REQUIRED, INVALID_FORMAT; errors.end_date, errors.destination_id: INVALID"
 //	@Failure	500		{object}	response.ErrorBody	"INTERNAL_ERROR"
 //	@Security	BearerAuth
 //	@Router		/api/v1/trips/{trip_id} [patch]
@@ -181,7 +181,8 @@ type editTripRequest struct {
 	Name        *string `json:"name"`
 	Description *string `json:"description"`
 	// CoverURL removes the cover when sent empty.
-	CoverURL *string `json:"cover_url"`
+	CoverURL      *string `json:"cover_url"`
+	DestinationID *string `json:"destination_id"`
 	// StartDate and EndDate are YYYY-MM-DD; send both empty to remove the days.
 	StartDate *string `json:"start_date"`
 	EndDate   *string `json:"end_date"`
@@ -207,7 +208,7 @@ func toEditTripInput(c *gin.Context) (*usecase.EditTripInput, error) {
 	}
 	return &usecase.EditTripInput{UserID: principal.UserID, TripID: c.Param(common.ParamTripID),
 		Name: req.Name, Description: req.Description,
-		CoverURL: req.CoverURL, Revision: req.Revision, StartDate: req.StartDate, EndDate: req.EndDate}, nil
+		CoverURL: req.CoverURL, DestinationID: req.DestinationID, Revision: req.Revision, StartDate: req.StartDate, EndDate: req.EndDate}, nil
 }
 
 func toMemberActionInput(c *gin.Context) (*usecase.MemberActionInput, error) {

@@ -49,7 +49,7 @@ test("run errors start the run when necessary and suppress RUN_FINISHED", () => 
     ...translate({ type: "agent_settled", aborted: false }),
   ];
   assert.deepEqual(output.map((event) => event.type), [EventType.RUN_STARTED, EventType.RUN_ERROR]);
-  assert.equal(output[1]?.message, "provider down");
+  assert.equal(output[1]?.message, "Đã có lỗi xảy ra, vui lòng thử lại.");
 });
 
 test("a suggest_itinerary review form ends the paused run as finished, not cancelled", () => {
@@ -110,6 +110,11 @@ test("Gin tools use only this run token and return the service data", async () =
   try {
     const faq = await callGinTool(gin.url, "run-token-A", "faq", { q: "giữ phương án" }, 1_000);
     const plans = await callGinTool(gin.url, "run-token-A", "suggest_itinerary", { days: 2 }, 1_000);
+    await callGinTool(gin.url, "run-token-A", "search_places", { q: "biển & hải sản", category: "restaurant" }, 1_000);
+    const search = new URLSearchParams(gin.tools.at(-1)!.query);
+    assert.deepEqual([search.get("q"), search.get("category"), search.has("destination")], ["biển & hải sản", "restaurant", false]);
+    await callGinTool(gin.url, "run-token-A", "draft_trip", { stays: [{ destination: "Hà Nội", days: 3 }] }, 1_000);
+    assert.deepEqual(JSON.parse(gin.tools.at(-1)?.body ?? "{}"), { stays: [{ destination: "Hà Nội", days: 3 }] });
     assert.deepEqual(faq, { sections: "FAQ with link" });
     assert.deepEqual(plans, { plans: ["solver-plan"] });
     assert.equal(gin.tools[0]?.token, "run-token-A");
@@ -119,4 +124,20 @@ test("Gin tools use only this run token and return the service data", async () =
   } finally {
     await gin.close();
   }
+});
+
+// Pi words the abort differently when the next model call had not begun to stream yet.
+test("stopping a run for its form is never a run error, however the abort is worded", () => {
+  const translator = new EventTranslator(ids, 8);
+  const translate = (event: any) => translator.translate(event);
+  translate({
+    type: "tool_execution_end", toolCallId: "s1", toolName: "suggest_itinerary", isError: false,
+    result: { content: [{ type: "text", text: "{}" }], details: { status: "needs_review", form: { questions: [] } } },
+  });
+  const output = [
+    ...translate({ type: "message_update", assistantMessageEvent: { type: "error", error: "This operation was aborted" } }),
+    ...translate({ type: "message_end", message: { role: "assistant", stopReason: "error", errorMessage: "This operation was aborted" } }),
+    ...translate({ type: "agent_settled", aborted: true }),
+  ];
+  assert.deepEqual(output.map((event) => event.type), [EventType.RUN_STARTED, EventType.RUN_FINISHED]);
 });
