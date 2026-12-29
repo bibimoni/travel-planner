@@ -19,6 +19,70 @@ const STATUS = {
   none: { label: 'Chưa khai báo', cls: 'bg-secondary text-muted-foreground' },
 };
 
+const PREFIX_LABELS: [RegExp, string][] = [
+  [/^rảnh\s+/i, 'Rảnh'],
+  [/^ngân sách\s+/i, 'Ngân sách'],
+  [/^phải đến\s+/i, 'Phải đến'],
+  [/^muốn đến\s+/i, 'Muốn đến'],
+];
+
+function SharedSummaryList({ summary }: { summary: string }) {
+  const parts = summary
+    .split(/\s*·\s*/)
+    .flatMap(part => part.split(/\s*;\s*/))
+    .map(s => s.trim())
+    .filter(Boolean);
+
+  const rows: { label: string; value: string }[] = [];
+  const tags: string[] = [];
+
+  for (const part of parts) {
+    const matched = PREFIX_LABELS.find(([re]) => re.test(part));
+    if (matched) {
+      rows.push({ label: matched[1], value: part.replace(matched[0], '') });
+      continue;
+    }
+    const colon = part.indexOf(': ');
+    if (colon > 0 && colon < 28) {
+      rows.push({
+        label: part.slice(0, colon),
+        value: part.slice(colon + 2),
+      });
+      continue;
+    }
+    tags.push(part);
+  }
+
+  return (
+    <div className='mt-2 space-y-2'>
+      {rows.length > 0 && (
+        <dl className='space-y-1.5 text-xs'>
+          {rows.map((row, idx) => (
+            <div key={`${row.label}-${idx}`} className='leading-relaxed'>
+              <dt className='inline font-medium text-muted-foreground'>
+                {row.label}:{' '}
+              </dt>
+              <dd className='inline text-foreground'>{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {tags.length > 0 && (
+        <div className='flex flex-wrap gap-1.5'>
+          {tags.map((tag, idx) => (
+            <span
+              key={`${tag}-${idx}`}
+              className='rounded-md bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground'
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * UC-05-0010: everyone's declaration status. Only fields people chose to
  * share are listed; a draft shows no values at all.
@@ -64,9 +128,7 @@ export function GroupDeclarationStatus({
                 </span>
               </p>
               {m.status === 'confirmed' && m.sharedSummary && (
-                <p className='text-muted-foreground'>
-                  Chia sẻ: {m.sharedSummary}
-                </p>
+                <SharedSummaryList summary={m.sharedSummary} />
               )}
               {m.status === 'confirmed' && m.privateSummary && (
                 <p className='text-[13px] text-subtle-foreground'>
