@@ -28,9 +28,7 @@ import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { useTrip } from '@/modules/trips/services/trips.query';
-import { toMemberFit } from '@/modules/plans/services/plans.gin';
 import { LazyLeafletMap } from '@/shared/components/LazyLeafletMap';
-import { MemberFitList } from '@/modules/plans/components/MemberFitList';
 import { formatVnd, formatTime, formatWeekdayDate } from '@/shared/lib/format';
 
 import { useMapPlaces } from '../useMapPlaces';
@@ -262,8 +260,6 @@ export function GinPlanDetail({
           Phương án này không chốt được nữa.
         </FormAlert>
       )}
-
-      {!!p.fits?.length && <MemberFitList fits={toMemberFit(p.fits)} />}
 
       <div role='tablist' aria-label='Ngày' className='flex flex-wrap gap-2'>
         {p.days.map((d, i) => (

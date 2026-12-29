@@ -4,11 +4,9 @@ export const ROUTES = {
   DASHBOARD: '/home',
   /** Later rounds (groups 06–11); nav links point here already. */
   EXPLORE: '/explore',
-  FRIENDS: '/friends',
   COMMUNITY: '/community',
   TERMS_CONSENT: '/terms',
   INVITATIONS: '/invitations',
-  NOTIFICATIONS: '/notifications',
   PROPOSALS: '/explore/proposals',
   PROPOSAL_NEW: '/explore/proposals/new',
   INVITE_LINK: (code: string) => `/invite/${code}`,
@@ -67,7 +65,6 @@ export const ROUTES = {
 /** Routes that need a signed-in user (prefix match in src/proxy.ts). */
 export const PROTECTED_PREFIXES = [
   '/home',
-  '/friends',
   '/trips',
   '/profile',
   '/onboarding',
@@ -75,7 +72,6 @@ export const PROTECTED_PREFIXES = [
   '/terms',
   '/explore',
   '/community',
-  '/notifications',
 ];
 
 /** Signed-in users are sent from these to the dashboard. */

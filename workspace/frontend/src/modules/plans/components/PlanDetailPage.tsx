@@ -17,7 +17,6 @@ import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { formatVnd, formatWeekdayDate } from '@/shared/lib/format';
 import { usePlanDetail } from '@/modules/plans/services/plans.query';
-import { MemberFitList } from '@/modules/plans/components/MemberFitList';
 import { GinPlanDetail } from '@/modules/assistant-mock/components/GinPlanDetail';
 import { PlaceDetailDialog } from '@/modules/places/components/PlaceDetailDialog';
 
@@ -35,7 +34,7 @@ export function PlanDetailPage(props: { tripId: string; planId: string }) {
   );
 }
 
-/** Plan detail (UC-07-0004): overview, fit per member, day by day with times and costs. */
+/** Plan detail (UC-07-0004): overview, day by day with times and costs. */
 function MockPlanDetail({
   tripId,
   planId,
@@ -99,10 +98,6 @@ function MockPlanDetail({
           {data.invalidPlaces.join(', ')}. Không thể chốt phương án này.
         </p>
       )}
-
-      <div className='mt-5'>
-        <MemberFitList fits={data.memberFit} />
-      </div>
 
       <div className='mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px]'>
         <section>

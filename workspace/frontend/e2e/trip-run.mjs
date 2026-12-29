@@ -416,7 +416,8 @@ async function journey(an, binh) {
     invite(an, binh, tripId)
   );
   await screen('Bình is told about the invitation', async () => {
-    await binh.open('/notifications');
+    await binh.open('/home');
+    await binh.page.getByRole('button', { name: /^Thông báo/ }).click();
     await binh.page.getByText(tripName).first().waitFor();
     await snap(binh, 'binh-invited');
   });
@@ -651,7 +652,8 @@ async function journey(an, binh) {
     }
   );
   await screen('Bình reads the thông báo about it', async () => {
-    await binh.open('/notifications');
+    await binh.open('/home');
+    await binh.page.getByRole('button', { name: /^Thông báo/ }).click();
     await binh.page.getByText(firstName).first().waitFor();
     await snap(binh, 'binh-finalized');
   });

@@ -20,9 +20,12 @@ import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
-import { FriendsPopover } from '@/modules/friends/components/FriendsPopover';
 import { useLogout, useCurrentUser } from '@/modules/auth/services/auth.query';
 import { NotificationBell } from '@/modules/notifications/components/NotificationBell';
+import {
+  FriendsPopover,
+  type FriendsTab,
+} from '@/modules/friends/components/FriendsPopover';
 import {
   Sheet,
   SheetTitle,
@@ -78,6 +81,8 @@ export function AppHeader() {
   const logout = useLogout();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [friendsOpen, setFriendsOpen] = useState(false);
+  const [friendsTab, setFriendsTab] = useState<FriendsTab>('friends');
 
   return (
     <header className='sticky top-0 z-40 border-b bg-card'>
@@ -158,9 +163,19 @@ export function AppHeader() {
               <CircleHelpIcon className='size-5' />
             </Link>
           </Button>
-          <FriendsPopover />
+          <FriendsPopover
+            tab={friendsTab}
+            open={friendsOpen}
+            onTabChange={setFriendsTab}
+            onOpenChange={setFriendsOpen}
+          />
           <span data-tour='bell'>
-            <NotificationBell />
+            <NotificationBell
+              onOpenFriends={nextTab => {
+                setFriendsTab(nextTab);
+                setFriendsOpen(true);
+              }}
+            />
           </span>
           <DropdownMenu>
             <DropdownMenuTrigger

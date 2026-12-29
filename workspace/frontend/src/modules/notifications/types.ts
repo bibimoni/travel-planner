@@ -4,9 +4,23 @@ export type NotificationKind =
   | 'poll'
   | 'expense'
   | 'plan_kept'
+  | (string & {})
   | 'invitation'
+  | 'trip.ended'
+  | 'plan.deleted'
+  | 'trip.warning'
   | 'trip_updated'
-  | 'declaration_reminder';
+  | 'plan.finalized'
+  | 'plan.recalculated'
+  | 'group.role_changed'
+  | 'trip_invite.revoked'
+  | 'declaration_reminder'
+  | 'group.member_removed'
+  | 'trip_invite.received'
+  | 'plan.resuggest_failed'
+  | 'friend_request.accepted'
+  | 'friend_request.received'
+  | 'requirement.budget_too_low';
 
 export type AppNotification = {
   id: string;
