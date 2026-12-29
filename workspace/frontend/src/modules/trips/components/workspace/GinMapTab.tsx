@@ -13,6 +13,11 @@ import { formatTime, formatWeekdayDate } from '@/shared/lib/format';
 import { useMapPlaces } from '@/modules/assistant-mock/useMapPlaces';
 import { planDate, categoryLabel } from '@/modules/assistant-mock/planView';
 import { useAssistantKeptPlans } from '@/modules/assistant-mock/components/AssistantPlanResults';
+import {
+  usePlanLegs,
+  hasStraightLine,
+  STRAIGHT_LINE_NOTE,
+} from '@/modules/plans/services/plans.query';
 
 // Leaflet touches `window` on import.
 const LeafletMap = dynamic(() => import('@/shared/components/LeafletMap'), {
@@ -43,6 +48,8 @@ export function GinMapTab({
   const [pick, setPick] = useState(0);
   const [showOthers, setShowOthers] = useState(false);
   const places = useMapPlaces();
+  const selected = plans.data?.find(p => p.id === planId) ?? plans.data?.[0];
+  const legsOf = usePlanLegs(tripId, selected?.id);
 
   if (plans.isPending) return <Skeleton className='h-96 w-full' />;
   if (plans.isError)
@@ -57,7 +64,6 @@ export function GinMapTab({
       />
     );
 
-  const selected = plans.data.find(p => p.id === planId) ?? plans.data[0];
   // A ngày nghỉ has no stops to draw.
   const days = selected?.days.filter(d => d.items.length) ?? [];
   const current = days[Math.min(day, days.length - 1)];
@@ -77,6 +83,7 @@ export function GinMapTab({
     detail: `${formatTime(item.arriveAt)} – ${formatTime(item.departAt)}`,
   }));
   const idx = Math.min(pick, stops.length - 1);
+  const legs = legsOf(current.day);
   const inPlan = new Set(stops.map(s => s.id));
   const others = showOthers
     ? (places.data ?? [])
@@ -139,6 +146,7 @@ export function GinMapTab({
 
       <div className='relative aspect-[16/10] max-h-[560px] w-full overflow-hidden rounded-lg border bg-card shadow-card'>
         <LeafletMap
+          legs={legs}
           stops={stops}
           current={idx}
           others={others}
@@ -146,9 +154,9 @@ export function GinMapTab({
           base={lodging && { ...lodging, title: lodging.name }}
         />
       </div>
-      <p className='text-xs text-muted-foreground'>
-        Đường nối giữa các điểm chỉ minh hoạ thứ tự đi, không phải đường phố.
-      </p>
+      {hasStraightLine(legs) && (
+        <p className='text-xs text-muted-foreground'>{STRAIGHT_LINE_NOTE}</p>
+      )}
 
       <section className='rounded-lg border bg-card p-4 shadow-card'>
         <h3 className='mb-3 font-bold'>

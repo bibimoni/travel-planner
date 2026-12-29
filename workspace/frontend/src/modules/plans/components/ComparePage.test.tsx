@@ -6,10 +6,11 @@ import { render, screen, within } from '@testing-library/react';
 import { http } from '@/shared/lib/api';
 import { serveGin } from '@/tests/ginStub';
 import { makeQueryClient } from '@/shared/lib/queryClient';
+import { StubMap, wireLeg, drawnRoutes } from '@/tests/pathsStub';
 
 import { ComparePage } from './ComparePage';
 
-vi.mock('next/dynamic', () => ({ default: () => () => null }));
+vi.mock('next/dynamic', () => ({ default: () => StubMap }));
 
 const tripId = '60a74da1-56c2-4763-afcd-35b1498a3c6e';
 const base = `/trips/${tripId}`;
@@ -177,4 +178,62 @@ it('matches days by number and marks only places the other plan never visits', a
   await userEvent.click(within(days).getByRole('tab', { name: 'Ngày 3' }));
   expect(within(days).getByText('Không có ngày tương ứng')).toBeVisible();
   expect(within(days).getByText(/Văn Miếu/)).toBeVisible();
+});
+
+it('draws both phương án along the chặng of the chosen day number', async () => {
+  // A's paths come out of order: days are found by number, not by position.
+  const plans = [
+    wirePlan('plan-a', 'Bờ hồ', 500000),
+    wirePlan('plan-b', 'Phố nghề', 420000),
+  ];
+  const paths = (days: object[]) => () => ({ data: { days } });
+  serveGin({
+    [`GET ${base}/plans`]: () => ({ data: { plans } }),
+    [`GET ${base}/plans/plan-a`]: () => ({ data: plans[0] }),
+    [`GET ${base}/plans/plan-b`]: () => ({ data: plans[1] }),
+    [`GET ${base}/plans/plan-a/paths`]: paths([
+      { day: 2, legs: [wireLeg(21.002)] },
+      { day: 1, legs: [wireLeg(21.001)] },
+    ]),
+    [`GET ${base}/plans/plan-b/paths`]: paths([
+      { day: 1, legs: [wireLeg(22.001)] },
+      { day: 2, legs: [wireLeg(22.002, true)] },
+    ]),
+  });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <ComparePage tripId={tripId} />
+    </QueryClientProvider>
+  );
+  const days = await screen.findByRole('region', { name: 'So sánh từng ngày' });
+  const starts = () => drawnRoutes().map(r => r.legs?.[0]?.path[0]?.[0]);
+  const caption = /chỉ minh hoạ thứ tự đi/;
+
+  await vi.waitFor(() => expect(starts()).toEqual([21.001, 22.001]));
+  expect(within(days).queryByText(caption)).not.toBeInTheDocument();
+  expect(within(days).getByText(/B là nét đứt/)).toBeVisible();
+
+  await userEvent.click(within(days).getByRole('tab', { name: 'Ngày 2' }));
+  expect(starts()).toEqual([21.002, 22.002]);
+  expect(within(days).getByText(caption)).toBeVisible();
+});
+
+it('says the comparison lines are straight when the paths cannot be read', async () => {
+  const plans = [
+    wirePlan('plan-a', 'Bờ hồ', 500000),
+    wirePlan('plan-b', 'Phố nghề', 420000),
+  ];
+  serveGin({
+    [`GET ${base}/plans`]: () => ({ data: { plans } }),
+    [`GET ${base}/plans/plan-a`]: () => ({ data: plans[0] }),
+    [`GET ${base}/plans/plan-b`]: () => ({ data: plans[1] }),
+  });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <ComparePage tripId={tripId} />
+    </QueryClientProvider>
+  );
+  const days = await screen.findByRole('region', { name: 'So sánh từng ngày' });
+  expect(drawnRoutes().map(r => r.legs)).toEqual([undefined, undefined]);
+  expect(within(days).getByText(/chỉ minh hoạ thứ tự đi/)).toBeVisible();
 });

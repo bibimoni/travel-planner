@@ -53,6 +53,11 @@ export const REAL_API_PATHS: RealRoute[] = [
   { method: 'GET', when: ginTrip, url: api('/trips/:tripId/plans') },
   { method: 'GET', when: ginTrip, url: api('/trips/:tripId/plans/:planId') },
   {
+    method: 'GET',
+    when: ginTrip,
+    url: api('/trips/:tripId/plans/:planId/paths'),
+  },
+  {
     when: ginTrip,
     method: 'POST',
     url: api('/trips/:tripId/plans/:planId/keep'),

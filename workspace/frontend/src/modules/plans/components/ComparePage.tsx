@@ -353,6 +353,7 @@ export function ComparePage({
       {!drawn && (
         <CompareDays
           plans={[A, B]}
+          tripId={tripId}
           colors={COLORS}
           names={[planName(A.plan), planName(B.plan)]}
         />
