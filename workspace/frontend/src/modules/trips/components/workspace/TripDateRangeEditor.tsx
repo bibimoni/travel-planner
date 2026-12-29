@@ -74,7 +74,7 @@ export function TripDateRangeEditor({
 
   return (
     <form onSubmit={onSubmit} className={cn('space-y-3', className)}>
-      <div className='grid gap-3 sm:grid-cols-2'>
+      <div className='grid grid-cols-[repeat(auto-fit,minmax(165px,1fr))] gap-3'>
         <label className='block space-y-1'>
           <span className='text-xs font-semibold text-muted-foreground'>
             Ngày đi

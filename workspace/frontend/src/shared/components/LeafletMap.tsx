@@ -33,6 +33,7 @@ export type LeafletPoint = {
 
 /** One chặng as Gin draws it: `[lat, lon]` points, `straight` when no road is known. */
 export type LeafletLeg = {
+  mode?: string;
   straight: boolean;
   path: [number, number][];
 };
@@ -92,11 +93,60 @@ const pin = (order: number, active: boolean, passed = false) => {
 
 const CASING = { weight: 7, opacity: 0.9, color: '#fff' };
 
-const lineStyle = (dashed: boolean) => ({
-  weight: 3,
-  color: '#0B72B9',
-  dashArray: dashed ? '8 6' : undefined,
-});
+const lineStyle = (
+  dashed: boolean,
+  mode?: string,
+  emphasis: 'dim' | 'next' | 'active' | 'normal' = 'normal'
+) => {
+  const base = dashed
+    ? { weight: 3, color: '#0B72B9', dashArray: '8 6' }
+    : mode === 'walk'
+      ? { weight: 3.5, color: '#10B981', dashArray: '2 6' }
+      : mode === 'motorbike' || mode === 'own_motorbike'
+        ? { weight: 3, color: '#EE5A24' }
+        : { weight: 3.5, color: '#0B72B9' };
+
+  if (emphasis === 'active') {
+    return { ...base, opacity: 1, weight: base.weight + 1.5 };
+  }
+  if (emphasis === 'next') {
+    return { ...base, opacity: 0.78 };
+  }
+  if (emphasis === 'dim') {
+    return { ...base, opacity: 0.35 };
+  }
+  return { ...base, opacity: 0.95 };
+};
+
+const legEmphasis = (
+  index: number,
+  total: number,
+  current: number,
+  hasBase: boolean
+): 'dim' | 'next' | 'active' | 'normal' => {
+  if (total <= 1) return 'normal';
+  const activeLeg = hasBase ? current : current > 0 ? current - 1 : 0;
+  const nextLeg = hasBase ? current + 1 : current > 0 ? current : -1;
+  if (index === activeLeg) return 'active';
+  if (index === nextLeg) return 'next';
+  return 'dim';
+};
+
+/** Approximate distance in metres between two `[lat, lon]` points. */
+const distMeters = (a: [number, number], b: [number, number]) => {
+  const dLat = (b[0] - a[0]) * 111_320;
+  const dLon =
+    (b[1] - a[1]) * 111_320 * Math.cos(((a[0] + b[0]) * Math.PI) / 360);
+  return Math.hypot(dLat, dLon);
+};
+
+type StopConnector = {
+  key: string;
+  color: string;
+  opacity: number;
+  road: [number, number];
+  stop: [number, number];
+};
 
 const home = divIcon({
   className: '',
@@ -231,11 +281,61 @@ function LeafletMap({
 }: LeafletMapProps) {
   const at = stops[current];
   const [fits, setFits] = useState(0);
-  const fallback = (base ? [base, ...stops, base] : stops).map(
-    s => [s.lat, s.lon] as [number, number]
-  );
+  const waypoints = base ? [base, ...stops, base] : stops;
+  const fallback = waypoints.map(s => [s.lat, s.lon] as [number, number]);
   const segments: LeafletLeg[] =
     legs ?? (fallback.length ? [{ straight: true, path: fallback }] : []);
+
+  // When a road leg snaps away from an off-road stop pin (e.g. a pagoda inside a park),
+  // mark the road cut-point and draw a short dotted connector to the pin.
+  const connectors: StopConnector[] = [];
+  if (legs) {
+    const pushIfOffset = (
+      key: string,
+      road: [number, number],
+      stop: undefined | LeafletPoint,
+      color: string,
+      opacity: number
+    ) => {
+      if (!stop) return;
+      const stopPos: [number, number] = [stop.lat, stop.lon];
+      if (distMeters(road, stopPos) < 18) return;
+      const dup = connectors.find(
+        c =>
+          c.stop[0] === stopPos[0] &&
+          c.stop[1] === stopPos[1] &&
+          distMeters(c.road, road) < 12
+      );
+      if (dup) {
+        if (opacity > dup.opacity) {
+          dup.color = color;
+          dup.opacity = opacity;
+        }
+        return;
+      }
+      connectors.push({ key, road, color, opacity, stop: stopPos });
+    };
+
+    segments.forEach((seg, i) => {
+      if (seg.straight || seg.path.length < 2) return;
+      const emphasis = legEmphasis(i, segments.length, current, !!base);
+      const style = lineStyle(false, seg.mode, emphasis);
+      pushIfOffset(
+        `conn-end-${i}`,
+        seg.path[seg.path.length - 1],
+        waypoints[i + 1],
+        style.color,
+        style.opacity
+      );
+      pushIfOffset(
+        `conn-start-${i}`,
+        seg.path[0],
+        waypoints[i],
+        style.color,
+        style.opacity
+      );
+    });
+  }
 
   return (
     <div className='relative isolate size-full'>
@@ -279,18 +379,55 @@ function LeafletMap({
           <Browse picked={picked} places={others} cardBelow={cardBelow} />
         )}
         {/* White casing keeps the route readable over busy streets. */}
-        {segments.map((seg, i) => (
+        {segments.map((seg, i) => {
+          const emphasis = legEmphasis(i, segments.length, current, !!base);
+          return (
+            <Polyline
+              key={`casing-${i}`}
+              positions={seg.path}
+              pathOptions={{
+                ...CASING,
+                weight: emphasis === 'active' ? 8.5 : CASING.weight,
+                opacity: emphasis === 'dim' ? 0.55 : CASING.opacity,
+              }}
+            />
+          );
+        })}
+        {segments.map((seg, i) => {
+          const emphasis = legEmphasis(i, segments.length, current, !!base);
+          return (
+            <Polyline
+              key={`leg-${i}`}
+              positions={seg.path}
+              pathOptions={lineStyle(seg.straight, seg.mode, emphasis)}
+            />
+          );
+        })}
+        {connectors.map(c => (
           <Polyline
-            key={`casing-${i}`}
-            pathOptions={CASING}
-            positions={seg.path}
+            key={`${c.key}-line`}
+            positions={[c.road, c.stop]}
+            pathOptions={{
+              weight: 2.5,
+              color: '#64748B',
+              dashArray: '3 5',
+              opacity: Math.max(0.55, c.opacity),
+            }}
           />
         ))}
-        {segments.map((seg, i) => (
-          <Polyline
-            key={`leg-${i}`}
-            positions={seg.path}
-            pathOptions={lineStyle(seg.straight)}
+        {connectors.map(c => (
+          <CircleMarker
+            radius={5}
+            center={c.road}
+            interactive={false}
+            key={`${c.key}-dot`}
+            pathOptions={{
+              weight: 2.5,
+              fillOpacity: 1,
+              color: c.color,
+              fillColor: '#fff',
+              opacity: Math.max(0.7, c.opacity),
+            }}
           />
         ))}
         {base && (

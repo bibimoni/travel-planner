@@ -5,7 +5,7 @@ import type { HttpAgent } from '@ag-ui/client';
 
 import { useRef, useState, useEffect } from 'react';
 
-import { useQuery, useQueries } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { XIcon, LockIcon, SendIcon, SparklesIcon } from 'lucide-react';
 
 import { getAccessToken } from '@/shared/lib/session';
@@ -15,16 +15,11 @@ import { FormAlert } from '@/shared/components/FormAlert';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { ApiError, refreshSession } from '@/shared/lib/api';
 
-import { PlanCard } from './PlanCard';
 import { AskUserForm } from './AskUserForm';
 import { RUN_FAILED_MESSAGE } from '../messages';
 import { AssistantMarkdown } from './AssistantMarkdown';
-import { useKeepAssistantPlan } from './AssistantPlanResults';
+import { runAssistantRequest } from '../services/assistant.runner';
 import { assistantApi, listAssistantRequests } from '../services/assistant.api';
-import {
-  runAssistantRequest,
-  planIdsFromToolResult,
-} from '../services/assistant.runner';
 
 type RunInput = Omit<Parameters<typeof runAssistantRequest>[1], 'accessToken'>;
 type ActiveRun = { id?: string; agent?: HttpAgent };
@@ -43,67 +38,10 @@ function requestText(request: SystemRequest) {
   return request.body;
 }
 
-function RequestPlans({
-  tripId,
-  request,
-  readOnly,
-}: {
-  tripId: string;
-  readOnly: boolean;
-  request: SystemRequest;
-}) {
-  const [open, setOpen] = useState(false);
-  const ids = [
-    ...new Set(
-      (request.toolCalls ?? []).flatMap(call =>
-        call.toolName === 'suggest_itinerary'
-          ? planIdsFromToolResult(call.result)
-          : []
-      )
-    ),
-  ];
-  const keepPlan = useKeepAssistantPlan(tripId);
-  const plans = useQueries({
-    queries: ids.map(id => ({
-      retry: false,
-      enabled: open,
-      queryFn: () => assistantApi.getPlan(tripId, id),
-      queryKey: ['trips', tripId, 'assistant-plan', id],
-    })),
-  });
-  if (!ids.length) return null;
-  return (
-    <details
-      className='text-sm'
-      onToggle={event => setOpen(event.currentTarget.open)}
-    >
-      <summary className='cursor-pointer font-semibold'>
-        Xem {ids.length} phương án
-      </summary>
-      <div className='mt-2 space-y-2'>
-        {plans.map((query, index) =>
-          query.data ? (
-            <PlanCard
-              plan={query.data}
-              key={query.data.id}
-              onKeep={
-                readOnly
-                  ? undefined
-                  : async name => {
-                      await keepPlan(query.data.id, name);
-                    }
-              }
-            />
-          ) : (
-            <p key={ids[index]} className='text-xs text-muted-foreground'>
-              {query.isError
-                ? 'Phương án không còn khả dụng.'
-                : 'Đang tải phương án…'}
-            </p>
-          )
-        )}
-      </div>
-    </details>
+/** Plan-suggestion runs belong to the dedicated Lịch trình / Gợi ý phương án view, not the Q&A chat tab. */
+function isPlanSuggestion(request: SystemRequest) {
+  return (request.toolCalls ?? []).some(
+    call => call.toolName === 'suggest_itinerary'
   );
 }
 
@@ -169,7 +107,10 @@ export function AssistantChatPanel({
         ? 2000
         : false,
   });
-  const pendingQuestion = history.data?.findLast(
+  const chatRequests = (history.data ?? []).filter(
+    request => !isPlanSuggestion(request)
+  );
+  const pendingQuestion = chatRequests.findLast(
     request => request.result?.pendingQuestion
   );
   const busy = Boolean(live || cancelling);
@@ -283,7 +224,7 @@ export function AssistantChatPanel({
             </button>
           </FormAlert>
         ) : (
-          !history.data.length &&
+          !chatRequests.length &&
           !live && (
             <p className='text-sm text-muted-foreground'>
               Bạn có thể hỏi về chuyến đi hoặc nhờ HarmoTrek AI gợi ý lịch
@@ -291,19 +232,14 @@ export function AssistantChatPanel({
             </p>
           )
         )}
-        {history.data
-          ?.filter(request => request.id !== live?.id)
+        {chatRequests
+          .filter(request => request.id !== live?.id)
           .map(request => (
             <section key={request.id} className='space-y-2'>
               <p className='ml-auto w-fit max-w-[85%] rounded-xl bg-primary px-3 py-2 text-sm whitespace-pre-wrap break-words text-primary-foreground'>
                 {requestText(request)}
               </p>
               {request.answer && <AssistantBubble text={request.answer} />}
-              <RequestPlans
-                tripId={tripId}
-                request={request}
-                readOnly={readOnly}
-              />
               {request.id === pendingQuestion?.id && !readOnly && (
                 <AskUserForm
                   disabled={busy}
