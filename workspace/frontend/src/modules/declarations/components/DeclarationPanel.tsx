@@ -29,6 +29,7 @@ import {
   WALKING_LABEL,
   CONSTRAINT_OPTIONS,
 } from '@/modules/declarations/constants';
+import { TripDateRangeEditor } from '@/modules/trips/components/workspace/TripDateRangeEditor';
 import {
   useMyDeclaration,
   useConfirmDeclaration,
@@ -153,16 +154,14 @@ export function DeclarationPanel({
 
   const onConfirm = () =>
     confirm.mutate(values, {
+      onSuccess: () => done('Đã xác nhận khai báo.'),
       onError: e => setError(ApiError.from(e).message),
-      onSuccess: () =>
-        done('Đã xác nhận. Nhóm chỉ thấy thông tin bạn chia sẻ.'),
     });
 
   const onDraft = () =>
     draft.mutate(values, {
+      onSuccess: () => done('Đã lưu nháp khai báo.'),
       onError: e => setError(ApiError.from(e).message),
-      onSuccess: () =>
-        done('Đã lưu nháp. Bản nháp chưa được dùng để gợi ý phương án.'),
     });
 
   return (
@@ -184,7 +183,7 @@ export function DeclarationPanel({
               ? 'Đã xác nhận'
               : saved.status === 'draft'
                 ? 'Nháp'
-                : 'Chưa khai'}
+                : 'Chưa khai báo'}
           </span>
         </div>
 
@@ -226,7 +225,7 @@ export function DeclarationPanel({
                 Sửa khai báo
               </Button>
               <span className='text-[13px] text-muted-foreground'>
-                Sửa khai báo không làm thay đổi lịch trình đang áp dụng.
+                Chỉnh sửa không ảnh hưởng lịch trình đã chốt.
               </span>
             </div>
           </>
@@ -284,12 +283,26 @@ export function DeclarationPanel({
                 </span>
               </legend>
               <div className='flex flex-wrap gap-2'>
-                {dates.length === 0 && (
-                  <p className='text-sm text-muted-foreground'>
-                    Chuyến đi chưa có ngày. Trưởng nhóm hoặc Phó nhóm đặt ngày ở
-                    phần Thông tin.
-                  </p>
-                )}
+                {dates.length === 0 &&
+                  (trip.data &&
+                  trip.data.myRole !== 'member' &&
+                  !readOnly &&
+                  !trip.data.scheduleId ? (
+                    <div className='w-full rounded-lg border border-primary/25 bg-primary-tint-soft/60 p-3.5'>
+                      <p className='mb-2.5 text-sm font-semibold text-foreground'>
+                        Đặt ngày đi và ngày về để mở chọn ngày rảnh
+                      </p>
+                      <TripDateRangeEditor
+                        trip={trip.data}
+                        submitLabel='Lưu ngày & tiếp tục'
+                      />
+                    </div>
+                  ) : (
+                    <p className='rounded-lg border bg-secondary/50 px-3.5 py-2.5 text-sm text-muted-foreground'>
+                      Chuyến đi chưa có ngày đi và ngày về. Chờ Trưởng nhóm hoặc
+                      Phó nhóm đặt ngày trước khi chọn ngày rảnh.
+                    </p>
+                  ))}
                 {dates.map(d => (
                   <ChoiceChip
                     key={d}
@@ -331,7 +344,7 @@ export function DeclarationPanel({
 
             <fieldset>
               <legend className='mb-2 text-sm font-semibold'>
-                Đi bộ mỗi ngày
+                Mức đi bộ mỗi ngày
               </legend>
               <div
                 role='radiogroup'

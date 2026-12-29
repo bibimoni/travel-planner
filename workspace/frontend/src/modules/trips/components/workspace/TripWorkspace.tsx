@@ -86,6 +86,7 @@ import { TripSidebar } from './TripSidebar';
 import { MapTab, ItineraryTab } from './PlanTabs';
 import { TripDetailsDialog } from './TripDetailsDialog';
 import { PendingList, InviteDialog } from './InviteDialog';
+import { TripDateRangeEditor } from './TripDateRangeEditor';
 import { TripProgress, OpenPollCard } from './TripOverview';
 
 type Tab = 'map' | 'ledger' | 'members' | 'declare' | 'itinerary';
@@ -143,6 +144,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
     tab === 'declare' && seg1 === 'review' ? 'review' : 'form';
 
   const [listCollapsed, setListCollapsed] = useState(false);
+  const [editingDates, setEditingDates] = useState(false);
   const [aiOpened, setAIOpened] = useState(chatParam === 'ai');
   const [planId, setPlanId] = useState<string>();
   // Private to this user until a plan is kept (FR-19).
@@ -281,7 +283,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
         <div>
           <p className='mb-2 font-semibold'>Chưa tải được chuyến đi.</p>
           <Button variant='outline' onClick={() => trip.refetch()}>
-            Mở lại
+            Thử lại
           </Button>
         </div>
       </div>
@@ -398,10 +400,10 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
   return shell(
     <>
       <main className='min-w-0 flex-1 overflow-y-auto'>
-        <div className='@container space-y-4 p-4 lg:p-5'>
-          {/* Cover (frame p2-00) */}
+        <div className='@container mx-auto max-w-6xl space-y-5 px-4 pt-4 pb-8 lg:px-6 lg:pt-5'>
+          {/* Compact trip header */}
           <header className='relative isolate overflow-hidden rounded-xl bg-ink text-white'>
-            <div className='absolute inset-0 -z-20 animate-ken-burns'>
+            <div className='absolute inset-0 -z-20'>
               {cover ? (
                 <TripCover
                   name=''
@@ -413,18 +415,18 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                 <div className='absolute inset-0 bg-[radial-gradient(110%_140%_at_0%_0%,#1FABEC_0%,#0B72B9_40%,#0B2A44_100%)]' />
               )}
             </div>
-            <div className='absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(8,22,40,0.85)_0%,rgba(8,22,40,0.45)_55%,rgba(8,22,40,0.15)_100%),linear-gradient(180deg,transparent_40%,rgba(8,22,40,0.6)_100%)]' />
-            <div className='flex min-h-48 animate-rise-in flex-col justify-end gap-3 p-5 md:min-h-56 md:flex-row md:items-end md:justify-between md:p-7'>
-              <div className='min-w-0'>
-                <Link
-                  href={ROUTES.TRIPS.LIST}
-                  aria-label='Về danh sách chuyến đi'
-                  className='mb-3 inline-grid size-9 place-items-center rounded-full bg-white/20 backdrop-blur lg:hidden'
-                >
-                  <ArrowLeftIcon className='size-4' />
-                </Link>
-                <p className='mb-2 flex flex-wrap items-center gap-2'>
-                  <span className='inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold tracking-wide uppercase backdrop-blur'>
+            <div className='absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(8,22,40,0.88)_0%,rgba(8,22,40,0.58)_55%,rgba(8,22,40,0.28)_100%),linear-gradient(180deg,rgba(8,22,40,0.1)_0%,rgba(8,22,40,0.55)_100%)]' />
+            <div className='flex min-h-[120px] flex-col justify-between gap-3 px-5 py-4 md:min-h-[136px] md:flex-row md:items-end md:justify-between md:px-6 md:py-5'>
+              <div className='min-w-0 space-y-1.5'>
+                <div className='flex flex-wrap items-center gap-2'>
+                  <Link
+                    href={ROUTES.TRIPS.LIST}
+                    aria-label='Về danh sách chuyến đi'
+                    className='inline-grid size-8 place-items-center rounded-full bg-white/15 backdrop-blur-sm transition-colors hover:bg-white/25 lg:hidden'
+                  >
+                    <ArrowLeftIcon className='size-4' />
+                  </Link>
+                  <span className='inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold tracking-wide uppercase backdrop-blur-sm'>
                     {t.status === 'ongoing' ? (
                       <LiveDot />
                     ) : (
@@ -438,14 +440,11 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                     {tripStatus(t).label.split(' · ')[0]}
                   </span>
                   {cd && (
-                    <span className='rounded-full bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur'>
+                    <span className='tnum rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold backdrop-blur-sm'>
                       {cd.label} {cd.value}
                       {cd.unit}
                     </span>
                   )}
-                </p>
-                <h1 className='flex flex-wrap items-center gap-2 text-[28px] leading-tight font-bold tracking-[-0.02em] md:text-[40px]'>
-                  {t.name}
                   {t.archived ? (
                     <Badge size='sm' variant='overlay'>
                       Đã lưu trữ
@@ -457,13 +456,40 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                       </Badge>
                     )
                   )}
+                </div>
+                <h1 className='truncate text-2xl leading-tight font-bold tracking-[-0.02em] md:text-[28px]'>
+                  {t.name}
                 </h1>
-                <p className='mt-1 text-sm text-white/85'>
-                  {dates} · {t.location && `${t.location} · `}
-                  {t.confirmedCount}/{t.members.length} đã xác nhận khai báo
+                <p className='flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-white/85 sm:text-sm'>
+                  {!t.startDate && canManage && !t.scheduleId ? (
+                    <button
+                      type='button'
+                      onClick={() => setTab('declare')}
+                      className='inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 font-semibold text-white transition-colors hover:bg-white/25'
+                    >
+                      <CalendarIcon className='size-3.5' />
+                      Chọn ngày đi
+                    </button>
+                  ) : (
+                    <span>{dates}</span>
+                  )}
+                  {t.location && (
+                    <>
+                      <span aria-hidden='true' className='text-white/45'>
+                        ·
+                      </span>
+                      <span>{t.location}</span>
+                    </>
+                  )}
+                  <span aria-hidden='true' className='text-white/45'>
+                    ·
+                  </span>
+                  <span className='tnum'>
+                    {t.confirmedCount}/{t.members.length} đã xác nhận khai báo
+                  </span>
                 </p>
               </div>
-              <div className='flex shrink-0 items-center gap-3'>
+              <div className='flex shrink-0 items-center gap-2.5'>
                 <button
                   aria-label='Xem thành viên'
                   onClick={() => setTab('members')}
@@ -472,7 +498,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                   <AvatarStack max={4} size='sm' users={t.members} />
                 </button>
                 {t.status === 'ongoing' && !t.archived && (
-                  <Button asChild variant='kinetic'>
+                  <Button asChild size='sm' variant='kinetic'>
                     <Link href={ROUTES.TRIPS.LIVE(tripId)}>
                       <NavigationIcon /> Theo dõi
                     </Link>
@@ -480,6 +506,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                 )}
                 {canManage && (
                   <Button
+                    size='sm'
                     variant='outline'
                     onClick={() => setInvite('people')}
                     className='border-transparent bg-white text-foreground hover:bg-white/90'
@@ -492,16 +519,16 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
           </header>
 
           {readOnly && (
-            <p className='flex items-center gap-2 rounded-md bg-secondary px-3 py-2 text-sm text-muted-foreground'>
-              <LockIcon className='size-4' />
+            <p className='flex items-center gap-2 rounded-lg border bg-secondary/60 px-3.5 py-2.5 text-sm text-muted-foreground'>
+              <LockIcon className='size-4 shrink-0' />
               {t.archived
                 ? 'Chuyến đi đã lưu trữ: hội thoại, lịch trình và sổ chi tiêu chỉ để xem lại.'
                 : 'Chuyến đi đã kết thúc: hội thoại và lịch trình chỉ để xem lại. Sổ chi tiêu vẫn mở để thanh toán.'}
             </p>
           )}
 
-          {/* Tabs + conversation toggle */}
-          <div className='flex items-end gap-3 border-b'>
+          {/* Sticky tabs + conversation toggle */}
+          <div className='sticky top-0 z-20 -mx-4 flex items-center gap-3 border-b bg-background/95 px-4 backdrop-blur-sm lg:-mx-6 lg:px-6'>
             <nav
               role='tablist'
               aria-label='Chuyến đi'
@@ -514,7 +541,7 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                   aria-selected={tab === x.value}
                   onClick={() => setTab(x.value)}
                   className={cn(
-                    'shrink-0 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors',
+                    'shrink-0 border-b-2 px-3.5 py-3 text-sm font-semibold transition-colors',
                     tab === x.value
                       ? 'border-primary text-primary'
                       : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -530,12 +557,12 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
               aria-pressed={chatOpen}
               onClick={() => setChatOpen(o => !o)}
               className={cn(
-                'mb-1.5 shrink-0',
+                'my-1.5 shrink-0',
                 chatOpen && 'border-primary bg-primary-tint-soft text-primary'
               )}
             >
               <MessageSquareIcon />
-              {chatOpen ? 'Đang mở hội thoại' : 'Hội thoại'}
+              {chatOpen ? 'Ẩn hội thoại' : 'Hội thoại'}
               {!chatOpen && t.hasUnread && (
                 <span
                   aria-label='Có tin mới'
@@ -546,20 +573,20 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
           </div>
 
           {tab === 'itinerary' && (
-            <div className='space-y-4'>
+            <div className='space-y-5'>
               {showResults &&
                 !(ginTrip ? assistantResult : suggested) &&
                 !readOnly &&
                 !blocker && (
                   <p className='rounded-lg border border-private/30 bg-private-tint p-3 text-sm text-private'>
-                    Kết quả gợi ý chỉ mình bạn thấy và chỉ giữ trong phiên này.{' '}
+                    Kết quả gợi ý trước đó chỉ lưu trong phiên làm việc.{' '}
                     <button
                       className='font-bold underline'
                       onClick={() => setSuggesting(true)}
                     >
-                      Gợi ý phương án
+                      Tạo gợi ý mới
                     </button>{' '}
-                    để tạo kết quả mới.
+                    để xem lại.
                   </p>
                 )}
               <TripProgress
@@ -569,8 +596,8 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                 onDeclare={() => setTab('declare')}
                 onSuggest={() => setSuggesting(true)}
               />
-              <div className='grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_340px]'>
-                <section className={cn(card, 'p-4')}>
+              <div className='grid items-start gap-5 @4xl:grid-cols-[minmax(0,1fr)_320px]'>
+                <section className={cn(card, 'p-4 lg:p-5')}>
                   {ginTrip ? (
                     <AssistantPlanResults
                       trip={t}
@@ -668,13 +695,13 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
           )}
 
           {tab === 'ledger' && (
-            <section className={cn(card, 'max-w-xl p-4')}>
+            <section className={cn(card, 'max-w-3xl p-4 lg:p-5')}>
               <LedgerTab tripId={tripId} />
             </section>
           )}
 
           {tab === 'members' && (
-            <div className='grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_340px]'>
+            <div className='grid items-start gap-5 @4xl:grid-cols-[minmax(0,1fr)_320px]'>
               <TripDetailsDialog
                 open
                 inline
@@ -703,11 +730,31 @@ export function TripWorkspace({ tripId }: { tripId: string }) {
                   <dl className='space-y-3 text-sm'>
                     <div className='flex gap-3'>
                       <CalendarIcon className='mt-0.5 size-4 shrink-0 text-primary' />
-                      <div>
-                        <dt className='text-xs text-muted-foreground'>
-                          Thời gian
-                        </dt>
-                        <dd className='font-semibold'>{dates}</dd>
+                      <div className='min-w-0 flex-1'>
+                        <div className='flex items-center justify-between gap-2'>
+                          <dt className='text-xs text-muted-foreground'>
+                            Thời gian
+                          </dt>
+                          {canManage && !t.scheduleId && !editingDates && (
+                            <button
+                              type='button'
+                              onClick={() => setEditingDates(true)}
+                              className='text-xs font-semibold text-primary hover:underline'
+                            >
+                              {t.startDate ? 'Đổi ngày' : 'Đặt ngày'}
+                            </button>
+                          )}
+                        </div>
+                        {editingDates && canManage && !t.scheduleId ? (
+                          <TripDateRangeEditor
+                            trip={t}
+                            className='mt-2'
+                            onSaved={() => setEditingDates(false)}
+                            onCancel={() => setEditingDates(false)}
+                          />
+                        ) : (
+                          <dd className='font-semibold'>{dates}</dd>
+                        )}
                       </div>
                     </div>
                     {t.location && (

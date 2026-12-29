@@ -4,8 +4,14 @@ import { passwordStrength } from '@/modules/auth/validators/authSchemas';
 const LEVELS = [
   { label: 'Rất yếu', tip: 'Dùng ít nhất 8 ký tự.' },
   { label: 'Yếu', tip: 'Thêm chữ số và ký tự đặc biệt.' },
-  { label: 'Trung bình', tip: 'Thêm chữ in hoa để an toàn hơn.' },
-  { label: 'Khá', tip: 'Thêm chữ in hoa để an toàn hơn.' },
+  {
+    label: 'Trung bình',
+    tip: 'Thêm chữ số hoặc ký tự đặc biệt để an toàn hơn.',
+  },
+  {
+    label: 'Khá',
+    tip: 'Thêm ký tự đặc biệt hoặc dùng từ 12 ký tự để đạt mức Mạnh.',
+  },
   { label: 'Mạnh', tip: 'Mật khẩu tốt.' },
 ];
 
