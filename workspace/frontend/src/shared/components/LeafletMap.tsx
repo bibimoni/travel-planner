@@ -31,6 +31,12 @@ export type LeafletPoint = {
   passed?: boolean;
 };
 
+/** One chặng as Gin draws it: `[lat, lon]` points, `straight` when no road is known. */
+export type LeafletLeg = {
+  straight: boolean;
+  path: [number, number][];
+};
+
 type LeafletMapProps = {
   /** Off where the page itself already shows the current stop. */
   card?: boolean;
@@ -44,7 +50,9 @@ type LeafletMapProps = {
   cardBelow?: boolean;
   /** Off where the map sits in a page that scrolls. */
   wheelZoom?: boolean;
-  /** Plan stops in visit order, joined by a straight line. */
+  /** The chặng along the streets; missing while they load or when they fail. */
+  legs?: LeafletLeg[];
+  /** Plan stops in visit order, joined by a straight line unless there are `legs`. */
   stops: LeafletPoint[];
   /** Browsing: the highlighted dot, and what clicking a dot does. */
   picked?: null | string;
@@ -81,6 +89,14 @@ const pin = (order: number, active: boolean, passed = false) => {
   pins.set(key, icon);
   return icon;
 };
+
+const CASING = { weight: 7, opacity: 0.9, color: '#fff' };
+
+const lineStyle = (dashed: boolean) => ({
+  weight: 3,
+  color: '#0B72B9',
+  dashArray: dashed ? '8 6' : undefined,
+});
 
 const home = divIcon({
   className: '',
@@ -201,6 +217,7 @@ const NONE: LeafletPoint[] = [];
 
 function LeafletMap({
   base,
+  legs,
   stops,
   picked,
   onPick,
@@ -214,9 +231,11 @@ function LeafletMap({
 }: LeafletMapProps) {
   const at = stops[current];
   const [fits, setFits] = useState(0);
-  const line = (base ? [base, ...stops, base] : stops).map(
+  const fallback = (base ? [base, ...stops, base] : stops).map(
     s => [s.lat, s.lon] as [number, number]
   );
+  const segments: LeafletLeg[] =
+    legs ?? (fallback.length ? [{ straight: true, path: fallback }] : []);
 
   return (
     <div className='relative isolate size-full'>
@@ -260,14 +279,20 @@ function LeafletMap({
           <Browse picked={picked} places={others} cardBelow={cardBelow} />
         )}
         {/* White casing keeps the route readable over busy streets. */}
-        <Polyline
-          positions={line}
-          pathOptions={{ weight: 7, opacity: 0.9, color: '#fff' }}
-        />
-        <Polyline
-          positions={line}
-          pathOptions={{ weight: 3, color: '#0B72B9', dashArray: '8 6' }}
-        />
+        {segments.map((seg, i) => (
+          <Polyline
+            key={`casing-${i}`}
+            pathOptions={CASING}
+            positions={seg.path}
+          />
+        ))}
+        {segments.map((seg, i) => (
+          <Polyline
+            key={`leg-${i}`}
+            positions={seg.path}
+            pathOptions={lineStyle(seg.straight)}
+          />
+        ))}
         {base && (
           <Marker
             icon={home}

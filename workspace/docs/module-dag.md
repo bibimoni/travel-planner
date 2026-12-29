@@ -240,7 +240,8 @@ answers are neither cached nor stored (its terms, 11.4); `WeatherSource` is Open
 and a time leave the app. Without them the trip goes on with the stored road times.
 
 `RoadJob` is `cmd/roads`, run by hand through `tools/road-matrix.sh`. It is the only part that talks to Valhalla
-(`RoadRouter`); `PlanService` and `AdjustmentService` read the stored road times (`docs/adr/0004`).
+(`RoadRouter`); `PlanService` and `AdjustmentService` read the stored road times (`docs/adr/0004`). The paths of
+a phương án (`/plans/{plan_id}/paths`) are read by `PlanService` through `RoadService`; planning never loads them.
 
 `FareService` reads the published prices from `plans.fares` in the config and the real ones members typed in
 (`ride_prices`, without person or chuyến đi).

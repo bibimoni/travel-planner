@@ -14,6 +14,11 @@ import { formatTime, formatWeekdayDate } from '@/shared/lib/format';
 import { useMapPlaces } from '@/modules/assistant-mock/useMapPlaces';
 import { planDate, categoryLabel } from '@/modules/assistant-mock/planView';
 import { useAssistantKeptPlans } from '@/modules/assistant-mock/components/AssistantPlanResults';
+import {
+  usePlanLegs,
+  hasStraightLine,
+  STRAIGHT_LINE_NOTE,
+} from '@/modules/plans/services/plans.query';
 
 const chip = (active: boolean) =>
   cn(
@@ -39,6 +44,7 @@ export function GinMapTab({
   const [showOthers, setShowOthers] = useState(false);
   const places = useMapPlaces();
   const selected = plans.data?.find(p => p.id === planId) ?? plans.data?.[0];
+  const legsOf = usePlanLegs(tripId, selected?.id);
   // A ngày nghỉ has no stops to draw.
   const days = useMemo(
     () => selected?.days.filter(d => d.items.length) ?? [],
@@ -99,6 +105,7 @@ export function GinMapTab({
     );
 
   const idx = Math.min(pick, stops.length - 1);
+  const legs = legsOf(current.day);
 
   const hotel = (id?: string) => places.data?.find(p => p.id === id);
   const lodgingRow = (label: string, base = hotel(startBase)) =>
@@ -149,6 +156,7 @@ export function GinMapTab({
         <div className='space-y-2'>
           <div className='relative h-[400px] overflow-hidden rounded-lg border bg-card shadow-card @4xl:h-[560px]'>
             <LazyLeafletMap
+              legs={legs}
               stops={stops}
               current={idx}
               base={lodging}
@@ -157,10 +165,11 @@ export function GinMapTab({
               onSelect={setPick}
             />
           </div>
-          <p className='text-xs text-muted-foreground'>
-            Đường nối giữa các điểm chỉ minh hoạ thứ tự đi, không phải đường
-            phố.
-          </p>
+          {hasStraightLine(legs) && (
+            <p className='text-xs text-muted-foreground'>
+              {STRAIGHT_LINE_NOTE}
+            </p>
+          )}
         </div>
 
         <section className='rounded-lg border bg-card p-4 shadow-card'>

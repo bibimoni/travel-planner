@@ -97,7 +97,7 @@ func (v *valhalla) Matrix(ctx context.Context, costing string, sources, targets 
 func (v *valhalla) ask(ctx context.Context, costing string, sources, targets []service.RoadPoint) ([][]*service.RoadLeg, error) {
 	encoded, err := json.Marshal(map[string]any{
 		"sources": v.locations(sources), "targets": v.locations(targets),
-		"costing": costing, "units": "kilometers", "verbose": false,
+		"costing": costing, "units": "kilometers", "verbose": false, "shape_format": "polyline6",
 	})
 	if err != nil {
 		return nil, fmt.Errorf("encode matrix request: %w", err)
@@ -131,25 +131,31 @@ func (v *valhalla) ask(ctx context.Context, costing string, sources, targets []s
 		Table struct {
 			Durations [][]*float64 `json:"durations"`
 			Distances [][]*float64 `json:"distances"`
+			// Shapes come from the costmatrix algorithm only: config/router/valhalla.json.
+			Shapes [][]*string `json:"shapes"`
 		} `json:"sources_to_targets"`
 	}
 	if err := json.Unmarshal(body, &answer); err != nil {
 		return nil, fmt.Errorf("decode matrix response: %w", err)
 	}
-	durations, distances := answer.Table.Durations, answer.Table.Distances
-	if len(durations) != len(sources) || len(distances) != len(sources) {
-		return nil, fmt.Errorf("matrix response has %d and %d rows for %d sources", len(durations), len(distances), len(sources))
+	durations, distances, shapes := answer.Table.Durations, answer.Table.Distances, answer.Table.Shapes
+	if len(durations) != len(sources) || len(distances) != len(sources) || len(shapes) != len(sources) {
+		return nil, fmt.Errorf("matrix response has %d, %d and %d rows for %d sources", len(durations), len(distances), len(shapes), len(sources))
 	}
 	legs := make([][]*service.RoadLeg, len(sources))
 	for i := range sources {
-		if len(durations[i]) != len(targets) || len(distances[i]) != len(targets) {
-			return nil, fmt.Errorf("matrix response has %d and %d columns for %d targets", len(durations[i]), len(distances[i]), len(targets))
+		if len(durations[i]) != len(targets) || len(distances[i]) != len(targets) || len(shapes[i]) != len(targets) {
+			return nil, fmt.Errorf("matrix response has %d, %d and %d columns for %d targets", len(durations[i]), len(distances[i]), len(shapes[i]), len(targets))
 		}
 		legs[i] = make([]*service.RoadLeg, len(targets))
 		for j := range targets {
-			if durations[i][j] != nil && distances[i][j] != nil {
-				legs[i][j] = &service.RoadLeg{Minutes: *durations[i][j] / secondsPerMinute, KM: *distances[i][j]}
+			if durations[i][j] == nil || distances[i][j] == nil {
+				continue
 			}
+			if shapes[i][j] == nil {
+				return nil, errors.New("matrix response has a road without its shape")
+			}
+			legs[i][j] = &service.RoadLeg{Minutes: *durations[i][j] / secondsPerMinute, KM: *distances[i][j], Path: *shapes[i][j]}
 		}
 	}
 	return legs, nil

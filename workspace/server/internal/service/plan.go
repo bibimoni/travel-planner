@@ -31,6 +31,8 @@ type PlanService interface {
 	// DayEnergy is what the energy limits of the days of a lịch trình are judged with.
 	DayEnergy(ctx context.Context, plan model.Plan) (DayEnergy, error)
 	Get(ctx context.Context, planID, tripID string) (model.Plan, error)
+	// Paths are the chặng of every day of the plan along the roads of today, straight where none is known.
+	Paths(ctx context.Context, plan model.Plan) ([]model.DayPaths, error)
 	ListKept(ctx context.Context, tripID string) ([]model.Plan, error)
 	// History is UC-07-0001 10.2: the member's earlier gợi ý of this trip, newest first.
 	History(ctx context.Context, tripID, userID string) ([]model.SuggestionRun, error)

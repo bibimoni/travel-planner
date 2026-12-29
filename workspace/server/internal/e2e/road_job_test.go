@@ -83,7 +83,7 @@ func TestRoadFileCarriesTheRoadsToAnotherDatabase(t *testing.T) {
 	encoded, err := json.Marshal(file)
 	require.NoError(t, err)
 	t.Logf("the road file has %d pairs in %d bytes", all, len(encoded))
-	content := `SELECT md5(string_agg(concat_ws(' ', from_place_id, to_place_id, mode, round(minutes::numeric, 6), km, map_version), ',' ORDER BY from_place_id, to_place_id, mode)) FROM road_pairs`
+	content := `SELECT md5(string_agg(concat_ws(' ', from_place_id, to_place_id, mode, round(minutes::numeric, 6), km, map_version, path), ',' ORDER BY from_place_id, to_place_id, mode)) FROM road_pairs`
 	digest := func() (sum string) {
 		require.NoError(t, app.DB.Raw(content).Scan(&sum).Error)
 		return sum
@@ -99,12 +99,20 @@ func TestRoadFileCarriesTheRoadsToAnotherDatabase(t *testing.T) {
 	assert.Empty(t, report.Skipped)
 	assert.Equal(t, before, digest())
 	assert.Equal(t, int64(2), countRows(t, app, "SELECT count(*) FROM road_pairs WHERE minutes IS NULL AND km IS NULL"))
+	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM road_pairs WHERE minutes IS NOT NULL AND path IS NULL"))
+
+	// A database filled by an earlier run, before there were paths, gets them from the file.
+	require.NoError(t, app.DB.Exec("UPDATE road_pairs SET path = NULL, computed_at = computed_at - interval '1 day'").Error)
+	_, err = roads.Import(ctx, read)
+	require.NoError(t, err)
+	assert.Equal(t, before, digest())
 
 	// Roads computed here after the file was written are not overwritten by it at the next start.
 	computeRoads(t, roads, "test-map-2")
 	_, err = roads.Import(ctx, read)
 	require.NoError(t, err)
 	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM road_pairs WHERE map_version <> 'test-map-2'"))
+	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM road_pairs WHERE minutes IS NOT NULL AND path IS NULL"))
 
 	// A place that is elsewhere now does not get the roads of its old position.
 	require.NoError(t, app.DB.Exec(`UPDATE places SET location = ST_SetSRID(ST_MakePoint(105.9, 21.1), 4326)::geography WHERE place_id = ?`, place).Error)
@@ -116,6 +124,34 @@ func TestRoadFileCarriesTheRoadsToAnotherDatabase(t *testing.T) {
 	read.Destinations[0].Modes["walk"].Seconds[0] = nil
 	_, err = roads.Import(ctx, read)
 	assert.Error(t, err)
+}
+
+func TestRoadJobStoresThePathOfEveryRoad(t *testing.T) {
+	app, _, _ := newPlanApp(t)
+	ctx := context.Background()
+	noRoads(t, app)
+	fake := newFakeValhalla(t)
+	roads := roadsWith(app, fake)
+	computeRoads(t, roads, testMap)
+	pathless := "SELECT count(*) FROM road_pairs WHERE minutes IS NOT NULL AND path IS NULL"
+	assert.Zero(t, countRows(t, app, pathless))
+
+	// Roads stored before there were paths are asked again; a pair without a road needs none.
+	place, other := placeIDNamed(t, app, "Đền Ngọc Sơn"), hotelOf(t, app, "Hà Nội")
+	require.NoError(t, app.DB.Exec("UPDATE road_pairs SET path = NULL WHERE from_place_id = ?", place).Error)
+	require.NoError(t, app.DB.Exec("UPDATE road_pairs SET minutes = NULL, km = NULL WHERE from_place_id = ? AND to_place_id = ?", place, other).Error)
+	missing := countRows(t, app, pathless)
+	require.Positive(t, missing)
+	_, err := roads.Export(ctx)
+	require.Error(t, err, "the file promises a path for every road")
+	assert.Equal(t, int(missing), computeRoads(t, roads, testMap))
+	assert.Zero(t, countRows(t, app, pathless))
+
+	// A path nobody can read stops the run instead of counting as done.
+	require.NoError(t, app.DB.Exec("UPDATE road_pairs SET path = NULL WHERE from_place_id = ? AND minutes IS NOT NULL", place).Error)
+	fake.shape = "_"
+	require.Error(t, roads.Compute(ctx, testMap, func(service.RoadRun) {}))
+	assert.Equal(t, missing, countRows(t, app, pathless))
 }
 
 // seed/roads/roads.json is what a fresh database gets, so every place of the catalog needs its roads in it.
@@ -130,4 +166,5 @@ func TestTheShippedRoadFileFitsTheCatalog(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, report.Skipped)
 	assert.Equal(t, expectedPairs(t, app), report.Pairs, "a place without roads is in no plan")
+	assert.Zero(t, countRows(t, app, "SELECT count(*) FROM road_pairs WHERE minutes IS NOT NULL AND path IS NULL"), "every road has its path")
 }

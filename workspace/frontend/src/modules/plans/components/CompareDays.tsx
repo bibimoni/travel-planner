@@ -10,6 +10,8 @@ import { cn } from '@/shared/lib/utils';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { formatVnd, formatWeekdayDate } from '@/shared/lib/format';
 
+import { usePlanLegs, hasStraightLine } from '../services/plans.query';
+
 const CompareMap = dynamic(() => import('@/shared/components/CompareMap'), {
   ssr: false,
   loading: () => <Skeleton className='size-full' />,
@@ -23,8 +25,10 @@ const visits = ({ days }: PlanDetail) =>
 export function CompareDays({
   names,
   plans,
+  tripId,
   colors,
 }: {
+  tripId: string;
   names: readonly [string, string];
   colors: readonly [string, string];
   plans: readonly [PlanDetail, PlanDetail];
@@ -33,6 +37,13 @@ export function CompareDays({
   const count = Math.max(...plans.map(p => p.days.length));
   const day = Math.min(picked, count - 1);
   const sides = plans.map(p => p.days[day]);
+  const legsA = usePlanLegs(tripId, plans[0].plan.id);
+  const legsB = usePlanLegs(tripId, plans[1].plan.id);
+  // These days cover every date, so position + 1 is Gin's day number.
+  const legs = [legsA(day + 1), legsB(day + 1)];
+  const straight = sides.some(
+    (side, i) => !!side?.stops.length && hasStraightLine(legs[i])
+  );
 
   return (
     <section className='mt-6 space-y-3' aria-label='So sánh từng ngày'>
@@ -106,6 +117,7 @@ export function CompareDays({
         <CompareMap
           routes={sides.map((side, i) => ({
             tag: TAGS[i]!,
+            legs: legs[i],
             dashed: i === 1,
             color: colors[i]!,
             stops: (side?.stops ?? []).map(s => ({
@@ -118,8 +130,10 @@ export function CompareDays({
         />
       </div>
       <p className='text-xs text-muted-foreground'>
-        A là nét liền, B là nét đứt. Đường nối tính theo đường chim bay. Chi phí
-        từng ngày chưa gồm chỗ ở.
+        A là nét liền, B là nét đứt.{' '}
+        {straight &&
+          'Đoạn nối thẳng chỉ minh hoạ thứ tự đi, không phải đường phố. '}
+        Chi phí từng ngày chưa gồm chỗ ở.
       </p>
     </section>
   );

@@ -10,6 +10,7 @@ import { http } from '@/shared/lib/api';
 import { serveGin } from '@/tests/ginStub';
 import { makeQueryClient } from '@/shared/lib/queryClient';
 import { wireDay, wireStop, testUser } from '@/tests/fixtures';
+import { StubMap, wireLeg, drawnLegs } from '@/tests/pathsStub';
 import { liveKey } from '@/modules/tracking/services/tracking.query';
 
 import { LivePage } from './LivePage';
@@ -25,8 +26,8 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(nav.search),
 }));
-// Leaflet touches `window` on import; the map is not what these tests check.
-vi.mock('next/dynamic', () => ({ default: () => () => null }));
+// Leaflet touches `window` on import.
+vi.mock('next/dynamic', () => ({ default: () => StubMap }));
 
 const trip: Trip = {
   id: tripId,
@@ -411,4 +412,57 @@ it('greys every stop of a day that is already behind', async () => {
     'text-muted-foreground'
   );
   expect(within(day).getByText('Đã qua')).toBeVisible();
+});
+
+it('draws the lịch trình in force along its chặng, by the day number', async () => {
+  const route = `GET ${base}/plans/plan-1/paths`;
+  serveGin({
+    // Day 1 is a ngày nghỉ, so today's stops are first in the list but belong to day 2.
+    [`GET ${base}/live`]: () => ({
+      data: wireLive(
+        [],
+        [wireDay(2, [wireStop(2, 1, 'van-mieu', 'Văn Miếu')])],
+        { today: 1 }
+      ),
+    }),
+    [route]: () => ({
+      data: {
+        plan_id: 'plan-1',
+        days: [
+          { day: 1, legs: [] },
+          { day: 2, legs: [wireLeg(21.002)] },
+        ],
+      },
+    }),
+  });
+  const client = makeQueryClient();
+  client.setQueryData(['auth', 'me'], testUser);
+  client.setQueryData(['trips', tripId], trip);
+
+  showLive(client);
+
+  await vi.waitFor(() =>
+    expect(drawnLegs()?.[0]?.path[0]).toEqual([21.002, 105.8])
+  );
+  expect(screen.queryByText(/chỉ minh hoạ thứ tự đi/)).not.toBeInTheDocument();
+});
+
+it('keeps the running map and says its lines are straight without paths', async () => {
+  serveGin({
+    [`GET ${base}/live`]: () => ({
+      data: wireLive(
+        [],
+        [wireDay(1, [wireStop(1, 1, 'gallery', "Gallery d'art")])],
+        { today: 1 }
+      ),
+    }),
+  });
+  const client = makeQueryClient();
+  client.setQueryData(['auth', 'me'], testUser);
+  client.setQueryData(['trips', tripId], trip);
+
+  showLive(client);
+
+  expect(await screen.findByText(/chỉ minh hoạ thứ tự đi/)).toBeVisible();
+  expect(drawnLegs()).toBeUndefined();
 });

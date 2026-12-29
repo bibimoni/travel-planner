@@ -21,6 +21,7 @@ const reachesGin = (method: string, path: string) =>
 
 it.each([
   ['POST', '/plans/suggest'],
+  ['GET', '/plans/plan-1/paths'],
   ['POST', '/plans/plan-1/finalize'],
   ['GET', '/live'],
   ['GET', '/itinerary.ics'],

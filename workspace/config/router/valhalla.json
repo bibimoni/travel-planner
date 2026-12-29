@@ -1,0 +1,5 @@
+{
+  "thor": {
+    "source_to_target_algorithm": "costmatrix"
+  }
+}

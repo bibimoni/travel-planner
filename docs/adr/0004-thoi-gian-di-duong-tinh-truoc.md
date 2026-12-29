@@ -8,7 +8,7 @@ Khoảng cách đường chim bay khiến hai địa điểm ở hai bờ sông 
 
 ## Quyết định
 
-1. Một tác vụ chạy riêng dùng Valhalla trên dữ liệu OpenStreetMap để tính phút và km cho mọi cặp địa điểm trong cùng điểm đến, theo từng cách di chuyển, rồi lưu vào cơ sở dữ liệu kèm phiên bản bản đồ.
+1. Một tác vụ chạy riêng dùng Valhalla trên dữ liệu OpenStreetMap để tính phút và km cho mọi cặp địa điểm trong cùng điểm đến, theo từng cách di chuyển, rồi lưu vào cơ sở dữ liệu kèm phiên bản bản đồ. Đường đi của mỗi cặp cũng được lưu, để bản đồ vẽ theo đường phố.
 2. Ứng dụng đang chạy chỉ đọc bảng này. Cặp bị thiếu nghĩa là chặng đó không đi được, không thay bằng đường chim bay.
 3. Hệ số theo giờ nhân lên thời gian đã lưu và được ghi rõ là giả định.
 4. Giao thông trực tiếp chỉ hỏi cho chặng sắp tới của chuyến đi đang diễn ra. Khi nguồn này lỗi hoặc hết hạn mức thì dùng bảng đã lưu nhân hệ số.

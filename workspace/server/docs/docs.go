@@ -6729,6 +6729,89 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/trips/{trip_id}/plans/{plan_id}/paths": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "path is a list of [lat, lon]; with straight it holds only the two ends, as no road path is known.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "plans"
+                ],
+                "summary": "Read the points of every chặng of one itinerary option, for a map",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Trip id (UUID)",
+                        "name": "trip_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Plan id (UUID)",
+                        "name": "plan_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.OKBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/controller.planPathsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "UNAUTHENTICATED; SESSION_REVOKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "403": {
+                        "description": "ACCOUNT_LOCKED",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "404": {
+                        "description": "TRIP_NOT_FOUND; PLAN_NOT_FOUND",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "422": {
+                        "description": "INVALID_INPUT; errors.plan_id: INVALID_FORMAT",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    },
+                    "500": {
+                        "description": "INTERNAL_ERROR",
+                        "schema": {
+                            "$ref": "#/definitions/response.ErrorBody"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/trips/{trip_id}/plans/{plan_id}/travel": {
             "post": {
                 "security": [
@@ -8968,6 +9051,20 @@ const docTemplate = `{
                 }
             }
         },
+        "controller.dayPathsResponse": {
+            "type": "object",
+            "properties": {
+                "day": {
+                    "type": "integer"
+                },
+                "legs": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.legPathResponse"
+                    }
+                }
+            }
+        },
         "controller.declarationDateRequest": {
             "type": "object",
             "properties": {
@@ -9513,6 +9610,40 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "controller.legPathResponse": {
+            "type": "object",
+            "properties": {
+                "from_place_id": {
+                    "type": "string"
+                },
+                "mode": {
+                    "type": "string",
+                    "enum": [
+                        "walk",
+                        "motorbike",
+                        "car",
+                        "own_motorbike",
+                        "own_car"
+                    ]
+                },
+                "path": {
+                    "type": "array",
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "type": "number",
+                            "format": "float64"
+                        }
+                    }
+                },
+                "straight": {
+                    "type": "boolean"
+                },
+                "to_place_id": {
                     "type": "string"
                 }
             }
@@ -10477,6 +10608,20 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/controller.planParameterMessageResponse"
                     }
+                }
+            }
+        },
+        "controller.planPathsResponse": {
+            "type": "object",
+            "properties": {
+                "days": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/controller.dayPathsResponse"
+                    }
+                },
+                "plan_id": {
+                    "type": "string"
                 }
             }
         },

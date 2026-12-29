@@ -10,17 +10,23 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/repository"
 )
 
 // roadFileSchema names the format of the data file that carries road times between machines.
 const (
-	roadFileSchema      = "harmotrek-roads/1"
+	roadFileSchema      = "harmotrek-roads/2"
 	roadFileAttribution = "© OpenStreetMap contributors, ODbL 1.0; routed with Valhalla"
 	secondsPerMinute    = 60.0
 	// samePositionDegrees is about a centimetre: a place further from its position in the file has moved.
 	samePositionDegrees = 1e-7
+	// An encoded polyline writes each number in 5-bit chunks as the bytes '?' to '~', in millionths of a degree.
+	polylineOffset   = '?'
+	polylineLast     = '~'
+	polylineMaxShift = 30
+	polylineScale    = 1e6
 )
 
 // RoadPoint is a position the router starts from or goes to.
@@ -33,6 +39,8 @@ type RoadPoint struct {
 type RoadLeg struct {
 	Minutes float64
 	KM      float64
+	// Path is the shape of the road, an encoded polyline of precision 6; only the router fills it.
+	Path string
 }
 
 // RoadRouter answers the road from every source to every target; nil where there is none.
@@ -74,12 +82,14 @@ type RoadFilePlace struct {
 	Lon float64 `json:"lon"`
 }
 
-// RoadFileMode holds one row per place in the order of Places; null is a pair without a road.
+// RoadFileMode holds one row per place in the order of Places; null is a pair without a road. A path is an encoded
+// polyline of precision 6.
 type RoadFileMode struct {
 	MapVersion string       `json:"map_version"`
 	ComputedAt time.Time    `json:"computed_at"`
 	Seconds    [][]*int     `json:"seconds"`
 	KM         [][]*float64 `json:"km"`
+	Paths      [][]*string  `json:"paths"`
 }
 
 // RoadImport is what a data file brought in.
@@ -93,6 +103,8 @@ type RoadImport struct {
 type RoadService interface {
 	// Around returns the roads of the configured ways of travelling in the điểm đến of the given places.
 	Around(ctx context.Context, placeIDs []string) (RoadTable, error)
+	// Paths returns the points, [lat, lon], of the stored roads among these; a road without a readable path is left out.
+	Paths(ctx context.Context, keys []RoadKey) (map[RoadKey][][2]float64, error)
 	// Compute asks the router for every pair this map version lacks and reports each finished điểm đến and mode. Each
 	// is stored on its own, so a stopped run continues where it was.
 	Compute(ctx context.Context, mapVersion string, done func(RoadRun)) error
@@ -126,6 +138,60 @@ func (s *roadService) Around(ctx context.Context, placeIDs []string) (RoadTable,
 		}
 	}
 	return table, nil
+}
+
+func (s *roadService) Paths(ctx context.Context, keys []RoadKey) (map[RoadKey][][2]float64, error) {
+	wanted := make([][]any, 0, len(keys))
+	for _, key := range keys {
+		wanted = append(wanted, []any{key.From, key.To, key.Mode})
+	}
+	pairs, err := s.roads.Paths(ctx, wanted)
+	if err != nil {
+		return nil, err
+	}
+	paths := make(map[RoadKey][][2]float64, len(pairs))
+	for _, pair := range pairs {
+		points, err := decodePolyline(*pair.Path)
+		if err != nil {
+			logger.Get(ctx).Error().Err(err).Str("from_place_id", pair.FromPlaceID).Str("to_place_id", pair.ToPlaceID).
+				Str("mode", pair.Mode).Msg("stored road path cannot be read")
+			continue
+		}
+		paths[RoadKey{From: pair.FromPlaceID, To: pair.ToPlaceID, Mode: pair.Mode}] = points
+	}
+	return paths, nil
+}
+
+// decodePolyline reads Valhalla's encoded shape into [lat, lon] points: https://valhalla.github.io/valhalla/decoding/
+func decodePolyline(encoded string) ([][2]float64, error) {
+	var points [][2]float64
+	var at [2]int64
+	for i := 0; i < len(encoded); {
+		for axis := range at {
+			var bits uint64
+			for shift := 0; ; shift += 5 {
+				if i >= len(encoded) || shift > polylineMaxShift || encoded[i] < polylineOffset || encoded[i] > polylineLast {
+					return nil, fmt.Errorf("encoded path is broken at byte %d of %d", i, len(encoded))
+				}
+				chunk := uint64(encoded[i] - polylineOffset)
+				i++
+				bits |= (chunk & 0x1f) << shift
+				if chunk < 0x20 {
+					break
+				}
+			}
+			delta := int64(bits >> 1)
+			if bits&1 != 0 {
+				delta = ^delta
+			}
+			at[axis] += delta
+		}
+		points = append(points, [2]float64{float64(at[0]) / polylineScale, float64(at[1]) / polylineScale})
+	}
+	if len(points) == 0 {
+		return nil, errors.New("encoded path is empty")
+	}
+	return points, nil
 }
 
 // destinationPlaces lists the usable places and hotels of every điểm đến.
@@ -170,7 +236,8 @@ func (s *roadService) computeMode(ctx context.Context, destination model.Destina
 	}
 	have := make(map[RoadKey]bool, len(stored))
 	for _, pair := range stored {
-		if pair.MapVersion == mapVersion {
+		// A road stored before there were paths is asked again.
+		if pair.MapVersion == mapVersion && (pair.Minutes == nil || pair.Path != nil) {
 			have[RoadKey{From: pair.FromPlaceID, To: pair.ToPlaceID}] = true
 		}
 	}
@@ -187,7 +254,10 @@ func (s *roadService) computeMode(ctx context.Context, destination model.Destina
 				}
 				pair := repository.RoadPair{FromPlaceID: source.PlaceID, ToPlaceID: target.PlaceID, Mode: mode, MapVersion: mapVersion}
 				if leg := legs[i][j]; leg != nil {
-					pair.Minutes, pair.KM = &leg.Minutes, &leg.KM
+					if _, err := decodePolyline(leg.Path); err != nil {
+						return run, fmt.Errorf("%s → %s: %w", source.Name, target.Name, err)
+					}
+					pair.Minutes, pair.KM, pair.Path = &leg.Minutes, &leg.KM, &leg.Path
 				} else {
 					run.NoRoad = append(run.NoRoad, source.Name+" → "+target.Name)
 				}
@@ -290,7 +360,7 @@ func fileMode(places []repository.PlaceRow, stored []repository.RoadPair) (RoadF
 	}
 	var out RoadFileMode
 	for _, source := range places {
-		seconds, km := make([]*int, len(places)), make([]*float64, len(places))
+		seconds, km, paths := make([]*int, len(places)), make([]*float64, len(places)), make([]*string, len(places))
 		for j, target := range places {
 			if source.PlaceID == target.PlaceID {
 				continue
@@ -309,11 +379,15 @@ func fileMode(places []repository.PlaceRow, stored []repository.RoadPair) (RoadF
 				out.ComputedAt = pair.ComputedAt.UTC()
 			}
 			if pair.Minutes != nil {
+				if pair.Path == nil {
+					return out, fmt.Errorf("%s → %s has no path", source.Name, target.Name)
+				}
+				paths[j] = pair.Path
 				rounded := int(math.Round(*pair.Minutes * secondsPerMinute))
 				seconds[j], km[j] = &rounded, pair.KM
 			}
 		}
-		out.Seconds, out.KM = append(out.Seconds, seconds), append(out.KM, km)
+		out.Seconds, out.KM, out.Paths = append(out.Seconds, seconds), append(out.KM, km), append(out.Paths, paths)
 	}
 	return out, nil
 }
@@ -358,12 +432,12 @@ func (s *roadService) Import(ctx context.Context, file RoadFile) (RoadImport, er
 // pairs reads the table for the places with an id; an empty id is a place to skip.
 func (t RoadFileMode) pairs(ids []string, mode string) ([]repository.RoadPair, error) {
 	wrongSize := fmt.Errorf("the tables do not have one row and one column for each of the %d places", len(ids))
-	if len(t.Seconds) != len(ids) || len(t.KM) != len(ids) {
+	if len(t.Seconds) != len(ids) || len(t.KM) != len(ids) || len(t.Paths) != len(ids) {
 		return nil, wrongSize
 	}
 	var pairs []repository.RoadPair
 	for i, from := range ids {
-		if len(t.Seconds[i]) != len(ids) || len(t.KM[i]) != len(ids) {
+		if len(t.Seconds[i]) != len(ids) || len(t.KM[i]) != len(ids) || len(t.Paths[i]) != len(ids) {
 			return nil, wrongSize
 		}
 		for j, to := range ids {
@@ -374,7 +448,7 @@ func (t RoadFileMode) pairs(ids []string, mode string) ([]repository.RoadPair, e
 				MapVersion: t.MapVersion, ComputedAt: t.ComputedAt}
 			if seconds := t.Seconds[i][j]; seconds != nil {
 				minutes := float64(*seconds) / secondsPerMinute
-				pair.Minutes = &minutes
+				pair.Minutes, pair.Path = &minutes, t.Paths[i][j]
 			}
 			pairs = append(pairs, pair)
 		}

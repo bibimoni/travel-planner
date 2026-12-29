@@ -11,7 +11,7 @@ import {
 
 import { divIcon, latLngBounds } from 'leaflet';
 
-import { TILE_URL, type LeafletPoint } from './LeafletMap';
+import { TILE_URL, type LeafletLeg, type LeafletPoint } from './LeafletMap';
 
 import 'leaflet/dist/leaflet.css';
 
@@ -20,6 +20,8 @@ export type CompareRoute = {
   tag: string;
   color: string;
   dashed?: boolean;
+  /** The chặng along the streets; without them the stops are joined. */
+  legs?: LeafletLeg[];
   stops: LeafletPoint[];
 };
 
@@ -52,17 +54,24 @@ export default function CompareMap({ routes }: { routes: CompareRoute[] }) {
         url={TILE_URL}
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       />
-      {routes.map(r => (
-        <Polyline
-          key={r.tag}
-          positions={r.stops.map(s => [s.lat, s.lon])}
-          pathOptions={{
-            weight: 3,
-            color: r.color,
-            dashArray: r.dashed ? '8 6' : undefined,
-          }}
-        />
-      ))}
+      {routes.flatMap(r =>
+        // The dash tells A from B, so a straight chặng does not change it here.
+        (
+          r.legs?.map(leg => leg.path) ?? [
+            r.stops.map(s => [s.lat, s.lon] as [number, number]),
+          ]
+        ).map((positions, i) => (
+          <Polyline
+            key={`${r.tag}-${i}`}
+            positions={positions}
+            pathOptions={{
+              weight: 3,
+              color: r.color,
+              dashArray: r.dashed ? '8 6' : undefined,
+            }}
+          />
+        ))
+      )}
       {routes.flatMap((r, side) =>
         r.stops.map((s, i) => (
           <Marker

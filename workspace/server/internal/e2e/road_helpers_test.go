@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"math"
@@ -26,6 +27,8 @@ type fakeValhalla struct {
 	asked []int
 	// failAfter makes every later request fail when it is positive.
 	failAfter int
+	// shape replaces the path of every road when it is set.
+	shape string
 }
 
 func newFakeValhalla(t *testing.T) *fakeValhalla {
@@ -44,22 +47,51 @@ func newFakeValhalla(t *testing.T) *fakeValhalla {
 		}
 		speed := map[string]float64{"pedestrian": 5, "motor_scooter": 25, "auto": 30}[asked.Costing]
 		assert.NotZero(t, speed, asked.Costing)
-		durations, distances := [][]float64{}, [][]float64{}
+		durations, distances, shapes := [][]float64{}, [][]float64{}, [][]string{}
 		for _, from := range asked.Sources {
 			var seconds, kilometres []float64
+			var paths []string
 			for _, to := range asked.Targets {
 				km := 1.5 * 111 * math.Hypot(from.Lat-to.Lat, (from.Lon-to.Lon)*math.Cos(from.Lat*math.Pi/180))
 				km = math.Round(km*1000) / 1000
 				seconds, kilometres = append(seconds, math.Round(km/speed*3600)), append(kilometres, km)
+				paths = append(paths, cmp.Or(fake.shape, encodePolyline([2]float64{from.Lat, from.Lon}, bendOf(from.Lat, from.Lon, to.Lat, to.Lon), [2]float64{to.Lat, to.Lon})))
 			}
-			durations, distances = append(durations, seconds), append(distances, kilometres)
+			durations, distances, shapes = append(durations, seconds), append(distances, kilometres), append(shapes, paths)
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"algorithm": "costmatrix", "units": "kilometers",
-			"sources_to_targets": map[string]any{"durations": durations, "distances": distances}})
+			"sources_to_targets": map[string]any{"durations": durations, "distances": distances, "shapes": shapes}})
 	}))
 	t.Cleanup(server.Close)
 	fake.url = server.URL
 	return fake
+}
+
+// bendOf bends a road a quarter of the way along, so the way there is not the way back reversed.
+func bendOf(fromLat, fromLon, toLat, toLon float64) [2]float64 {
+	return [2]float64{fromLat + (toLat-fromLat)/4 + 0.001, fromLon + (toLon-fromLon)/4}
+}
+
+// encodePolyline writes points as Valhalla does: https://valhalla.github.io/valhalla/decoding/ (precision 6).
+func encodePolyline(points ...[2]float64) string {
+	var out []byte
+	var last [2]int64
+	for _, point := range points {
+		for axis, value := range point {
+			scaled := int64(math.Round(value * 1e6))
+			delta := scaled - last[axis]
+			last[axis] = scaled
+			bits := uint64(delta) << 1
+			if delta < 0 {
+				bits = ^bits
+			}
+			for ; bits >= 0x20; bits >>= 5 {
+				out = append(out, byte((0x20|bits&0x1f)+63))
+			}
+			out = append(out, byte(bits+63))
+		}
+	}
+	return string(out)
 }
 
 // roadsWith is the service of the road job, asking the fake router.
@@ -85,7 +117,7 @@ func setRoad(t *testing.T, app *testApp, a, b string, minutes, km float64) {
 	for _, pair := range [][2]string{{a, b}, {b, a}} {
 		require.NoError(t, app.DB.Exec(`INSERT INTO road_pairs (from_place_id, to_place_id, mode, minutes, km, map_version, computed_at)
 			VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (from_place_id, to_place_id, mode)
-			DO UPDATE SET minutes = excluded.minutes, km = excluded.km`,
+			DO UPDATE SET minutes = excluded.minutes, km = excluded.km, path = NULL`,
 			pair[0], pair[1], app.config.Plans.Defaults.TravelMode, storedMinutes, storedKM, testMap, time.Now()).Error)
 	}
 }

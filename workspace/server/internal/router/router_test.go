@@ -157,6 +157,10 @@ func (stubPlans) SearchPlaces(context.Context, *usecase.SearchPlacesInput) (*use
 	return &usecase.SearchPlacesOutput{}, nil
 }
 
+func (stubPlans) Paths(context.Context, *usecase.GetPlanInput) (*usecase.PlanPathsOutput, error) {
+	return &usecase.PlanPathsOutput{}, nil
+}
+
 func (stubPlans) Delete(context.Context, *usecase.GetPlanInput) error { return nil }
 
 func (stubPlans) Suggest(context.Context, *usecase.SuggestPlanInput) (*usecase.PlanOutput, error) {

@@ -1,3 +1,4 @@
+import type { PlanPaths } from '@/modules/plans/types';
 import type {
   Plan,
   MapPlace,
@@ -31,6 +32,8 @@ export const assistantApi = {
     api.delete(`${plansPath(tripId)}/${planId}`),
   history: (tripId: string) =>
     api.get<{ runs: SuggestionRun[] }>(`${plansPath(tripId)}/history`),
+  planPaths: (tripId: string, planId: string) =>
+    api.get<PlanPaths>(`${plansPath(tripId)}/${planId}/paths`),
   createTrip: (name: string, accessToken: string) =>
     api.post<{ id: string }>('/trips', { name }, auth(accessToken)),
   getPlan: (tripId: string, planId: string, accessToken?: string) =>

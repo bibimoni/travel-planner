@@ -26,6 +26,7 @@ type PlanUsecase interface {
 	ListKept(ctx context.Context, in *ListPlansInput) (*ListPlansOutput, error)
 	History(ctx context.Context, in *ListPlansInput) (*PlanHistoryOutput, error)
 	Get(ctx context.Context, in *GetPlanInput) (*PlanOutput, error)
+	Paths(ctx context.Context, in *GetPlanInput) (*PlanPathsOutput, error)
 	Delete(ctx context.Context, in *GetPlanInput) error
 	Finalize(ctx context.Context, in *GetPlanInput) (*TripOutput, error)
 	ChangeTravel(ctx context.Context, in *ChangeTravelInput) (*PlanOutput, error)
@@ -86,6 +87,11 @@ type (
 		UserID string
 		TripID string
 		PlanID string
+	}
+
+	PlanPathsOutput struct {
+		PlanID string
+		Days   []model.DayPaths
 	}
 
 	// ChangeTravelInput names one chặng by the stop it ends at, or by one past the last stop for the way to the hotel.
@@ -593,6 +599,27 @@ func (u *planUsecase) Get(ctx context.Context, in *GetPlanInput) (*PlanOutput, e
 		return nil, err
 	}
 	return &PlanOutput{Plan: plan, ClosedPlaces: closed, CostPerPerson: cost, Fits: fits}, nil
+}
+
+// Paths is part of UC-07-0004: the chặng of one plan along the streets, for whoever may open it.
+func (u *planUsecase) Paths(ctx context.Context, in *GetPlanInput) (*PlanPathsOutput, error) {
+	trip, err := u.member(ctx, in.TripID, in.UserID)
+	if err != nil {
+		return nil, err
+	}
+	planID, err := planIDOf(in.PlanID)
+	if err != nil {
+		return nil, err
+	}
+	plan, err := u.plans.Get(ctx, planID, trip.ID)
+	if err != nil {
+		return nil, err
+	}
+	days, err := u.plans.Paths(ctx, plan)
+	if err != nil {
+		return nil, err
+	}
+	return &PlanPathsOutput{PlanID: plan.ID, Days: days}, nil
 }
 
 // Finalize is UC-07-0006: the Trưởng nhóm makes one kept phương án the lịch trình of the chuyến đi.
