@@ -60,6 +60,7 @@ graph LR
 
   UserService --> UserUC
   PreferenceService --> UserUC
+  ChatService --> UserUC
 
   FriendService --> FriendUC
   UserService --> FriendUC
@@ -87,6 +88,15 @@ graph LR
   CoverService --> GroupUC
   CoverService --> UploadUC
 
+  ChatService --> MatrixUC
+  TripService --> MatrixUC
+  UserService --> MatrixUC
+  MemberService --> MatrixUC
+
+  ChatService --> RoomReconciler
+  TripService --> RoomReconciler
+  MemberService --> RoomReconciler
+
   MessageService --> MessageUC
   ChatService --> MessageUC
 
@@ -112,6 +122,7 @@ graph LR
   HarnessService --> SystemRequestUC
   RunTokenService --> SystemRequestUC
   PlanService --> SystemRequestUC
+  ChatService --> PlanUC
 
   FAQService --> AgentToolUC
   RunTokenService --> AgentToolUC

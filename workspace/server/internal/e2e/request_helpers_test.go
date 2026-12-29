@@ -319,13 +319,13 @@ func newReplicaApp(t *testing.T, shared *testApp, adjust ...func(*config.Config)
 	}
 	logger.Init(cfg.Log.Level, cfg.IsDevelopment())
 	application, err := app.New(cfg, shared.DB, shared.Redis, app.Options{
-		Mailer: shared.Mailer, ObjectStore: shared.Objects,
+		Mailer: shared.Mailer, ObjectStore: shared.Objects, Matrix: shared.Matrix,
 	})
 	require.NoError(t, err)
 	t.Cleanup(application.Auth.Close)
 	replica := &testApp{
 		Handler: application.Handler, DB: shared.DB, Redis: shared.Redis,
-		Mailer: shared.Mailer, Objects: shared.Objects, EmailQueue: application.EmailQueue,
+		Mailer: shared.Mailer, Objects: shared.Objects, Matrix: shared.Matrix, EmailQueue: application.EmailQueue,
 		Notifications: application.Notifications, Sessions: application.Sessions,
 		Auth: application.Auth, Requests: application.Requests,
 		TokenSecret: shared.TokenSecret, TokenTTL: shared.TokenTTL,

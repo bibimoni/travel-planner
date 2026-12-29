@@ -27,6 +27,13 @@ database:
 
 matrix:
   server_name: harmotrek.local
+  base_url: http://synapse:8008
+  login_token_ttl: 1m
+  # request_timeout covers one room change with all its retries, and the database work that settles it;
+  # retry_wait doubles after each retry.
+  request_timeout: 10s
+  max_attempts: 5
+  retry_wait: 500ms
 
 groups:
   max_members: 20

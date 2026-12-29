@@ -96,7 +96,10 @@ type (
 	}
 )
 
-type InviteUsecaseConfig struct{ SearchQueryMaxLength int }
+type InviteUsecaseConfig struct {
+	SearchQueryMaxLength int
+	SettleTimeout        time.Duration
+}
 
 type inviteUsecase struct {
 	trips         service.TripService
@@ -366,15 +369,20 @@ func (u *inviteUsecase) AcceptByToken(ctx context.Context, in *InvitationInput) 
 }
 
 func (u *inviteUsecase) accept(ctx context.Context, invitation model.Invitation, userID string) (*AcceptOutput, error) {
-	if err := u.invites.Accept(ctx, invitation.ID, userID); err != nil {
-		return nil, err
-	}
+	// Loaded first, so that nothing after the commit can stop the person from joining the room.
 	trip, err := u.trips.Get(ctx, invitation.TripID)
 	if err != nil {
 		return nil, err
 	}
-	logSideEffect(ctx, u.chat.MemberJoined(ctx, trip.ConversationID, userID), "join chat room")
+	if err := u.invites.Accept(ctx, invitation.ID, userID); err != nil {
+		return nil, err
+	}
 	members, err := u.members.List(ctx, trip.GroupID)
+	joinChat(ctx, u.chat, trip, members, userID)
+	check, cancel := settling(ctx, u.config.SettleTimeout)
+	defer cancel()
+	_, checkErr := leaveIfRemoved(check, u.members, u.chat, trip, userID)
+	logSideEffect(ctx, checkErr, checkAgain)
 	if err != nil {
 		return nil, err
 	}

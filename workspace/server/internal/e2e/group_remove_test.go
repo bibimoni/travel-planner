@@ -19,6 +19,7 @@ func TestUC_03_0004_Basic_DeputyRemovesAMember(t *testing.T) {
 	expect(t, removeMember(t, app, deputy, trip.ID, member), http.StatusOK, "")
 
 	assert.Len(t, listMembers(t, app, leader, trip.ID), 2)
+	assert.NotContains(t, chatRoom(t, app, trip.ID).Members, member.id)
 	assert.Equal(t, int64(1), notificationCountOfType(t, app, member.id, "group.member_removed"))
 	expect(t, removeMember(t, app, leader, trip.ID, member), http.StatusNotFound, "MEMBER_NOT_FOUND")
 }

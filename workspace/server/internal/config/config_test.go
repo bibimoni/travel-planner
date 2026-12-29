@@ -17,6 +17,7 @@ environment: development
 server: {port: 8080}
 database: {slow_query_threshold: 200ms, max_open_conns: 25, max_idle_conns: 10, conn_max_lifetime: 30m}
 users: {search_result_limit: 50, search_query_max_length: 200}
+matrix: {login_token_ttl: 55s, request_timeout: 11s, max_attempts: 4, retry_wait: 500ms}
 groups: {max_members: 20}
 invites: {direct_ttl: 168h, link_ttl: 168h, max_ttl: 720h}
 auth:
@@ -84,6 +85,8 @@ func setProductionSecrets(t *testing.T) {
 	t.Setenv("HARMOTREK_DATABASE__URL", "postgres://x")
 	t.Setenv("HARMOTREK_REDIS__URL", "redis://x")
 	t.Setenv("HARMOTREK_AUTH__ACCESS_TOKEN_SECRET", "strong-token-secret")
+	t.Setenv("HARMOTREK_MATRIX__JWT_SECRET", "strong-matrix-jwt-secret")
+	t.Setenv("HARMOTREK_MATRIX__REGISTRATION_SECRET", "strong-registration-secret")
 	t.Setenv("HARMOTREK_STORAGE__ACCESS_KEY", "strong-storage-key")
 	t.Setenv("HARMOTREK_STORAGE__SECRET_KEY", "strong-storage-secret")
 	t.Setenv("HARMOTREK_AGENT__RUN_TOKEN_SECRET", "strong-run-token-secret")
@@ -111,6 +114,8 @@ func TestProductionRejectsMissingOrPlaceholderSecrets(t *testing.T) {
 		{name: "database.url", env: "HARMOTREK_DATABASE__URL"},
 		{name: "redis.url", env: "HARMOTREK_REDIS__URL"},
 		{name: "auth.access_token_secret", env: "HARMOTREK_AUTH__ACCESS_TOKEN_SECRET"},
+		{name: "matrix.jwt_secret", env: "HARMOTREK_MATRIX__JWT_SECRET"},
+		{name: "matrix.registration_secret", env: "HARMOTREK_MATRIX__REGISTRATION_SECRET"},
 		{name: "storage.access_key", env: "HARMOTREK_STORAGE__ACCESS_KEY"},
 		{name: "storage.secret_key", env: "HARMOTREK_STORAGE__SECRET_KEY"},
 		{name: "agent.run_token_secret", env: "HARMOTREK_AGENT__RUN_TOKEN_SECRET"},
@@ -161,6 +166,10 @@ func TestTunableValidation(t *testing.T) {
 		{name: "database.max_open_conns", setting: "max_open_conns: 25"},
 		{name: "database.max_idle_conns", setting: "max_idle_conns: 10"},
 		{name: "database.conn_max_lifetime", setting: "conn_max_lifetime: 30m"},
+		{name: "matrix.request_timeout", setting: "request_timeout: 11s"},
+		{name: "matrix.login_token_ttl", setting: "login_token_ttl: 55s"},
+		{name: "matrix.max_attempts", setting: "max_attempts: 4"},
+		{name: "matrix.retry_wait", setting: "retry_wait: 500ms"},
 		{name: "users.search_result_limit", setting: "search_result_limit: 50"},
 		{name: "users.search_query_max_length", setting: "search_query_max_length: 200"},
 		{name: "rate_limit.login.email_count", setting: "email_count: 50"},

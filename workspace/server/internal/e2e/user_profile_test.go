@@ -86,6 +86,23 @@ func TestUC_02_0002_Basic_ViewAndEditProfile(t *testing.T) {
 	assert.Equal(t, "relaxed", pace, "editing basic information leaves preference data untouched")
 }
 
+func TestUC_02_0002_Extra_NewNameReachesTheChat(t *testing.T) {
+	app := newGroupApp(t)
+	me := seedFriendUser(t, app, "lan", "Lan")
+	trip := createGroupTrip(t, app, me, "Huế")
+
+	expect(t, call(t, app, me, http.MethodPatch, "/me", map[string]any{"display_name": "Lan Anh"}), http.StatusOK, "")
+	assert.Equal(t, "Lan Anh", chatRoom(t, app, trip.ID).Members[me.id])
+
+	matrixDown(app)
+	reply, logs := callLogged(t, app, me, http.MethodPatch, "/me", map[string]any{"display_name": "Lan Chi"})
+	saved := read[struct {
+		DisplayName string `json:"display_name"`
+	}](t, expect(t, reply, http.StatusOK, ""))
+	assert.Equal(t, "Lan Chi", saved.DisplayName)
+	assertMatrixFailureLogged(t, logs)
+}
+
 func TestUC_02_0002_Basic_UploadReplaceAndRemoveAvatar(t *testing.T) {
 	app := newTestApp(t)
 	seedTerms(t, app, testTermsVersion)

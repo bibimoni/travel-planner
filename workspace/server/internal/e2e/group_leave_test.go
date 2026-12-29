@@ -18,10 +18,12 @@ func TestUC_03_0003_Basic_LeaveAndJoinAgain(t *testing.T) {
 
 	expect(t, leave(t, app, member, trip.ID), http.StatusOK, "")
 	assert.Empty(t, listTrips(t, app, member, nil))
+	assert.NotContains(t, chatRoom(t, app, trip.ID).Members, member.id)
 
 	joinTrip(t, app, leader, trip.ID, member)
 	assert.Equal(t, int64(2), countRows(t, app, "SELECT count(*) FROM group_members WHERE group_id = ? AND user_id = ?", trip.GroupID, member.id))
 	assert.Len(t, listMembers(t, app, member, trip.ID), 3)
+	assert.Equal(t, member.displayName, chatRoom(t, app, trip.ID).Members[member.id])
 }
 
 func TestUC_03_0003_Exception_LeaderMustHandOverFirst(t *testing.T) {

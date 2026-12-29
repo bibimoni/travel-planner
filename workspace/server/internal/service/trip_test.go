@@ -74,10 +74,3 @@ func TestTripService_GetRejectsMalformedID(t *testing.T) {
 	assert.ErrorIs(t, err, model.ErrInvalidInput)
 	repo.AssertNotCalled(t, "GetByID", mock.Anything, mock.Anything)
 }
-
-func TestMatrixStub_RoomIDFormat(t *testing.T) {
-	id, err := service.NewMatrixStub("harmotrek.local").CreateRoom(context.Background(), "Đà Lạt")
-
-	require.NoError(t, err)
-	assert.Regexp(t, `^![0-9a-f-]{36}:harmotrek\.local$`, id)
-}

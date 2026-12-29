@@ -114,6 +114,7 @@ type authUsecase struct {
 	auth       service.AuthService
 	sessions   service.SessionService
 	resetJobs  service.PasswordResetQueue
+	chat       service.ChatService
 	resetPoll  time.Duration
 	background context.Context
 	stop       context.CancelFunc
@@ -121,9 +122,10 @@ type authUsecase struct {
 	closed     bool
 }
 
-func NewAuthUsecase(users service.UserService, auth service.AuthService, sessions service.SessionService, resetJobs service.PasswordResetQueue, resetPoll time.Duration) AuthUsecase {
+func NewAuthUsecase(users service.UserService, auth service.AuthService, sessions service.SessionService, resetJobs service.PasswordResetQueue, chat service.ChatService,
+	resetPoll time.Duration) AuthUsecase {
 	background, stop := context.WithCancel(context.Background())
-	return &authUsecase{users: users, auth: auth, sessions: sessions, resetJobs: resetJobs, resetPoll: resetPoll, background: background, stop: stop}
+	return &authUsecase{users: users, auth: auth, sessions: sessions, resetJobs: resetJobs, chat: chat, resetPoll: resetPoll, background: background, stop: stop}
 }
 
 // CurrentTerms is UC-01-0001 step 2: the client shows these terms and sends their version back to Register.
@@ -206,6 +208,7 @@ func (u *authUsecase) VerifyRegistration(ctx context.Context, in *RegisterVerify
 	if err != nil {
 		return nil, err
 	}
+	pushName(ctx, u.chat, user)
 	out, err := u.newAuthOutput(ctx, user, registration.ReturnTo, in.DeviceInfo)
 	if err != nil {
 		return nil, err

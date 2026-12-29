@@ -57,10 +57,11 @@ type SettingsOutput struct{ ConfirmPlanParameters bool }
 type userUsecase struct {
 	users       service.UserService
 	preferences service.PreferenceService
+	chat        service.ChatService
 }
 
-func NewUserUsecase(users service.UserService, preferences service.PreferenceService) UserUsecase {
-	return &userUsecase{users: users, preferences: preferences}
+func NewUserUsecase(users service.UserService, preferences service.PreferenceService, chat service.ChatService) UserUsecase {
+	return &userUsecase{users: users, preferences: preferences, chat: chat}
 }
 
 func (u *userUsecase) ViewProfile(ctx context.Context, in *UserProfileInput) (*UserProfileOutput, error) {
@@ -96,6 +97,9 @@ func (u *userUsecase) EditProfile(ctx context.Context, in *UserProfileEditInput)
 	user, err := u.users.UpdateProfile(ctx, in.UserID, in.DisplayName, in.Phone)
 	if err != nil {
 		return nil, err
+	}
+	if in.DisplayName != nil {
+		pushName(ctx, u.chat, user)
 	}
 	return &UserProfileOutput{User: user}, nil
 }

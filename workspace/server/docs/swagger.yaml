@@ -597,6 +597,18 @@ definitions:
     - email
     - password
     type: object
+  controller.matrixRoomResponse:
+    properties:
+      read_only:
+        type: boolean
+      room_id:
+        type: string
+    type: object
+  controller.matrixTokenResponse:
+    properties:
+      token:
+        type: string
+    type: object
   controller.memberDeclarationResponse:
     properties:
       avatar_url:
@@ -2536,6 +2548,37 @@ paths:
       summary: Turn down an invite opened by link or QR code
       tags:
       - invitations
+  /api/v1/matrix/login-token:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.matrixTokenResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "503":
+          description: UNAVAILABLE
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Exchange the current application identity for a Matrix login token
+      tags:
+      - matrix
   /api/v1/me:
     get:
       produces:
@@ -3259,6 +3302,10 @@ paths:
           description: INTERNAL_ERROR
           schema:
             $ref: '#/definitions/response.ErrorBody'
+        "503":
+          description: UNAVAILABLE
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
       security:
       - BearerAuth: []
       summary: Create a trip, become its Trưởng nhóm and invite the picked people
@@ -3922,6 +3969,55 @@ paths:
       summary: Leave the trip
       tags:
       - trips
+  /api/v1/trips/{trip_id}/matrix/join:
+    post:
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.matrixRoomResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.trip_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "503":
+          description: UNAVAILABLE
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Open the Matrix room of a trip
+      tags:
+      - matrix
   /api/v1/trips/{trip_id}/members:
     get:
       parameters:
@@ -4780,6 +4876,10 @@ paths:
             $ref: '#/definitions/response.ErrorBody'
         "500":
           description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "503":
+          description: UNAVAILABLE
           schema:
             $ref: '#/definitions/response.ErrorBody'
       security:

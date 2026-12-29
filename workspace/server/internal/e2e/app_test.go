@@ -40,6 +40,7 @@ type testApp struct {
 	Redis         *redis.Client
 	Mailer        *platform.MemoryMailer
 	Objects       *platform.MemoryObjectStore
+	Matrix        *service.MatrixStub
 	EmailQueue    service.EmailQueue
 	Notifications service.NotificationService
 	Sessions      service.SessionService
@@ -247,12 +248,13 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 
 	mailer := platform.NewMemoryMailer()
 	objectStore := platform.NewMemoryObjectStore()
+	matrix := service.NewMatrixStub(cfg.Matrix.ServerName)
 	appCtx, closeApp := context.WithCancel(ctx)
 	t.Cleanup(closeApp)
 	_, embeddingRedis := app.NewEmbeddingJobs(cfg, db, redisClient)
 	embeddings := &recordingEmbeddingQueue{delegate: embeddingRedis}
 	application, err := app.New(cfg, db, redisClient, app.Options{Mailer: mailer, ObjectStore: objectStore,
-		EmbeddingQueue: embeddings, Lifetime: appCtx})
+		EmbeddingQueue: embeddings, Lifetime: appCtx, Matrix: matrix})
 	require.NoError(t, err)
 	t.Cleanup(application.Auth.Close)
 	composed := &testApp{
@@ -262,6 +264,7 @@ func newTestApp(t *testing.T, adjust ...func(*config.Config)) *testApp {
 		Redis:            redisClient,
 		Mailer:           mailer,
 		Objects:          objectStore,
+		Matrix:           matrix,
 		EmailQueue:       application.EmailQueue,
 		Notifications:    application.Notifications,
 		Sessions:         application.Sessions,

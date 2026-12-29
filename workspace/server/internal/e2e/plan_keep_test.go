@@ -286,3 +286,26 @@ func TestUC_07_0002_Exception_SaveFails(t *testing.T) {
 	retried := keepPlanRaw(t, app, member, plan.ID, map[string]any{"name": "Lịch lỗi"})
 	assert.Equal(t, http.StatusOK, retried.Code, "with the fault gone, the same keep works")
 }
+
+func TestUC_07_0002_Extra_TheConversationIsToldAboutAKeptPlan(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "keep-notice", "Hà")
+	worker.answerFeasible()
+	conversation := conversationOf(t, app, leader.tripID)
+	keep := func(planID, name string) (groupReply, string) {
+		return callLogged(t, app, friendTestUser{token: leader.token}, http.MethodPost,
+			"/trips/"+leader.tripID+"/plans/"+planID+"/keep", map[string]any{"name": name})
+	}
+
+	planID := planToKeep(t, app, leader).Data.ID
+	reply, _ := keep(planID, "Lịch tiết kiệm")
+	expect(t, reply, http.StatusOK, "")
+	assert.Equal(t, []string{"Hà đã lưu phương án “Lịch tiết kiệm”. Xem phương án tại /trips/" + leader.tripID + "/plans/" + planID},
+		app.Matrix.Notices(conversation))
+
+	matrixDown(app)
+	reply, logs := keep(planToKeep(t, app, leader).Data.ID, "Lịch thong thả")
+	expect(t, reply, http.StatusOK, "")
+	assertMatrixFailureLogged(t, logs)
+	assert.Len(t, app.Matrix.Notices(conversation), 1)
+}

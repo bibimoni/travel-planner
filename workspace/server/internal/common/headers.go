@@ -20,6 +20,7 @@ const (
 	AuthorizationSchemeBearer = "Bearer"
 	AccelBufferingOff         = "no"
 	CacheControlNoCache       = "no-cache"
+	CacheControlNoStore       = "no-store"
 	ContentTypeEventStream    = "text/event-stream"
 	ContentTypeGIF            = "image/gif"
 	ContentTypeJPEG           = "image/jpeg"
