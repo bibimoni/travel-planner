@@ -85,11 +85,11 @@ export function ProfileInfoForm() {
     });
 
   return (
-    <section className='max-w-xl'>
-      <h1 className='mb-6 text-[28px] font-bold tracking-[-0.03em]'>
+    <section className='max-w-xl rounded-xl border bg-card p-6 shadow-card'>
+      <h1 className='mb-5 text-2xl font-bold tracking-[-0.02em]'>
         Thông tin cá nhân
       </h1>
-      <div className='mb-6 flex items-center gap-4'>
+      <div className='mb-6 flex items-center gap-4 border-b pb-6'>
         <UserAvatar size='xl' user={user} />
         <div className='space-y-2'>
           <div className='flex gap-2'>
@@ -154,7 +154,7 @@ export function ProfileInfoForm() {
               <FormItem>
                 <FormLabel>Tên tài khoản</FormLabel>
                 <FormControl>
-                  <div className='flex h-12 items-center rounded-md border border-input bg-background focus-within:border-brand focus-within:ring-1 focus-within:ring-brand'>
+                  <div className='flex h-12 items-center rounded-md border border-input bg-muted/50 text-muted-foreground'>
                     <span className='pl-3.5 text-muted-foreground'>@</span>
                     <input
                       {...field}
@@ -163,7 +163,7 @@ export function ProfileInfoForm() {
                       spellCheck={false}
                       autoCapitalize='none'
                       autoComplete='username'
-                      className='h-full min-w-0 flex-1 bg-transparent pr-3.5 pl-0.5 outline-none'
+                      className='h-full min-w-0 flex-1 cursor-not-allowed bg-transparent pr-3.5 pl-0.5 outline-none'
                       onChange={e =>
                         field.onChange(e.target.value.toLowerCase())
                       }

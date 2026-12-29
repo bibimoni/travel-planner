@@ -91,29 +91,66 @@ const pin = (order: number, active: boolean, passed = false) => {
   return icon;
 };
 
-const CASING = { weight: 7, opacity: 0.9, color: '#fff' };
+const CASING = { weight: 8, opacity: 0.95, color: '#fff' };
+
+const ACTIVE_LEG_COLOR = '#9333EA';
+
+const MODE_COLORS = {
+  car: '#1D4ED8',
+  walk: '#047857',
+  motorbike: '#EA580C',
+} as const;
+
+const modeGroup = (mode?: string): keyof typeof MODE_COLORS =>
+  mode === 'walk'
+    ? 'walk'
+    : mode === 'motorbike' || mode === 'own_motorbike'
+      ? 'motorbike'
+      : 'car';
+
+const MODE_LEGEND: {
+  label: string;
+  color: string;
+  dashed?: boolean;
+  key: keyof typeof MODE_COLORS;
+}[] = [
+  { key: 'walk', dashed: true, label: 'Đi bộ', color: MODE_COLORS.walk },
+  { label: 'Xe máy', key: 'motorbike', color: MODE_COLORS.motorbike },
+  { key: 'car', label: 'Ô tô', color: MODE_COLORS.car },
+];
 
 const lineStyle = (
   dashed: boolean,
   mode?: string,
   emphasis: 'dim' | 'next' | 'active' | 'normal' = 'normal'
 ) => {
+  const group = modeGroup(mode);
   const base = dashed
-    ? { weight: 3, color: '#0B72B9', dashArray: '8 6' }
-    : mode === 'walk'
-      ? { weight: 3.5, color: '#10B981', dashArray: '2 6' }
-      : mode === 'motorbike' || mode === 'own_motorbike'
-        ? { weight: 3, color: '#EE5A24' }
-        : { weight: 3.5, color: '#0B72B9' };
+    ? { weight: 3.5, dashArray: '8 6', color: MODE_COLORS.car }
+    : group === 'walk'
+      ? {
+          weight: 4,
+          dashArray: '3 7',
+          color: MODE_COLORS.walk,
+          lineCap: 'round' as const,
+        }
+      : group === 'motorbike'
+        ? { weight: 4, color: MODE_COLORS.motorbike }
+        : { weight: 4, color: MODE_COLORS.car };
 
   if (emphasis === 'active') {
-    return { ...base, opacity: 1, weight: base.weight + 1.5 };
+    return {
+      ...base,
+      opacity: 1,
+      color: ACTIVE_LEG_COLOR,
+      weight: base.weight + 1.5,
+    };
   }
   if (emphasis === 'next') {
-    return { ...base, opacity: 0.78 };
+    return { ...base, opacity: 0.9 };
   }
   if (emphasis === 'dim') {
-    return { ...base, opacity: 0.35 };
+    return { ...base, opacity: 0.58 };
   }
   return { ...base, opacity: 0.95 };
 };
@@ -337,6 +374,16 @@ function LeafletMap({
     });
   }
 
+  const presentModes = new Set(
+    (legs ?? []).filter(l => !l.straight && l.mode).map(l => modeGroup(l.mode))
+  );
+  const legendItems = MODE_LEGEND.filter(item => presentModes.has(item.key));
+  const orderedSegments = segments.map((seg, index) => ({
+    seg,
+    index,
+    emphasis: legEmphasis(index, segments.length, current, !!base),
+  }));
+
   return (
     <div className='relative isolate size-full'>
       <MapContainer
@@ -379,30 +426,24 @@ function LeafletMap({
           <Browse picked={picked} places={others} cardBelow={cardBelow} />
         )}
         {/* White casing keeps the route readable over busy streets. */}
-        {segments.map((seg, i) => {
-          const emphasis = legEmphasis(i, segments.length, current, !!base);
-          return (
-            <Polyline
-              key={`casing-${i}`}
-              positions={seg.path}
-              pathOptions={{
-                ...CASING,
-                weight: emphasis === 'active' ? 8.5 : CASING.weight,
-                opacity: emphasis === 'dim' ? 0.55 : CASING.opacity,
-              }}
-            />
-          );
-        })}
-        {segments.map((seg, i) => {
-          const emphasis = legEmphasis(i, segments.length, current, !!base);
-          return (
-            <Polyline
-              key={`leg-${i}`}
-              positions={seg.path}
-              pathOptions={lineStyle(seg.straight, seg.mode, emphasis)}
-            />
-          );
-        })}
+        {orderedSegments.map(({ seg, index, emphasis }) => (
+          <Polyline
+            positions={seg.path}
+            key={`casing-${index}`}
+            pathOptions={{
+              ...CASING,
+              weight: emphasis === 'active' ? 9.5 : CASING.weight,
+              opacity: emphasis === 'dim' ? 0.78 : CASING.opacity,
+            }}
+          />
+        ))}
+        {orderedSegments.map(({ seg, index, emphasis }) => (
+          <Polyline
+            key={`leg-${index}`}
+            positions={seg.path}
+            pathOptions={lineStyle(seg.straight, seg.mode, emphasis)}
+          />
+        ))}
         {connectors.map(c => (
           <Polyline
             key={`${c.key}-line`}
@@ -461,6 +502,61 @@ function LeafletMap({
           underBar={underBar}
         />
       </MapContainer>
+      {(legendItems.length > 0 || segments.length > 1) && (
+        <div
+          aria-label='Chú thích phương tiện'
+          className={cn(
+            'pointer-events-none absolute left-14 z-[1000] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-card/95 px-2.5 py-1.5 text-xs font-medium text-foreground shadow-card backdrop-blur-xs',
+            underBar ? 'top-18' : 'top-3'
+          )}
+        >
+          {segments.length > 1 && (
+            <span className='inline-flex items-center gap-1.5'>
+              <svg
+                width='20'
+                height='6'
+                viewBox='0 0 20 6'
+                aria-hidden='true'
+                className='shrink-0'
+              >
+                <line
+                  x1='2'
+                  y1='3'
+                  y2='3'
+                  x2='18'
+                  strokeWidth='3.5'
+                  strokeLinecap='round'
+                  stroke={ACTIVE_LEG_COLOR}
+                />
+              </svg>
+              Chặng đang chọn
+            </span>
+          )}
+          {legendItems.map(item => (
+            <span key={item.key} className='inline-flex items-center gap-1.5'>
+              <svg
+                width='20'
+                height='6'
+                viewBox='0 0 20 6'
+                aria-hidden='true'
+                className='shrink-0'
+              >
+                <line
+                  x1='2'
+                  y1='3'
+                  y2='3'
+                  x2='18'
+                  strokeWidth='3'
+                  stroke={item.color}
+                  strokeLinecap='round'
+                  strokeDasharray={item.dashed ? '2 5' : undefined}
+                />
+              </svg>
+              {item.label}
+            </span>
+          ))}
+        </div>
+      )}
       {stops.length > 1 && (
         <Button
           variant='outline'

@@ -482,7 +482,7 @@ function NotificationList({
                       <RichText
                         text={n.text}
                         className={cn(
-                          'block text-[13.5px] leading-[1.45]',
+                          'line-clamp-3 text-[13.5px] leading-[1.45]',
                           n.read
                             ? 'text-muted-foreground'
                             : 'font-medium text-foreground'

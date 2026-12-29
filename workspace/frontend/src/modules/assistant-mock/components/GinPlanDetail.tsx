@@ -1,10 +1,12 @@
 'use client';
 
-import type { PlanItem } from '../types';
+import type { PlanItem, TravelMode } from '../types';
 
 import { useMemo, useState } from 'react';
 
 import Link from 'next/link';
+import { toast } from 'sonner';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   SunIcon,
@@ -37,8 +39,11 @@ import {
 } from '@/modules/plans/services/plans.query';
 
 import { useMapPlaces } from '../useMapPlaces';
+import { travelModeLabel } from '../travelModes';
+import { LegTravelControl } from './LegTravelControl';
 import { RemovePlanButton } from './RemovePlanButton';
 import { usePlan, FinalizePlan } from './FinalizePlan';
+import { assistantApi } from '../services/assistant.api';
 import { useKeepAssistantPlan } from './AssistantPlanResults';
 import {
   feeText,
@@ -71,6 +76,69 @@ const dayFees = (items: PlanItem[]) => {
 };
 
 /** Plan detail of a real trip (UC-07-0004): stats, day by day and the map. */
+const MAX_SHOWN_INVALID_PLACES = 3;
+
+function InvalidPlacesAlert({
+  places,
+}: {
+  places: { name: string; placeId: string }[];
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const extra = places.length - MAX_SHOWN_INVALID_PLACES;
+  const shown = expanded ? places : places.slice(0, MAX_SHOWN_INVALID_PLACES);
+  const names = shown.map(x => x.name).join(', ');
+  return (
+    <FormAlert>
+      Đã ngừng hoạt động: {names}
+      {!expanded && extra > 0 ? ` và ${extra} địa điểm khác` : ''}. Phương án
+      này không chốt được nữa.
+      {extra > 0 && (
+        <>
+          {' '}
+          <button
+            type='button'
+            onClick={() => setExpanded(v => !v)}
+            className='font-semibold underline underline-offset-2'
+          >
+            {expanded ? 'Thu gọn' : 'Xem tất cả'}
+          </button>
+        </>
+      )}
+    </FormAlert>
+  );
+}
+
+const URL_RE = /(https?:\/\/[^\s)]+)/g;
+
+function NoteText({ text }: { text: string }) {
+  const parts = text.split(URL_RE);
+  return (
+    <>
+      {parts.map((part, i) => {
+        if (!/^https?:\/\//.test(part)) return <span key={i}>{part}</span>;
+        let label = part;
+        try {
+          label = `Nguồn: ${new URL(part).hostname.replace(/^www\./, '')}`;
+        } catch {
+          // keep raw URL
+        }
+        return (
+          <a
+            key={i}
+            href={part}
+            title={part}
+            target='_blank'
+            rel='noopener noreferrer'
+            className='font-semibold text-primary underline decoration-primary/60 underline-offset-2 hover:text-primary-hover'
+          >
+            {label}
+          </a>
+        );
+      })}
+    </>
+  );
+}
+
 export function GinPlanDetail({
   tripId,
   planId,
@@ -85,6 +153,7 @@ export function GinPlanDetail({
   const legsOf = usePlanLegs(tripId, planId);
   const number = useSearchParams().get('n') ?? '';
   const router = useRouter();
+  const qc = useQueryClient();
   const [day, setDay] = useState(0);
   const [pick, setPick] = useState(0);
   const [name, setName] = useState('');
@@ -156,12 +225,32 @@ export function GinPlanDetail({
   const open =
     !!trip && !trip.archived && trip.status !== 'ended' && !p.invalidated;
   const inForce = p.id === trip?.scheduleId;
+  const canChangeLeg = open && !inForce;
   const items = current?.items ?? [];
   const legs = legsOf(current?.day);
-  const travel = items.reduce((sum, _, i) => sum + legMinutes(items, i), 0);
+  const hasLegTravel =
+    items.some(item => !!item.travel) || !!current?.returnTravel;
+  const travel = hasLegTravel
+    ? items.reduce((sum, item) => sum + (item.travel?.minutes ?? 0), 0) +
+      (current?.returnTravel?.minutes ?? 0)
+    : items.reduce((sum, _, i) => sum + legMinutes(items, i), 0);
+  const dayFareLow =
+    items.reduce((sum, item) => sum + (item.travel?.fareLowVnd ?? 0), 0) +
+    (current?.returnTravel?.fareLowVnd ?? 0);
+  const dayFareHigh =
+    items.reduce((sum, item) => sum + (item.travel?.fareHighVnd ?? 0), 0) +
+    (current?.returnTravel?.fareHighVnd ?? 0);
+  const travelValue =
+    dayFareHigh > 0
+      ? `${durationLabel(travel)} · ${
+          dayFareLow > 0 && dayFareLow !== dayFareHigh
+            ? `${formatVnd(dayFareLow)}–${formatVnd(dayFareHigh)}`
+            : formatVnd(dayFareHigh)
+        }`
+      : durationLabel(travel);
   const stats = [
     { Icon: MapPinIcon, label: 'Trong ngày', value: `${items.length} điểm` },
-    { Icon: RouteIcon, label: 'Đi lại, khoảng', value: durationLabel(travel) },
+    { Icon: RouteIcon, value: travelValue, label: 'Đi lại trong ngày' },
     {
       Icon: ReceiptTextIcon,
       value: dayFees(items),
@@ -177,6 +266,27 @@ export function GinPlanDetail({
           : ` (mỗi người khoảng ${money(p.costPerPersonVnd)})`),
     },
   ];
+
+  const changeLegMode = async (seq: number, mode: TravelMode) => {
+    if (!current) return;
+    const nextPlan = await assistantApi.changeTravel(tripId, p.id, {
+      seq,
+      day: current.day,
+      travelMode: mode,
+    });
+    qc.setQueryData(['trips', tripId, 'plans', nextPlan.id], nextPlan);
+    qc.invalidateQueries({ queryKey: ['trips', tripId, 'plans', 'history'] });
+    toast.success(
+      `Đã tạo phương án mới với chặng ${travelModeLabel(mode).toLowerCase()}.`,
+      {
+        action: {
+          label: 'Về bản gốc',
+          onClick: () => router.push(ROUTES.TRIPS.PLAN(tripId, p.id)),
+        },
+      }
+    );
+    router.push(ROUTES.TRIPS.PLAN(tripId, nextPlan.id));
+  };
   const lodgingRow = (label: string, stop: PlanItem, base = hotel(startBase)) =>
     base && (
       <div className='flex items-center gap-3 rounded-lg border border-dashed bg-card p-3'>
@@ -262,9 +372,20 @@ export function GinPlanDetail({
         </FormAlert>
       )}
       {!!p.invalidPlaces?.length && (
-        <FormAlert>
-          Đã ngừng hoạt động: {p.invalidPlaces.map(x => x.name).join(', ')}.
-          Phương án này không chốt được nữa.
+        <InvalidPlacesAlert places={p.invalidPlaces} />
+      )}
+      {!!p.notes?.length && (
+        <FormAlert
+          tone='info'
+          className='border-warning/40 bg-warning-tint text-warning-text'
+        >
+          <ul className='space-y-1'>
+            {p.notes.map((note, idx) => (
+              <li key={`${idx}-${note}`}>
+                <NoteText text={note} />
+              </li>
+            ))}
+          </ul>
         </FormAlert>
       )}
 
@@ -304,6 +425,15 @@ export function GinPlanDetail({
       <div className='grid gap-5 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]'>
         <div className='space-y-2'>
           {items[0] && lodgingRow('Xuất phát', items[0])}
+          {items[0]?.travel && (
+            <LegTravelControl
+              leg={items[0].travel}
+              canChange={canChangeLeg}
+              toName={items[0].placeName}
+              fromName={hotel(startBase)?.name ?? 'Khách sạn'}
+              onChangeMode={mode => changeLegMode(items[0]!.seq, mode)}
+            />
+          )}
           <ol className='space-y-2'>
             {items.map((item, i) => {
               const period = periodOf(item);
@@ -311,12 +441,21 @@ export function GinPlanDetail({
                 i === 0 || periodOf(items[i - 1]!).key !== period.key;
               return (
                 <li key={item.seq}>
-                  {i > 0 && (
-                    <p className='ml-6 border-l-2 border-dashed py-1 pl-4 text-xs text-muted-foreground'>
-                      Đi tiếp mất {durationLabel(legMinutes(items, i))} ·{' '}
-                      {distanceLabel(items[i - 1]!, item)}
-                    </p>
-                  )}
+                  {i > 0 &&
+                    (item.travel ? (
+                      <LegTravelControl
+                        leg={item.travel}
+                        toName={item.placeName}
+                        canChange={canChangeLeg}
+                        fromName={items[i - 1]!.placeName}
+                        onChangeMode={mode => changeLegMode(item.seq, mode)}
+                      />
+                    ) : (
+                      <p className='ml-6 border-l-2 border-dashed py-1 pl-4 text-xs text-muted-foreground'>
+                        Đi tiếp mất {durationLabel(legMinutes(items, i))} ·{' '}
+                        {distanceLabel(items[i - 1]!, item)}
+                      </p>
+                    ))}
                   {header && (
                     <h2 className='my-2 flex items-center gap-2 text-sm font-bold'>
                       <period.Icon className='size-4 text-kinetic' />
@@ -360,6 +499,15 @@ export function GinPlanDetail({
               );
             })}
           </ol>
+          {items.length > 0 && current?.returnTravel && (
+            <LegTravelControl
+              canChange={canChangeLeg}
+              leg={current.returnTravel}
+              fromName={items.at(-1)!.placeName}
+              toName={hotel(current.endBase)?.name ?? 'Khách sạn'}
+              onChangeMode={mode => changeLegMode(items.length + 1, mode)}
+            />
+          )}
           {items.length > 0 &&
             lodgingRow('Về chỗ ở', items.at(-1)!, hotel(current?.endBase))}
         </div>

@@ -47,7 +47,6 @@ export function ProfileShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <PageHero
-        eyebrow='Tài khoản'
         title={user.fullName}
         description={`@${user.username} · ${user.email}`}
         aside={
