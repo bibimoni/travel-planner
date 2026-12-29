@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Computes the road times between all places with a Valhalla server of our own and writes them to
+# Computes the road times and paths between all places with a Valhalla server of our own and writes them to
 # seed/roads/roads.json, which the seed job loads everywhere else. Heavy: run it by hand, never in CI.
 #
 #   tools/road-matrix.sh        download, build, compute, export, stop; run again to continue
@@ -33,6 +33,8 @@ version=$(basename "$map_url" -latest.osm.pbf)-$(date -r "$map" +%Y%m%d)
 
 "${compose[@]}" build roads
 trap '"${compose[@]}" rm --stop --force router' EXIT
+# The router completes this file with its defaults at every start.
+cp config/router/valhalla.json "$ROADS_DATA/valhalla.json"
 step "building the routing tiles of $version"
 "${compose[@]}" up --detach --wait router
 step "computing the matrices and paths"

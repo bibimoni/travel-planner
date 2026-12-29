@@ -1,12 +1,12 @@
 package e2e
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"math"
 	"net/http"
 	"net/http/httptest"
-	"sync"
 	"testing"
 	"time"
 
@@ -25,13 +25,9 @@ type fakeValhalla struct {
 	url string
 	// asked holds how many pairs each request wanted.
 	asked []int
-	// failAfter makes every later matrix request fail when it is positive.
+	// failAfter makes every later request fail when it is positive.
 	failAfter int
-	// Paths are asked a few at a time, so their counters are guarded.
-	mutex sync.Mutex
-	// routed counts the path requests; failPathsAfter makes every later one fail when it is positive.
-	routed, failPathsAfter int
-	// shape replaces the path of every answer when it is set.
+	// shape replaces the path of every road when it is set.
 	shape string
 }
 
@@ -39,10 +35,6 @@ func newFakeValhalla(t *testing.T) *fakeValhalla {
 	t.Helper()
 	fake := &fakeValhalla{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/route" {
-			fake.route(t, w, r)
-			return
-		}
 		var asked struct {
 			Sources, Targets []struct{ Lat, Lon float64 }
 			Costing          string
@@ -55,49 +47,27 @@ func newFakeValhalla(t *testing.T) *fakeValhalla {
 		}
 		speed := map[string]float64{"pedestrian": 5, "motor_scooter": 25, "auto": 30}[asked.Costing]
 		assert.NotZero(t, speed, asked.Costing)
-		durations, distances := [][]float64{}, [][]float64{}
+		durations, distances, shapes := [][]float64{}, [][]float64{}, [][]string{}
 		for _, from := range asked.Sources {
 			var seconds, kilometres []float64
+			var paths []string
 			for _, to := range asked.Targets {
 				km := 1.5 * 111 * math.Hypot(from.Lat-to.Lat, (from.Lon-to.Lon)*math.Cos(from.Lat*math.Pi/180))
 				km = math.Round(km*1000) / 1000
 				seconds, kilometres = append(seconds, math.Round(km/speed*3600)), append(kilometres, km)
+				paths = append(paths, cmp.Or(fake.shape, encodePolyline([2]float64{from.Lat, from.Lon}, bendOf(from.Lat, from.Lon, to.Lat, to.Lon), [2]float64{to.Lat, to.Lon})))
 			}
-			durations, distances = append(durations, seconds), append(distances, kilometres)
+			durations, distances, shapes = append(durations, seconds), append(distances, kilometres), append(shapes, paths)
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"algorithm": "costmatrix", "units": "kilometers",
-			"sources_to_targets": map[string]any{"durations": durations, "distances": distances}})
+			"sources_to_targets": map[string]any{"durations": durations, "distances": distances, "shapes": shapes}})
 	}))
 	t.Cleanup(server.Close)
 	fake.url = server.URL
 	return fake
 }
 
-// route bends every road a quarter of the way along, so the way there is not the way back reversed.
-func (f *fakeValhalla) route(t *testing.T, w http.ResponseWriter, r *http.Request) {
-	var asked struct {
-		Locations []struct{ Lat, Lon float64 }
-		Costing   string
-	}
-	if !assert.NoError(t, json.NewDecoder(r.Body).Decode(&asked)) || !assert.Len(t, asked.Locations, 2) {
-		return
-	}
-	f.mutex.Lock()
-	defer f.mutex.Unlock()
-	f.routed++
-	if f.failPathsAfter > 0 && f.routed > f.failPathsAfter {
-		http.Error(w, "the laptop was closed", http.StatusBadGateway)
-		return
-	}
-	from, to := asked.Locations[0], asked.Locations[1]
-	shape := f.shape
-	if shape == "" {
-		bend := bendOf(from.Lat, from.Lon, to.Lat, to.Lon)
-		shape = encodePolyline([2]float64{from.Lat, from.Lon}, bend, [2]float64{to.Lat, to.Lon})
-	}
-	_ = json.NewEncoder(w).Encode(map[string]any{"trip": map[string]any{"legs": []any{map[string]any{"shape": shape}}}})
-}
-
+// bendOf bends a road a quarter of the way along, so the way there is not the way back reversed.
 func bendOf(fromLat, fromLon, toLat, toLon float64) [2]float64 {
 	return [2]float64{fromLat + (toLat-fromLat)/4 + 0.001, fromLon + (toLon-fromLon)/4}
 }

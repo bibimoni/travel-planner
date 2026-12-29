@@ -3,6 +3,7 @@ package platform_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -30,6 +31,7 @@ func TestValhallaMatrixReadsRoadsAndIsolatesPlacesWithoutOne(t *testing.T) {
 				MinimumReachability int `json:"minimum_reachability"`
 			}
 			Costing, Units string
+			ShapeFormat    string `json:"shape_format"`
 			Verbose        *bool
 		}
 		assert.NoError(t, json.NewDecoder(r.Body).Decode(&asked))
@@ -40,9 +42,10 @@ func TestValhallaMatrixReadsRoadsAndIsolatesPlacesWithoutOne(t *testing.T) {
 			assert.Equal(t, 7, location.Radius)
 			assert.Equal(t, 9, location.MinimumReachability)
 		}
-		durations, distances := [][]any{}, [][]any{}
+		assert.Equal(t, "polyline6", asked.ShapeFormat)
+		durations, distances, shapes := [][]any{}, [][]any{}, [][]any{}
 		for _, from := range asked.Sources {
-			var minutes, km []any
+			var minutes, km, paths []any
 			for _, to := range asked.Targets {
 				if from.Lat == offRoad || to.Lat == offRoad {
 					w.WriteHeader(http.StatusBadRequest)
@@ -50,15 +53,15 @@ func TestValhallaMatrixReadsRoadsAndIsolatesPlacesWithoutOne(t *testing.T) {
 					return
 				}
 				if from.Lat == 1 && to.Lat == 2 {
-					minutes, km = append(minutes, nil), append(km, nil)
+					minutes, km, paths = append(minutes, nil), append(km, nil), append(paths, nil)
 					continue
 				}
-				minutes, km = append(minutes, 60*(from.Lat+to.Lat)), append(km, from.Lat+to.Lat+0.5)
+				minutes, km, paths = append(minutes, 60*(from.Lat+to.Lat)), append(km, from.Lat+to.Lat+0.5), append(paths, fmt.Sprint(from.Lat, to.Lat))
 			}
-			durations, distances = append(durations, minutes), append(distances, km)
+			durations, distances, shapes = append(durations, minutes), append(distances, km), append(shapes, paths)
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"algorithm": "costmatrix", "units": "kilometers",
-			"sources_to_targets": map[string]any{"durations": durations, "distances": distances}})
+			"sources_to_targets": map[string]any{"durations": durations, "distances": distances, "shapes": shapes}})
 	}))
 	defer server.Close()
 	router := platform.NewValhalla(platform.ValhallaConfig{BaseURL: server.URL, Timeout: time.Second, MaxResponseBytes: 1 << 20, RadiusM: 7, MinReachability: 9})
@@ -68,7 +71,7 @@ func TestValhallaMatrixReadsRoadsAndIsolatesPlacesWithoutOne(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 1, requests)
 	assert.Nil(t, legs[0][1], "null is a pair without a road")
-	assert.Equal(t, &service.RoadLeg{Minutes: 3, KM: 3.5}, legs[1][0])
+	assert.Equal(t, &service.RoadLeg{Minutes: 3, KM: 3.5, Path: "2 1"}, legs[1][0])
 
 	points = append(points, service.RoadPoint{Lat: offRoad}, service.RoadPoint{Lat: 4})
 	legs, err = router.Matrix(context.Background(), "motor_scooter", points, points)
@@ -81,6 +84,7 @@ func TestValhallaMatrixReadsRoadsAndIsolatesPlacesWithoutOne(t *testing.T) {
 				assert.Nil(t, leg, "%d → %d", i, j)
 			} else if assert.NotNil(t, leg, "%d → %d", i, j) {
 				assert.Equal(t, points[i].Lat+points[j].Lat, leg.Minutes)
+				assert.Equal(t, fmt.Sprint(points[i].Lat, points[j].Lat), leg.Path)
 			}
 		}
 	}
@@ -93,7 +97,10 @@ func TestValhallaMatrixReportsOtherErrors(t *testing.T) {
 	}{
 		"too many pairs": {http.StatusBadRequest, `{"error_code":150,"error":"Exceeded max locations: 50"}`},
 		"not Valhalla":   {http.StatusBadGateway, `<html>`},
-		"wrong size":     {http.StatusOK, `{"sources_to_targets":{"durations":[[1]],"distances":[[1]]}}`},
+		"wrong size":     {http.StatusOK, `{"sources_to_targets":{"durations":[[1]],"distances":[[1]],"shapes":[["??"]]}}`},
+		// Valhalla's timedistancematrix, see config/router/valhalla.json.
+		"no shapes": {http.StatusOK, `{"sources_to_targets":{"durations":[[1,1],[1,1]],"distances":[[1,1],[1,1]]}}`},
+		"no shape":  {http.StatusOK, `{"sources_to_targets":{"durations":[[1,1],[1,1]],"distances":[[1,1],[1,1]],"shapes":[["??",null],["??","??"]]}}`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var requests int
@@ -108,51 +115,6 @@ func TestValhallaMatrixReportsOtherErrors(t *testing.T) {
 			_, err := router.Matrix(context.Background(), "auto", points, points)
 			require.Error(t, err)
 			assert.Equal(t, 1, requests, "an error that is not about the road is never taken for a missing road")
-		})
-	}
-}
-
-// https://valhalla.github.io/valhalla/api/route/api-reference/: two locations give one leg with an encoded shape.
-func TestValhallaPathReadsTheShapeAndReportsAHole(t *testing.T) {
-	for name, answer := range map[string]struct {
-		status      int
-		body, shape string
-	}{
-		"a road":       {http.StatusOK, `{"trip":{"legs":[{"shape":"_p~iF~ps|U_ulLnnqC"}]}}`, "_p~iF~ps|U_ulLnnqC"},
-		"no path":      {http.StatusBadRequest, `{"error_code":442,"error":"No path could be found for input"}`, ""},
-		"no shape":     {http.StatusOK, `{"trip":{"legs":[{}]}}`, ""},
-		"no leg":       {http.StatusOK, `{"trip":{"legs":[]}}`, ""},
-		"not Valhalla": {http.StatusBadGateway, `<html>`, ""},
-	} {
-		t.Run(name, func(t *testing.T) {
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				assert.Equal(t, "/route", r.URL.Path)
-				var asked struct {
-					Locations []struct {
-						Lat, Lon            float64
-						Radius              int
-						MinimumReachability int `json:"minimum_reachability"`
-					}
-					Costing        string
-					DirectionsType string `json:"directions_type"`
-				}
-				assert.NoError(t, json.NewDecoder(r.Body).Decode(&asked))
-				assert.Equal(t, "auto", asked.Costing)
-				assert.Equal(t, "none", asked.DirectionsType)
-				if assert.Len(t, asked.Locations, 2) {
-					assert.Equal(t, 1.0, asked.Locations[0].Lat)
-					assert.Equal(t, 4.0, asked.Locations[1].Lon)
-					assert.Equal(t, 7, asked.Locations[1].Radius)
-					assert.Equal(t, 9, asked.Locations[1].MinimumReachability)
-				}
-				w.WriteHeader(answer.status)
-				_, _ = w.Write([]byte(answer.body))
-			}))
-			defer server.Close()
-			router := platform.NewValhalla(platform.ValhallaConfig{BaseURL: server.URL, Timeout: time.Second, MaxResponseBytes: 1 << 20, RadiusM: 7, MinReachability: 9})
-			shape, err := router.Path(context.Background(), "auto", service.RoadPoint{Lat: 1, Lon: 2}, service.RoadPoint{Lat: 3, Lon: 4})
-			assert.Equal(t, answer.shape, shape)
-			assert.Equal(t, answer.shape == "", err != nil, err)
 		})
 	}
 }

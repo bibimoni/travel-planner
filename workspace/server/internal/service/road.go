@@ -8,10 +8,7 @@ import (
 	"math"
 	"slices"
 	"strings"
-	"sync/atomic"
 	"time"
-
-	"golang.org/x/sync/errgroup"
 
 	"github.com/bibimoni/travel-planner/workspace/server/internal/logger"
 	"github.com/bibimoni/travel-planner/workspace/server/internal/model"
@@ -42,21 +39,19 @@ type RoadPoint struct {
 type RoadLeg struct {
 	Minutes float64
 	KM      float64
+	// Path is the shape of the road, an encoded polyline of precision 6; only the router fills it.
+	Path string
 }
 
-// RoadRouter answers the road from every source to every target, nil where there is none, and the path of one road as
-// an encoded polyline of precision 6.
+// RoadRouter answers the road from every source to every target; nil where there is none.
 type RoadRouter interface {
 	Matrix(ctx context.Context, costing string, sources, targets []RoadPoint) ([][]*RoadLeg, error)
-	Path(ctx context.Context, costing string, from, to RoadPoint) (string, error)
 }
 
-// RoadConfig names the router's costing model of each way of travelling, the most pairs one matrix request may ask and
-// how many paths are asked at a time.
+// RoadConfig names the router's costing model of each way of travelling and the most pairs one request may ask.
 type RoadConfig struct {
-	Costings    map[string]string
-	BlockPairs  int
-	PathWorkers int
+	Costings   map[string]string
+	BlockPairs int
 }
 
 // RoadRun is what the job did for one điểm đến and one way of travelling.
@@ -64,8 +59,6 @@ type RoadRun struct {
 	Destination string
 	Mode        string
 	Computed    int
-	// Paths counts the roads whose path was asked and stored.
-	Paths int
 	// NoRoad lists every computed pair without a road, as "from → to".
 	NoRoad []string
 }
@@ -112,8 +105,8 @@ type RoadService interface {
 	Around(ctx context.Context, placeIDs []string) (RoadTable, error)
 	// Paths returns the points, [lat, lon], of the stored roads among these; a road without a readable path is left out.
 	Paths(ctx context.Context, keys []RoadKey) (map[RoadKey][][2]float64, error)
-	// Compute asks the router for every road and path this map version lacks and reports each finished điểm đến and
-	// mode. What is answered is stored at once, so a stopped run continues where it was.
+	// Compute asks the router for every pair this map version lacks and reports each finished điểm đến and mode. Each
+	// is stored on its own, so a stopped run continues where it was.
 	Compute(ctx context.Context, mapVersion string, done func(RoadRun)) error
 	Export(ctx context.Context) (RoadFile, error)
 	Import(ctx context.Context, file RoadFile) (RoadImport, error)
@@ -237,13 +230,14 @@ func (s *roadService) Compute(ctx context.Context, mapVersion string, done func(
 
 func (s *roadService) computeMode(ctx context.Context, destination model.Destination, places []repository.PlaceRow, mode, mapVersion string) (RoadRun, error) {
 	run := RoadRun{Destination: destination.Name, Mode: mode}
-	stored, err := s.roads.List(ctx, destination.ID, mode, false)
+	stored, err := s.roads.List(ctx, destination.ID, mode)
 	if err != nil {
 		return run, err
 	}
 	have := make(map[RoadKey]bool, len(stored))
 	for _, pair := range stored {
-		if pair.MapVersion == mapVersion {
+		// A road stored before there were paths is asked again.
+		if pair.MapVersion == mapVersion && (pair.Minutes == nil || pair.Path != nil) {
 			have[RoadKey{From: pair.FromPlaceID, To: pair.ToPlaceID}] = true
 		}
 	}
@@ -260,7 +254,10 @@ func (s *roadService) computeMode(ctx context.Context, destination model.Destina
 				}
 				pair := repository.RoadPair{FromPlaceID: source.PlaceID, ToPlaceID: target.PlaceID, Mode: mode, MapVersion: mapVersion}
 				if leg := legs[i][j]; leg != nil {
-					pair.Minutes, pair.KM = &leg.Minutes, &leg.KM
+					if _, err := decodePolyline(leg.Path); err != nil {
+						return run, fmt.Errorf("%s → %s: %w", source.Name, target.Name, err)
+					}
+					pair.Minutes, pair.KM, pair.Path = &leg.Minutes, &leg.KM, &leg.Path
 				} else {
 					run.NoRoad = append(run.NoRoad, source.Name+" → "+target.Name)
 				}
@@ -273,59 +270,7 @@ func (s *roadService) computeMode(ctx context.Context, destination model.Destina
 		pairs[i].ComputedAt = now
 	}
 	run.Computed = len(pairs)
-	// The times are stored before any path, so a run that stops among the paths never asks them again.
-	if err := s.roads.Save(ctx, pairs); err != nil {
-		return run, err
-	}
-	run.Paths, err = s.computePaths(ctx, destination, places, mode, mapVersion)
-	return run, err
-}
-
-// computePaths asks the path of every road that lacks one, a few at a time, and stores each as it arrives.
-func (s *roadService) computePaths(ctx context.Context, destination model.Destination, places []repository.PlaceRow, mode, mapVersion string) (int, error) {
-	pathless, err := s.roads.Pathless(ctx, destination.ID, mode, mapVersion)
-	if err != nil {
-		return 0, err
-	}
-	byID := make(map[string]repository.PlaceRow, len(places))
-	for _, place := range places {
-		byID[place.PlaceID] = place
-	}
-	var done atomic.Int64
-	group, running := errgroup.WithContext(ctx)
-	group.SetLimit(s.config.PathWorkers)
-	for _, pair := range pathless {
-		from, fromUsable := byID[pair.FromPlaceID]
-		to, toUsable := byID[pair.ToPlaceID]
-		// A road of a place no plan may use any more needs no path.
-		if !fromUsable || !toUsable {
-			continue
-		}
-		if running.Err() != nil {
-			break
-		}
-		group.Go(func() error {
-			points := roadPoints([]repository.PlaceRow{from, to})
-			shape, err := s.router.Path(running, s.config.Costings[mode], points[0], points[1])
-			if err == nil {
-				_, err = decodePolyline(shape)
-			}
-			if err != nil {
-				return fmt.Errorf("path %s → %s: %w", from.Name, to.Name, err)
-			}
-			pair.Path = &shape
-			// An answer that is here is kept even when another request just failed or the job is being stopped.
-			if err := s.roads.SavePath(context.WithoutCancel(running), pair); err != nil {
-				return err
-			}
-			done.Add(1)
-			return nil
-		})
-	}
-	if err := group.Wait(); err != nil {
-		return int(done.Load()), err
-	}
-	return int(done.Load()), ctx.Err()
+	return run, s.roads.Save(ctx, pairs)
 }
 
 type roadBlock struct{ sources, targets []repository.PlaceRow }
@@ -392,7 +337,7 @@ func (s *roadService) Export(ctx context.Context) (RoadFile, error) {
 			out.Places = append(out.Places, RoadFilePlace{Ref: place.RefID, Lat: place.Lat, Lon: place.Lon})
 		}
 		for _, mode := range s.modes() {
-			stored, err := s.roads.List(ctx, destination.ID, mode, true)
+			stored, err := s.roads.List(ctx, destination.ID, mode)
 			if err != nil {
 				return file, err
 			}

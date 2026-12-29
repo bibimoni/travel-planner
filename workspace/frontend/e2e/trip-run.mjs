@@ -569,6 +569,24 @@ async function journey(an, binh) {
     );
     await snap(binh, 'compare');
   });
+  await screen('the map draws every chặng along the streets', async () => {
+    const answer = binh.page.waitForResponse(r => r.url().endsWith('/paths'));
+    await binh.open(`${trip}/map`);
+    const { data } = await (await answer).json();
+    const legs = data.days.flatMap(day => day.legs);
+    assert.ok(legs.length, 'the phương án has chặng');
+    assert.ok(
+      legs.every(leg => !leg.straight),
+      'the shipped roads have a path for every chặng'
+    );
+    const drawn = binh.page.locator('.leaflet-overlay-pane path');
+    await until(
+      'one line per chặng of the first day',
+      async () => (await drawn.count()) === data.days[0].legs.length
+    );
+    assert.equal(await binh.page.getByText('Đoạn nét đứt').count(), 0);
+    await snap(binh, 'map-roads');
+  });
 
   // The reload above was the fifth Synapse login of this segment (default burst 5).
   await operator(
