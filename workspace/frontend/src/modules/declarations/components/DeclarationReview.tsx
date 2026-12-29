@@ -1,6 +1,12 @@
 'use client';
 
-import type { Declaration, ShareableField } from '@/modules/declarations/types';
+import type {
+  Declaration,
+  DeclaredPlace,
+  ShareableField,
+} from '@/modules/declarations/types';
+
+import { useState } from 'react';
 
 import { cn } from '@/shared/lib/utils';
 import { fieldValue } from '@/modules/declarations/format';
@@ -23,6 +29,70 @@ type DeclarationReviewProps = {
   shared: Declaration['shared'];
   onSharedChange: (next: Declaration['shared']) => void;
 };
+
+const MAX_VISIBLE_PLACES = 6;
+
+function DeclaredPlacesSummary({ places }: { places: DeclaredPlace[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? places : places.slice(0, MAX_VISIBLE_PLACES);
+  const extra = places.length - MAX_VISIBLE_PLACES;
+  const must = shown.filter(p => p.priority === 'required');
+  const prefer = shown.filter(p => p.priority !== 'required');
+
+  const groups: {
+    key: string;
+    label: string;
+    pillClass: string;
+    items: DeclaredPlace[];
+  }[] = [
+    {
+      key: 'must',
+      items: must,
+      label: 'Bắt buộc',
+      pillClass: 'border-primary/25 bg-primary-tint-soft text-primary-hover',
+    },
+    {
+      key: 'prefer',
+      items: prefer,
+      label: 'Ưu tiên',
+      pillClass: 'border-border bg-secondary text-foreground',
+    },
+  ].filter(g => g.items.length > 0);
+
+  return (
+    <div className='mt-1.5 space-y-2'>
+      {groups.map(group => (
+        <div key={group.key} className='space-y-1'>
+          <p className='text-[11px] font-semibold text-muted-foreground'>
+            {group.label}
+          </p>
+          <div className='flex flex-wrap gap-1.5'>
+            {group.items.map(p => (
+              <span
+                key={p.placeId}
+                className={cn(
+                  'rounded-md border px-2 py-0.5 text-xs font-medium',
+                  group.pillClass
+                )}
+              >
+                {p.name}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+      {extra > 0 && (
+        <button
+          type='button'
+          onClick={() => setExpanded(v => !v)}
+          className='text-xs font-semibold text-primary underline-offset-2 hover:underline'
+        >
+          {expanded ? 'Thu gọn' : `Xem thêm ${extra} địa điểm`}
+        </button>
+      )}
+    </div>
+  );
+}
 
 /**
  * Step 5 of UC-05-0008: HarmoTrek read the request into fields; the owner
@@ -63,14 +133,20 @@ export function DeclarationReview({
           <div key={r.key} className='flex items-center gap-3 py-2'>
             <div className='min-w-0 flex-1'>
               <dt className='text-xs text-muted-foreground'>{r.label}</dt>
-              <dd
-                className={cn(
-                  'text-sm font-semibold',
-                  !r.value && 'font-normal text-subtle-foreground italic'
-                )}
-              >
-                {r.value ?? 'Chưa khai báo'}
-              </dd>
+              {r.key === 'places' && named.places.length > 0 ? (
+                <dd>
+                  <DeclaredPlacesSummary places={named.places} />
+                </dd>
+              ) : (
+                <dd
+                  className={cn(
+                    'text-sm font-semibold',
+                    !r.value && 'font-normal text-subtle-foreground italic'
+                  )}
+                >
+                  {r.value ?? 'Chưa khai báo'}
+                </dd>
+              )}
             </div>
             {r.value &&
               (walkingFollows && r.key === 'walking' ? (
