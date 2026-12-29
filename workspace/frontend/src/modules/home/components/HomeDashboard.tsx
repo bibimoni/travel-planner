@@ -9,6 +9,8 @@ import Image from 'next/image';
 import {
   MapPinIcon,
   SearchIcon,
+  CalendarIcon,
+  MailOpenIcon,
   CloudRainIcon,
   ArrowRightIcon,
   ClipboardCheckIcon,
@@ -16,18 +18,22 @@ import {
 
 import { cn } from '@/shared/lib/utils';
 import { ROUTES } from '@/shared/constants/routes';
-import { Reveal } from '@/shared/components/Reveal';
+import { Badge } from '@/shared/components/ui/badge';
 import { LiveDot } from '@/shared/components/LiveDot';
 import { Button } from '@/shared/components/ui/button';
 import { useCountUp } from '@/shared/hooks/useCountUp';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { AvatarStack } from '@/shared/components/UserAvatar';
+import { TripRow } from '@/modules/trips/components/TripRow';
 import { useTrips } from '@/modules/trips/services/trips.query';
 import { TripCover } from '@/modules/trips/components/TripCover';
 import { tripStatus } from '@/modules/trips/components/tripStatus';
 import { useCurrentUser } from '@/modules/auth/services/auth.query';
+import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
+import { destinationPhoto } from '@/modules/trips/components/coverFallback';
 import { givenName, todayLabel, formatDateRange } from '@/shared/lib/format';
+import { groupTrips, datesPassed } from '@/modules/trips/components/tripList';
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -41,6 +47,9 @@ import {
 import { QuickCreate } from './QuickCreate';
 
 type HomeDashboardProps = { feed: HomeFeed; onOpenForm: () => void };
+
+/** Trips per tab here; the rest are on the trips page. */
+const SHOWN = 6;
 
 const WRAP = 'mx-auto w-full max-w-[1320px] px-4 md:px-8';
 
@@ -59,23 +68,29 @@ export function HomeDashboard({ feed, onOpenForm }: HomeDashboardProps) {
   const user = useCurrentUser();
   const [tab, setTab] = useState<'ended' | 'active'>('active');
   const [q, setQ] = useState('');
-  const trips = useTrips({ status: tab, q: q.trim() || undefined });
+  const keyword = useDebouncedValue(q.trim());
+  // Same request as the page itself; the tab only picks from it.
+  const trips = useTrips({ q: keyword || undefined });
+  const groups = groupTrips(trips.data?.items ?? []);
+  const inTab = tab === 'active' ? groups.open : groups.over;
   const [first, ...rest] = feed.tasks;
   const f = feed.featured;
   const cd = f && countdown(f);
+  const photo = f && (f.coverUrl ?? destinationPhoto(f.name, f.id));
+  const passed = !!f && datesPassed(f);
 
   return (
     <div className='pb-16'>
       {/* Hero: the trip that matters now, full width, photo in slow motion. */}
       <section className='relative isolate overflow-hidden bg-[#0B2A44] text-white'>
-        {f?.coverUrl ? (
+        {photo ? (
           <div className='absolute inset-0 -z-20 animate-ken-burns'>
-            <TripCover priority name={f.name} sizes='100vw' src={f.coverUrl} />
+            <TripCover name='' priority src={photo} sizes='100vw' />
           </div>
         ) : (
           <div className='absolute inset-0 -z-20 bg-[radial-gradient(120%_120%_at_10%_0%,#1FABEC_0%,#0B72B9_38%,#0B2A44_100%)]' />
         )}
-        <div className='absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(8,22,40,0.92)_0%,rgba(8,22,40,0.7)_45%,rgba(8,22,40,0.25)_100%)]' />
+        <div className='absolute inset-0 -z-10 bg-[#08223C]/72 md:bg-transparent md:bg-[linear-gradient(90deg,rgba(8,34,60,0.86)_0%,rgba(8,34,60,0.6)_38%,rgba(8,34,60,0.05)_80%)]' />
 
         <div
           className={cn(
@@ -84,7 +99,7 @@ export function HomeDashboard({ feed, onOpenForm }: HomeDashboardProps) {
           )}
         >
           <div className='min-w-0 animate-rise-in'>
-            <p className='text-sm text-white/75'>
+            <p className='text-sm font-medium text-white/90'>
               Chào {givenName(user.fullName)} · {todayLabel()}
               {feed.tasks.length > 0 && (
                 <> · {feed.tasks.length} việc đang chờ bạn</>
@@ -93,7 +108,7 @@ export function HomeDashboard({ feed, onOpenForm }: HomeDashboardProps) {
 
             {f ? (
               <>
-                <p className='mt-6 inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1 text-xs font-bold tracking-wide uppercase backdrop-blur'>
+                <p className='mt-6 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-bold text-ink'>
                   {f.status === 'ongoing' ? (
                     <LiveDot className='bg-kinetic' />
                   ) : (
@@ -106,22 +121,28 @@ export function HomeDashboard({ feed, onOpenForm }: HomeDashboardProps) {
                   )}
                   {tripStatus(f).label.split(' · ')[0]}
                 </p>
-                <h1 className='mt-3 text-[40px] leading-[1.05] font-bold tracking-[-0.03em] md:text-[56px]'>
+                <h1 className='mt-3 line-clamp-3 pb-1.5 text-[36px] leading-[1.08] font-bold tracking-[-0.03em] text-balance md:text-[52px]'>
                   {f.name}
                 </h1>
                 <div className='mt-5 flex flex-wrap items-end gap-x-8 gap-y-4'>
                   {cd && (
                     <p>
-                      <span className='block text-xs font-semibold tracking-wide text-white/70 uppercase'>
+                      <span className='block text-sm font-semibold text-white/90'>
                         {cd.label}
                       </span>
-                      <span className='text-[56px] leading-none font-bold tracking-[-0.03em]'>
+                      <span className='text-[52px] leading-none font-bold tracking-[-0.03em] text-[#FDE68A]'>
                         <BigNumber unit={cd.unit} value={cd.value} />
                       </span>
                     </p>
                   )}
                   <div className='space-y-2 pb-1 text-sm text-white/85'>
-                    <p>{formatDateRange(f.startDate, f.endDate)}</p>
+                    <p className='flex flex-wrap items-center gap-2 font-semibold text-white'>
+                      <CalendarIcon className='size-4' />
+                      {formatDateRange(f.startDate, f.endDate)}
+                      {passed && (
+                        <Badge variant='warning'>Ngày đi đã qua</Badge>
+                      )}
+                    </p>
                     {f.firstStop && (
                       <p className='flex items-center gap-1.5'>
                         <MapPinIcon className='size-4' /> Điểm đầu tiên:{' '}
@@ -158,6 +179,18 @@ export function HomeDashboard({ feed, onOpenForm }: HomeDashboardProps) {
                       </Link>
                     </Button>
                   )}
+                  {passed && f.myRole !== 'member' && (
+                    <Button
+                      asChild
+                      size='lg'
+                      variant='outline'
+                      className='border-white/60 bg-transparent text-white hover:bg-white/10'
+                    >
+                      <Link href={ROUTES.TRIPS.TAB(f.id, 'info')}>
+                        Đổi ngày
+                      </Link>
+                    </Button>
+                  )}
                   {f.status === 'ongoing' && (
                     <Button
                       asChild
@@ -179,37 +212,37 @@ export function HomeDashboard({ feed, onOpenForm }: HomeDashboardProps) {
             )}
           </div>
 
-          {/* Next task as a glass card on the photo. */}
           {first && (
-            <div className='animate-rise-in rounded-xl border border-white/20 bg-white/12 p-5 shadow-panel backdrop-blur-md [animation-delay:150ms]'>
-              <p className='mb-2 flex items-center gap-2 text-xs font-bold tracking-[0.05em] uppercase'>
-                <LiveDot className='bg-kinetic' /> Việc tiếp theo
-              </p>
+            <div className='animate-rise-in rounded-xl bg-card p-5 text-foreground shadow-panel [animation-delay:150ms]'>
               <div className='flex items-start gap-3'>
+                <span className='grid size-11 shrink-0 place-items-center rounded-lg bg-kinetic-tint text-kinetic-text'>
+                  {first.kind === 'invitation' ? (
+                    <MailOpenIcon className='size-5' />
+                  ) : (
+                    <ClipboardCheckIcon className='size-5' />
+                  )}
+                </span>
                 <div className='min-w-0 flex-1'>
-                  <h2 className='text-lg leading-snug font-bold'>
+                  <p className='text-sm font-semibold text-kinetic-text'>
+                    Việc tiếp theo
+                  </p>
+                  <h2 className='line-clamp-3 text-lg leading-snug font-bold'>
                     {first.title}
                   </h2>
                   {first.description && (
-                    <p className='mt-1 text-sm text-white/80'>
+                    <p className='mt-1 text-sm text-muted-foreground'>
                       {first.description}
                     </p>
                   )}
                 </div>
-                <span className='grid size-10 shrink-0 place-items-center rounded-lg bg-white/15'>
-                  <ClipboardCheckIcon className='size-5' />
-                </span>
               </div>
-              <Button
-                asChild
-                className='mt-4 w-full bg-white text-ink hover:bg-white/90'
-              >
+              <Button asChild size='lg' className='mt-4 w-full'>
                 <Link href={first.link}>{first.ctaLabel}</Link>
               </Button>
               {rest[0] && (
                 <Link
                   href={rest[0].link}
-                  className='mt-3 block text-center text-sm text-white/75 hover:text-white hover:underline'
+                  className='mt-1 -mb-2 flex min-h-11 items-center justify-center rounded-sm text-center text-sm text-muted-foreground outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-primary'
                 >
                   Việc sau:{' '}
                   {rest[0].title.charAt(0).toLowerCase() +
@@ -241,29 +274,39 @@ export function HomeDashboard({ feed, onOpenForm }: HomeDashboardProps) {
           <h2 className='text-[28px] font-bold tracking-[-0.02em]'>
             Chuyến đi của bạn
           </h2>
-          <div className='flex items-center gap-2'>
+          <div className='flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center'>
             <div className='relative'>
-              <SearchIcon className='absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-subtle-foreground' />
+              <SearchIcon className='absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle-foreground' />
               <input
                 value={q}
                 aria-label='Tìm chuyến đi'
                 placeholder='Tìm chuyến đi'
                 onChange={e => setQ(e.target.value)}
-                className='h-9 w-40 rounded-md border border-input bg-card pr-3 pl-8 text-sm outline-none focus-visible:border-brand focus-visible:ring-1 focus-visible:ring-brand sm:w-48'
+                className='h-11 w-full rounded-md border border-input bg-card pr-3 pl-9 text-base outline-none placeholder:text-subtle-foreground focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary sm:w-56 sm:text-sm'
               />
             </div>
             <ToggleGroup
               value={tab}
               type='single'
-              className='rounded-md bg-secondary p-0.5'
+              aria-label='Lọc chuyến đi'
               onValueChange={v => v && setTab(v as 'ended' | 'active')}
+              className='w-full rounded-md bg-primary-tint p-0.5 sm:w-fit'
             >
-              <ToggleGroupItem value='active' className='h-8 px-3 text-sm'>
-                Sắp tới
-              </ToggleGroupItem>
-              <ToggleGroupItem value='ended' className='h-8 px-3 text-sm'>
-                Đã kết thúc
-              </ToggleGroupItem>
+              {(
+                [
+                  ['active', 'Sắp tới', groups.open.length],
+                  ['ended', 'Đã kết thúc', groups.over.length],
+                ] as const
+              ).map(([value, label, count]) => (
+                <ToggleGroupItem
+                  key={value}
+                  value={value}
+                  className='h-10 flex-1 rounded-md! px-4 sm:flex-none text-sm text-primary-hover hover:bg-card/60 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-primary data-[state=on]:bg-card data-[state=on]:font-bold data-[state=on]:text-primary data-[state=on]:shadow-card!'
+                >
+                  {label}
+                  {trips.data && <span className='tnum text-xs'>{count}</span>}
+                </ToggleGroupItem>
+              ))}
             </ToggleGroup>
           </div>
         </div>
@@ -283,7 +326,7 @@ export function HomeDashboard({ feed, onOpenForm }: HomeDashboardProps) {
               </Button>
             }
           />
-        ) : trips.data.items.length === 0 ? (
+        ) : inTab.length === 0 ? (
           <EmptyState
             description={q ? 'Thử từ khóa khác.' : undefined}
             title={
@@ -295,46 +338,58 @@ export function HomeDashboard({ feed, onOpenForm }: HomeDashboardProps) {
             }
           />
         ) : (
-          <div className='grid gap-5 sm:grid-cols-2 xl:grid-cols-3'>
-            {trips.data.items.map((t, i) => (
-              <Reveal key={t.id} index={i % 3}>
-                <TripCard trip={t} />
-              </Reveal>
-            ))}
-          </div>
+          <>
+            {tab === 'active' ? (
+              <ul className='grid gap-5 sm:grid-cols-2 xl:grid-cols-3'>
+                {inTab.slice(0, SHOWN).map(t => (
+                  <li key={t.id}>
+                    <TripCard trip={t} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul className='divide-y overflow-hidden rounded-xl border bg-card'>
+                {inTab.slice(0, SHOWN).map(t => (
+                  <li key={t.id}>
+                    <TripRow trip={t} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {inTab.length > SHOWN && (
+              <Button asChild size='lg' className='mt-5' variant='outline'>
+                <Link href={ROUTES.TRIPS.LIST}>
+                  Xem tất cả chuyến đi <ArrowRightIcon />
+                </Link>
+              </Button>
+            )}
+          </>
         )}
       </section>
 
       {/* Destinations: a light brand band, scrolling sideways. */}
-      <section className='mt-16 bg-[linear-gradient(180deg,#EAF5FC_0%,#F8FAFC_100%)] py-12'>
+      <section className='mt-16 bg-[linear-gradient(180deg,#FFEFD9_0%,#F8FAFC_100%)] py-12'>
         <div className={WRAP}>
           <div className='mb-5 flex items-end justify-between gap-3'>
-            <div>
-              <p className='text-xs font-bold tracking-[0.08em] text-primary uppercase'>
-                Gợi ý cho chuyến tới
-              </p>
-              <h2 className='mt-1 text-[28px] font-bold tracking-[-0.02em]'>
-                Đang vào mùa đẹp
-              </h2>
-            </div>
+            <h2 className='text-[28px] leading-tight font-bold tracking-[-0.02em]'>
+              Đang vào mùa đẹp
+            </h2>
             <Link
               href={ROUTES.EXPLORE}
-              className='flex items-center gap-1 text-sm font-bold text-primary hover:underline'
+              className='flex min-h-11 shrink-0 items-center gap-1 rounded-sm text-sm font-bold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary'
             >
               Khám phá <ArrowRightIcon className='size-4' />
             </Link>
           </div>
           <ul className='-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0'>
-            {feed.nearby.map((p, i) => (
-              <Reveal
-                as='li'
-                index={i}
+            {feed.nearby.map(p => (
+              <li
                 key={p.id}
-                className='w-60 shrink-0 snap-start md:w-auto'
+                className='w-60 shrink-0 snap-start scroll-ml-4 md:w-auto'
               >
                 <Link
                   href={ROUTES.EXPLORE}
-                  className='hover-lift group relative block aspect-[3/4] overflow-hidden rounded-xl bg-ink shadow-card'
+                  className='hover-lift group relative block aspect-[3/4] overflow-hidden rounded-xl bg-ink shadow-card outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2'
                 >
                   <Image
                     fill
@@ -343,7 +398,7 @@ export function HomeDashboard({ feed, onOpenForm }: HomeDashboardProps) {
                     className='lift-zoom object-cover'
                     sizes='(min-width: 768px) 25vw, 240px'
                   />
-                  <span className='absolute inset-0 bg-[linear-gradient(180deg,transparent_40%,rgba(8,22,40,0.85)_100%)]' />
+                  <span className='absolute inset-0 bg-[linear-gradient(180deg,transparent_50%,rgba(8,22,40,0.82)_100%)]' />
                   <span className='absolute inset-x-4 bottom-4 text-white'>
                     <span className='block text-2xl font-bold tracking-[-0.02em]'>
                       {p.name}
@@ -351,7 +406,7 @@ export function HomeDashboard({ feed, onOpenForm }: HomeDashboardProps) {
                     <span className='text-sm text-white/85'>{p.note}</span>
                   </span>
                 </Link>
-              </Reveal>
+              </li>
             ))}
           </ul>
         </div>

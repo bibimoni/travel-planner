@@ -47,10 +47,12 @@ const wirePlan = (id: string, title: string, status = 'suggested') => ({
 });
 
 function Itinerary({
+  suggestBlocker,
   role = 'leader',
   scheduleId = null,
 }: {
   role?: GroupRole;
+  suggestBlocker?: string;
   scheduleId?: null | string;
 }) {
   const [open, setOpen] = useState(false);
@@ -69,6 +71,7 @@ function Itinerary({
         readOnly={false}
         onPlanKept={() => {}}
         onHide={() => setResult(null)}
+        suggestBlocker={suggestBlocker}
         onSuggest={() => setOpen(true)}
         trip={{
           scheduleId,
@@ -109,22 +112,55 @@ afterEach(() => {
 const declared = {
   [`GET ${base}/members`]: () => ({ data: [] }),
   [`GET ${base}/plans/history`]: () => ({ data: { runs: [] } }),
-  [`GET ${base}/requirements`]: () => ({ data: { members: [] } }),
+  [`GET ${base}/requirements`]: () => ({
+    data: {
+      members: [
+        {
+          user_id: 'an',
+          display_name: 'An',
+          status: 'confirmed',
+          declaration: {
+            dates: [],
+            shared_fields: [],
+            status: 'confirmed',
+            required_place_ids: ['van-mieu'],
+            preferred_place_ids: ['hoa-lo', 'van-mieu', 'ngoc-son'],
+          },
+        },
+        // Bình keeps their places, Hồ Tây, to themselves.
+        { user_id: 'binh', status: 'confirmed', display_name: 'Bình' },
+      ],
+    },
+  }),
 };
 const parameters = {
+  required_places: [
+    { source: 'member', name: 'Văn Miếu', place_id: 'van-mieu' },
+  ],
   fields: {
     days: { value: 2, source: 'trip' },
     budget_vnd: { value: 500000, source: 'member' },
     start_date: { source: 'trip', value: '2030-05-10' },
   },
+  preferred_places: [
+    { name: 'Hỏa Lò', source: 'member', place_id: 'hoa-lo' },
+    { source: 'member', name: 'Văn Miếu', place_id: 'van-mieu' },
+    { source: 'member', place_id: 'ngoc-son', name: 'Đền Ngọc Sơn' },
+    { name: 'Hồ Tây', source: 'member', place_id: 'ho-tay' },
+  ],
 };
-const places = [
-  { lat: 21, lon: 105, id: 'hoa-lo', name: 'Hỏa Lò' },
-  { lat: 21, lon: 105, id: 'ngoc-son', name: 'Đền Ngọc Sơn' },
-  { lat: 21, lon: 105, base: true, id: 'hotel', name: 'Khách sạn (base)' },
-];
-
 describe('gợi ý phương án', () => {
+  it('waits until every member has confirmed their khai báo', () => {
+    serveGin({
+      ...declared,
+      [`GET ${base}/plans`]: () => ({ data: { plans: [] } }),
+    });
+    show({ suggestBlocker: 'Còn 1 thành viên chưa xác nhận khai báo' });
+    const button = screen.getByRole('button', { name: 'Gợi ý phương án' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('title', expect.stringContaining('Còn 1'));
+  });
+
   const askTheSolver = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(screen.getByRole('button', { name: 'Gợi ý phương án' }));
     const dialog = screen.getByRole('dialog');
@@ -142,7 +178,6 @@ describe('gợi ý phương án', () => {
     };
     const { sent } = serveGin({
       ...declared,
-      'GET /map/places': () => ({ data: places }),
       [`GET ${base}/plans`]: () => ({ data: { plans: kept } }),
       [`POST ${base}/plans/plan-1/keep`]: keep('plan-1', 'Bờ hồ'),
       [`POST ${base}/plans/plan-2/keep`]: keep('plan-2', 'Phố cổ'),
@@ -168,13 +203,23 @@ describe('gợi ý phương án', () => {
     await user.type(within(dialog).getByLabelText('Số ngày'), '3');
     await user.clear(within(dialog).getByLabelText(/^Ngân sách/));
     await user.type(within(dialog).getByLabelText(/^Ngân sách/), '2000000');
-    const add = within(dialog).getByLabelText('Thêm địa điểm');
-    expect(within(add).queryByText(/Khách sạn/)).not.toBeInTheDocument();
-    await user.selectOptions(add, 'hoa-lo');
-    await user.selectOptions(add, 'ngoc-son');
+    const places = within(dialog).getByRole('region', {
+      name: 'Địa điểm trong khai báo',
+    });
+    // Only declared places I may read; a required one cannot be skipped.
+    expect(
+      within(places)
+        .getAllByRole('listitem')
+        .map(item => item.firstElementChild?.textContent)
+    ).toEqual(['Văn Miếu', 'Hỏa Lò', 'Đền Ngọc Sơn']);
+    expect(within(places).getAllByRole('combobox')).toHaveLength(2);
     await user.selectOptions(
-      within(dialog).getByLabelText('Đến hay tránh Hỏa Lò'),
-      'Tránh'
+      within(places).getByLabelText(/Hỏa Lò/),
+      'Bỏ qua lần này'
+    );
+    await user.selectOptions(
+      within(places).getByLabelText(/Đền Ngọc Sơn/),
+      'Bắt buộc lần này'
     );
     await user.click(within(dialog).getByRole('button', { name: '2' }));
     await user.click(
@@ -286,7 +331,6 @@ describe('gợi ý phương án', () => {
   it('keeps the form open with the reason when the solver finds nothing', async () => {
     serveGin({
       ...declared,
-      'GET /map/places': () => ({ data: places }),
       [`GET ${base}/plans`]: () => ({ data: { plans: [] } }),
       [`GET ${base}/plan-parameters`]: () => ({ data: parameters }),
       [`POST ${base}/plans/suggest`]: () => ({

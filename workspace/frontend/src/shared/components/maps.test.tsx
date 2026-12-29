@@ -15,15 +15,22 @@ vi.mock('react-leaflet', () => {
     TileLayer: none,
     CircleMarker: none,
     MapContainer: ({ children }: { children: ReactNode }) => children,
-    useMap: () => ({ flyTo: none, fitBounds: none, getZoom: () => 15 }),
+    useMap: () => ({
+      flyTo: none,
+      fitBounds: none,
+      getZoom: () => 15,
+      invalidateSize: none,
+      getContainer: () => document.createElement('div'),
+    }),
     Polyline: (p: {
       positions: unknown;
-      pathOptions: { dashArray?: string };
-    }) => (
-      <pre data-testid='line'>
-        {JSON.stringify([p.positions, !!p.pathOptions.dashArray])}
-      </pre>
-    ),
+      pathOptions: { color?: string; dashArray?: string };
+    }) =>
+      p.pathOptions.color === '#fff' ? null : (
+        <pre data-testid='line'>
+          {JSON.stringify([p.positions, !!p.pathOptions.dashArray])}
+        </pre>
+      ),
   };
 });
 

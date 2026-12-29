@@ -10,8 +10,8 @@ import { LockIcon } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { ROUTES } from '@/shared/constants/routes';
-import { formatRelative } from '@/shared/lib/format';
 import { Button } from '@/shared/components/ui/button';
+import { LegalLink } from '@/shared/components/LegalLink';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { useCurrentUser } from '@/modules/auth/services/auth.query';
@@ -69,10 +69,10 @@ export function PreferencesEditor() {
     });
 
   return (
-    <div className='grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]'>
-      <div className='min-w-0 space-y-8'>
+    <div className='grid gap-6 xl:grid-cols-[minmax(0,1fr)_316px] xl:gap-8'>
+      <div className='min-w-0'>
         {!user.onboarded && (
-          <FormAlert tone='info'>
+          <FormAlert tone='info' className='mb-6'>
             Bạn chưa thiết lập sở thích lần đầu.{' '}
             <Link
               className='font-bold underline'
@@ -83,74 +83,88 @@ export function PreferencesEditor() {
           </FormAlert>
         )}
 
-        {PREFERENCE_QUESTIONS.map(q => (
-          <section
-            key={q.key}
-            className='@container'
-            aria-labelledby={`q-${q.key}`}
-          >
-            <div className='mb-3 flex items-baseline justify-between gap-3'>
-              <h2
-                id={`q-${q.key}`}
-                className='text-xl font-bold tracking-[-0.01em]'
-              >
-                {q.title}
-              </h2>
-              {q.kind === 'multi' && (
-                <span className='text-sm text-muted-foreground'>
-                  Chọn được nhiều
-                </span>
-              )}
-            </div>
-            <QuestionField
-              question={q}
-              value={value}
-              density='compact'
-              onChange={setEdited}
-            />
-          </section>
-        ))}
+        <div className='divide-y rounded-xl border bg-card px-5 py-2 shadow-card sm:px-6'>
+          {PREFERENCE_QUESTIONS.map(q => (
+            <section
+              key={q.key}
+              className='@container py-6'
+              aria-labelledby={`q-${q.key}`}
+            >
+              <div className='mb-3.5 flex items-baseline justify-between gap-3'>
+                <h2
+                  id={`q-${q.key}`}
+                  className='text-lg font-bold tracking-[-0.015em] text-foreground'
+                >
+                  {q.title}
+                </h2>
+                {q.kind === 'multi' && (
+                  <span className='shrink-0 text-xs font-medium text-muted-foreground'>
+                    Chọn được nhiều
+                  </span>
+                )}
+              </div>
+              <QuestionField
+                question={q}
+                value={value}
+                density='compact'
+                onChange={setEdited}
+              />
+            </section>
+          ))}
+        </div>
 
         <div
           className={cn(
-            'sticky bottom-0 -mx-4 flex items-center gap-3 border-t bg-background/95 px-4 py-3 md:mx-0 md:rounded-lg md:border md:px-4',
-            dirty && 'shadow-card'
+            'sticky bottom-3 z-10 mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/95 px-4 py-3 backdrop-blur-md transition-shadow',
+            dirty ? 'border-primary/30 shadow-panel' : 'shadow-card'
           )}
         >
-          <Button
-            size='lg'
-            onClick={onSave}
-            disabled={!dirty || save.isPending}
-          >
-            {save.isPending ? 'Đang lưu…' : 'Lưu sở thích'}
-          </Button>
-          <Button
-            size='lg'
-            variant='outline'
-            disabled={!dirty}
-            onClick={() => setEdited(null)}
-          >
-            Để sau
-          </Button>
-          <p className='hidden flex-1 text-right text-[13px] text-muted-foreground sm:block'>
-            {dirty
-              ? 'Bạn có thay đổi chưa lưu.'
-              : 'Thay đổi ở đây không ảnh hưởng tới yêu cầu cá nhân bạn đã xác nhận trong các chuyến đi hiện có.'}
+          <div className='flex items-center gap-2.5'>
+            <Button
+              size='default'
+              onClick={onSave}
+              disabled={!dirty || save.isPending}
+            >
+              {save.isPending ? 'Đang lưu…' : 'Lưu sở thích'}
+            </Button>
+            {dirty && (
+              <Button
+                size='default'
+                variant='ghost'
+                disabled={save.isPending}
+                onClick={() => setEdited(null)}
+              >
+                Hủy thay đổi
+              </Button>
+            )}
+          </div>
+          <p className='text-xs text-muted-foreground'>
+            {dirty ? (
+              <span className='font-medium text-primary'>
+                Có thay đổi chưa lưu
+              </span>
+            ) : (
+              'Không ảnh hưởng tới yêu cầu đã xác nhận trong các chuyến đi hiện có.'
+            )}
           </p>
         </div>
         {save.isError && (
-          <FormAlert>
+          <FormAlert className='mt-3'>
             Chưa lưu được. Các lựa chọn của bạn vẫn còn, bấm Lưu để thử lại.
           </FormAlert>
         )}
       </div>
 
       <aside className='space-y-4 xl:sticky xl:top-[84px] xl:self-start'>
-        <div className='rounded-lg border bg-card p-5 shadow-card'>
-          <p className='text-xs text-muted-foreground'>Tóm tắt sở thích</p>
-          <p className='mb-2 text-xl font-bold tracking-[-0.01em]'>
-            {summaryTitle(axes)}
-          </p>
+        <div className='rounded-xl border bg-card p-5 shadow-card'>
+          <div className='mb-2 flex items-baseline justify-between gap-2'>
+            <h2 className='text-lg font-bold tracking-[-0.015em]'>
+              {summaryTitle(axes)}
+            </h2>
+            <span className='tnum shrink-0 text-xs font-medium text-muted-foreground'>
+              {answered}/{PREFERENCE_QUESTIONS.length} mục
+            </span>
+          </div>
           <RadarChart axes={axes} />
           <dl className='mt-3 divide-y text-sm'>
             {[
@@ -159,17 +173,27 @@ export function PreferencesEditor() {
               ['Đi bộ tối đa', summarize(value, 'walking')],
               ['Tránh', summarize(value, 'avoid')],
             ].map(([k, v]) => (
-              <div key={k} className='flex justify-between gap-3 py-2'>
-                <dt className='text-muted-foreground'>{k}</dt>
-                <dd className='text-right font-semibold'>{v ?? '—'}</dd>
+              <div
+                key={k}
+                className='flex items-baseline justify-between gap-4 py-2.5'
+              >
+                <dt className='shrink-0 text-xs font-medium text-muted-foreground'>
+                  {k}
+                </dt>
+                <dd className='tnum text-right text-[13px] font-semibold text-foreground'>
+                  {v ?? '—'}
+                </dd>
               </div>
             ))}
           </dl>
         </div>
-        <p className='flex gap-2 rounded-md border border-dashed border-private/40 bg-private-tint p-3 text-[13px] text-private'>
+        <p className='flex gap-2.5 rounded-xl border border-dashed border-private/35 bg-private-tint p-3.5 text-xs leading-relaxed text-private'>
           <LockIcon className='mt-0.5 size-4 shrink-0' />
-          Sở thích chỉ mình bạn xem được. Ở mỗi chuyến đi, bạn tự chọn chia sẻ
-          thông tin nào với nhóm, ví dụ có thể giữ kín ngân sách.
+          <span>
+            Chỉ bạn xem được sở thích của mình. Khi tham gia chuyến đi, bạn tự
+            quyết định chia sẻ thông tin nào với nhóm. Tìm hiểu thêm trong{' '}
+            <LegalLink doc='privacy' section='ai-thay-gi' />.
+          </span>
         </p>
       </aside>
     </div>

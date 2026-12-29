@@ -1,3 +1,5 @@
+import Image from 'next/image';
+
 import { cn } from '@/shared/lib/utils';
 
 /**
@@ -8,12 +10,15 @@ import { cn } from '@/shared/lib/utils';
 export function PageHero({
   title,
   aside,
+  image,
   eyebrow,
   actions,
   children,
   className,
   description,
 }: {
+  /** Decorative photo on the right of the band, fading into the blue. */
+  image?: string;
   className?: string;
   title: React.ReactNode;
   /** Extra content on the right of the title (avatar, stats). */
@@ -33,6 +38,19 @@ export function PageHero({
         )}
       >
         <div className='absolute inset-0 -z-10 bg-[radial-gradient(110%_140%_at_0%_0%,#1FABEC_0%,#0B72B9_40%,#0B2A44_100%)]' />
+        {image && (
+          <div className='absolute inset-y-0 right-0 -z-10 w-full mask-[linear-gradient(90deg,transparent_5%,black_75%)] md:w-3/5'>
+            <Image
+              fill
+              alt=''
+              priority
+              src={image}
+              className='object-cover'
+              sizes='(min-width: 768px) 60vw, 100vw'
+            />
+            <div className='absolute inset-0 bg-[#0B2A44]/35' />
+          </div>
+        )}
         {/* Soft decorative rings, like route circles on a map. */}
         <div
           aria-hidden

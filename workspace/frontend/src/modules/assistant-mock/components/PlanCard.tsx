@@ -104,7 +104,7 @@ export function PlanCard({
             <Input
               value={name}
               id={`plan-name-${plan.id}`}
-              placeholder='Để trống để dùng “Phương án N”'
+              placeholder='Để trống để đặt tên tự động'
               onChange={event => setName(event.target.value)}
             />
           </div>

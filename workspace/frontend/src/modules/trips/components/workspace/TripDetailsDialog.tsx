@@ -217,8 +217,8 @@ export function TripDetailsDialog({
       title: 'Lưu trữ chuyến đi?',
       body: (
         <p>
-          Nhóm, hội thoại và sổ chi tiêu chuyển sang chỉ xem và chuyến đi rời
-          danh sách đang hoạt động của mọi thành viên. Dữ liệu không bị xóa.
+          Chuyến đi sẽ chuyển sang chế độ chỉ xem và ẩn khỏi danh sách chính. Dữ
+          liệu vẫn được giữ nguyên.
         </p>
       ),
     },
@@ -229,9 +229,8 @@ export function TripDetailsDialog({
       body: (
         <>
           <p>
-            Bạn không còn xem được hội thoại và lịch trình của chuyến đi này, và
-            vẫn ở các chuyến đi khác. Khoản chi của bạn vẫn được tính khi quyết
-            toán.
+            Bạn sẽ không còn xem được hội thoại và lịch trình của chuyến đi này.
+            Các khoản chi đã ghi vẫn được giữ để quyết toán.
           </p>
           {losesDeclaration && (
             <p>Hệ thống sẽ báo cho nhóm và {redo} không có khai báo của bạn.</p>
@@ -246,8 +245,8 @@ export function TripDetailsDialog({
       body: (
         <>
           <p>
-            Người này không còn xem được hội thoại và lịch trình ngay lập tức,
-            và được thông báo. Khoản chi đã ghi vẫn được tính khi quyết toán.
+            Người này sẽ không còn truy cập được chuyến đi và sẽ nhận được thông
+            báo. Các khoản chi đã ghi vẫn được giữ để quyết toán.
           </p>
           {losesDeclaration && (
             <p>

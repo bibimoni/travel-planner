@@ -21,12 +21,13 @@ experiments/out/_tmp_*
 .pi/
 .git/
 .agents/*
+!.agents/skills.json
 !.agents/skills/
 .agents/skills/*
 !.agents/skills/thesis-report-contract/
 .auto/
 *.aux
-/review
+# /review
 
 # Deployment secrets (see .env.example)
 .env

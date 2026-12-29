@@ -42,6 +42,19 @@ export const tripStatus = (
   }
 };
 
+/**
+ * Why "Gợi ý phương án" is not available yet, or null when it is: every member
+ * has to confirm their khai báo first.
+ */
+export const suggestBlocker = (
+  trip: Pick<TripSummary, 'members' | 'confirmedCount'>
+) => {
+  const missing = trip.members.length - trip.confirmedCount;
+  return missing > 0
+    ? `Còn ${missing} thành viên chưa xác nhận khai báo nên chưa gợi ý phương án được.`
+    : null;
+};
+
 /** "2/3 đã khai báo · Chờ bạn" for trips still collecting declarations. */
 export const declarationLine = (
   trip: Pick<

@@ -4,11 +4,13 @@ import type { ReferenceTripCard } from '@/modules/community/types';
 
 import { useState, useEffect } from 'react';
 
+import Image from 'next/image';
 import { toast } from 'sonner';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
+import { Button } from '@/shared/components/ui/button';
 import { PageLoader } from '@/shared/components/PageLoader';
 import { givenName, todayLabel } from '@/shared/lib/format';
 import { useTrips } from '@/modules/trips/services/trips.query';
@@ -56,15 +58,16 @@ export function HomePage() {
     return (
       <div className='container-app py-16 text-center'>
         <p className='font-semibold'>Chưa tải được trang của bạn.</p>
-        <button
-          className='mt-2 text-primary underline'
+        <Button
+          className='mt-3'
+          variant='outline'
           onClick={() => {
             feed.refetch();
             allTrips.refetch();
           }}
         >
           Thử lại
-        </button>
+        </Button>
       </div>
     );
   }
@@ -94,14 +97,25 @@ export function HomePage() {
         />
       ) : (
         <>
-          <section className='container-app py-12 md:py-16'>
-            <p className='mb-3 text-sm font-semibold text-muted-foreground'>
-              Chào {givenName(user.fullName)} · {todayLabel()}
-            </p>
-            <QuickCreate
-              suggestions={feed.data.ideaSuggestions}
-              onOpenForm={() => router.push(ROUTES.TRIPS.NEW)}
+          <section className='relative isolate overflow-hidden bg-[#0B2A44] text-white'>
+            <Image
+              fill
+              alt=''
+              priority
+              sizes='100vw'
+              src='/images/places/ha-long.jpg'
+              className='-z-20 object-cover object-[50%_60%]'
             />
+            <div className='absolute inset-0 -z-10 bg-[#08223C]/72 md:bg-transparent md:bg-[linear-gradient(90deg,rgba(8,34,60,0.86)_0%,rgba(8,34,60,0.62)_50%,rgba(8,34,60,0.05)_100%)]' />
+            <div className='container-app py-12 md:py-20'>
+              <p className='mb-3 text-sm font-semibold text-white/90'>
+                Chào {givenName(user.fullName)} · {todayLabel()}
+              </p>
+              <QuickCreate
+                suggestions={feed.data.ideaSuggestions}
+                onOpenForm={() => router.push(ROUTES.TRIPS.NEW)}
+              />
+            </div>
           </section>
           <GettingStarted preferencesDone={user.onboarded} />
           <ReferenceTrips onUse={startFromReference} />

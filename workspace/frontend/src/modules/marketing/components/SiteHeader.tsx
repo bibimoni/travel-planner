@@ -7,6 +7,7 @@ import { cn } from '@/shared/lib/utils';
 import { Logo } from '@/shared/components/Logo';
 import { ROUTES } from '@/shared/constants/routes';
 import { Button } from '@/shared/components/ui/button';
+import { useMe } from '@/modules/auth/services/auth.query';
 import {
   useHeaderVariant,
   type HeaderVariant,
@@ -84,6 +85,7 @@ export function SiteHeader({
   initialVariant?: HeaderVariant;
 }) {
   const variant = useHeaderVariant(initialVariant);
+  const { data: user } = useMe();
 
   return (
     <header className={headerVariants({ variant })}>
@@ -104,18 +106,29 @@ export function SiteHeader({
               {item.label}
             </a>
           ))}
-          <Link
-            href={ROUTES.AUTH.LOGIN}
-            className={cn(navLinkVariants({ variant }), 'block')}
-          >
-            Đăng nhập
-          </Link>
-          <Button
-            asChild
-            className='[.header-glass_&]:bg-white [.header-glass_&]:text-ink [.header-glass_&]:hover:bg-white/90'
-          >
-            <Link href={ROUTES.AUTH.SIGNUP}>Đăng ký</Link>
-          </Button>
+          {user ? (
+            <Button
+              asChild
+              className='[.header-glass_&]:bg-white [.header-glass_&]:text-ink [.header-glass_&]:hover:bg-white/90'
+            >
+              <Link href={ROUTES.DASHBOARD}>Trang của tôi</Link>
+            </Button>
+          ) : (
+            <>
+              <Link
+                href={ROUTES.AUTH.LOGIN}
+                className={cn(navLinkVariants({ variant }), 'block')}
+              >
+                Đăng nhập
+              </Link>
+              <Button
+                asChild
+                className='[.header-glass_&]:bg-white [.header-glass_&]:text-ink [.header-glass_&]:hover:bg-white/90'
+              >
+                <Link href={ROUTES.AUTH.SIGNUP}>Đăng ký</Link>
+              </Button>
+            </>
+          )}
         </nav>
       </div>
     </header>

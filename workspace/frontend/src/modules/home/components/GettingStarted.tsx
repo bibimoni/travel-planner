@@ -26,14 +26,14 @@ export function GettingStarted({ preferencesDone }: GettingStartedProps) {
   const done = preferencesDone ? 1 : 0;
   const total = 5;
   return (
-    <section data-tour='steps' className='bg-secondary/60 py-12'>
+    <section
+      data-tour='steps'
+      className='bg-[linear-gradient(180deg,#E3F3FD_0%,#F8FAFC_100%)] py-12'
+    >
       <div className='container-app'>
         <div className='mb-8 flex flex-wrap items-end justify-between gap-4'>
           <div>
-            <p className='mb-1 text-xs font-bold tracking-[0.05em] text-kinetic-text uppercase'>
-              Bắt đầu
-            </p>
-            <h2 className='text-[28px] font-bold tracking-[-0.03em]'>
+            <h2 className='text-[28px] leading-tight font-bold tracking-[-0.03em]'>
               Từ ý tưởng đến lịch trình chung
             </h2>
             <p className='text-muted-foreground'>
@@ -52,51 +52,41 @@ export function GettingStarted({ preferencesDone }: GettingStartedProps) {
             </div>
           </div>
         </div>
-        <ol className='grid gap-4 md:grid-cols-5'>
-          <li
-            className={cn(
-              'rounded-lg border bg-card p-4 shadow-card',
-              preferencesDone && 'border-primary-tint'
-            )}
+        <ol className='grid gap-3 lg:grid-cols-5 lg:gap-4'>
+          <Step
+            n={1}
+            title='Thiết lập sở thích'
+            state={preferencesDone ? 'done' : 'todo'}
+            when={preferencesDone ? 'Đã xong' : 'Nên làm trước'}
+            text='Dùng để điền sẵn khi bạn khai báo cho chuyến đi.'
           >
-            <Marker n={1} state={preferencesDone ? 'done' : 'todo'} />
-            <p className='mt-3 text-[11px] font-bold tracking-[0.05em] text-primary uppercase'>
-              {preferencesDone ? 'Đã xong' : 'Nên làm trước'}
-            </p>
-            <p className='font-bold'>Thiết lập sở thích</p>
-            <p className='text-sm text-muted-foreground'>
-              Dùng để điền sẵn khi bạn khai báo cho chuyến đi.
-            </p>
             <Link
-              className='mt-2 inline-block text-sm font-bold text-primary underline'
               href={
                 preferencesDone
                   ? ROUTES.PROFILE.PREFERENCES
                   : ROUTES.ONBOARDING.STEP(1)
               }
+              className='inline-flex min-h-11 items-center rounded-sm text-sm font-bold text-primary underline outline-none focus-visible:ring-2 focus-visible:ring-primary'
             >
               {preferencesDone ? 'Xem lại' : 'Thiết lập'}
             </Link>
-          </li>
-          <li className='rounded-lg border-2 border-kinetic bg-card p-4 shadow-card'>
-            <Marker n={2} state='now' />
-            <p className='mt-3 text-[11px] font-bold tracking-[0.05em] text-kinetic-text uppercase'>
-              Làm ngay
-            </p>
-            <p className='font-bold'>Tạo chuyến đi</p>
-            <p className='text-sm text-muted-foreground'>
-              Điền nốt câu ở phía trên. Bạn sẽ là Trưởng nhóm.
-            </p>
-          </li>
+          </Step>
+          <Step
+            n={2}
+            state='now'
+            when='Làm ngay'
+            title='Tạo chuyến đi'
+            text='Nhập điểm đến ở ô phía trên, bạn sẽ là Trưởng nhóm.'
+          />
           {AFTER_CREATE.map(([title, text], i) => (
-            <li key={title} className='rounded-lg border bg-card p-4'>
-              <Marker n={i + 3} state='todo' />
-              <p className='mt-3 text-[11px] font-bold tracking-[0.05em] text-subtle-foreground uppercase'>
-                Sau khi tạo
-              </p>
-              <p className='font-bold'>{title}</p>
-              <p className='text-sm text-muted-foreground'>{text}</p>
-            </li>
+            <Step
+              n={i + 3}
+              key={title}
+              text={text!}
+              state='todo'
+              title={title!}
+              when='Sau khi tạo'
+            />
           ))}
         </ol>
       </div>
@@ -104,14 +94,58 @@ export function GettingStarted({ preferencesDone }: GettingStartedProps) {
   );
 }
 
-function Marker({ n, state }: { n: number; state: 'now' | 'done' | 'todo' }) {
+type StepState = 'now' | 'done' | 'todo';
+
+/** Marker beside the text on phones, above it once the steps sit in a row. */
+function Step({
+  n,
+  when,
+  text,
+  title,
+  state,
+  children,
+}: {
+  n: number;
+  when: string;
+  text: string;
+  title: string;
+  state: StepState;
+  children?: React.ReactNode;
+}) {
+  return (
+    <li
+      className={cn(
+        'flex gap-4 rounded-xl border bg-card p-4 shadow-card lg:flex-col lg:gap-3',
+        state === 'now' && 'border-2 border-kinetic bg-[#FFF7F2]'
+      )}
+    >
+      <Marker n={n} state={state} />
+      <div className='min-w-0'>
+        <p className='font-bold'>{title}</p>
+        <p
+          className={cn(
+            'text-xs font-semibold',
+            state === 'now' ? 'text-kinetic-text' : 'text-muted-foreground'
+          )}
+        >
+          {when}
+        </p>
+        <p className='mt-1 text-sm text-muted-foreground'>{text}</p>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+function Marker({ n, state }: { n: number; state: StepState }) {
   return (
     <span
       className={cn(
-        'grid size-9 place-items-center rounded-full border-2 text-sm font-bold',
+        'grid size-9 shrink-0 place-items-center rounded-full border-2 text-sm font-bold',
         state === 'done' && 'border-primary bg-primary text-white',
-        state === 'now' && 'border-kinetic bg-kinetic text-white',
-        state === 'todo' && 'border-primary-tint bg-card text-primary'
+        state === 'now' && 'border-kinetic-hover bg-kinetic-hover text-white',
+        state === 'todo' &&
+          'border-primary-tint bg-primary-tint text-primary-hover'
       )}
     >
       {state === 'done' ? <CheckIcon className='size-4' /> : n}

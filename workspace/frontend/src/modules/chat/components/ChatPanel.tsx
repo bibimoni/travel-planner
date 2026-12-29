@@ -132,7 +132,7 @@ export function ChatPanel(props: ChatPanelProps) {
   if (!available)
     return (
       <p className='p-6 text-center text-sm text-muted-foreground'>
-        Hội thoại Matrix có trong chuyến đi bạn tạo trên HarmoTrek.
+        Hội thoại nhóm chỉ khả dụng cho các chuyến đi bạn tạo trên HarmoTrek.
       </p>
     );
 

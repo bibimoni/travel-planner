@@ -4,7 +4,7 @@ import type { PollMessage } from '@/modules/chat/types';
 
 import { useState } from 'react';
 
-import { PlusIcon, LockIcon, BarChart3Icon } from 'lucide-react';
+import { PlusIcon, BarChart3Icon } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { ApiError } from '@/shared/lib/api';
@@ -191,15 +191,11 @@ export function PollCard({
           )}
         </div>
       )}
-      <p className='mt-3 flex items-center gap-1.5 text-xs text-muted-foreground'>
-        <LockIcon className='size-3' /> Kết quả để tham khảo, Trưởng nhóm sẽ
-        quyết định.
-        {poll.closesAt && !poll.closed && (
-          <span className='ml-auto'>
-            Tự đóng lúc {formatTime(poll.closesAt)}
-          </span>
-        )}
-      </p>
+      {poll.closesAt && !poll.closed && (
+        <p className='mt-3 text-right text-xs text-muted-foreground'>
+          Tự đóng lúc {formatTime(poll.closesAt)}
+        </p>
+      )}
 
       <ConfirmDialog
         open={confirmClose}

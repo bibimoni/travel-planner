@@ -17,6 +17,7 @@ import { ApiError } from '@/shared/lib/api';
 import { ROUTES } from '@/shared/constants/routes';
 import { isGinTripId } from '@/modules/trips/tripId';
 import { Button } from '@/shared/components/ui/button';
+import { LegalLink } from '@/shared/components/LegalLink';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Textarea } from '@/shared/components/ui/textarea';
@@ -28,6 +29,7 @@ import {
   WALKING_LABEL,
   CONSTRAINT_OPTIONS,
 } from '@/modules/declarations/constants';
+import { TripDateRangeEditor } from '@/modules/trips/components/workspace/TripDateRangeEditor';
 import {
   useMyDeclaration,
   useConfirmDeclaration,
@@ -138,6 +140,8 @@ export function DeclarationPanel({
     if (values.budgetPerDay !== null && values.budgetPerDay <= 0)
       return setError('Ngân sách mỗi ngày cần lớn hơn 0.');
     setError(null);
+    // An untouched draft has no edits yet, and the review only opens with some.
+    setForm(values);
     setStep('review');
   };
 
@@ -150,16 +154,14 @@ export function DeclarationPanel({
 
   const onConfirm = () =>
     confirm.mutate(values, {
+      onSuccess: () => done('Đã xác nhận khai báo.'),
       onError: e => setError(ApiError.from(e).message),
-      onSuccess: () =>
-        done('Đã xác nhận. Nhóm chỉ thấy thông tin bạn chia sẻ.'),
     });
 
   const onDraft = () =>
     draft.mutate(values, {
+      onSuccess: () => done('Đã lưu nháp khai báo.'),
       onError: e => setError(ApiError.from(e).message),
-      onSuccess: () =>
-        done('Đã lưu nháp. Bản nháp chưa được dùng để gợi ý phương án.'),
     });
 
   return (
@@ -181,7 +183,7 @@ export function DeclarationPanel({
               ? 'Đã xác nhận'
               : saved.status === 'draft'
                 ? 'Nháp'
-                : 'Chưa khai'}
+                : 'Chưa khai báo'}
           </span>
         </div>
 
@@ -223,7 +225,7 @@ export function DeclarationPanel({
                 Sửa khai báo
               </Button>
               <span className='text-[13px] text-muted-foreground'>
-                Sửa khai báo không làm thay đổi lịch trình đang áp dụng.
+                Chỉnh sửa không ảnh hưởng lịch trình đã chốt.
               </span>
             </div>
           </>
@@ -233,7 +235,13 @@ export function DeclarationPanel({
             walkingFollows={isGinTripId(tripId)}
             declaration={{ ...saved, ...values }}
             onSharedChange={shared => patch({ shared })}
-            intro='HarmoTrek ghi nhận bản khai của bạn như sau. Chọn mục nào chia sẻ với nhóm, mặc định chỉ mình bạn thấy.'
+            intro={
+              <>
+                Kiểm tra lại bản khai và chọn những mục bạn muốn chia sẻ với
+                nhóm. Mục nào không chia sẻ thì chỉ bạn xem được. Tìm hiểu thêm
+                trong <LegalLink doc='privacy' section='ai-thay-gi' />.
+              </>
+            }
             actions={
               <>
                 <Button onClick={onConfirm} disabled={confirm.isPending}>
@@ -275,12 +283,26 @@ export function DeclarationPanel({
                 </span>
               </legend>
               <div className='flex flex-wrap gap-2'>
-                {dates.length === 0 && (
-                  <p className='text-sm text-muted-foreground'>
-                    Chuyến đi chưa có ngày. Trưởng nhóm hoặc Phó nhóm đặt ngày ở
-                    phần Thông tin.
-                  </p>
-                )}
+                {dates.length === 0 &&
+                  (trip.data &&
+                  trip.data.myRole !== 'member' &&
+                  !readOnly &&
+                  !trip.data.scheduleId ? (
+                    <div className='w-full rounded-lg border border-primary/25 bg-primary-tint-soft/60 p-3.5'>
+                      <p className='mb-2.5 text-sm font-semibold text-foreground'>
+                        Đặt ngày đi và ngày về để mở chọn ngày rảnh
+                      </p>
+                      <TripDateRangeEditor
+                        trip={trip.data}
+                        submitLabel='Lưu ngày & tiếp tục'
+                      />
+                    </div>
+                  ) : (
+                    <p className='rounded-lg border bg-secondary/50 px-3.5 py-2.5 text-sm text-muted-foreground'>
+                      Chuyến đi chưa có ngày đi và ngày về. Chờ Trưởng nhóm hoặc
+                      Phó nhóm đặt ngày trước khi chọn ngày rảnh.
+                    </p>
+                  ))}
                 {dates.map(d => (
                   <ChoiceChip
                     key={d}
@@ -322,7 +344,7 @@ export function DeclarationPanel({
 
             <fieldset>
               <legend className='mb-2 text-sm font-semibold'>
-                Đi bộ mỗi ngày
+                Mức đi bộ mỗi ngày
               </legend>
               <div
                 role='radiogroup'

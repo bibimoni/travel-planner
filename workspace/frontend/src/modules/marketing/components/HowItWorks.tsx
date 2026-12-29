@@ -6,7 +6,6 @@ import {
   LockIcon,
   CopyIcon,
   DownloadIcon,
-  SparklesIcon,
   CloudRainIcon,
   CheckCircle2Icon,
 } from 'lucide-react';
@@ -23,11 +22,11 @@ const STEP_MS = 7000;
 const STEPS = [
   {
     title: 'Tạo chuyến đi và mời bạn bè',
-    desc: 'Gửi link hoặc mã QR, bạn bè tham gia ngay không cần cài ứng dụng.',
+    desc: 'Gửi liên kết hoặc mã QR, bạn bè tham gia ngay không cần cài ứng dụng.',
   },
   {
     title: 'Mỗi người khai báo yêu cầu riêng',
-    desc: 'Nhắn /khai-bao cho HarmoTrek. Ngân sách, sức đi bộ, món không ăn được được giữ kín, bạn tự chọn chia sẻ phần nào.',
+    desc: 'Ngân sách, sức đi bộ và món không ăn được đều được giữ kín; bạn tự chọn phần muốn chia sẻ với nhóm.',
   },
   {
     title: 'So sánh phương án trên bản đồ',
@@ -115,42 +114,40 @@ function InvitePanel() {
 }
 
 const DECLARATION = [
-  ['Thời gian rảnh', 'Thứ 7, 01/11, Chủ nhật, 02/11', true],
-  ['Ngân sách tối đa', '≤ 800.000đ/ngày', false],
-  ['Đi bộ mỗi ngày', '≤ 3 km', true],
+  ['Thời gian rảnh', 'Thứ 7, 01/11 · CN, 02/11', true],
+  ['Ngân sách tối đa', '800.000đ / ngày', false],
+  ['Mức đi bộ mỗi ngày', 'Khoảng 3 km', true],
   ['Giới hạn khác', 'Về trước 22h, tránh chỗ quá đông', false],
 ] as const;
 
 function DeclarePanel() {
   return (
     <div className='space-y-3 p-5 text-sm'>
-      <div className='flex gap-2'>
-        <Avatar who='LH' />
-        <div>
-          <p className='text-xs text-muted-foreground'>
-            <strong className='text-foreground'>Linh Hà</strong> · 19:10
-          </p>
-          <p className='mt-1 rounded-lg border bg-card px-3 py-2'>
-            Mình nhất định phải thử{' '}
-            <span className='rounded bg-primary-tint px-1 font-semibold text-primary-hover'>
-              #Cà phê trứng
+      <div className='flex items-center justify-between gap-2'>
+        <p className='font-bold'>Khai báo của bạn</p>
+        <span className='rounded-full bg-primary-tint px-2.5 py-0.5 text-xs font-semibold text-primary'>
+          3/4 đã xác nhận
+        </span>
+      </div>
+      <div className='rounded-lg border bg-card p-3'>
+        <p className='mb-2 text-xs font-semibold text-muted-foreground'>
+          Thời gian rảnh
+        </p>
+        <div className='flex flex-wrap gap-2'>
+          {['Thứ 7, 01/11', 'CN, 02/11'].map(day => (
+            <span
+              key={day}
+              className='rounded-full border border-primary bg-primary-tint-soft px-3 py-1 text-xs font-semibold text-primary'
+            >
+              {day}
             </span>
-            , còn lại tùy mọi người.
-          </p>
+          ))}
         </div>
       </div>
-      <div className='ml-auto max-w-[92%] rounded-lg border border-dashed border-private/40 bg-private-tint px-3 py-2 text-private'>
-        <p className='flex items-center gap-1 text-[11px] font-semibold'>
-          <LockIcon className='size-3' /> Chỉ mình bạn thấy · Hỏi HarmoTrek
-        </p>
-        <code className='text-[13px]'>
-          /khai-bao ngân sách 800k/ngày, đi bộ tối đa 3 km
-        </code>
-      </div>
-      <div className='ml-auto max-w-[92%] rounded-lg border bg-card p-3'>
+      <div className='rounded-lg border bg-card p-3'>
         <p className='mb-2 flex items-center gap-1.5 text-xs text-muted-foreground'>
-          <SparklesIcon className='size-3.5 text-primary' /> HarmoTrek ghi nhận
-          yêu cầu của bạn. Chọn thông tin muốn chia sẻ với nhóm:
+          <LockIcon className='size-3.5 text-private' /> Chọn mục bạn muốn chia
+          sẻ với nhóm. Mục riêng tư chỉ mình bạn thấy.
         </p>
         <dl className='divide-y'>
           {DECLARATION.map(([label, value, shared]) => (
@@ -168,14 +165,11 @@ function DeclarePanel() {
             </div>
           ))}
         </dl>
-        <div className='mt-2 flex gap-2'>
+        <div className='mt-2.5 flex items-center gap-2'>
           <Button size='xs'>Xác nhận</Button>
           <Button size='xs' variant='outline'>
-            Sửa
+            Lưu nháp
           </Button>
-          <span className='ml-auto self-center text-[11px] text-muted-foreground'>
-            3/4 đã khai báo
-          </span>
         </div>
       </div>
     </div>
@@ -204,15 +198,29 @@ function PlansPanel({ active }: { active: boolean }) {
     <div className='grid gap-4 p-5 md:grid-cols-[1.1fr_1fr]'>
       <div className='space-y-3'>
         <div className='grid grid-cols-2 gap-2 text-xs'>
-          <div className='rounded-md border-2 border-primary bg-primary-tint-soft p-2'>
-            <p className='font-bold'>Phương án A</p>
-            <p className='text-muted-foreground'>Di sản & ẩm thực</p>
-            <p className='mt-1 font-bold text-primary'>Hợp ý 86%</p>
+          <div className='rounded-md border-2 border-primary bg-primary-tint-soft p-2.5'>
+            <div className='flex items-center justify-between gap-1'>
+              <p className='font-bold'>Phương án A</p>
+              <span className='rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-white'>
+                Đang chốt
+              </span>
+            </div>
+            <p className='mt-0.5 text-muted-foreground'>Di sản & ẩm thực</p>
+            <p className='tnum mt-1 font-semibold text-primary'>
+              ~1.050.000đ/người
+            </p>
           </div>
-          <div className='rounded-md border p-2'>
-            <p className='font-bold'>Phương án B</p>
-            <p className='text-muted-foreground'>Ăn chơi buổi tối</p>
-            <p className='mt-1 font-bold text-muted-foreground'>Hợp ý 71%</p>
+          <div className='rounded-md border bg-card p-2.5'>
+            <div className='flex items-center justify-between gap-1'>
+              <p className='font-bold'>Phương án B</p>
+              <span className='rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground'>
+                Đã giữ
+              </span>
+            </div>
+            <p className='mt-0.5 text-muted-foreground'>Ăn chơi buổi tối</p>
+            <p className='tnum mt-1 font-semibold text-muted-foreground'>
+              ~920.000đ/người
+            </p>
           </div>
         </div>
         <div className='aspect-[4/3] overflow-hidden rounded-md border'>
@@ -357,24 +365,55 @@ export function HowItWorks() {
     >
       <div className='container-app grid items-center gap-10 md:grid-cols-[1.6fr_1fr]'>
         <Reveal direction='left' className='order-2 md:order-1'>
-          {/* Window of the trip screen, lifted with a soft shadow. */}
+          {/* Window of the trip screen, matching the real compact header + tabs. */}
           <div className='overflow-hidden rounded-xl border bg-background shadow-panel transition-[translate,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-card-hover motion-reduce:hover:translate-0'>
-            {/* Trip header, as on the trip screen (frame ws) */}
-            <div className='flex items-center gap-3 border-b bg-card px-5 py-3'>
-              <div className='min-w-0 flex-1'>
-                <p className='truncate font-bold'>Hồ Gươm 2 ngày 1 đêm</p>
-                <p className='text-xs text-muted-foreground'>
-                  Thứ 7 01/11 – CN 02/11 ·{' '}
-                  <span className='font-semibold text-primary'>
-                    3/4 đã khai báo
+            <div className='bg-[linear-gradient(90deg,#0B2A44_0%,#0B72B9_100%)] px-5 py-3.5 text-white'>
+              <div className='flex items-center justify-between gap-3'>
+                <div className='min-w-0'>
+                  <span className='inline-block rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase'>
+                    {active === 3 ? 'Đang diễn ra' : 'Đang lên kế hoạch'}
                   </span>
-                </p>
+                  <p className='mt-1 truncate text-base font-bold'>
+                    Hồ Gươm 2 ngày 1 đêm
+                  </p>
+                  <p className='text-xs text-white/80'>
+                    Thứ 7 01/11 – CN 02/11 · 3/4 đã xác nhận khai báo
+                  </p>
+                </div>
+                <div className='flex shrink-0 -space-x-1'>
+                  {['MA', 'KN', 'LH', 'QT'].map(w => (
+                    <Avatar key={w} who={w} className='ring-ink/60' />
+                  ))}
+                </div>
               </div>
-              <div className='flex -space-x-1'>
-                {['MA', 'KN', 'LH', 'QT'].map(w => (
-                  <Avatar key={w} who={w} />
-                ))}
-              </div>
+            </div>
+            <div className='flex items-center gap-1 overflow-x-auto border-b bg-card px-4 text-xs font-semibold'>
+              {(
+                [
+                  ['Lịch trình', active === 2],
+                  ['Bản đồ', false],
+                  ['Khai báo', active === 1],
+                  ['Chi tiêu', false],
+                  ['Thông tin', active === 0],
+                ] as const
+              ).map(([label, isCurrent]) => (
+                <span
+                  key={label}
+                  className={cn(
+                    '-mb-px shrink-0 border-b-2 px-2.5 py-2.5 transition-colors',
+                    isCurrent
+                      ? 'border-primary text-primary'
+                      : 'border-transparent text-muted-foreground'
+                  )}
+                >
+                  {label}
+                </span>
+              ))}
+              {active === 3 && (
+                <span className='ml-auto shrink-0 rounded-full bg-kinetic px-2 py-0.5 text-[10px] font-bold text-white'>
+                  Đang theo dõi
+                </span>
+              )}
             </div>
             {/* All panels share one grid cell so the box keeps the tallest height. */}
             <div className='grid min-h-[430px]'>

@@ -10,8 +10,12 @@ import {
 } from '@tanstack/react-query';
 
 import { ROUTES } from '@/shared/constants/routes';
+import { suggestBlocker } from '@/modules/trips/components/tripStatus';
 
 import { tripsApi, type TripListFilter } from './trips.api';
+
+/** How often to look for new khai báo while some are missing. */
+const DECLARATION_POLL_MS = 30_000;
 
 export const tripKeys = {
   all: ['trips'] as const,
@@ -35,8 +39,14 @@ export const useLeftTrips = () =>
 
 export const useTrip = (tripId: string) =>
   useQuery({
+    enabled: !!tripId,
     queryKey: tripKeys.detail(tripId),
     queryFn: () => tripsApi.get(tripId),
+    // Others confirm on their own devices; "Gợi ý phương án" opens once all have.
+    refetchInterval: ({ state: { data } }) =>
+      data?.status === 'planning' && !data.archived && suggestBlocker(data)
+        ? DECLARATION_POLL_MS
+        : false,
   });
 
 export const useTripMembers = (tripId: string, enabled = true) =>

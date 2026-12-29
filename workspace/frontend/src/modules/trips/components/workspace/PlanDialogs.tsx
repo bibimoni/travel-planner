@@ -259,10 +259,7 @@ export function SuggestPlansDialog({
               </div>
             )}
             {failure && <FormAlert>{failure}</FormAlert>}
-            <DialogFooter className='items-center sm:justify-between'>
-              <p className='text-xs text-muted-foreground'>
-                Lịch trình đang áp dụng không thay đổi.
-              </p>
+            <DialogFooter>
               <div className='flex gap-2'>
                 <Button variant='outline' onClick={() => onOpenChange(false)}>
                   Hủy
@@ -345,7 +342,7 @@ export function KeepPlanDialog({
                 {
                   onError: e => setError(ApiError.from(e).message),
                   onSuccess: () => {
-                    toast.success('Đã giữ phương án và báo vào hội thoại.');
+                    toast.success('Đã giữ phương án.');
                     onKept(suggestion!.id);
                     onClose();
                     setName('');

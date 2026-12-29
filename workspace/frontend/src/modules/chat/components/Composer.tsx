@@ -241,9 +241,7 @@ export function Composer({
       {
         // Keep the draft and Matrix transaction ID until the send succeeds.
         onError: e =>
-          setNotice(
-            `${ApiError.from(e).message} Nội dung của bạn vẫn được giữ, hãy thử lại.`
-          ),
+          setNotice(`${ApiError.from(e).message} Vui lòng thử lại.`),
         onSuccess: () => {
           if (canAsk && out.includes(AI_MENTION)) {
             const question = out.replace(AI_MENTION, '').trim();

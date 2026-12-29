@@ -1,6 +1,12 @@
 import { cn } from '@/shared/lib/utils';
 
-export type RouteStop = { x: number; y: number; label?: string };
+export type RouteStop = {
+  x: number;
+  y: number;
+  label?: string;
+  /** A stop already behind the traveller: its pin goes grey. */
+  passed?: boolean;
+};
 
 export type MapRoute = {
   color: string;
@@ -162,7 +168,13 @@ export function RouteMap({
                 stroke='#fff'
                 strokeWidth='2'
                 r={routes ? 7 : 9}
-                fill={!routes && i === current ? '#EE5A24' : r.color}
+                fill={
+                  !routes && i === current
+                    ? '#EE5A24'
+                    : s.passed
+                      ? '#6B7280'
+                      : r.color
+                }
               />
               <text
                 x={s.x}

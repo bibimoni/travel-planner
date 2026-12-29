@@ -65,6 +65,8 @@ export type Alternative = {
   delta: string;
   detail: string;
   imageUrl: null | string;
+  /** The whole day after the change, from Gin only. */
+  stops?: ItineraryStop[];
   choice?: AdjustmentChoice;
   changes: AdjustmentChange[];
 };

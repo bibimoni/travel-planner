@@ -283,6 +283,14 @@ async function accept(guest, tripId) {
   await guest.call('POST', `/invitations/${invitation.id}/accept`);
 }
 
+/** Everyone confirms their khai báo: gợi ý phương án is not offered before that. */
+async function declareAll(tripId, ...people) {
+  for (const person of people)
+    await person.call('PUT', `/trips/${tripId}/requirements/me`, {
+      status: 'confirmed',
+    });
+}
+
 const memberNames = async (person, tripId) =>
   (await person.call('GET', `/trips/${tripId}`)).members
     .map(member => member.display_name)
@@ -320,22 +328,11 @@ async function suggestForm(
   if (days) await d.getByLabel('Số ngày').fill(String(days));
   await d.getByLabel(/^Ngân sách/).fill(String(budget));
   if (visit || avoid) {
-    // Option 0 is the placeholder; picking leaves the list, so two picks need three places.
-    const add = d.getByLabel('Thêm địa điểm');
-    await until(
-      'places',
-      async () => (await add.locator('option').count()) > 3
-    );
-    const pick = async (index, want) => {
-      const option = add.locator('option').nth(index);
-      const name = (await option.textContent()).trim();
-      await add.selectOption(await option.getAttribute('value'));
-      if (want === 'avoid')
-        await d.getByLabel(`Đến hay tránh ${name}`).selectOption('avoid');
-      return name;
-    };
-    if (avoid) await pick(1, 'avoid');
-    if (visit) await pick(2, 'visit');
+    // The two places declared as ưu tiên: one is skipped, the other required.
+    const levels = d.getByLabel(/^Mức ưu tiên của/);
+    await levels.nth(1).waitFor();
+    if (avoid) await levels.nth(0).selectOption('avoid');
+    if (visit) await levels.nth(1).selectOption('visit');
   }
   if (count > 1) await btn(d, String(count)).click();
   return d;
@@ -419,7 +416,8 @@ async function journey(an, binh) {
     invite(an, binh, tripId)
   );
   await screen('Bình is told about the invitation', async () => {
-    await binh.open('/notifications');
+    await binh.open('/home');
+    await binh.page.getByRole('button', { name: /^Thông báo/ }).click();
     await binh.page.getByText(tripName).first().waitFor();
     await snap(binh, 'binh-invited');
   });
@@ -444,6 +442,28 @@ async function journey(an, binh) {
     await binh.say(room_id, 'Chào An!');
     assert.ok(await an.hears(room_id, 'Chào An!'), 'An reads the message');
     return room_id;
+  });
+
+  await screen('the suggest button waits for every khai báo', async () => {
+    const suggest = () =>
+      main(binh).getByRole('button', { name: 'Gợi ý phương án' }).first();
+    await declareAll(tripId, binh);
+    await binh.open(`${trip}/itinerary`);
+    await suggest().waitFor();
+    assert.ok(await suggest().isDisabled(), 'An has not declared yet');
+    await snap(binh, 'suggest-blocked');
+    const places = await an.call('GET', '/map/places');
+    await an.call('PUT', `${trip}/requirements/me`, {
+      status: 'confirmed',
+      shared_fields: ['preferred_place_ids'],
+      preferred_place_ids: places
+        .filter(place => !place.base)
+        .slice(0, 2)
+        .map(place => place.id),
+    });
+    await binh.open(`${trip}/itinerary`);
+    await suggest().waitFor();
+    assert.ok(await suggest().isEnabled(), 'everyone has declared');
   });
 
   const firstName = 'Bờ hồ';
@@ -650,7 +670,8 @@ async function journey(an, binh) {
     }
   );
   await screen('Bình reads the thông báo about it', async () => {
-    await binh.open('/notifications');
+    await binh.open('/home');
+    await binh.page.getByRole('button', { name: /^Thông báo/ }).click();
     await binh.page.getByText(firstName).first().waitFor();
     await snap(binh, 'binh-finalized');
   });
@@ -750,6 +771,9 @@ async function adjust(an, binh, chi) {
     await snap(an, 'deputy-made');
   });
 
+  await http('everyone in the nhóm confirms their khai báo', () =>
+    declareAll(tripId, an, binh, chi)
+  );
   await screen(
     'Bình asks for a phương án from today and keeps it',
     async () => {

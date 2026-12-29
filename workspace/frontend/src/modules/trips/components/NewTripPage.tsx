@@ -16,7 +16,7 @@ export function NewTripPage() {
       <PageHero
         eyebrow='Chuyến đi'
         title='Tạo chuyến đi'
-        description='Đặt tên, mô tả và mời bạn bè. Ngày đi và lịch trình chọn sau cùng cả nhóm.'
+        description='Đặt tên, chọn ngày (nếu đã có) và mời bạn bè tham gia.'
       >
         <div className='mx-auto max-w-2xl'>
           <CreateTripDialog

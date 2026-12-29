@@ -95,7 +95,7 @@ export function RegisterCodeForm() {
         onError: error => {
           if (ApiError.from(error).is('CODE_INVALID')) {
             form.setError('code', {
-              message: 'Mã OTP chưa đúng, hãy thử lại!',
+              message: 'Mã xác minh chưa đúng, vui lòng thử lại.',
             });
           }
         },
@@ -119,7 +119,7 @@ export function RegisterCodeForm() {
           savePending(email);
           setNow(Date.now());
           form.resetField('code');
-          toast.success('Đã gửi mã mới. Mã cũ không còn dùng được.');
+          toast.success('Đã gửi mã mới.');
         },
       }
     );

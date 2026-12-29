@@ -15,6 +15,7 @@ import { QrCode } from '@/shared/components/QrCode';
 import { Input } from '@/shared/components/ui/input';
 import { Button } from '@/shared/components/ui/button';
 import { applyApiErrorsToForm } from '@/shared/lib/api';
+import { LegalLink } from '@/shared/components/LegalLink';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Checkbox } from '@/shared/components/ui/checkbox';
@@ -279,8 +280,9 @@ export function BankAccountForm() {
           )}
         </div>
         <p className='mt-3 text-[13px] text-muted-foreground'>
-          Số tài khoản được mã hóa khi lưu và chỉ hiển thị cho người đang cần
-          chuyển tiền cho bạn.
+          Số tài khoản được mã hóa khi lưu. Chỉ người cần chuyển tiền cho bạn
+          mới xem được. Tìm hiểu thêm trong{' '}
+          <LegalLink doc='privacy' section='ai-thay-gi' />.
         </p>
       </aside>
     </section>

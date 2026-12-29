@@ -122,6 +122,8 @@ export function ItineraryTab(
     suggesting: boolean;
     tripStatus: TripStatus;
     onOpenDeclare: () => void;
+    /** Why no one can ask for a gợi ý yet. */
+    suggestBlocker: null | string;
     suggestions: null | PlanSuggestion[];
     onSuggestingChange: (open: boolean) => void;
     onSuggestions: (s: null | PlanSuggestion[]) => void;
@@ -166,10 +168,14 @@ export function ItineraryTab(
         <Button
           size='sm'
           variant='outline'
-          disabled={props.readOnly}
           onClick={() => setSuggesting(true)}
-          title={props.readOnly ? 'Chuyến đi đã kết thúc' : undefined}
+          disabled={props.readOnly || !!props.suggestBlocker}
           className='border-private/40 bg-private-tint text-private hover:bg-private-tint/70'
+          title={
+            props.readOnly
+              ? 'Chuyến đi đã kết thúc'
+              : (props.suggestBlocker ?? undefined)
+          }
         >
           <SparklesIcon /> Gợi ý phương án
         </Button>

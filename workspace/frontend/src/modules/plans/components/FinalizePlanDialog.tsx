@@ -45,7 +45,7 @@ export function FinalizePlanDialog({
         fin.mutate(plan!.id, {
           onError: e => setError(ApiError.from(e)),
           onSuccess: () => {
-            toast.success('Đã chốt phương án. Cả nhóm nhận được thông báo.');
+            toast.success('Đã chốt phương án.');
             close();
           },
         })

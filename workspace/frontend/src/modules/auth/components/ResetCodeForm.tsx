@@ -58,7 +58,7 @@ export function ResetCodeForm() {
         onError: error => {
           if (ApiError.from(error).is('CODE_INVALID')) {
             form.setError('code', {
-              message: 'Mã OTP chưa đúng, hãy thử lại!',
+              message: 'Mã xác minh chưa đúng, vui lòng thử lại.',
             });
           }
         },
