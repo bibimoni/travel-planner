@@ -29,7 +29,7 @@ type CreateTripParams struct {
 // TripRepository reads and writes the chuyến đi and its planned dates.
 type TripRepository interface {
 	// SetDates records the days a trip was planned for; a suggestion needs them to give
-	// the solver's absolute minutes a real date.
+	// the solver's absolute minutes a real date. model.ErrTripDatesLocked once a phương án is chốt.
 	SetDates(ctx context.Context, tripID string, start, end time.Time) error
 	// Create stores the group, its conversation, the trip and the creator's leader stint in one transaction.
 	Create(ctx context.Context, p CreateTripParams) (model.Trip, error)
@@ -43,7 +43,12 @@ type TripRepository interface {
 	List(ctx context.Context, userID string, state model.TripStatus, keyword string) ([]model.TripSummary, error)
 	// Update writes the draft only if old is still stored and the trip is not archived, else model.ErrTripEditConflict.
 	Update(ctx context.Context, old model.Trip, draft model.TripDraft) error
-	// End moves a non-ended trip to ended.
+	// SetSchedule makes a kept plan the lịch trình of a trip still being planned, for the person who is Trưởng
+	// nhóm at that moment; today is YYYY-MM-DD.
+	SetSchedule(ctx context.Context, tripID, planID, userID, today string) (model.Trip, error)
+	// StartDue starts every trip whose first day has come and returns how many it started.
+	StartDue(ctx context.Context, today string) (int64, error)
+	// End moves a non-ended trip to ended and expires its pending đề xuất điều chỉnh.
 	End(ctx context.Context, tripID string) error
 	// Archive freezes an ended trip.
 	Archive(ctx context.Context, tripID string) error
@@ -100,12 +105,76 @@ func (r *tripRepository) HasConversation(ctx context.Context, conversationID str
 }
 
 func (r *tripRepository) SetDates(ctx context.Context, tripID string, start, end time.Time) error {
-	result := r.db.WithContext(ctx).Table("trips").Where("trip_id = ?", tripID).
+	result := r.db.WithContext(ctx).Table("trips").Where("trip_id = ? AND schedule_id IS NULL", tripID).
 		Updates(map[string]any{"start_date": start, "end_date": end})
 	if result.Error != nil {
 		return fmt.Errorf("set trip dates: %w", result.Error)
 	}
+	if result.RowsAffected == 0 {
+		if _, err := r.GetByID(ctx, tripID); err != nil {
+			return err
+		}
+		return model.ErrTripDatesLocked
+	}
 	return nil
+}
+
+// setSchedule runs under the nhóm's lock, as deleting a plan does, so a plan is never both chốt and deleted.
+const setSchedule = `WITH plan AS (
+		SELECT p.itinerary_id, p.trip_id, i.start_date, i.end_date, i.start_date <= CAST(@today AS date) AS started
+		FROM itinerary_plans p JOIN itineraries i ON i.itinerary_id = p.itinerary_id
+		WHERE p.itinerary_id = @plan AND p.trip_id = @trip AND p.kept_by IS NOT NULL AND p.deleted_at IS NULL
+			AND i.end_date >= CAST(@today AS date))
+	UPDATE trips SET schedule_id = plan.itinerary_id, start_date = plan.start_date, end_date = plan.end_date,
+		status = CASE WHEN plan.started THEN 'in_progress' ELSE 'not_started' END::trip_status,
+		confirmed_at = now(), started_at = CASE WHEN plan.started THEN now() END
+	FROM plan WHERE trips.trip_id = plan.trip_id AND trips.status = 'planning'`
+
+func (r *tripRepository) SetSchedule(ctx context.Context, tripID, planID, userID, today string) (model.Trip, error) {
+	var trip model.Trip
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if _, err := lockTripAsLeader(ctx, tx, tripID, userID); err != nil {
+			return err
+		}
+		result := tx.Exec(setSchedule, map[string]any{"trip": tripID, "plan": planID, "today": today})
+		if result.Error != nil {
+			return fmt.Errorf("set schedule of trip %s: %w", tripID, result.Error)
+		}
+		// Read before the commit, so that no failure can follow it.
+		var err error
+		trip, err = (&tripRepository{db: tx}).GetByID(ctx, tripID)
+		if err != nil || result.RowsAffected == 1 {
+			return err
+		}
+		switch trip.Status {
+		case model.TripPlanning:
+		case model.TripEnded:
+			return model.ErrTripEnded
+		default:
+			return model.ErrTripFinalized
+		}
+		var kept int64
+		err = tx.Table("itinerary_plans").
+			Where("itinerary_id = ? AND trip_id = ? AND kept_by IS NOT NULL AND deleted_at IS NULL", planID, tripID).
+			Count(&kept).Error
+		switch {
+		case err != nil:
+			return fmt.Errorf("read plan %s: %w", planID, err)
+		case kept == 0:
+			return model.ErrPlanNotFound
+		}
+		return model.ErrPlanPast
+	})
+	return trip, err
+}
+
+func (r *tripRepository) StartDue(ctx context.Context, today string) (int64, error) {
+	result := r.db.WithContext(ctx).Exec(`UPDATE trips SET status = 'in_progress', started_at = now()
+		WHERE status = 'not_started' AND start_date <= CAST(? AS date)`, today)
+	if result.Error != nil {
+		return 0, fmt.Errorf("start due trips: %w", result.Error)
+	}
+	return result.RowsAffected, nil
 }
 
 func (r *tripRepository) GetByID(ctx context.Context, id string) (model.Trip, error) {
@@ -167,8 +236,12 @@ func (r *tripRepository) List(ctx context.Context, userID string, state model.Tr
 }
 
 func (r *tripRepository) Update(ctx context.Context, old model.Trip, draft model.TripDraft) error {
-	result := r.db.WithContext(ctx).Table("trips").
-		Where("trip_id = ? AND archived_at IS NULL", old.ID).
+	query := r.db.WithContext(ctx).Table("trips")
+	// A chốt can land after the trip was read without changing its days, so new days check again.
+	if !draft.StartDate.Equal(old.StartDate) || !draft.EndDate.Equal(old.EndDate) {
+		query = query.Where("schedule_id IS NULL")
+	}
+	result := query.Where("trip_id = ? AND archived_at IS NULL", old.ID).
 		Where("name = ? AND coalesce(description, '') = ? AND coalesce(cover_url, '') = ?", old.Name, old.Description, old.CoverURL).
 		Where("start_date IS NOT DISTINCT FROM ? AND end_date IS NOT DISTINCT FROM ?", nullableDay(old.StartDate), nullableDay(old.EndDate)).
 		Updates(map[string]any{
@@ -204,6 +277,9 @@ func (r *tripRepository) End(ctx context.Context, tripID string) error {
 			Updates(map[string]any{"status": model.TripEnded, "ended_at": time.Now()}).Error
 		if err != nil {
 			return fmt.Errorf("end trip: %w", err)
+		}
+		if err := expirePending(tx, tripID); err != nil {
+			return err
 		}
 		return nil
 	})
@@ -246,4 +322,22 @@ func lockTripByID(tx *gorm.DB, tripID string) (tripRow, error) {
 		return tripRow{}, fmt.Errorf("read trip %s: %w", tripID, err)
 	}
 	return lockGroup(tx, trip.GroupID)
+}
+
+// lockTripAsLeader is lockTripByID for what only the person who is Trưởng nhóm at that moment may do.
+func lockTripAsLeader(ctx context.Context, tx *gorm.DB, tripID, userID string) (tripRow, error) {
+	trip, err := lockTripByID(tx, tripID)
+	if err != nil {
+		return tripRow{}, err
+	}
+	role, err := (&memberRepository{db: tx}).Role(ctx, trip.GroupID, userID)
+	switch {
+	case errors.Is(err, model.ErrNotFound):
+		return tripRow{}, model.ErrTripNotFound
+	case err != nil:
+		return tripRow{}, err
+	case role != model.MemberLeader:
+		return tripRow{}, model.ErrForbidden
+	}
+	return trip, nil
 }

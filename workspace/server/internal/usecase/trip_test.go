@@ -58,7 +58,7 @@ func (m *mockMembers) TripRole(ctx context.Context, tripID, userID string) (mode
 
 type mockChat struct {
 	mock.Mock
-	service.ChatService
+	service.MatrixService
 }
 
 func (m *mockChat) CreateRoom(ctx context.Context, name string) (string, error) {

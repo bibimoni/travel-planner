@@ -32,8 +32,10 @@ type Trip struct {
 	// CoverURL is empty when the trip has no cover photo.
 	CoverURL string
 	// StartDate and EndDate are the trip's planned days, zero when nobody chose them yet.
-	StartDate  time.Time
-	EndDate    time.Time
+	StartDate time.Time
+	EndDate   time.Time
+	// ScheduleID is the phương án the chuyến đi follows, empty until one is chốt.
+	ScheduleID string
 	CreatedAt  time.Time
 	ArchivedAt *time.Time
 }

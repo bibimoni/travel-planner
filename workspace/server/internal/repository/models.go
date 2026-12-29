@@ -35,6 +35,7 @@ type tripRow struct {
 	EndDate     *time.Time       `gorm:"column:end_date;type:date"`
 	CreatedAt   time.Time        `gorm:"column:created_at;default:now()"`
 	ArchivedAt  *time.Time       `gorm:"column:archived_at"`
+	ScheduleID  *string          `gorm:"column:schedule_id;type:uuid"`
 
 	Conversation conversationRow `gorm:"foreignKey:GroupID;references:GroupID"`
 }
@@ -62,6 +63,9 @@ func (r tripRow) toModel() model.Trip {
 	}
 	if r.EndDate != nil {
 		t.EndDate = *r.EndDate
+	}
+	if r.ScheduleID != nil {
+		t.ScheduleID = *r.ScheduleID
 	}
 	return t
 }

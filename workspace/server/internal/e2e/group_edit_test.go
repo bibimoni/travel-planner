@@ -114,3 +114,23 @@ func TestUC_03_0001_Extra_EndedTripIsEditableUntilArchived(t *testing.T) {
 	expect(t, edit(t, app, leader, trip.ID, map[string]any{"name": "x"}), http.StatusConflict, "TRIP_ARCHIVED")
 	assert.Equal(t, "Đà Lạt 2027", openTrip(t, app, leader, trip.ID).Name)
 }
+
+// UC-08-0004: a đề xuất điều chỉnh is the only way a chốt lịch trình changes, days included.
+func TestUC_03_0001_Extra_TheDaysOfAChotPlanStay(t *testing.T) {
+	app, _, worker := newPlanApp(t)
+	leader := seedRequestUser(t, app, "edit-after-chot", "Hà")
+	worker.answerFeasible()
+	finalizedPlan(t, app, leader, 10)
+	who := leader.asFriend()
+
+	expect(t, edit(t, app, who, leader.tripID, map[string]any{"start_date": "2030-01-01", "end_date": "2030-01-02"}),
+		http.StatusConflict, "TRIP_DATES_LOCKED")
+	expect(t, edit(t, app, who, leader.tripID, map[string]any{"start_date": "", "end_date": ""}),
+		http.StatusConflict, "TRIP_DATES_LOCKED")
+	// A form that sends the stored days back with a new name still saves.
+	expect(t, edit(t, app, who, leader.tripID, map[string]any{"name": "Hà Nội", "start_date": tripDate(10), "end_date": tripDate(11)}),
+		http.StatusOK, "")
+
+	trip := openTrip(t, app, who, leader.tripID)
+	assert.Equal(t, []string{"Hà Nội", tripDate(10), tripDate(11)}, []string{trip.Name, trip.StartDate, trip.EndDate})
+}

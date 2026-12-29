@@ -45,6 +45,7 @@ type Config struct {
 	Storage       Storage       `koanf:"storage"`
 	Notifications Notifications `koanf:"notifications"`
 	Requests      Requests      `koanf:"requests"`
+	Trips         Trips         `koanf:"trips"`
 	Plans         Plans         `koanf:"plans"`
 	Embedding     Embedding     `koanf:"embedding"`
 	Harness       Harness       `koanf:"harness"`
@@ -180,6 +181,8 @@ type Notifications struct {
 	DefaultPageSize   int               `koanf:"default_page_size"`
 	MaxPageSize       int               `koanf:"max_page_size"`
 	HeartbeatInterval time.Duration     `koanf:"heartbeat_interval"`
+	SendAttempts      int               `koanf:"send_attempts"`
+	ResendWait        time.Duration     `koanf:"resend_wait"`
 	Email             NotificationEmail `koanf:"email"`
 }
 
@@ -198,6 +201,23 @@ type Requests struct {
 	HeartbeatInterval time.Duration `koanf:"heartbeat_interval"`
 	FAQPath           string        `koanf:"faq_path"`
 	Tools             []string      `koanf:"tools"`
+}
+
+type Trips struct {
+	// StartInterval is how often each replica starts the trips whose first day has come.
+	StartInterval time.Duration `koanf:"start_interval"`
+	Adjustments   Adjustments   `koanf:"adjustments"`
+}
+
+// Adjustments bounds the đề xuất điều chỉnh: what a member may choose from and how many are kept in view (UC-08-0003).
+type Adjustments struct {
+	LaterBy         time.Duration `koanf:"later_by"`
+	ReplaceRadiusM  int           `koanf:"replace_radius_m"`
+	MaxAlternatives int           `koanf:"max_alternatives"`
+	// MaxPending bounds the proposals of one member that wait for the Trưởng nhóm.
+	MaxPending int `koanf:"max_pending"`
+	// Recent is how many applied or expired proposals /live returns besides the pending ones.
+	Recent int `koanf:"recent"`
 }
 
 // Plans holds the phương án settings: the solve queue, the collection loop and the
@@ -466,12 +486,17 @@ func (c Config) validate() error {
 		"notifications.default_page_size":        c.Notifications.DefaultPageSize,
 		"notifications.stream_buffer_size":       c.Notifications.StreamBufferSize,
 		"notifications.max_page_size":            c.Notifications.MaxPageSize,
+		"notifications.send_attempts":            c.Notifications.SendAttempts,
 		"notifications.email.max_attempts":       c.Notifications.Email.MaxAttempts,
 		"requests.default_page_size":             c.Requests.DefaultPageSize,
 		"requests.max_page_size":                 c.Requests.MaxPageSize,
 		"harness.stream_buffer":                  c.Harness.StreamBuffer,
 		"plans.max_days":                         c.Plans.MaxDays,
 		"plans.max_plan_count":                   c.Plans.MaxPlanCount,
+		"trips.adjustments.replace_radius_m":     c.Trips.Adjustments.ReplaceRadiusM,
+		"trips.adjustments.max_alternatives":     c.Trips.Adjustments.MaxAlternatives,
+		"trips.adjustments.max_pending":          c.Trips.Adjustments.MaxPending,
+		"trips.adjustments.recent":               c.Trips.Adjustments.Recent,
 		"plans.queue.max_attempts":               c.Plans.Queue.MaxAttempts,
 		"plans.queue.collect_batch":              c.Plans.Queue.CollectBatch,
 		"plans.defaults.candidate_size":          c.Plans.Defaults.CandidateSize,
@@ -521,6 +546,7 @@ func (c Config) validate() error {
 		"invites.max_ttl":                              c.Invites.MaxTTL,
 		"smtp.io_timeout":                              c.SMTP.IOTimeout,
 		"notifications.heartbeat_interval":             c.Notifications.HeartbeatInterval,
+		"notifications.resend_wait":                    c.Notifications.ResendWait,
 		"notifications.email.poll_interval":            c.Notifications.Email.PollInterval,
 		"notifications.email.visibility_timeout":       c.Notifications.Email.VisibilityTimeout,
 		"cors.max_age":                                 c.CORS.MaxAge,
@@ -532,6 +558,8 @@ func (c Config) validate() error {
 		"harness.queue_lease":                          c.Harness.QueueLease,
 		"harness.poll_interval":                        c.Harness.PollInterval,
 		"agent.run_token_ttl":                          c.Agent.RunTokenTTL,
+		"trips.start_interval":                         c.Trips.StartInterval,
+		"trips.adjustments.later_by":                   c.Trips.Adjustments.LaterBy,
 		"plans.suggest_timeout":                        c.Plans.SuggestTimeout,
 		"plans.queue.visibility_timeout":               c.Plans.Queue.VisibilityTimeout,
 		"plans.queue.poll_interval":                    c.Plans.Queue.PollInterval,
