@@ -230,6 +230,8 @@ func TestUC_07_0004_Basic_ViewAPlanDayByDay(t *testing.T) {
 			assert.NotEmpty(t, item.ArriveAt)
 			assert.NotEmpty(t, item.DepartAt)
 			assert.NotEmpty(t, item.Category)
+			assert.NotZero(t, item.Lat, "the map needs the stop's position")
+			assert.NotZero(t, item.Lon)
 		}
 	}
 

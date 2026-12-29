@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import { PageHero } from '@/shared/components/PageHero';
+import { InvitationsDialog } from '@/modules/invitations/components/InvitationsDialog';
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -14,6 +15,7 @@ import { NotificationList } from './NotificationBell';
 /** /notifications (sitemap "Thông báo", UC-05-0014): the full list with an unread filter. */
 export function NotificationsPage() {
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [invites, setInvites] = useState(false);
   const unread = useNotifications().data?.filter(n => !n.read).length ?? 0;
 
   return (
@@ -42,9 +44,13 @@ export function NotificationsPage() {
               </ToggleGroupItem>
             </ToggleGroup>
           </div>
-          <NotificationList filter={filter} />
+          <NotificationList
+            filter={filter}
+            onInvitations={() => setInvites(true)}
+          />
         </div>
       </PageHero>
+      <InvitationsDialog open={invites} onClose={() => setInvites(false)} />
     </div>
   );
 }

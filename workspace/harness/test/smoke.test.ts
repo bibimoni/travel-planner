@@ -25,7 +25,7 @@ test("real LLM free question runs end to end through Gin", { skip: !optedIn, tim
   config.systemPromptPath = resolve(root, "../config/harness/SYSTEM.md");
   config.skillPaths = ["faq", "suggest-itinerary"].map((name) => resolve(root, `../config/harness/skills/${name}`));
   config.cwd = root;
-  config.agentDir = await materializeAgentDir(config.agentDir);
+  config.agentDir = await materializeAgentDir(config.agentDir, config);
   const runner = new HarnessRunner(config, "service-token");
   try {
     await runner.start();
@@ -74,7 +74,7 @@ test("real LLM missing budget uses one vnd form then resumes the solver with its
   config.systemPromptPath = resolve(root, "../config/harness/SYSTEM.md");
   config.skillPaths = ["faq", "suggest-itinerary"].map((name) => resolve(root, `../config/harness/skills/${name}`));
   config.cwd = root;
-  config.agentDir = await materializeAgentDir(config.agentDir);
+  config.agentDir = await materializeAgentDir(config.agentDir, config);
   const runner = new HarnessRunner(config, "service-token");
   try {
     await runner.start();
@@ -182,7 +182,7 @@ test("real LLM turns đau gối, chịu nóng kém into bounded effects before s
   config.systemPromptPath = resolve(root, "../config/harness/SYSTEM.md");
   config.skillPaths = ["faq", "suggest-itinerary"].map((name) => resolve(root, `../config/harness/skills/${name}`));
   config.cwd = root;
-  config.agentDir = await materializeAgentDir(config.agentDir);
+  config.agentDir = await materializeAgentDir(config.agentDir, config);
   const runner = new HarnessRunner(config, "service-token");
   try {
     await runner.start();

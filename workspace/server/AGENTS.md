@@ -27,7 +27,7 @@
 
 ## Errors
 
-- Every error the client can see is one `model.Error` line in `model/errors.go`: kind, code, message. New error: add one line there, e.g. `ErrTripEnded = &Error{KindConflict, "TRIP_ENDED", "This trip has already ended."}`.
+- Every error the client can see is one `model.Error` line in `model/errors.go`: kind, code, message. New error: add one line there, e.g. `ErrTripEnded = &Error{KindConflict, "TRIP_ENDED", "Chuyến đi đã kết thúc."}`.
 - The kind decides the HTTP status through the table in `common/response/errors.go`; edit it only when adding a new kind.
 - `errors.Is(err, model.ErrNotFound)` also matches specific errors of that kind, such as `ErrTripNotFound`.
 - Invalid data: return `model.InvalidFields{"field": model.RuleRequired}` → 422 with an `errors` map. Binding tags map to rules in `controller/validation.go`.

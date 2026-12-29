@@ -44,6 +44,8 @@ export async function loadConfig(path: string): Promise<HarnessConfig> {
   for (const [field, key] of Object.entries(durationKeys) as Array<[Durations, string]>) {
     result[field] = durationMs(raw[key], key);
   }
+  // LLM_MODEL switches provider models without editing this file; the id must be in models.json.
+  if (process.env.LLM_MODEL) result.model = process.env.LLM_MODEL;
   result.skillPaths = stringList(raw.skills, "skills");
   result.maxConcurrentRuns = positiveInteger(raw.max_concurrent_runs, "max_concurrent_runs");
   result.maxToolCalls = positiveInteger(raw.max_tool_calls, "max_tool_calls");

@@ -244,7 +244,7 @@ func (ic *InviteController) DeclineByToken() gin.HandlerFunc {
 //	@Failure	401			{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
 //	@Failure	403			{object}	response.ErrorBody	"FORBIDDEN; ACCOUNT_LOCKED"
 //	@Failure	404			{object}	response.ErrorBody	"INVITE_NOT_FOUND"
-//	@Failure	409			{object}	response.ErrorBody	"NO_PENDING_RECIPIENT"
+//	@Failure	409			{object}	response.ErrorBody	"NO_PENDING_RECIPIENT; LINK_NOT_REVOCABLE"
 //	@Failure	410			{object}	response.ErrorBody	"INVITE_EXPIRED; INVITE_REVOKED"
 //	@Failure	422			{object}	response.ErrorBody	"INVALID_INPUT"
 //	@Failure	500			{object}	response.ErrorBody	"INTERNAL_ERROR"

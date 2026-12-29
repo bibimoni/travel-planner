@@ -10,7 +10,7 @@ const bodies = {
   unprocessable: {
     success: false,
     code: "INVALID_INPUT",
-    message: "Some fields are not valid.",
+    message: "Một số thông tin chưa hợp lệ.",
     errors: { budget_vnd: "REQUIRED" },
   },
   infeasible: {
@@ -39,7 +39,7 @@ async function toolResult(t: test.TestContext, responseBody: unknown, responseSt
   process.env.HARNESS_MAX_TOOL_CALLS = "8";
 
   const tools = new Map<string, any>();
-  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  ginTools({ on: () => {}, registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
   return tools.get("suggest_itinerary").execute("call-1", { days: 2 }, AbortSignal.timeout(1000));
 }
 
@@ -49,7 +49,7 @@ test("a Gin 422 body reaches the model with field names intact", async (t) => {
   assert.deepEqual(text, {
     status: "error",
     code: "INVALID_INPUT",
-    message: "Some fields are not valid.",
+    message: "Một số thông tin chưa hợp lệ.",
     errors: { budget_vnd: "REQUIRED" },
   });
   assert.deepEqual(result.details, text);
@@ -78,7 +78,7 @@ test("ask_user is a non-blocking form tool that aborts after reporting the call"
   process.env.HARNESS_MAX_TOOL_CALLS = "1";
   process.env.HARNESS_ASK_USER_MAX_QUESTIONS = "1";
   const tools = new Map<string, any>();
-  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  ginTools({ on: () => {}, registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
   const tool = tools.get("ask_user");
   let aborts = 0;
   const result = await tool.execute("question-1", {
@@ -103,7 +103,7 @@ test("ask_user rejects more than the configured number of questions", async () =
   process.env.HARNESS_MAX_TOOL_CALLS = "8";
   process.env.HARNESS_ASK_USER_MAX_QUESTIONS = "1";
   const tools = new Map<string, any>();
-  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  ginTools({ on: () => {}, registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
   await assert.rejects(tools.get("ask_user").execute("question-1", { questions: [
     { id: "days", prompt: "Số ngày?", type: "integer" },
     { id: "budget", prompt: "Ngân sách?", type: "vnd" },
@@ -112,14 +112,14 @@ test("ask_user rejects more than the configured number of questions", async () =
 
 test("suggest_itinerary exposes the requested plan count", () => {
   const tools = new Map<string, any>();
-  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  ginTools({ on: () => {}, registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
   const schema = tools.get("suggest_itinerary").parameters;
   assert.equal(schema.properties.plan_count.type, "integer");
 });
 
 test("suggest_itinerary accepts exactly five typed condition effects", () => {
   const tools = new Map<string, any>();
-  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  ginTools({ on: () => {}, registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
   const schema = tools.get("suggest_itinerary").parameters;
   assert.ok(schema.properties.inferred);
   assert.ok(schema.properties.external_factors);
@@ -179,7 +179,7 @@ test("planning instructions read notes once and keep internal effects out of pro
 
 test("plan review forms preserve prefills, sources, notices and decimal leg limits", () => {
   const tools = new Map<string, any>();
-  ginTools({ registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
+  ginTools({ on: () => {}, registerTool: (tool: any) => tools.set(tool.name, tool) } as any);
   const ask = tools.get("ask_user").parameters.properties;
   const question = ask.questions.items.properties;
   for (const field of ["value", "source", "source_label", "read_only"]) {

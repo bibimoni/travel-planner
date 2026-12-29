@@ -10,6 +10,7 @@ import { ArrowLeftIcon } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 import { ROUTES } from '@/shared/constants/routes';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { Button } from '@/shared/components/ui/button';
 import { RouteMap } from '@/shared/components/RouteMap';
 import { Skeleton } from '@/shared/components/ui/skeleton';
@@ -17,6 +18,7 @@ import { UserAvatar } from '@/shared/components/UserAvatar';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { formatVnd, formatWeekdayDate } from '@/shared/lib/format';
 import { usePlanDetail } from '@/modules/plans/services/plans.query';
+import { GinPlanDetail } from '@/modules/assistant-mock/components/GinPlanDetail';
 import { PlaceDetailDialog } from '@/modules/places/components/PlaceDetailDialog';
 
 const toPoints = (stops: PlanDetail['days'][number]['stops']) =>
@@ -25,8 +27,16 @@ const toPoints = (stops: PlanDetail['days'][number]['stops']) =>
     y: ((s.mapY ?? 50) / 100) * 240,
   }));
 
+export function PlanDetailPage(props: { tripId: string; planId: string }) {
+  return isGinTripId(props.tripId) ? (
+    <GinPlanDetail {...props} />
+  ) : (
+    <MockPlanDetail {...props} />
+  );
+}
+
 /** Plan detail (UC-07-0004): overview, fit per member, day by day with times and costs. */
-export function PlanDetailPage({
+function MockPlanDetail({
   tripId,
   planId,
 }: {

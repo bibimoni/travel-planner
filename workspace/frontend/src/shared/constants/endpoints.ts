@@ -2,6 +2,7 @@
 export const ENDPOINTS = {
   HOME: '/home',
   BANKS: '/banks',
+  TERMS_CURRENT: '/terms/current',
   UPLOADS: {
     IMAGE: '/uploads/images',
   },
@@ -57,9 +58,8 @@ export const ENDPOINTS = {
     TERMS_CONSENT: '/users/me/terms-consent',
     /** PUT = link (mock) / DELETE = unlink. Real linking is a redirect via Gin. */
     GOOGLE_LINK: '/users/me/identities/google',
+    TRACKING_SETTINGS: '/me/tracking-settings',
     SESSION: (id: string) => `/me/sessions/${id}`,
-    /** Records the terms version + time the user agreed to. */
-    TRACKING_SETTINGS: '/users/me/tracking-settings',
   },
   AUTH: {
     LOGIN: '/auth/login',
@@ -90,6 +90,7 @@ export const ENDPOINTS = {
     MESSAGES: (id: string) => `/trips/${id}/messages`,
     ARRIVALS: (id: string) => `/trips/${id}/arrivals`,
     ICS: (id: string) => `/trips/${id}/itinerary.ics`,
+    MATRIX_JOIN: (id: string) => `/trips/${id}/matrix/join`,
     INVITE_LINK: (id: string) => `/trips/${id}/invite-link`,
     INVITATIONS: (id: string) => `/trips/${id}/invitations`,
     ADJUSTMENTS: (id: string) => `/trips/${id}/adjustments`,
@@ -117,6 +118,8 @@ export const ENDPOINTS = {
       `/trips/${id}/plans/${planId}/finalize`,
     PLAN_ITINERARY: (id: string, planId: string) =>
       `/trips/${id}/plans/${planId}/itinerary`,
+    ADJUSTMENT_POST: (id: string, adjId: string) =>
+      `/trips/${id}/adjustments/${adjId}/post`,
     ADJUSTMENT_APPLY: (id: string, adjId: string) =>
       `/trips/${id}/adjustments/${adjId}/apply`,
     MY_PLACE: (id: string, placeId: string) =>

@@ -58,7 +58,7 @@ test("fake Pi lifecycle, history, and run errors reach Gin", async (t) => {
       const events = gin.batchesFor("run-error");
       assert.ok(types(events).includes(EventType.RUN_STARTED));
       assert.ok(!types(events).includes(EventType.RUN_FINISHED));
-      assert.equal(events.find((event) => event.type === EventType.RUN_ERROR)?.message, "model failed");
+      assert.equal(events.find((event) => event.type === EventType.RUN_ERROR)?.message, "Đã có lỗi xảy ra, vui lòng thử lại.");
     } finally {
       await runner.stop();
       await gin.close();
@@ -208,7 +208,7 @@ test("a rejected ask_user never hides a later real cancel as RUN_FINISHED", asyn
     await waitFor(() => types(gin.batchesFor("run-rejected-question")).includes(EventType.RUN_ERROR), "the real cancel was hidden");
     const events = gin.batchesFor("run-rejected-question");
     assert.ok(!types(events).includes(EventType.RUN_FINISHED), JSON.stringify(events));
-    assert.equal(events.find((event) => event.type === EventType.RUN_ERROR)?.message, "Request aborted");
+    assert.equal(events.find((event) => event.type === EventType.RUN_ERROR)?.message, "Đã có lỗi xảy ra, vui lòng thử lại.");
   } finally {
     await runner.stop();
     await gin.close();

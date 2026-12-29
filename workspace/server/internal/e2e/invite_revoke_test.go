@@ -85,3 +85,13 @@ func TestUC_04_0004_Exception_AlreadyExpired(t *testing.T) {
 
 	assert.Equal(t, int64(1), countRows(t, app, "SELECT count(*) FROM invitations WHERE status = 'active'"))
 }
+
+func TestUC_04_0004_Exception_LinkIsNotRevocable(t *testing.T) {
+	app := newGroupApp(t)
+	leader, trip := ownTrip(t, app)
+	link := createLink(t, app, leader, trip.ID)
+
+	expect(t, answer(t, app, leader, link.ID, "revoke"), http.StatusConflict, "LINK_NOT_REVOCABLE")
+
+	assert.Len(t, openInvitations(t, app, leader, trip.ID), 1)
+}

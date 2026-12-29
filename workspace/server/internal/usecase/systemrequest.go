@@ -277,7 +277,7 @@ func (u *systemRequestUsecase) run(ctx context.Context, request model.SystemRequ
 		return nil, model.ErrAssistantUnavailable
 	}
 	go u.harness.Await(runCtx, request.ID, deadline, func(context.Context) {
-		u.expire(request.ID, RelayTimeoutReason)
+		u.expire(request.ID, model.AssistantTimeoutReason)
 	})
 
 	// Busy versus unavailable is decided only after the configured claim timeout. In
@@ -360,9 +360,6 @@ func (u *systemRequestUsecase) relay(ctx context.Context, stop context.CancelFun
 		}
 	}
 }
-
-// RelayTimeoutReason is what the sender is told when the run outlived its deadline.
-const RelayTimeoutReason = "The assistant ran out of time."
 
 // isTerminal reports whether an event ends the run for the browser.
 func isTerminal(event []byte) bool {
@@ -493,7 +490,7 @@ func (u *systemRequestUsecase) complete(ctx context.Context, request model.Syste
 		})
 		if err != nil {
 			logger.Get(ctx).Error().Err(err).Msg("store system request answer")
-			turn.failure = "The assistant's answer could not be stored."
+			turn.failure = model.AssistantStoreFailedReason
 		}
 	}
 	status, answerStatus := model.RequestCompleted, model.AIMessageCompleted
@@ -546,7 +543,7 @@ func (u *systemRequestUsecase) Claim(ctx context.Context) (*ClaimOutput, error) 
 	}
 	// The claiming replica also guards the deadline in case the browser's replica stops.
 	go u.harness.Await(u.stopped, message.RunID, message.Deadline, func(context.Context) {
-		u.expire(message.RunID, RelayTimeoutReason)
+		u.expire(message.RunID, model.AssistantTimeoutReason)
 	})
 	return &ClaimOutput{Message: &message}, nil
 }

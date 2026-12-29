@@ -7,19 +7,33 @@ import type {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/shared/lib/api';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { ENDPOINTS } from '@/shared/constants/endpoints';
 
+import { ginDeclarationsApi } from './declarations.gin';
+
 export const declarationsApi = {
-  mine: (tripId: string) =>
-    api.get<Declaration>(ENDPOINTS.TRIPS.MY_DECLARATION(tripId)),
-  overview: (tripId: string) =>
-    api.get<TripDeclarationOverview>(ENDPOINTS.TRIPS.DECLARATIONS(tripId)),
   remind: (tripId: string, userId: string) =>
     api.post<null>(ENDPOINTS.TRIPS.REMIND_DECLARATION(tripId, userId)),
+  mine: (tripId: string) =>
+    isGinTripId(tripId)
+      ? ginDeclarationsApi.mine(tripId)
+      : api.get<Declaration>(ENDPOINTS.TRIPS.MY_DECLARATION(tripId)),
+  overview: (tripId: string) =>
+    isGinTripId(tripId)
+      ? ginDeclarationsApi.overview(tripId)
+      : api.get<TripDeclarationOverview>(ENDPOINTS.TRIPS.DECLARATIONS(tripId)),
   saveDraft: (tripId: string, input: DeclarationDraftInput) =>
-    api.put<Declaration>(ENDPOINTS.TRIPS.MY_DECLARATION(tripId), input),
+    isGinTripId(tripId)
+      ? ginDeclarationsApi.save(tripId, 'draft', input)
+      : api.put<Declaration>(ENDPOINTS.TRIPS.MY_DECLARATION(tripId), input),
   confirm: (tripId: string, input?: Partial<DeclarationDraftInput>) =>
-    api.post<Declaration>(ENDPOINTS.TRIPS.CONFIRM_DECLARATION(tripId), input),
+    isGinTripId(tripId)
+      ? ginDeclarationsApi.save(tripId, 'confirmed', input)
+      : api.post<Declaration>(
+          ENDPOINTS.TRIPS.CONFIRM_DECLARATION(tripId),
+          input
+        ),
 };
 
 export const declarationKeys = {
@@ -33,8 +47,9 @@ export const useMyDeclaration = (tripId: string) =>
     queryFn: () => declarationsApi.mine(tripId),
   });
 
-export const useDeclarationOverview = (tripId: string) =>
+export const useDeclarationOverview = (tripId: string, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: declarationKeys.overview(tripId),
     queryFn: () => declarationsApi.overview(tripId),
   });

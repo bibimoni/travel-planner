@@ -192,7 +192,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 		})
 	placeSvc := service.NewPlaceService(placeRepo)
 	requirementUC := usecase.NewRequirementUsecase(tripSvc,
-		service.NewRequirementService(requirementRepo, embeddingQueue), preferenceSvc, placeSvc, memberSvc)
+		service.NewRequirementService(requirementRepo, embeddingQueue), preferenceSvc, placeSvc, memberSvc, chatSvc)
 
 	notificationRepo := repository.NewNotificationRepository(db)
 	emailQueue := platform.NewRedisEmailQueue(redisClient, cfg.Notifications.Email.MaxAttempts, cfg.Notifications.Email.VisibilityTimeout)
@@ -261,9 +261,9 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 				cfg.Storage.AvatarMaxBytes, cfg.Storage.AvatarMultipartOverheadBytes),
 			Friends:      controller.NewFriendController(friendUC),
 			Trip:         controller.NewTripController(tripUC),
+			Matrix:       controller.NewMatrixController(matrixUC),
 			Group:        controller.NewGroupController(groupUC),
 			Invites:      controller.NewInviteController(inviteUC),
-			Matrix:       controller.NewMatrixController(matrixUC),
 			Requirements: controller.NewRequirementController(requirementUC),
 			Requests: controller.NewSystemRequestController(controller.SystemRequestControllerOptions{
 				Usecase: requestUC, HeartbeatInterval: cfg.Requests.HeartbeatInterval,
@@ -272,6 +272,7 @@ func New(cfg config.Config, db *gorm.DB, redisClient *redis.Client, options Opti
 			Harness: controller.NewHarnessController(requestUC),
 			Plans:   controller.NewPlanController(planUC),
 			TripRun: controller.NewTripRunController(tripRunUC),
+			Places:  controller.NewPlaceController(usecase.NewPlaceUsecase(placeSvc)),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: notificationUC, HeartbeatInterval: cfg.Notifications.HeartbeatInterval,
 				StillAuthorized: middleware.StillAuthorized(sessionSvc, userSvc),

@@ -1,4 +1,5 @@
 import type { Trip } from '@/modules/trips/types';
+import type { Plan, SuggestPlanInput } from '@/modules/assistant-mock/types';
 import type {
   KeptPlan,
   PlanDetail,
@@ -7,27 +8,39 @@ import type {
   SuggestionResult,
 } from '@/modules/plans/types';
 
+import { toast } from 'sonner';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { api } from '@/shared/lib/api';
+import { api, ApiError } from '@/shared/lib/api';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { ENDPOINTS } from '@/shared/constants/endpoints';
+import { assistantApi } from '@/modules/assistant-mock/services/assistant.api';
+
+import { toPlanDetail } from './plans.gin';
 
 export const plansApi = {
-  list: (tripId: string) => api.get<KeptPlan[]>(ENDPOINTS.TRIPS.PLANS(tripId)),
   params: (tripId: string) =>
     api.get<SuggestionParams>(ENDPOINTS.TRIPS.PLAN_PARAMS(tripId)),
   remove: (tripId: string, planId: string) =>
     api.delete(ENDPOINTS.TRIPS.PLAN(tripId, planId)),
   finalize: (tripId: string, planId: string) =>
     api.post<Trip>(ENDPOINTS.TRIPS.PLAN_FINALIZE(tripId, planId)),
-  detail: (tripId: string, planId: string) =>
-    api.get<PlanDetail>(ENDPOINTS.TRIPS.PLAN_DETAIL(tripId, planId)),
   itinerary: (tripId: string, planId: string) =>
     api.get<PlanItinerary>(ENDPOINTS.TRIPS.PLAN_ITINERARY(tripId, planId)),
   keep: (tripId: string, input: { name?: string; suggestionId: string }) =>
     api.post<KeptPlan>(ENDPOINTS.TRIPS.PLANS(tripId), input),
   suggest: (tripId: string, input: { extra?: string; notifyGroup?: boolean }) =>
     api.post<SuggestionResult>(ENDPOINTS.TRIPS.PLAN_SUGGEST(tripId), input),
+  detail: async (tripId: string, planId: string) =>
+    isGinTripId(tripId)
+      ? toPlanDetail(await assistantApi.getPlan(tripId, planId))
+      : api.get<PlanDetail>(ENDPOINTS.TRIPS.PLAN_DETAIL(tripId, planId)),
+  list: async (tripId: string) =>
+    isGinTripId(tripId)
+      ? (await assistantApi.keptPlans(tripId)).plans.map(
+          plan => toPlanDetail(plan).plan
+        )
+      : api.get<KeptPlan[]>(ENDPOINTS.TRIPS.PLANS(tripId)),
 };
 
 export const planKeys = {
@@ -36,8 +49,9 @@ export const planKeys = {
     ['trips', tripId, 'plans', planId, 'itinerary'] as const,
 };
 
-export const useKeptPlans = (tripId: string) =>
+export const useKeptPlans = (tripId: string, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: planKeys.list(tripId),
     queryFn: () => plansApi.list(tripId),
   });
@@ -68,6 +82,33 @@ export const useSuggestionParams = (tripId: string, enabled: boolean) =>
   });
 
 const inline = { skipErrorToast: true };
+
+/**
+ * "Gợi ý phương án" by the solver (UC-07-0001). It belongs to the workspace, not
+ * to the dialog, so closing the dialog does not lose the answer.
+ */
+export const useSuggestFromSolver = (
+  tripId: string,
+  {
+    onError,
+    onResult,
+  }: {
+    onResult: (plans: Plan[]) => void;
+    onError: (error: ApiError) => void;
+  }
+) =>
+  useMutation({
+    meta: inline,
+    onError: reason => onError(ApiError.from(reason)),
+    mutationFn: (input: SuggestPlanInput) =>
+      assistantApi.suggest(tripId, input),
+    onSuccess: answer => {
+      const { found = 1, requested = found } = answer;
+      if (found < requested)
+        toast.info(`Chỉ lập được ${found}/${requested} phương án khác nhau.`);
+      onResult(answer.plans ?? [answer]);
+    },
+  });
 
 /** Plans are shown to the requester only; the result is not cached across requests. */
 export const useSuggestPlans = (tripId: string) =>
@@ -103,6 +144,7 @@ export const useDeletePlan = (tripId: string) =>
 export const useFinalizePlan = (tripId: string) =>
   useMutation({
     meta: inline,
-    onSuccess: useRefresh(tripId),
+    // Refused too: somebody else may have chốt one, or a place just closed.
+    onSettled: useRefresh(tripId),
     mutationFn: (planId: string) => plansApi.finalize(tripId, planId),
   });

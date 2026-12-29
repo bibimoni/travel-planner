@@ -1,5 +1,6 @@
 'use client';
 
+import type { UserBrief } from '@/shared/types/domain';
 import type { CreateTripInput } from '@/modules/trips/types';
 
 import { useState } from 'react';
@@ -14,14 +15,12 @@ import { applyApiErrorsToForm } from '@/shared/lib/api';
 import { FormAlert } from '@/shared/components/FormAlert';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { Skeleton } from '@/shared/components/ui/skeleton';
+import { useMe } from '@/modules/auth/services/auth.query';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import { createTripSchema } from '@/modules/trips/validators';
 import { tripsApi } from '@/modules/trips/services/trips.api';
-import {
-  useTrips,
-  useContacts,
-  useCreateTrip,
-} from '@/modules/trips/services/trips.query';
+import { useFriends } from '@/modules/friends/services/friends.query';
+import { useTrips, useCreateTrip } from '@/modules/trips/services/trips.query';
 import {
   Select,
   SelectItem,
@@ -69,9 +68,11 @@ export function CreateTripDialog({
   onOpenChange,
 }: CreateTripDialogProps) {
   const create = useCreateTrip();
-  const friends = useContacts('');
+  const friends = useFriends();
   const trips = useTrips({});
+  const me = useMe();
   const [previousTrip, setPreviousTrip] = useState<string>('');
+  const [past, setPast] = useState<UserBrief[]>([]);
 
   const form = useForm<CreateTripInput>({
     resolver: zodResolver(createTripSchema),
@@ -95,17 +96,16 @@ export function CreateTripDialog({
       { shouldDirty: true }
     );
 
-  // 3.2: pre-select who was in an earlier trip; the user unticks who is not going.
+  // 2.1: show who was on an earlier trip, friends or not; the user picks.
   const pickPreviousTrip = async (tripId: string) => {
     setPreviousTrip(tripId);
     const members = await tripsApi.members(tripId);
-    const mine = new Set(friends.data?.map(f => f.id));
-    form.setValue(
-      'inviteeIds',
-      members.map(m => m.user.id).filter(id => mine.has(id)),
-      { shouldDirty: true }
-    );
+    setPast(members.map(m => m.user));
   };
+
+  const friendUsers = friends.data?.map(f => f.user) ?? [];
+  const listed = new Set([me.data?.id, ...friendUsers.map(f => f.id)]);
+  const people = [...friendUsers, ...past.filter(p => !listed.has(p.id))];
 
   const onSubmit = (input: CreateTripInput) =>
     create.mutate(input, {
@@ -220,7 +220,7 @@ export function CreateTripDialog({
 
           <div className='space-y-2.5'>
             <p className='text-sm font-semibold'>
-              Mời bạn bè{' '}
+              Mời bạn đi cùng{' '}
               <span className='font-normal text-muted-foreground'>
                 (không bắt buộc)
               </span>
@@ -241,9 +241,9 @@ export function CreateTripDialog({
             )}
             {friends.isPending ? (
               <Skeleton className='h-9 w-full' />
-            ) : friends.data?.length ? (
+            ) : people.length ? (
               <div className='flex flex-wrap gap-2'>
-                {friends.data.map(f => {
+                {people.map(f => {
                   const on = invitees.includes(f.id);
                   return (
                     <button

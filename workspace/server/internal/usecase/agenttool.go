@@ -288,7 +288,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	if len(parameters.MissingFields) > 0 {
 		sender.MustVisit = in.MustVisit
 		sender.Avoid = in.Avoid
-		form, formErr := u.planReviewForm(ctx, parameters)
+		form, formErr := u.planReviewForm(ctx, parameters.VisibleTo(in.Run.UserID))
 		if formErr != nil {
 			return nil, formErr
 		}
@@ -344,7 +344,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 	prepared := readyParameters(parameters)
 	known = knownParameters(parameters)
 	if parameters.Status == service.PlanParameterStatusConflict {
-		form, formErr := u.planReviewForm(ctx, parameters)
+		form, formErr := u.planReviewForm(ctx, parameters.VisibleTo(in.Run.UserID))
 		if formErr != nil {
 			return nil, formErr
 		}
@@ -369,7 +369,7 @@ func (u *agentToolUsecase) SuggestItinerary(ctx context.Context, in *AgentSugges
 		var form *model.AskUserCall
 		if reviewRequired {
 			status = service.PlanParameterStatusNeedsReview
-			form, err = u.planReviewForm(ctx, parameters)
+			form, err = u.planReviewForm(ctx, parameters.VisibleTo(in.Run.UserID))
 			if err != nil {
 				return nil, err
 			}

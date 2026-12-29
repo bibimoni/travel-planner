@@ -56,6 +56,8 @@ const plan: Plan = {
         {
           day: 1,
           seq: 1,
+          lat: 21.0285,
+          lon: 105.8522,
           estCostVnd: 30000,
           placeId: 'place-1',
           category: 'culture',
@@ -613,7 +615,7 @@ describe('AssistantMockPage', () => {
       name: 'Tham số gợi ý hiện tại',
     });
     expect(current).toHaveTextContent('Ngọc');
-    expect(current).toHaveTextContent('Yêu cầu của chuyến đi');
+    expect(current).not.toHaveTextContent('Yêu cầu của chuyến đi');
     expect(current).toHaveTextContent('Ưu tiên');
     expect(current).toHaveTextContent('Tác động từ ghi chú của Ngọc');
     expect(current).toHaveTextContent('Chưa áp dụng được ghi chú');
@@ -623,8 +625,8 @@ describe('AssistantMockPage', () => {
     );
     expect(form.getByLabelText('Số ngày')).toHaveValue(2);
     expect(form.getByLabelText('Số phương án')).toHaveValue(1);
-    expect(form.getByText(/Tôi vừa nói/)).toBeInTheDocument();
-    expect(form.getByText(/Yêu cầu của chuyến đi/)).toBeInTheDocument();
+    expect(form.queryByText(/Tôi vừa nói/)).not.toBeInTheDocument();
+    expect(form.queryByText(/Yêu cầu của chuyến đi/)).not.toBeInTheDocument();
     expect(
       form.getByText('Mức tác động cần được xem lại trước khi giải.')
     ).toBeInTheDocument();

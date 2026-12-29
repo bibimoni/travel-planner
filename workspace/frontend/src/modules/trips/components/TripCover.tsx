@@ -3,8 +3,11 @@ import { ImageIcon } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
 
-/** Uploaded files can come back as data: or blob: URLs (mock / preview); skip the optimizer for those. */
-const isInline = (src: string) => /^(data|blob):/.test(src);
+/**
+ * Skip the optimizer for data:/blob: previews and for /storage/ uploads: Nginx
+ * serves those, so the Next server cannot fetch them from itself.
+ */
+const isDirect = (src: string) => /^(data:|blob:|\/storage\/)/.test(src);
 
 /**
  * A trip's cover photo, or a plain placeholder when the trip has none.
@@ -43,7 +46,7 @@ export function TripCover({
       src={src}
       sizes={sizes}
       priority={priority}
-      unoptimized={isInline(src)}
+      unoptimized={isDirect(src)}
       className={cn('object-cover', className)}
     />
   );

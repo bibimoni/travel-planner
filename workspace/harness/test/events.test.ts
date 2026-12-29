@@ -49,7 +49,7 @@ test("run errors start the run when necessary and suppress RUN_FINISHED", () => 
     ...translate({ type: "agent_settled", aborted: false }),
   ];
   assert.deepEqual(output.map((event) => event.type), [EventType.RUN_STARTED, EventType.RUN_ERROR]);
-  assert.equal(output[1]?.message, "provider down");
+  assert.equal(output[1]?.message, "Đã có lỗi xảy ra, vui lòng thử lại.");
 });
 
 test("a suggest_itinerary review form ends the paused run as finished, not cancelled", () => {

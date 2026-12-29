@@ -18,6 +18,8 @@ type ConfirmDialogProps = {
   cancelLabel?: string;
   destructive?: boolean;
   onConfirm: () => void;
+  /** There is a reason not to go on, shown in the body. */
+  confirmDisabled?: boolean;
   children?: React.ReactNode;
   onOpenChange: (open: boolean) => void;
 };
@@ -31,6 +33,7 @@ export function ConfirmDialog({
   destructive,
   onOpenChange,
   confirmLabel,
+  confirmDisabled,
   cancelLabel = 'Hủy',
 }: ConfirmDialogProps) {
   return (
@@ -55,8 +58,8 @@ export function ConfirmDialog({
             {cancelLabel}
           </Button>
           <Button
-            disabled={pending}
             onClick={onConfirm}
+            disabled={pending || confirmDisabled}
             variant={destructive ? 'destructive' : 'default'}
           >
             {confirmLabel}

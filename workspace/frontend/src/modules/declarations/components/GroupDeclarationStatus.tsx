@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { BellIcon } from 'lucide-react';
 
 import { cn } from '@/shared/lib/utils';
+import { isGinTripId } from '@/modules/trips/tripId';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { UserAvatar } from '@/shared/components/UserAvatar';
@@ -83,7 +84,8 @@ export function GroupDeclarationStatus({
                     Chưa có thông tin. Phương án đang được gợi ý khi chưa có yêu
                     cầu của {m.user.fullName.split(' ').pop()}.
                   </p>
-                  {canRemind && !m.isMe && (
+                  {/* The server has no reminder to send yet. */}
+                  {canRemind && !m.isMe && !isGinTripId(tripId) && (
                     <Button
                       size='xs'
                       variant='outline'

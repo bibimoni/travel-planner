@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -14,6 +15,7 @@ import (
 // RequirementUsecase implements UC-05-0008 and UC-05-0009 through the same declaration.
 type RequirementUsecase interface {
 	SaveDeclaration(ctx context.Context, in *SaveDeclarationInput) (*DeclarationOutput, error)
+	GetDeclaration(ctx context.Context, in *GetTripInput) (*DeclarationOutput, error)
 	DeclarationStatuses(ctx context.Context, in *GetTripInput) (*DeclarationStatusOutput, error)
 }
 
@@ -57,11 +59,14 @@ type requirementUsecase struct {
 	preferences  service.PreferenceService
 	places       service.PlaceService
 	members      service.MemberService
+	matrix       service.MatrixService
 }
 
 func NewRequirementUsecase(trips service.TripService, requirements service.RequirementService,
-	preferences service.PreferenceService, places service.PlaceService, members service.MemberService) RequirementUsecase {
-	return &requirementUsecase{trips: trips, requirements: requirements, preferences: preferences, places: places, members: members}
+	preferences service.PreferenceService, places service.PlaceService, members service.MemberService,
+	matrix service.MatrixService) RequirementUsecase {
+	return &requirementUsecase{trips: trips, requirements: requirements, preferences: preferences, places: places,
+		members: members, matrix: matrix}
 }
 
 func (u *requirementUsecase) SaveDeclaration(ctx context.Context, in *SaveDeclarationInput) (*DeclarationOutput, error) {
@@ -79,15 +84,8 @@ func (u *requirementUsecase) SaveDeclaration(ctx context.Context, in *SaveDeclar
 	}
 	requirement := current
 	if !found {
-		profile, err := u.preferences.Get(ctx, in.UserID)
-		if err != nil {
+		if requirement, err = u.blank(ctx, in.UserID, in.TripID); err != nil {
 			return nil, err
-		}
-		requirement = model.PersonalRequirement{
-			UserID: in.UserID, TripID: in.TripID, Dates: []model.DateRange{},
-			RequiredPlaceIDs: []string{}, PreferredPlaceIDs: []string{}, SharedFields: []string{},
-			PlaceTypes: profile.PlaceTypes, Activities: profile.Activities, Avoid: profile.Avoid,
-			TravelPace: profile.TravelPace, Status: model.RequirementDraft,
 		}
 	}
 	if in.Dates != nil {
@@ -133,7 +131,37 @@ func (u *requirementUsecase) SaveDeclaration(ctx context.Context, in *SaveDeclar
 	if err != nil {
 		return nil, err
 	}
+	if saved.Status == model.RequirementConfirmed {
+		// The write is committed, so a chat failure is only logged.
+		updated := found && current.Status == model.RequirementConfirmed
+		logSideEffect(ctx, u.announce(ctx, trip, saved, updated), "announce declaration")
+	}
 	return &DeclarationOutput{Requirement: saved}, nil
+}
+
+func (u *requirementUsecase) blank(ctx context.Context, userID, tripID string) (model.PersonalRequirement, error) {
+	profile, err := u.preferences.Get(ctx, userID)
+	if err != nil {
+		return model.PersonalRequirement{}, err
+	}
+	return model.PersonalRequirement{
+		UserID: userID, TripID: tripID, Dates: []model.DateRange{},
+		RequiredPlaceIDs: []string{}, PreferredPlaceIDs: []string{}, SharedFields: []string{},
+		PlaceTypes: profile.PlaceTypes, Activities: profile.Activities, Avoid: profile.Avoid,
+		TravelPace: profile.TravelPace, Status: model.RequirementDraft,
+	}, nil
+}
+
+// GetDeclaration returns the caller's own declaration, or an unsaved draft.
+func (u *requirementUsecase) GetDeclaration(ctx context.Context, in *GetTripInput) (*DeclarationOutput, error) {
+	requirement, err := u.requirements.Get(ctx, in.UserID, in.TripID)
+	if errors.Is(err, model.ErrNotFound) {
+		requirement, err = u.blank(ctx, in.UserID, in.TripID)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &DeclarationOutput{Requirement: requirement}, nil
 }
 
 // DeclarationStatuses is UC-05-0010, the extension of UC-03-0002 2.1.
@@ -164,6 +192,30 @@ func (u *requirementUsecase) DeclarationStatuses(ctx context.Context, in *GetTri
 		out.Members = append(out.Members, entry)
 	}
 	return out, nil
+}
+
+// announce tells the nhóm who declared or updated (UC-05-0009 step 6), never what they wrote.
+func (u *requirementUsecase) announce(ctx context.Context, trip model.Trip, saved model.PersonalRequirement, updated bool) error {
+	statuses, err := u.DeclarationStatuses(ctx, &GetTripInput{UserID: saved.UserID, TripID: trip.ID})
+	if err != nil {
+		return err
+	}
+	name, confirmed := "Một thành viên", 0
+	for _, m := range statuses.Members {
+		if m.Member.UserID == saved.UserID {
+			name = m.Member.DisplayName
+		}
+		if m.Status == model.RequirementConfirmed {
+			confirmed++
+		}
+	}
+	room := service.MatrixRoom{ConversationID: trip.ConversationID, Name: trip.Name}
+	eventID := fmt.Sprintf("%s:%s:declared:%d", trip.ID, saved.UserID, time.Now().UnixNano())
+	body := fmt.Sprintf("%s đã xác nhận khai báo (%d/%d).", name, confirmed, len(statuses.Members))
+	if updated {
+		body = name + " đã cập nhật khai báo."
+	}
+	return u.matrix.SendNotice(ctx, room, eventID, body)
 }
 
 // sharedOnly keeps the fields their owner chose to show the group.

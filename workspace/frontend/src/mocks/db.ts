@@ -7,12 +7,12 @@ import type { HomeFeed } from '@/modules/home/types';
 import type { UserBrief } from '@/shared/types/domain';
 import type { CurrentUser } from '@/modules/auth/types';
 import type { ChatMessage } from '@/modules/chat/types';
+import type { Adjustment } from '@/modules/tracking/types';
 import type { PlaceProposal } from '@/modules/community/types';
 import type { Bank, BankAccount } from '@/modules/profile/types';
 import type { KeptPlan, ItineraryDay } from '@/modules/plans/types';
 import type { AppNotification } from '@/modules/notifications/types';
 import type { TravelPreferences } from '@/modules/preferences/types';
-import type { Adjustment, TrackingSettings } from '@/modules/tracking/types';
 import type {
   Invitation,
   InviteLinkPreview,
@@ -927,21 +927,17 @@ const seed = () => {
         createdAt: minutesAgo(60 * 30),
       },
     ] as { id: string; toId: string; fromId: string; createdAt: string }[],
-    /** Per user: tracking settings and confirmed arrivals by trip (UC-08-0001/0002). */
+    /** Per user: confirmed arrivals by trip (UC-08-0001). */
     tracking: {
       // Khánh already reached this morning's stops (demo of the live screen).
       'u-khanh': {
-        settings: { gps: true, hints: true, radiusM: 100, remindMinutes: 15 },
         arrived: {
           't-phoco': phocoDays[0]!.stops
             .filter(x => x.time < new Date().toTimeString().slice(0, 5))
             .map(x => x.id),
         },
       },
-    } as Record<
-      string,
-      { settings: TrackingSettings; arrived: Record<string, string[]> }
-    >,
+    } as Record<string, { arrived: Record<string, string[]> }>,
     /** Place proposals by user (UC-09-0001), reviewed by a Business Admin. */
     proposals: {
       'u-khanh': [

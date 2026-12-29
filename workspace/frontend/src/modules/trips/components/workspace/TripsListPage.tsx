@@ -17,15 +17,19 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@/shared/components/ui/toggle-group';
+import {
+  STATE_FILTERS,
+  type StateFilter,
+} from '@/modules/trips/components/tripStatus';
 
 /** UC-05-0003: every trip the user is in, with keyword and state filters. */
 export function TripsListPage() {
   const [q, setQ] = useState('');
-  const [status, setStatus] = useState<'ended' | 'active'>('active');
+  const [status, setStatus] = useState<StateFilter>('all');
   const router = useRouter();
   const { data, isError, refetch, isPending } = useTrips({
-    status,
     q: q.trim() || undefined,
+    status: status === 'all' ? undefined : status,
   });
 
   return (
@@ -58,15 +62,19 @@ export function TripsListPage() {
           <ToggleGroup
             type='single'
             value={status}
-            className='rounded-md bg-secondary p-0.5'
-            onValueChange={v => v && setStatus(v as 'ended' | 'active')}
+            aria-label='Lọc theo trạng thái'
+            className='flex-wrap rounded-md bg-secondary p-0.5'
+            onValueChange={v => v && setStatus(v as StateFilter)}
           >
-            <ToggleGroupItem value='active' className='h-10 px-4 text-sm'>
-              Đang hoạt động
-            </ToggleGroupItem>
-            <ToggleGroupItem value='ended' className='h-10 px-4 text-sm'>
-              Đã kết thúc
-            </ToggleGroupItem>
+            {STATE_FILTERS.map(f => (
+              <ToggleGroupItem
+                key={f.value}
+                value={f.value}
+                className='h-10 px-4 text-sm'
+              >
+                {f.label}
+              </ToggleGroupItem>
+            ))}
           </ToggleGroup>
         </div>
       </PageHero>
@@ -90,14 +98,12 @@ export function TripsListPage() {
         ) : data.items.length === 0 ? (
           <EmptyState
             title={
-              q
+              q || status !== 'all'
                 ? 'Không có chuyến đi nào khớp'
-                : status === 'ended'
-                  ? 'Chưa có chuyến đi nào kết thúc'
-                  : 'Bạn chưa có chuyến đi nào'
+                : 'Bạn chưa có chuyến đi nào'
             }
             action={
-              !q && status === 'active' ? (
+              !q && status === 'all' ? (
                 <Button onClick={() => router.push(ROUTES.TRIPS.NEW)}>
                   <PlusIcon /> Tạo chuyến đi
                 </Button>

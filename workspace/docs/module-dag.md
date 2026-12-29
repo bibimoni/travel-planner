@@ -105,6 +105,7 @@ graph LR
   PreferenceService --> RequirementUC
   PlaceService --> RequirementUC
   MemberService --> RequirementUC
+  ChatService --> RequirementUC
   MessageService --> RequirementUC
   EmbeddingQueue --> PreferenceService
   EmbeddingQueue --> RequirementService

@@ -266,11 +266,12 @@ export function TrackingSettingsDialog({
           title='Dùng lại cấu hình mặc định?'
           onConfirm={() =>
             save.mutate(DEFAULT_TRACKING, {
-              onSuccess: () => setConfirmReset(false),
+              onSettled: () => setConfirmReset(false),
+              onError: e => toast.error(ApiError.from(e).message),
             })
           }
         >
-          <p>GPS bật, gợi ý bật, bán kính 100 m, nhắc trước 15 phút.</p>
+          <p>GPS tắt, gợi ý bật, bán kính 100 m, nhắc trước 15 phút.</p>
         </ConfirmDialog>
       </DialogContent>
     </Dialog>
@@ -293,12 +294,14 @@ const STAGES = [
 type ReportProps = {
   open: boolean;
   tripId: string;
-  stops: ItineraryStop[];
+  planId: string;
   /** Prefilled: the event happening now (step 2). */
   currentStopId?: string;
   onOpenChange: (o: boolean) => void;
   /** Tells the page when the alternatives step opens or closes (its own URL). */
   onAltsChange?: (showing: boolean) => void;
+  /** What can still change, with the day it is on. */
+  stops: { label: string; stop: ItineraryStop }[];
 };
 
 /**
@@ -309,6 +312,7 @@ type ReportProps = {
 export function ReportDialog({
   open,
   stops,
+  planId,
   tripId,
   onOpenChange,
   onAltsChange,
@@ -323,7 +327,13 @@ export function ReportDialog({
   };
   const [reason, setReason] = useState<AdjustmentReason>('late');
   const [note, setNote] = useState('');
-  const [stopId, setStopId] = useState(currentStopId ?? stops[0]?.id ?? '');
+  const [stopPick, setStopPick] = useState<null | string>(null);
+  // The lịch trình refreshes under the open form, so the choice is looked up each time.
+  const { stop } =
+    stops.find(s => s.stop.id === stopPick) ??
+    stops.find(s => s.stop.id === currentStopId) ??
+    stops[0] ??
+    {};
   const [result, setResult] = useState<null | AlternativesResult>(null);
   const [picked, setPicked] = useState<null | string>(null);
   const [error, setError] = useState<null | string>(null);
@@ -346,6 +356,7 @@ export function ReportDialog({
     setError(null);
     setNote('');
     setStage(0);
+    setStopPick(null);
   };
   const close = (o: boolean) => {
     if (!o) {
@@ -356,11 +367,12 @@ export function ReportDialog({
   };
 
   const find = () => {
+    if (!stop) return;
     cancelled.current = false;
     setError(null);
     setStage(0);
     alts.mutate(
-      { reason, stopId, note: note.trim() || undefined },
+      { stop, planId, reason, note: note.trim() || undefined },
       {
         onError: e => !cancelled.current && setError(ApiError.from(e).message),
         onSuccess: r => {
@@ -377,15 +389,24 @@ export function ReportDialog({
     );
   };
 
-  const send = () =>
+  const send = () => {
+    const alternative = result?.items.find(a => a.id === picked);
+    if (!alternative) return;
+    setError(null);
     propose.mutate(
-      { reason, alternativeId: picked!, note: note.trim() || undefined },
+      { reason, alternative, note: note.trim() || undefined },
       {
         onSuccess: () => setStep('sent'),
-        onError: e =>
-          setError(`${ApiError.from(e).message} Đề xuất chưa tới được nhóm.`),
+        onError: e => {
+          const err = ApiError.from(e);
+          setError(`${err.message} Đề xuất chưa tới được nhóm.`);
+          // The choices were worked out on a lịch trình that is no longer the one in force.
+          if (err.is('ITINERARY_CHANGED') || err.is('ADJUSTMENT_INVALID'))
+            setStep('form');
+        },
       }
     );
+  };
 
   return (
     <Dialog open={open} onOpenChange={close}>
@@ -448,20 +469,26 @@ export function ReportDialog({
                     Từ điểm
                   </span>
                   <select
-                    value={stopId}
-                    onChange={e => setStopId(e.target.value)}
+                    value={stop?.id ?? ''}
+                    disabled={!stops.length}
+                    onChange={e => setStopPick(e.target.value)}
                     className='h-11 w-full rounded-md border border-input bg-card px-3 text-sm'
                   >
                     {stops.map(s => (
-                      <option key={s.id} value={s.id}>
-                        {s.time} · {s.placeName}
+                      <option key={s.stop.id} value={s.stop.id}>
+                        {s.label}
                       </option>
                     ))}
                   </select>
+                  {!stops.length && (
+                    <span className='mt-1.5 block text-sm text-muted-foreground'>
+                      Không còn điểm nào phía trước để điều chỉnh.
+                    </span>
+                  )}
                 </label>
                 <label className='block'>
                   <span className='mb-1.5 block text-sm font-bold'>
-                    Điều muốn đổi{' '}
+                    Ghi chú riêng{' '}
                     <span className='font-normal text-muted-foreground'>
                       (không bắt buộc)
                     </span>
@@ -473,13 +500,16 @@ export function ReportDialog({
                     onChange={e => setNote(e.target.value)}
                     placeholder='Ví dụ: muốn vào chỗ có mái che'
                   />
+                  <span className='mt-1 block text-xs text-muted-foreground'>
+                    Chỉ bạn và Trưởng nhóm đọc được, không đăng vào hội thoại.
+                  </span>
                 </label>
                 {error && <FormAlert>{error}</FormAlert>}
                 <Button
                   size='lg'
                   onClick={find}
+                  disabled={!stop}
                   className='w-full'
-                  disabled={!stopId}
                 >
                   Tìm phương án thay thế
                 </Button>
@@ -493,8 +523,13 @@ export function ReportDialog({
             <DialogHeader>
               <DialogTitle>Phương án thay thế</DialogTitle>
               <DialogDescription>
-                {result.items.length} lựa chọn · {result.scope} · đã kiểm tra
-                giờ mở cửa
+                {[
+                  `${result.items.length} lựa chọn`,
+                  result.scope,
+                  'đã kiểm tra giờ mở cửa và thời gian di chuyển',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </DialogDescription>
             </DialogHeader>
             <div
@@ -559,9 +594,15 @@ export function ReportDialog({
         {step === 'sent' && (
           <>
             <DialogHeader>
-              <DialogTitle>Đã gửi đề xuất cho nhóm</DialogTitle>
+              <DialogTitle>
+                {propose.data?.posted === false
+                  ? 'Đã lưu đề xuất, hội thoại chưa nhận được'
+                  : 'Đã gửi đề xuất cho nhóm'}
+              </DialogTitle>
               <DialogDescription>
-                Tin nhắn hệ thống tóm tắt đề xuất đã được đăng vào hội thoại.
+                {propose.data?.posted === false
+                  ? 'Chưa đăng được tin nhắn hệ thống. Bấm “Đăng lại” ở đề xuất trên màn hình theo dõi.'
+                  : 'Tin nhắn hệ thống tóm tắt đề xuất đã được đăng vào hội thoại.'}{' '}
                 Lịch trình giữ nguyên cho tới khi Trưởng nhóm áp dụng.
               </DialogDescription>
             </DialogHeader>

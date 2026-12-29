@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
 
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -9,15 +9,14 @@ import { getMatrixClient } from '@/shared/lib/matrix';
 import {
   useMatrixSession,
   MATRIX_SESSION_QUERY_KEY,
-} from '../services/chat.query';
+} from '../services/matrix.query';
 
-// Returns the shared MatrixClient once the session is ready (not started yet).
-export const useMatrixClient = () => {
+export const useMatrixClient = (enabled: boolean) => {
   const queryClient = useQueryClient();
-  const { data: session, ...sessionQuery } = useMatrixSession();
+  const { data: session, ...sessionQuery } = useMatrixSession(enabled);
 
   const client = useMemo(() => {
-    if (!session) return null;
+    if (!enabled || !session) return null;
 
     return getMatrixClient(session, {
       // Refresh failed: get a new login token from Gin API and log in again.
@@ -25,7 +24,11 @@ export const useMatrixClient = () => {
         void queryClient.refetchQueries({ queryKey: MATRIX_SESSION_QUERY_KEY });
       },
     });
-  }, [session, queryClient]);
+  }, [enabled, session, queryClient]);
+
+  useEffect(() => {
+    if (client) void client.startClient({ initialSyncLimit: 30 });
+  }, [client]);
 
   return { client, ...sessionQuery };
 };

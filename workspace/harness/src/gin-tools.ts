@@ -1,5 +1,6 @@
 import { type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
+import { adaptForGemini } from "./gemini.js";
 import { callGinTool } from "./gin.js";
 
 // One variant per kind so the schema itself states each kind's meaning and fields: member-wide
@@ -21,7 +22,7 @@ const conditionEffect = Type.Union([
   Type.Object({ kind: Type.Literal("exclude"), match: placeMatch, ...effectCommon },
     { description: "Loại hẳn các địa điểm có đặc điểm trong match khỏi lịch trình của cả nhóm." }),
   Type.Object({ kind: Type.Literal("avoid_hours"), match: placeMatch,
-    hours: Type.Tuple([Type.Integer(), Type.Integer()], { description: "[giờ bắt đầu, giờ kết thúc] trong cùng một ngày." }), ...effectCommon },
+    hours: Type.Array(Type.Integer(), { minItems: 2, maxItems: 2, description: "[giờ bắt đầu, giờ kết thúc] trong cùng một ngày." }), ...effectCommon },
     { description: "Không ghé các địa điểm có đặc điểm trong match trong khung giờ này." }),
 ]);
 
@@ -49,6 +50,7 @@ function runConfig() {
 }
 
 export default function ginTools(pi: ExtensionAPI) {
+  pi.on("before_provider_request", (event) => adaptForGemini(event.payload));
   let calls = 0;
   const reserveCall = (limit: number) => {
     calls += 1;

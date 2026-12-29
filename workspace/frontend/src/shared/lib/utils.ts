@@ -57,3 +57,7 @@ export const initials = (name: string) =>
     .slice(-2)
     .map(part => part[0]!.toUpperCase())
     .join('');
+
+/** Lower case without Vietnamese marks, so "đà" matches "Da". */
+export const foldText = (text: string) =>
+  text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
