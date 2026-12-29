@@ -381,7 +381,7 @@ export function GinExplorePage({ tripId }: { tripId?: string }) {
                       onClick={clear}
                       className='min-h-11 text-sm font-bold text-primary hover:underline'
                     >
-                      Xoá bộ lọc
+                      Xóa bộ lọc
                     </button>
                   )}
                 </div>

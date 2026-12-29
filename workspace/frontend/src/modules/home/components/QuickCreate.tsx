@@ -104,7 +104,7 @@ export function QuickCreate({
             onClick={onOpenForm}
             className='min-h-11 rounded-sm text-sm font-bold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary'
           >
-            Tạo bằng biểu mẫu
+            Tạo chi tiết
           </button>
         </div>
         <div className='flex flex-col gap-2 sm:flex-row'>
@@ -148,7 +148,7 @@ export function QuickCreate({
             onClick={onOpenForm}
             className='min-h-11 rounded-sm font-bold text-white underline outline-none focus-visible:ring-2 focus-visible:ring-white'
           >
-            Tạo bằng biểu mẫu
+            Tạo chi tiết
           </button>
         </p>
       </div>

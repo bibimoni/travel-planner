@@ -69,13 +69,13 @@ export function DeclarationReview({
                   !r.value && 'font-normal text-subtle-foreground italic'
                 )}
               >
-                {r.value ?? 'Chưa khai'}
+                {r.value ?? 'Chưa khai báo'}
               </dd>
             </div>
             {r.value &&
               (walkingFollows && r.key === 'walking' ? (
                 <span className='text-xs text-muted-foreground'>
-                  Chia sẻ cùng mục giới hạn
+                  Theo mức chia sẻ của “Giới hạn khác”
                 </span>
               ) : readOnly ? (
                 <span

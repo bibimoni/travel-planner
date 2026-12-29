@@ -126,7 +126,7 @@ export function InviteLinkCard({ code }: { code: string }) {
                   Bạn đã từ chối lời mời này.
                 </p>
                 <Button asChild size='lg' variant='outline' className='w-full'>
-                  <Link href={ROUTES.DASHBOARD}>Về trang chính</Link>
+                  <Link href={ROUTES.DASHBOARD}>Về trang của tôi</Link>
                 </Button>
               </>
             ) : (

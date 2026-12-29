@@ -55,7 +55,7 @@ export const useKeepAssistantPlan = (tripId: string) => {
       client.setQueryData<Plan>(detail, old => old && { ...old, ...plan });
       void client.invalidateQueries({ queryKey: detail });
       void client.invalidateQueries({ queryKey: keptKey(tripId) });
-      toast.success('Đã giữ phương án cho chuyến đi.');
+      toast.success('Đã giữ phương án.');
       return plan;
     } catch (reason) {
       const error = ApiError.from(reason);
@@ -115,7 +115,7 @@ function PlanSummary({
       </div>
       {plan.invalidated && (
         <p className='text-xs font-semibold text-destructive-text'>
-          Mất hiệu lực vì nhóm đã thay đổi
+          Phương án đã cũ do thông tin nhóm thay đổi
         </p>
       )}
       <p className='tnum text-xs text-muted-foreground'>
@@ -147,8 +147,8 @@ function PlanSummary({
             <Input
               value={name}
               id={`keep-name-${plan.id}`}
-              placeholder='Để trống để dùng “Phương án N”'
               onChange={event => setName(event.target.value)}
+              placeholder='Ví dụ: Phương án đi biển (để trống để tự đặt tên)'
             />
           </div>
           <DialogFooter>

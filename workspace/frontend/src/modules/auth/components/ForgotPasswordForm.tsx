@@ -84,7 +84,7 @@ export function ForgotPasswordForm() {
             className='w-full'
             disabled={forgot.isPending}
           >
-            Gửi liên kết đặt lại mật khẩu
+            Gửi mã xác minh
           </Button>
         </form>
       </Form>

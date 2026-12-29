@@ -131,7 +131,7 @@ export function PreferencesEditor() {
             disabled={!dirty}
             onClick={() => setEdited(null)}
           >
-            Để sau
+            Hủy thay đổi
           </Button>
           <p className='hidden flex-1 text-right text-[13px] text-muted-foreground sm:block'>
             {dirty

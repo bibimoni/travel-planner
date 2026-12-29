@@ -342,7 +342,7 @@ export function KeepPlanDialog({
                 {
                   onError: e => setError(ApiError.from(e).message),
                   onSuccess: () => {
-                    toast.success('Đã giữ phương án và báo vào hội thoại.');
+                    toast.success('Đã giữ phương án.');
                     onKept(suggestion!.id);
                     onClose();
                     setName('');

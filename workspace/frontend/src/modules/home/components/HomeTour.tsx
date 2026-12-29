@@ -10,8 +10,8 @@ type Step = { body: string; title: string; target: string };
 const STEPS: Step[] = [
   {
     target: 'hero',
-    title: 'Bắt đầu từ câu này',
-    body: 'Điền nốt câu, hoặc chọn một gợi ý, rồi bấm Tạo chuyến đi. Bạn sẽ là Trưởng nhóm của chuyến đi đó.',
+    title: 'Tạo chuyến đi nhanh',
+    body: 'Nhập điểm đến hoặc chọn một gợi ý, rồi bấm Tạo chuyến đi. Bạn sẽ là Trưởng nhóm của chuyến đi đó.',
   },
   {
     target: 'steps',

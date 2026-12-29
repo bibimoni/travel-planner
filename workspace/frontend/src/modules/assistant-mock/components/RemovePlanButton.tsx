@@ -34,7 +34,7 @@ export function RemovePlanButton({
   const remove = useMutation({
     mutationFn: () => assistantApi.removePlan(trip.id, plan.id),
     onSuccess: () => {
-      toast.success('Đã xoá phương án đã giữ.');
+      toast.success('Đã xóa phương án.');
       onRemoved?.();
     },
     // Someone else may have deleted or chốt it first: reload either way.
@@ -58,20 +58,20 @@ export function RemovePlanButton({
         onClick={() => setOpen(true)}
         className='text-destructive-text'
       >
-        <Trash2Icon /> Xoá phương án
+        <Trash2Icon /> Xóa phương án
       </Button>
       <ConfirmDialog
         destructive
         open={open}
         onOpenChange={setOpen}
-        title='Xoá phương án?'
+        title='Xóa phương án?'
         pending={remove.isPending}
-        confirmLabel='Xoá phương án'
+        confirmLabel='Xóa phương án'
         onConfirm={() => remove.mutate()}
       >
         <p>
-          “{plan.title || 'Phương án'}” rời danh sách phương án đã giữ của cả
-          nhóm. Lịch trình đang có hiệu lực không thay đổi.
+          “{plan.title || 'Phương án'}” sẽ bị xóa khỏi danh sách phương án đã
+          giữ của nhóm. Lịch trình đang áp dụng không bị ảnh hưởng.
         </p>
       </ConfirmDialog>
     </>

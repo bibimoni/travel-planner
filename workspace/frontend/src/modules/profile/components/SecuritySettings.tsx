@@ -166,11 +166,7 @@ function PasswordCard() {
           form.reset();
           setOpen(false);
           toast.success(
-            user.hasPassword ? 'Đã đổi mật khẩu.' : 'Đã đặt mật khẩu.',
-            {
-              description:
-                'Các phiên đăng nhập khác đã được đăng xuất. Chúng tôi đã gửi email báo thay đổi tới bạn.',
-            }
+            user.hasPassword ? 'Đã đổi mật khẩu.' : 'Đã đặt mật khẩu.'
           );
         },
       }

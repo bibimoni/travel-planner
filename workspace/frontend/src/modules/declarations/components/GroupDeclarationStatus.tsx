@@ -16,7 +16,7 @@ import {
 const STATUS = {
   draft: { label: 'Nháp', cls: 'bg-warning-tint text-warning-text' },
   confirmed: { label: 'Đã xác nhận', cls: 'bg-[#DCFCE7] text-[#15803D]' },
-  none: { label: 'Chưa khai', cls: 'bg-secondary text-muted-foreground' },
+  none: { label: 'Chưa khai báo', cls: 'bg-secondary text-muted-foreground' },
 };
 
 /**
@@ -41,11 +41,11 @@ export function GroupDeclarationStatus({
   );
 
   return (
-    <section aria-label='Trạng thái của nhóm'>
-      <h3 className='font-bold'>Trạng thái của nhóm</h3>
+    <section aria-label='Tình trạng khai báo'>
+      <h3 className='font-bold'>Tình trạng khai báo</h3>
       <p className='mb-3 text-sm text-muted-foreground'>
         {counts[0]}/{data.members.length} đã xác nhận · {counts[1]} nháp ·{' '}
-        {counts[2]} chưa khai
+        {counts[2]} chưa khai báo
       </p>
       <ul className='space-y-3'>
         {data.members.map(m => (
@@ -74,16 +74,11 @@ export function GroupDeclarationStatus({
                 </p>
               )}
               {m.status === 'draft' && (
-                <p className='text-muted-foreground'>
-                  Bản nháp, chưa có giá trị nào được hiển thị.
-                </p>
+                <p className='text-muted-foreground'>Đang lưu nháp.</p>
               )}
               {m.status === 'none' && (
                 <>
-                  <p className='text-muted-foreground'>
-                    Chưa có thông tin. Nhóm chỉ gợi ý được phương án khi mọi
-                    thành viên đã xác nhận khai báo.
-                  </p>
+                  <p className='text-muted-foreground'>Chưa khai báo.</p>
                   {/* The server has no reminder to send yet. */}
                   {canRemind && !m.isMe && !isGinTripId(tripId) && (
                     <Button

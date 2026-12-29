@@ -76,7 +76,7 @@ export function GettingStarted({ preferencesDone }: GettingStartedProps) {
             state='now'
             when='Làm ngay'
             title='Tạo chuyến đi'
-            text='Điền nốt câu ở phía trên. Bạn sẽ là Trưởng nhóm.'
+            text='Nhập điểm đến ở ô phía trên, bạn sẽ là Trưởng nhóm.'
           />
           {AFTER_CREATE.map(([title, text], i) => (
             <Step

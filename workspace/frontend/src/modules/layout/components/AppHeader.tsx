@@ -100,7 +100,7 @@ export function AppHeader() {
           </SheetTrigger>
           <SheetContent side='left' className='w-72 p-4'>
             <SheetTitle className='sr-only'>Menu</SheetTitle>
-            <Logo className='mb-4' href={ROUTES.DASHBOARD} />
+            <Logo className='mb-4' />
             <nav className='flex flex-col gap-1'>
               {NAV.map(item => (
                 <Link
@@ -124,7 +124,7 @@ export function AppHeader() {
           </SheetContent>
         </Sheet>
 
-        <Logo href={ROUTES.DASHBOARD} />
+        <Logo />
 
         <nav
           aria-label='Chính'
@@ -216,10 +216,7 @@ export function AppHeader() {
         onOpenChange={setConfirmLogout}
         onConfirm={() => logout.mutate()}
       >
-        <p>
-          Bạn sẽ về trang chủ. Hội thoại và dữ liệu của bạn vẫn được giữ cho lần
-          đăng nhập sau.
-        </p>
+        <p>Bạn có chắc muốn đăng xuất khỏi tài khoản này?</p>
       </ConfirmDialog>
     </header>
   );

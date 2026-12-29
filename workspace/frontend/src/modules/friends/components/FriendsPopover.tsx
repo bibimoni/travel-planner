@@ -736,7 +736,7 @@ function ReceivedRows({ className }: { className?: string }) {
                 })
               }
             >
-              <CheckIcon className='size-3.5' /> Nhận
+              <CheckIcon className='size-3.5' /> Chấp nhận
             </Button>
             {/* Declining is silent: the sender is not told (UC-02-0005). */}
             <Button

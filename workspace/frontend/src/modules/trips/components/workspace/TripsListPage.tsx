@@ -62,7 +62,7 @@ export function TripsListPage() {
       <PageHero
         title='Chuyến đi của bạn'
         image='/images/places/sa-pa.jpg'
-        description='Mỗi chuyến đi có một nhóm, một hội thoại và một sổ chi tiêu riêng.'
+        description='Quản lý lịch trình, hội thoại và chi tiêu cho từng chuyến đi.'
         actions={
           <Button asChild size='lg' className={heroButton}>
             <Link href={ROUTES.TRIPS.NEW}>
@@ -153,7 +153,7 @@ export function TripsListPage() {
             title='Chưa tải được chuyến đi'
             action={
               <Button variant='outline' onClick={() => refetch()}>
-                Tải lại
+                Thử lại
               </Button>
             }
           />
