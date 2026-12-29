@@ -739,6 +739,15 @@ definitions:
     required:
     - name
     type: object
+  controller.dayPathsResponse:
+    properties:
+      day:
+        type: integer
+      legs:
+        items:
+          $ref: '#/definitions/controller.legPathResponse'
+        type: array
+    type: object
   controller.declarationDateRequest:
     properties:
       end_date:
@@ -1102,6 +1111,30 @@ definitions:
   controller.keepPlanRequest:
     properties:
       name:
+        type: string
+    type: object
+  controller.legPathResponse:
+    properties:
+      from_place_id:
+        type: string
+      mode:
+        enum:
+        - walk
+        - motorbike
+        - car
+        - own_motorbike
+        - own_car
+        type: string
+      path:
+        items:
+          items:
+            format: float64
+            type: number
+          type: array
+        type: array
+      straight:
+        type: boolean
+      to_place_id:
         type: string
     type: object
   controller.linkExpiryRequest:
@@ -1751,6 +1784,15 @@ definitions:
         items:
           $ref: '#/definitions/controller.planParameterMessageResponse'
         type: array
+    type: object
+  controller.planPathsResponse:
+    properties:
+      days:
+        items:
+          $ref: '#/definitions/controller.dayPathsResponse'
+        type: array
+      plan_id:
+        type: string
     type: object
   controller.planPlaceResponse:
     properties:
@@ -7092,6 +7134,58 @@ paths:
       security:
       - BearerAuth: []
       summary: Keep a suggested itinerary option
+      tags:
+      - plans
+  /api/v1/trips/{trip_id}/plans/{plan_id}/paths:
+    get:
+      description: path is a list of [lat, lon]; with straight it holds only the two
+        ends, as no road path is known.
+      parameters:
+      - description: Trip id (UUID)
+        in: path
+        name: trip_id
+        required: true
+        type: string
+      - description: Plan id (UUID)
+        in: path
+        name: plan_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.OKBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/controller.planPathsResponse'
+              type: object
+        "401":
+          description: UNAUTHENTICATED; SESSION_REVOKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "403":
+          description: ACCOUNT_LOCKED
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "404":
+          description: TRIP_NOT_FOUND; PLAN_NOT_FOUND
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "422":
+          description: 'INVALID_INPUT; errors.plan_id: INVALID_FORMAT'
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+        "500":
+          description: INTERNAL_ERROR
+          schema:
+            $ref: '#/definitions/response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Read the points of every chặng of one itinerary option, for a map
       tags:
       - plans
   /api/v1/trips/{trip_id}/plans/{plan_id}/travel:

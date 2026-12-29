@@ -35,7 +35,7 @@ version=$(basename "$map_url" -latest.osm.pbf)-$(date -r "$map" +%Y%m%d)
 trap '"${compose[@]}" rm --stop --force router' EXIT
 step "building the routing tiles of $version"
 "${compose[@]}" up --detach --wait router
-step "computing the matrices"
+step "computing the matrices and paths"
 "${compose[@]}" run --rm roads -config /config/api/config.yaml -map-version "$version" compute
 step "exporting"
 "${compose[@]}" run --rm -T roads -config /config/api/config.yaml export >"$out.part"

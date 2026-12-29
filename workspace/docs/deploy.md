@@ -350,16 +350,18 @@ solver result.
 
 ## Road times
 
-Plans use road times that are computed ahead (`docs/adr/0004`); the running stack has no router. `seed` loads
+Plans use road times and map lines (paths) that are computed ahead (`docs/adr/0004`); the running stack has no router. `seed` loads
 them from `seed/roads/roads.json` when that file exists. A điểm đến without road rows gets no plan, and the member
-reads why. To compute them again after a new map or new places:
+reads why. A chặng without a stored path is
+drawn as a straight line. The file's schema is `harmotrek-roads/2`; `seed` refuses an older one. To compute them again after a new map or new places:
 
 ```sh
-tools/road-matrix.sh   # heavy: OpenStreetMap extract of Vietnam, Valhalla tiles, matrices, export
+tools/road-matrix.sh   # heavy: OpenStreetMap extract of Vietnam, Valhalla tiles, matrices, paths, export
 ```
 
 It starts the `roads` profile, which a normal `up` never does, prints the time, disk and peak memory of each step
-and stops the router again. A stopped run continues where it was. `ROADS_CPUS` (4) and `ROADS_MEMORY` (6g) limit
+and stops the router again. A stopped run continues where it was. It asks one path for every pair with a road,
+`roads.path_workers` at a time, after the matrix of each điểm đến and way of travelling. `ROADS_CPUS` (4) and `ROADS_MEMORY` (6g) limit
 the router; delete `.roads/` to fetch a newer map. Commit the new `roads.json`.
 Stored pairs of the same map are kept, so after a change of `roads` in `config/api/config.yaml` that moves roads,
 empty the table `road_pairs` first.

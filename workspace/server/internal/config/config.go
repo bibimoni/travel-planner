@@ -472,6 +472,8 @@ type Roads struct {
 	MaxResponseBytes int64         `koanf:"max_response_bytes"`
 	// BlockPairs is the most pairs one request asks; the router's own limit must not be lower.
 	BlockPairs int `koanf:"block_pairs"`
+	// PathWorkers is how many paths the job asks at a time.
+	PathWorkers int `koanf:"path_workers"`
 	// RadiusM and MinimumReachability keep a place off a closed-off lane.
 	RadiusM             int `koanf:"radius_m"`
 	MinimumReachability int `koanf:"minimum_reachability"`
@@ -724,6 +726,7 @@ func (c Config) validate() error {
 		"harness.stream_buffer":                       c.Harness.StreamBuffer,
 		"plans.max_days":                              c.Plans.MaxDays,
 		"roads.block_pairs":                           c.Roads.BlockPairs,
+		"roads.path_workers":                          c.Roads.PathWorkers,
 		"roads.radius_m":                              c.Roads.RadiusM,
 		"roads.minimum_reachability":                  c.Roads.MinimumReachability,
 		"places.search.result_limit":                  c.Places.Search.ResultLimit,

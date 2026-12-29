@@ -40,7 +40,8 @@ type valhalla struct {
 	client *http.Client
 }
 
-// NewValhalla asks a Valhalla server for matrices: https://valhalla.github.io/valhalla/api/matrix/
+// NewValhalla asks a Valhalla server for matrices (https://valhalla.github.io/valhalla/api/matrix/) and paths
+// (https://valhalla.github.io/valhalla/api/route/api-reference/).
 func NewValhalla(config ValhallaConfig) service.RoadRouter {
 	return &valhalla{config: config, client: &http.Client{Timeout: config.Timeout}}
 }
@@ -95,37 +96,12 @@ func (v *valhalla) Matrix(ctx context.Context, costing string, sources, targets 
 }
 
 func (v *valhalla) ask(ctx context.Context, costing string, sources, targets []service.RoadPoint) ([][]*service.RoadLeg, error) {
-	encoded, err := json.Marshal(map[string]any{
+	body, err := v.post(ctx, "matrix", "/sources_to_targets", map[string]any{
 		"sources": v.locations(sources), "targets": v.locations(targets),
 		"costing": costing, "units": "kilometers", "verbose": false,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("encode matrix request: %w", err)
-	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		strings.TrimRight(v.config.BaseURL, "/")+"/sources_to_targets", bytes.NewReader(encoded))
-	if err != nil {
-		return nil, fmt.Errorf("create matrix request: %w", err)
-	}
-	request.Header.Set("Content-Type", "application/json")
-	response, err := v.client.Do(request)
-	if err != nil {
-		return nil, fmt.Errorf("matrix request: %w", err)
-	}
-	defer response.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(response.Body, v.config.MaxResponseBytes+1))
-	if err != nil {
-		return nil, fmt.Errorf("read matrix response: %w", err)
-	}
-	if int64(len(body)) > v.config.MaxResponseBytes {
-		return nil, fmt.Errorf("matrix response exceeds %d bytes", v.config.MaxResponseBytes)
-	}
-	if response.StatusCode != http.StatusOK {
-		var refused valhallaError
-		if json.Unmarshal(body, &refused) == nil && refused.Code != 0 {
-			return nil, refused
-		}
-		return nil, fmt.Errorf("valhalla returned %s: %s", response.Status, strings.TrimSpace(string(body)))
+		return nil, err
 	}
 	var answer struct {
 		Table struct {
@@ -153,6 +129,63 @@ func (v *valhalla) ask(ctx context.Context, costing string, sources, targets []s
 		}
 	}
 	return legs, nil
+}
+
+// Path returns the shape of the road from one place to another, a polyline of precision 6.
+func (v *valhalla) Path(ctx context.Context, costing string, from, to service.RoadPoint) (string, error) {
+	body, err := v.post(ctx, "route", "/route", map[string]any{
+		"locations": v.locations([]service.RoadPoint{from, to}), "costing": costing, "directions_type": "none",
+	})
+	if err != nil {
+		return "", err
+	}
+	var answer struct {
+		Trip struct {
+			Legs []struct {
+				Shape string `json:"shape"`
+			} `json:"legs"`
+		} `json:"trip"`
+	}
+	if err := json.Unmarshal(body, &answer); err != nil {
+		return "", fmt.Errorf("decode route response: %w", err)
+	}
+	if len(answer.Trip.Legs) != 1 || answer.Trip.Legs[0].Shape == "" {
+		return "", fmt.Errorf("route response has no shape of one leg")
+	}
+	return answer.Trip.Legs[0].Shape, nil
+}
+
+func (v *valhalla) post(ctx context.Context, what, path string, asked map[string]any) ([]byte, error) {
+	encoded, err := json.Marshal(asked)
+	if err != nil {
+		return nil, fmt.Errorf("encode %s request: %w", what, err)
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost,
+		strings.TrimRight(v.config.BaseURL, "/")+path, bytes.NewReader(encoded))
+	if err != nil {
+		return nil, fmt.Errorf("create %s request: %w", what, err)
+	}
+	request.Header.Set("Content-Type", "application/json")
+	response, err := v.client.Do(request)
+	if err != nil {
+		return nil, fmt.Errorf("%s request: %w", what, err)
+	}
+	defer response.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(response.Body, v.config.MaxResponseBytes+1))
+	if err != nil {
+		return nil, fmt.Errorf("read %s response: %w", what, err)
+	}
+	if int64(len(body)) > v.config.MaxResponseBytes {
+		return nil, fmt.Errorf("%s response exceeds %d bytes", what, v.config.MaxResponseBytes)
+	}
+	if response.StatusCode != http.StatusOK {
+		var refused valhallaError
+		if json.Unmarshal(body, &refused) == nil && refused.Code != 0 {
+			return nil, refused
+		}
+		return nil, fmt.Errorf("valhalla returned %s: %s", response.Status, strings.TrimSpace(string(body)))
+	}
+	return body, nil
 }
 
 func (v *valhalla) locations(points []service.RoadPoint) []valhallaLocation {

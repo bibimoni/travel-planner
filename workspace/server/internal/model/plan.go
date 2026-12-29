@@ -152,6 +152,22 @@ type PlanDay struct {
 	Return *TravelLeg
 }
 
+// DayPaths are the chặng of one day as a map draws them, in the order of travel.
+type DayPaths struct {
+	Day  int
+	Legs []LegPath
+}
+
+// LegPath is one chặng: Path holds [lat, lon] points, only the two ends when Straight. Mode is empty for a lịch trình
+// from before the ways were stored.
+type LegPath struct {
+	FromPlaceID string
+	ToPlaceID   string
+	Mode        string
+	Straight    bool
+	Path        [][2]float64
+}
+
 // Plan is a PHƯƠNG ÁN LỊCH TRÌNH: the solver's checked plan, stored per suggestion and
 // optionally kept by a member.
 type Plan struct {

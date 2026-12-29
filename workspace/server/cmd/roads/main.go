@@ -62,8 +62,8 @@ func main() {
 	}
 	started := time.Now()
 	err = roads.Compute(ctx, *mapVersion, func(run service.RoadRun) {
-		log.Printf("%s, %s: %d pairs computed, %d without a road (%s since the start)",
-			run.Destination, run.Mode, run.Computed, len(run.NoRoad), time.Since(started).Round(time.Second))
+		log.Printf("%s, %s: %d pairs computed, %d without a road, %d paths (%s since the start)",
+			run.Destination, run.Mode, run.Computed, len(run.NoRoad), run.Paths, time.Since(started).Round(time.Second))
 		for _, pair := range run.NoRoad {
 			log.Printf("no road: %s", pair)
 		}

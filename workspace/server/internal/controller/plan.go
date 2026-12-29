@@ -146,6 +146,57 @@ func (pc *PlanController) GetPlan() gin.HandlerFunc {
 	return Invoke(toGetPlanInput, pc.uc.Get, writePlan)
 }
 
+// GetPlanPaths implements the map of UC-07-0004: the chặng of one option along the streets.
+//
+//	@Summary		Read the points of every chặng of one itinerary option, for a map
+//	@Description	path is a list of [lat, lon]; with straight it holds only the two ends, as no road path is known.
+//	@Tags			plans
+//	@Produce		json
+//	@Param			trip_id	path		string	true	"Trip id (UUID)"
+//	@Param			plan_id	path		string	true	"Plan id (UUID)"
+//	@Success		200		{object}	response.OKBody{data=planPathsResponse}
+//	@Failure		401		{object}	response.ErrorBody	"UNAUTHENTICATED; SESSION_REVOKED"
+//	@Failure		403		{object}	response.ErrorBody	"ACCOUNT_LOCKED"
+//	@Failure		404		{object}	response.ErrorBody	"TRIP_NOT_FOUND; PLAN_NOT_FOUND"
+//	@Failure		422		{object}	response.ErrorBody	"INVALID_INPUT; errors.plan_id: INVALID_FORMAT"
+//	@Failure		500		{object}	response.ErrorBody	"INTERNAL_ERROR"
+//	@Security		BearerAuth
+//	@Router			/api/v1/trips/{trip_id}/plans/{plan_id}/paths [get]
+func (pc *PlanController) GetPlanPaths() gin.HandlerFunc {
+	return Invoke(toGetPlanInput, pc.uc.Paths, writePlanPaths)
+}
+
+type planPathsResponse struct {
+	PlanID string             `json:"plan_id"`
+	Days   []dayPathsResponse `json:"days"`
+}
+
+type dayPathsResponse struct {
+	Day  int               `json:"day"`
+	Legs []legPathResponse `json:"legs"`
+}
+
+// legPathResponse is one chặng; mode is left out for a lịch trình from before the ways were stored.
+type legPathResponse struct {
+	FromPlaceID string       `json:"from_place_id"`
+	ToPlaceID   string       `json:"to_place_id"`
+	Mode        string       `json:"mode,omitempty" enums:"walk,motorbike,car,own_motorbike,own_car"`
+	Straight    bool         `json:"straight"`
+	Path        [][2]float64 `json:"path"`
+}
+
+func writePlanPaths(c *gin.Context, out *usecase.PlanPathsOutput) {
+	presented := planPathsResponse{PlanID: out.PlanID, Days: make([]dayPathsResponse, 0, len(out.Days))}
+	for _, day := range out.Days {
+		legs := make([]legPathResponse, 0, len(day.Legs))
+		for _, leg := range day.Legs {
+			legs = append(legs, legPathResponse(leg))
+		}
+		presented.Days = append(presented.Days, dayPathsResponse{Day: day.Day, Legs: legs})
+	}
+	response.OK(c, presented)
+}
+
 // FinalizePlan implements UC-07-0006: a kept plan becomes the lịch trình and the trip takes its dates.
 //
 //	@Summary		Choose the kept itinerary option the trip follows

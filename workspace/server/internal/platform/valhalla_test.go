@@ -111,3 +111,48 @@ func TestValhallaMatrixReportsOtherErrors(t *testing.T) {
 		})
 	}
 }
+
+// https://valhalla.github.io/valhalla/api/route/api-reference/: two locations give one leg with an encoded shape.
+func TestValhallaPathReadsTheShapeAndReportsAHole(t *testing.T) {
+	for name, answer := range map[string]struct {
+		status      int
+		body, shape string
+	}{
+		"a road":       {http.StatusOK, `{"trip":{"legs":[{"shape":"_p~iF~ps|U_ulLnnqC"}]}}`, "_p~iF~ps|U_ulLnnqC"},
+		"no path":      {http.StatusBadRequest, `{"error_code":442,"error":"No path could be found for input"}`, ""},
+		"no shape":     {http.StatusOK, `{"trip":{"legs":[{}]}}`, ""},
+		"no leg":       {http.StatusOK, `{"trip":{"legs":[]}}`, ""},
+		"not Valhalla": {http.StatusBadGateway, `<html>`, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				assert.Equal(t, "/route", r.URL.Path)
+				var asked struct {
+					Locations []struct {
+						Lat, Lon            float64
+						Radius              int
+						MinimumReachability int `json:"minimum_reachability"`
+					}
+					Costing        string
+					DirectionsType string `json:"directions_type"`
+				}
+				assert.NoError(t, json.NewDecoder(r.Body).Decode(&asked))
+				assert.Equal(t, "auto", asked.Costing)
+				assert.Equal(t, "none", asked.DirectionsType)
+				if assert.Len(t, asked.Locations, 2) {
+					assert.Equal(t, 1.0, asked.Locations[0].Lat)
+					assert.Equal(t, 4.0, asked.Locations[1].Lon)
+					assert.Equal(t, 7, asked.Locations[1].Radius)
+					assert.Equal(t, 9, asked.Locations[1].MinimumReachability)
+				}
+				w.WriteHeader(answer.status)
+				_, _ = w.Write([]byte(answer.body))
+			}))
+			defer server.Close()
+			router := platform.NewValhalla(platform.ValhallaConfig{BaseURL: server.URL, Timeout: time.Second, MaxResponseBytes: 1 << 20, RadiusM: 7, MinReachability: 9})
+			shape, err := router.Path(context.Background(), "auto", service.RoadPoint{Lat: 1, Lon: 2}, service.RoadPoint{Lat: 3, Lon: 4})
+			assert.Equal(t, answer.shape, shape)
+			assert.Equal(t, answer.shape == "", err != nil, err)
+		})
+	}
+}

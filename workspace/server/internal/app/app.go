@@ -330,7 +330,7 @@ func NewRoads(cfg config.Config, db *gorm.DB) service.RoadService {
 		platform.NewValhalla(platform.ValhallaConfig{
 			BaseURL: cfg.Roads.RouterURL, Timeout: cfg.Roads.RequestTimeout, MaxResponseBytes: cfg.Roads.MaxResponseBytes,
 			RadiusM: cfg.Roads.RadiusM, MinReachability: cfg.Roads.MinimumReachability,
-		}), service.RoadConfig{Costings: cfg.Roads.Modes, BlockPairs: cfg.Roads.BlockPairs})
+		}), service.RoadConfig{Costings: cfg.Roads.Modes, BlockPairs: cfg.Roads.BlockPairs, PathWorkers: cfg.Roads.PathWorkers})
 }
 
 // NewRoomReconciler needs neither Redis nor the object store, so the repair works while they are down.
