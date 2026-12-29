@@ -131,6 +131,12 @@ func (stubAgent) SuggestItinerary(context.Context, *usecase.AgentSuggestInput) (
 
 type stubPlans struct{}
 
+func (stubPlans) MemberDeparted(context.Context, model.Trip, string) {}
+
+func (stubPlans) Finalize(context.Context, *usecase.GetPlanInput) (*usecase.TripOutput, error) {
+	return nil, nil
+}
+
 func (stubPlans) Delete(context.Context, *usecase.GetPlanInput) error { return nil }
 
 func (stubPlans) Suggest(context.Context, *usecase.SuggestPlanInput) (*usecase.PlanOutput, error) {
@@ -150,6 +156,10 @@ func (stubPlans) ListKept(context.Context, *usecase.ListPlansInput) (*usecase.Li
 }
 
 func (stubPlans) Get(context.Context, *usecase.GetPlanInput) (*usecase.PlanOutput, error) {
+	return nil, nil
+}
+
+func (stubPlans) History(context.Context, *usecase.ListPlansInput) (*usecase.PlanHistoryOutput, error) {
 	return nil, nil
 }
 
@@ -216,6 +226,7 @@ func get(docs router.Docs, path string) int {
 			Agent:    controller.NewAgentController(stubAgent{}),
 			Harness:  controller.NewHarnessController(stubRequests{}),
 			Plans:    controller.NewPlanController(stubPlans{}),
+			TripRun:  controller.NewTripRunController(usecase.NewTripRunUsecase(nil, nil, nil, nil, nil, nil, nil, nil)),
 			Notifications: controller.NewNotificationController(controller.NotificationControllerOptions{
 				Usecase: stubNotifications{}, HeartbeatInterval: time.Second,
 			}),

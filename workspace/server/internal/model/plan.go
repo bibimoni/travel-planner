@@ -1,6 +1,7 @@
 package model
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -35,6 +36,8 @@ type PlanRequest struct {
 	// the instance. Personal avoid keyword lists never remove a place from the nhóm.
 	MustVisit []string
 	Avoid     []string
+	// AskedBy is whose choice MustVisit and Avoid were.
+	AskedBy string
 }
 
 // PlanPreference is one member's YÊU CẦU CÁ NHÂN for the trip, flattened from the
@@ -76,6 +79,9 @@ type ItineraryItem struct {
 	ArriveAt   time.Time
 	DepartAt   time.Time
 	EstCostVND int64
+	Lat        float64
+	Lon        float64
+	Phone      string
 }
 
 // PlanDay is one day of a phương án in display order.
@@ -102,12 +108,53 @@ type Plan struct {
 	TotalCostVND int64
 	Days         []PlanDay
 	CreatedAt    time.Time
+	// Invalidated is a phương án made before the nhóm lost a member who had declared: mất hiệu lực.
+	Invalidated bool
+	// ForGroup is one the system suggested again for the whole nhóm, not for one member.
+	ForGroup bool
+}
+
+// Resuggestion is what the latest gợi ý asked for, so it can be asked again for the people who remain.
+type Resuggestion struct {
+	Request   PlanRequest
+	StartDate time.Time
+}
+
+// SuggestionHistoryRuns is how many of their latest gợi ý a member can look back at.
+const SuggestionHistoryRuns = 20
+
+// SuggestionRun is the phương án one gợi ý of a member produced (UC-07-0001 10.2).
+type SuggestionRun struct {
+	RequestID string
+	CreatedAt time.Time
+	ForGroup  bool
+	Plans     []Plan
+}
+
+// SuggestionRuns groups phương án by the yêu cầu that produced them, newest first.
+func SuggestionRuns(plans []Plan) []SuggestionRun {
+	byRequest := make(map[string]int, len(plans))
+	var runs []SuggestionRun
+	for _, plan := range plans {
+		at, seen := byRequest[plan.RequestID]
+		if !seen {
+			at = len(runs)
+			byRequest[plan.RequestID] = at
+			runs = append(runs, SuggestionRun{RequestID: plan.RequestID, CreatedAt: plan.CreatedAt, ForGroup: plan.ForGroup})
+		}
+		runs[at].Plans = append(runs[at].Plans, plan)
+		if plan.CreatedAt.Before(runs[at].CreatedAt) {
+			runs[at].CreatedAt = plan.CreatedAt
+		}
+	}
+	slices.SortStableFunc(runs, func(a, b SuggestionRun) int { return b.CreatedAt.Compare(a.CreatedAt) })
+	return runs
 }
 
 // Kept reports whether this phương án is in the chuyến đi's kept list.
 func (p Plan) Kept() bool { return p.Status == PlanKept }
 
-// DefaultPlanName is "Phương án N", numbered within the chuyến đi's kept list.
+// DefaultPlanName is "Phương án N", numbered in the order the chuyến đi's plans were kept.
 func DefaultPlanName(number int) string { return "Phương án " + strconv.Itoa(number) }
 
 // NewPlanName validates the optional name a member gives when keeping a phương án.
@@ -142,6 +189,6 @@ func NewPlanRequest(raw PlanRequest, maxDays, maxPlanCount int) (PlanRequest, er
 	}
 	return PlanRequest{
 		Days: raw.Days, PlanCount: raw.PlanCount, BudgetVND: raw.BudgetVND, MaxLegMinutes: raw.MaxLegMinutes,
-		MustVisit: raw.MustVisit, Avoid: raw.Avoid,
+		MustVisit: raw.MustVisit, Avoid: raw.Avoid, AskedBy: raw.AskedBy,
 	}, nil
 }

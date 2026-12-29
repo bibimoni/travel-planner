@@ -38,6 +38,8 @@ type PlaceRow struct {
 type PlaceRepository interface {
 	// List returns every active, verified place, base first.
 	List(ctx context.Context) ([]PlaceRow, error)
+	// Closed returns those of the given places that stopped operating.
+	Closed(ctx context.Context, placeIDs []string) ([]PlaceRow, error)
 	// Base returns the place whose ref id is the trip's lodging base.
 	Base(ctx context.Context, refID string) (PlaceRow, error)
 }
@@ -67,9 +69,17 @@ const placeColumns = `place_id, ref_id, name, category, ST_Y(location::geometry)
 	ST_X(location::geometry) AS lon, cost, visit_duration_min, osm_tags, opening_hours`
 
 func (r *placeRepository) List(ctx context.Context) ([]PlaceRow, error) {
+	return r.find(ctx, "operating_status = 'active'")
+}
+
+func (r *placeRepository) Closed(ctx context.Context, placeIDs []string) ([]PlaceRow, error) {
+	return r.find(ctx, "operating_status = 'closed' AND place_id IN ?", placeIDs)
+}
+
+func (r *placeRepository) find(ctx context.Context, condition string, args ...any) ([]PlaceRow, error) {
 	var rows []placeReadRow
 	err := r.db.WithContext(ctx).Table("places").Select(placeColumns).
-		Where("operating_status = 'active'").Order("name").Find(&rows).Error
+		Where(condition, args...).Order("name").Find(&rows).Error
 	if err != nil {
 		return nil, fmt.Errorf("list places: %w", err)
 	}

@@ -77,6 +77,15 @@ func pushName(ctx context.Context, chat service.ChatService, user model.User) {
 
 func tripLink(tripID string) string { return "/trips/" + tripID }
 
+// memberIDs are the recipients of a thông báo for the whole nhóm.
+func memberIDs(members []model.Member) []string {
+	ids := make([]string, 0, len(members))
+	for _, member := range members {
+		ids = append(ids, member.UserID)
+	}
+	return ids
+}
+
 const invitationsLink = "/invitations"
 
 func notify(ctx context.Context, notifications service.NotificationService, recipients []string,

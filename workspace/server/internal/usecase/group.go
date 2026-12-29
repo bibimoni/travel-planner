@@ -50,17 +50,24 @@ type (
 	ListMembersOutput struct{ Members []model.Member }
 )
 
+// departureHandler is what else must happen once someone is out of the nhóm.
+type departureHandler interface {
+	MemberDeparted(ctx context.Context, trip model.Trip, userID string)
+}
+
 type groupUsecase struct {
 	trips         service.TripService
 	members       service.MemberService
 	chat          service.ChatService
 	notifications service.NotificationService
 	covers        service.CoverService
+	departures    departureHandler
 }
 
 func NewGroupUsecase(trips service.TripService, members service.MemberService, chat service.ChatService,
-	notifications service.NotificationService, covers service.CoverService) GroupUsecase {
-	return &groupUsecase{trips: trips, members: members, chat: chat, notifications: notifications, covers: covers}
+	notifications service.NotificationService, covers service.CoverService, departures departureHandler) GroupUsecase {
+	return &groupUsecase{trips: trips, members: members, chat: chat, notifications: notifications, covers: covers,
+		departures: departures}
 }
 
 // EditTrip is UC-03-0001.
@@ -99,6 +106,10 @@ func (u *groupUsecase) EditTrip(ctx context.Context, in *EditTripInput) (*TripDe
 	if err != nil {
 		return nil, err
 	}
+	// A chốt lịch trình changes only through a đề xuất điều chỉnh (UC-08-0004), so its days stay.
+	if trip.ScheduleID != "" && (day(draft.StartDate) != day(trip.StartDate) || day(draft.EndDate) != day(trip.EndDate)) {
+		return nil, model.ErrTripDatesLocked
+	}
 	if err := u.trips.Update(ctx, trip, draft); err != nil {
 		return nil, err
 	}
@@ -116,13 +127,17 @@ func (u *groupUsecase) EditTrip(ctx context.Context, in *EditTripInput) (*TripDe
 
 // sentDay is the day as the edit leaves it: the one sent, else the stored one, "" for none.
 func sentDay(sent *string, stored time.Time) string {
-	switch {
-	case sent != nil:
+	if sent != nil {
 		return *sent
-	case stored.IsZero():
+	}
+	return day(stored)
+}
+
+func day(at time.Time) string {
+	if at.IsZero() {
 		return ""
 	}
-	return stored.Format(time.DateOnly)
+	return at.Format(time.DateOnly)
 }
 
 // ListMembers is UC-03-0002: only name, avatar and role are shared.
@@ -152,6 +167,7 @@ func (u *groupUsecase) LeaveTrip(ctx context.Context, in *TripActionInput) error
 		return err
 	}
 	logSideEffect(ctx, u.chat.MemberRemoved(ctx, trip.ConversationID, in.UserID), "leave chat room")
+	u.departures.MemberDeparted(ctx, trip, in.UserID)
 	return nil
 }
 
@@ -181,6 +197,7 @@ func (u *groupUsecase) RemoveMember(ctx context.Context, in *MemberActionInput) 
 	logSideEffect(ctx, u.chat.MemberRemoved(ctx, trip.ConversationID, in.TargetID), "remove from chat room")
 	notify(ctx, u.notifications, []string{in.TargetID}, model.NotificationEventMemberRemoved,
 		"Bạn đã bị loại khỏi chuyến đi", "Bạn không còn là thành viên của chuyến đi “"+trip.Name+"”.", "/trips")
+	u.departures.MemberDeparted(ctx, trip, in.TargetID)
 	return nil
 }
 
